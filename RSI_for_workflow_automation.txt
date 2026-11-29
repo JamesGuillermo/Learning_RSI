@@ -1,11 +1,4 @@
-Analyzed SKILL.md:L1-122
-Analyzed SKILL.md:L1-144
-Searched "2611.18856" arxiv
-Searched "YOsQULgqgNA" youtube
-Searched "Self-Improvement Memory Enables Continual Recursive Self-Improvement" SIM architecture workflow
-Searched "YOsQULgqgNA" OR "Self-Improvement Memory" youtube
-Ran check uv installation · Exited with code 1
-Searched arxiv.org for "Self-Improvement Memory Enables Continual Recursive Self-Improvement" 2611.18856
+# CRSI + SIM Research Notes (`arXiv:2611.18856v1`)
 
 The paper (`arxiv.org/html/2611.18856v1`) and video (`youtube.com/watch?v=YOsQULgqgNA`) are about **"Self-Improvement Memory Enables Continual Recursive Self-Improvement"** (Google Cloud AI, Google DeepMind, and Penn State).
 
@@ -51,7 +44,7 @@ In CRSI + SIM, split the work into **two roles** rather than forcing one model t
 6. **Sync local → Sheet** with a simple script or `gsheets` CLI call after each accepted/rejected experiment.
 7. *(Optional)* Use **`clasp`** to attach an Apps Script summary tab/trigger that highlights regressions per model or sends a summary when a benchmark drops.
 
-#### Phase 3 — Apply to Real Projects (`Web_App_Builder`, etc.)
+#### Phase 3 — Apply to Real Projects (Web Apps, Workspace Automation, etc.)
 8. Whenever you open another folder or switch to **any** other model in Antigravity, start the session with the **Portable Apply Prompt** below so the new model reads your SIM history before touching your prompts, rules, or code.
 
 ---

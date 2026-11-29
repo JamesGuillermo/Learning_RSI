@@ -21,7 +21,7 @@ Without memory across sessions, switching AI models or starting a new repository
 ## 60-Second Quickstart (Developers — Windows / macOS / Linux)
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/JamesGuillermo/Learning_RSI.git
 cd Learning_RSI
 pip install -e . --no-deps --no-build-isolation
 
