@@ -1,0 +1,2 @@
+ID,Timestamp,Project,Problem_ID,Model,Context,Target,Rationale,Predicted_Outcome,Observed_Outcome,Baseline_Score,Candidate_Score,Score_Delta,Verdict,Notes,Stack_Tags
+SIM-0001,2026-01-01T09:00:00+00:00,My_First_Sheet,BASELINE,Gemini Web,Initial setup,Compliance_Sheet,Record starting score before making changes,Baseline established,4/10 rows auto-filled cleanly,0.4,0.4,0,Baseline,Example starting row,"google_sheets, apps_script"

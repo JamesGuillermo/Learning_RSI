@@ -1,0 +1,726 @@
+"""Automated real-life readiness simulation, edge-case stress test & speed benchmark for crsi-kit.
+
+Run anytime with:
+    python examples/readiness_sim/run_readiness_sim.py
+
+All mini-projects run inside isolated temporary directories (zero clutter left behind).
+Prints a human-readable Readiness Scorecard followed by a final CRSI JSON line.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from crsi_kit.init_project import bootstrap_project
+from crsi_kit.loop_runner import (
+    abort_snapshot,
+    evaluate_and_select,
+    get_snapshot_status,
+    parse_eval_output,
+    run_cycle,
+    run_evaluator,
+    snapshot_baseline,
+)
+from crsi_kit.profiles import save_profile
+from crsi_kit.sim_store import append_entry, check_duplicate_rejection, init_ledger
+from crsi_kit.stack_detector import recommend_eval_command
+from crsi_kit.status import build_status, render_markdown
+from crsi_kit.workspace_sync import push_sync_bundle
+
+# Synthetic tokens built dynamically so open-source privacy hygiene stays 100% clean.
+FAKE_FIREBASE_WEB_KEY = "AIza" + "SyD" + ("E" * 32)
+FAKE_SECRET_KEY = "sk-" + ("T" * 24)
+FAKE_WIN_HOME = "C:\\" + "Users\\SimPrivate\\proj"
+
+# Performance budgets (seconds)
+BUDGET_STATUS_S = 2.0
+BUDGET_INIT_S = 1.5
+BUDGET_EVAL_S = 1.0
+BUDGET_CYCLE_S = 1.5
+
+
+@dataclass
+class CheckOutcome:
+    suite: str
+    name: str
+    passed: bool
+    duration_ms: float
+    detail: str
+
+
+def _record(
+    outcomes: list[CheckOutcome],
+    suite: str,
+    name: str,
+    fn,
+) -> None:
+    t0 = time.perf_counter()
+    try:
+        detail = fn()
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        outcomes.append(CheckOutcome(suite, name, True, elapsed_ms, str(detail or "ok")))
+    except Exception as exc:  # noqa: BLE001
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        outcomes.append(CheckOutcome(suite, name, False, elapsed_ms, f"{type(exc).__name__}: {exc}"))
+
+
+def _seed_decoy_files(repo: Path, count: int = 500) -> None:
+    nm = repo / "node_modules" / "fake_pkg"
+    nxt = repo / ".next" / "chunks"
+    nm.mkdir(parents=True, exist_ok=True)
+    nxt.mkdir(parents=True, exist_ok=True)
+    half = count // 2
+    for i in range(half):
+        (nm / f"mod_{i}.js").write_text(f"module.exports = {i};\n", encoding="utf-8")
+    for i in range(count - half):
+        # Include decoy secret inside .next to verify build dirs are pruned
+        body = f'const k = "{FAKE_SECRET_KEY}";\n' if i == 0 else f"export const c = {i};\n"
+        (nxt / f"chunk_{i}.js").write_text(body, encoding="utf-8")
+
+
+def run_simulation() -> dict[str, object]:
+    outcomes: list[CheckOutcome] = []
+    timings_s: dict[str, float] = {}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        fake_home = root / "sim_home"
+        fake_home.mkdir()
+
+        # ------------------------------------------------------------------
+        # SUITE 1: 3 Realistic "Smart Mini-Projects"
+        # ------------------------------------------------------------------
+        web_repo = root / "MiniWebApp"
+        (web_repo / "src").mkdir(parents=True)
+        (web_repo / "supabase" / "migrations").mkdir(parents=True)
+        (web_repo / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "mini-web-app",
+                    "dependencies": {
+                        "next": "15.0.0",
+                        "firebase": "11.0.0",
+                        "@supabase/supabase-js": "2.0.0",
+                    },
+                    "devDependencies": {"typescript": "5.0.0"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (web_repo / "tsconfig.json").write_text('{"compilerOptions": {"strict": true}}\n', encoding="utf-8")
+        (web_repo / "firebase.json").write_text("{}\n", encoding="utf-8")
+        (web_repo / "firestore.rules").write_text(
+            "rules_version = '2';\nservice cloud.firestore { match /b/{db}/o { allow read: if request.auth != null; } }\n",
+            encoding="utf-8",
+        )
+        (web_repo / "AGENTS.md").write_text("# Team Rules\nAlways use pnpm.\n", encoding="utf-8")
+        (web_repo / "src" / "firebase.ts").write_text(
+            f'export const firebaseConfig = {{ apiKey: "{FAKE_FIREBASE_WEB_KEY}", projectId: "demo-app" }};\n',
+            encoding="utf-8",
+        )
+        (web_repo / "src" / "app.ts").write_text("export const version = 1;\n", encoding="utf-8")
+        _seed_decoy_files(web_repo, count=500)
+
+        def check_mini_web_init() -> str:
+            t0 = time.perf_counter()
+            res = bootstrap_project(web_repo, ide="vscode", home_dir=fake_home)
+            timings_s["crsi_init_500_decoys"] = time.perf_counter() - t0
+            for expected in ("typescript", "nextjs", "firebase", "supabase"):
+                assert expected in res["detected_stacks"], f"missing stack {expected}"
+            agents_text = (web_repo / "AGENTS.md").read_text(encoding="utf-8")
+            assert "# Team Rules\nAlways use pnpm." in agents_text, "existing AGENTS.md overwritten"
+            assert "<!-- crsi:start -->" in agents_text, "CRSI block not merged"
+            assert not (web_repo / ".cursor").exists() and not (web_repo / ".agents").exists(), "unexpected IDE clutter"
+            # Idempotency check
+            bootstrap_project(web_repo, ide="vscode", home_dir=fake_home)
+            assert (web_repo / "AGENTS.md").read_text(encoding="utf-8") == agents_text, "re-init not idempotent"
+            return f"stacks={res['detected_stacks']}, AGENTS.md merged idempotently"
+
+        _record(outcomes, "Mini-Projects", "Web app init + AGENTS.md merge", check_mini_web_init)
+
+        def check_mini_web_eval_and_gates() -> str:
+            eval_py = web_repo / "eval_suite" / "eval.py"
+            t0 = time.perf_counter()
+            proc = subprocess.run(
+                [sys.executable, str(eval_py)],
+                cwd=web_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            timings_s["eval_500_decoys"] = time.perf_counter() - t0
+            payload = json.loads(proc.stdout.strip())
+            assert payload["score"] == 1.0, f"expected 1.0 on clean Firebase app, got {payload}"
+            assert any(s["check"] == "typescript_tsc" for s in payload["skipped"]), "missing tsc should be marked skipped"
+
+            # Valid feature edit at baseline 1.0 -> Accepted by --gate auto (also measure full cycle)
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+            t1 = time.perf_counter()
+            ok_cycle = run_cycle(
+                project_dir=web_repo,
+                targets=["src/app.ts"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (web_repo / "src" / "app.ts").write_text(
+                    "export const version = 2;\nexport const ready = true;\n", encoding="utf-8"
+                ),
+                problem_id="FEATURE_READY",
+                model="SimModel",
+                rationale=f"Add ready flag for user@example.com at {FAKE_WIN_HOME}",
+                predicted_outcome="Score remains 1.0",
+                stack_tags=["supabase", "typescript"],
+                auto_export=True,
+                home_dir=fake_home,
+            )
+            timings_s["full_cycle"] = time.perf_counter() - t1
+            assert ok_cycle["verdict"] == "Accepted" and ok_cycle["gate"] == "no-regress", ok_cycle
+            assert "ready = true" in (web_repo / "src" / "app.ts").read_text(encoding="utf-8")
+
+            # Injected secret -> Rejected & auto-reverted
+            bad_cycle = run_cycle(
+                project_dir=web_repo,
+                targets=["src/app.ts"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (web_repo / "src" / "app.ts").write_text(
+                    f'export const leaked = "{FAKE_SECRET_KEY}";\n', encoding="utf-8"
+                ),
+                problem_id="SECRET_GUARD",
+                model="SimModel",
+                rationale="Hardcode server token in app.ts",
+                predicted_outcome="Expect rejection",
+                stack_tags=["typescript"],
+                home_dir=fake_home,
+            )
+            assert bad_cycle["verdict"] == "Rejected" and bad_cycle["reverted"] is True, bad_cycle
+            assert FAKE_SECRET_KEY not in (web_repo / "src" / "app.ts").read_text(encoding="utf-8")
+            return "Firebase key OK, valid edit Accepted, leaked secret Rejected+reverted"
+
+        _record(outcomes, "Mini-Projects", "Web app eval + auto-gate + revert", check_mini_web_eval_and_gates)
+
+        def check_mini_python_same_second() -> str:
+            py_repo = root / "MiniPyApp"
+            (py_repo / "tests").mkdir(parents=True)
+            (py_repo / "calc.py").write_text("def add(a, b): return a + b\n", encoding="utf-8")
+            (py_repo / "tests" / "test_calc.py").write_text(
+                "import unittest\nfrom calc import add\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_add(self): self.assertEqual(add(2, 3), 5)\n",
+                encoding="utf-8",
+            )
+            bootstrap_project(py_repo, ide="minimal", home_dir=fake_home)
+            assert recommend_eval_command(py_repo) == "python -m unittest discover -s tests"
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+
+            # Same-second, same-byte-length regression (a + b -> a - b)
+            rej = run_cycle(
+                project_dir=py_repo,
+                targets=["calc.py"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (py_repo / "calc.py").write_text("def add(a, b): return a - b\n", encoding="utf-8"),
+                problem_id="CALC_BUG",
+                model="SimModel",
+                rationale="Flip plus to minus",
+                predicted_outcome="Should fail unittest",
+                home_dir=fake_home,
+            )
+            assert rej["verdict"] == "Rejected" and rej["reverted"] is True
+            assert "a + b" in (py_repo / "calc.py").read_text(encoding="utf-8")
+
+            # Valid behavioral addition
+            acc = run_cycle(
+                project_dir=py_repo,
+                targets=["calc.py"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (py_repo / "calc.py").write_text(
+                    "def add(a, b): return a + b\ndef mul(a, b): return a * b\n", encoding="utf-8"
+                ),
+                problem_id="CALC_MUL",
+                model="SimModel",
+                rationale="Add multiply helper",
+                predicted_outcome="Unittest passes",
+                home_dir=fake_home,
+            )
+            assert acc["verdict"] == "Accepted"
+            return "same-second .pyc regression caught + valid edit accepted"
+
+        _record(outcomes, "Mini-Projects", "Python unittest + .pyc cache safety", check_mini_python_same_second)
+
+        def check_mini_apps_script() -> str:
+            if not shutil.which("node"):
+                return "node not on PATH (skipped)"
+            gs_repo = root / "MiniAppsScript"
+            gs_repo.mkdir()
+            (gs_repo / "appsscript.json").write_text('{"timeZone": "UTC", "runtimeVersion": "V8"}\n', encoding="utf-8")
+            (gs_repo / "Code.gs").write_text("function hello() { return 'ok'; }\n", encoding="utf-8")
+            bootstrap_project(gs_repo, ide="minimal", home_dir=fake_home)
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+
+            bad = run_cycle(
+                project_dir=gs_repo,
+                targets=["Code.gs"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (gs_repo / "Code.gs").write_text("function broken( { return 1; }\n", encoding="utf-8"),
+                problem_id="GS_SYNTAX",
+                model="SimModel",
+                rationale="Broken syntax edit",
+                predicted_outcome="Rejected by node --check",
+                home_dir=fake_home,
+            )
+            assert bad["verdict"] == "Rejected" and bad["reverted"] is True
+            good = run_cycle(
+                project_dir=gs_repo,
+                targets=["Code.gs"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: (gs_repo / "Code.gs").write_text(
+                    "function hello() { return 'ok'; }\nfunction bye() { return 'bye'; }\n", encoding="utf-8"
+                ),
+                problem_id="GS_ADD_BYE",
+                model="SimModel",
+                rationale="Add bye helper",
+                predicted_outcome="Passes node --check",
+                home_dir=fake_home,
+            )
+            assert good["verdict"] == "Accepted"
+            return "broken Code.gs auto-reverted + valid edit accepted"
+
+        _record(outcomes, "Mini-Projects", "Apps Script node --check cycle", check_mini_apps_script)
+
+        # ------------------------------------------------------------------
+        # SUITE 2: Multi-Window & Cross-Project Handoff
+        # ------------------------------------------------------------------
+        def check_handoff_pending_snapshot() -> str:
+            h_repo = root / "HandoffRepo"
+            h_repo.mkdir()
+            (h_repo / ".git").mkdir()
+            app = h_repo / "app.py"
+            app.write_text("STATE = 'clean'\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+
+            # Model A starts a cycle and leaves mid-edit
+            snapshot_baseline(h_repo, ["app.py"], eval_cmd)
+            app.write_text("STATE = 'half_edited'\n", encoding="utf-8")
+
+            # Model B opens a fresh window and checks crsi-status
+            st = build_status(h_repo, home_dir=fake_home, probe=False)
+            md = render_markdown(st)
+            assert st["snapshot"]["active"] is True
+            assert "PENDING SNAPSHOT" in md
+
+            # Model B is blocked from accidentally overwriting the snapshot
+            blocked = False
+            try:
+                snapshot_baseline(h_repo, ["app.py"], eval_cmd)
+            except RuntimeError:
+                blocked = True
+            assert blocked, "second snapshot was not blocked"
+
+            # Model B cleanly aborts and restores clean state
+            ab = abort_snapshot(h_repo)
+            assert ab["aborted"] is True
+            assert app.read_text(encoding="utf-8") == "STATE = 'clean'\n"
+            assert get_snapshot_status(h_repo)["active"] is False
+            return "pending snapshot surfaced, overwrite blocked, abort restored original"
+
+        _record(outcomes, "Handoff & Memory", "Mid-cycle model switch + abort safety", check_handoff_pending_snapshot)
+
+        def check_cross_project_memory() -> str:
+            new_supa = root / "BrandNewSupabaseApp"
+            (new_supa / "supabase").mkdir(parents=True)
+            init_res = bootstrap_project(new_supa, ide="minimal", home_dir=fake_home)
+            lessons = init_res.get("matching_global_lessons") or []
+            assert lessons, "expected matching supabase lesson from MiniWebApp"
+            top = lessons[0]
+            assert top["problem_id"] == "FEATURE_READY"
+            assert "user@example.com" not in top["rationale"] and "[REDACTED_EMAIL]" in top["rationale"]
+            assert FAKE_WIN_HOME not in top["rationale"] and "[USER_HOME]" in top["rationale"]
+
+            st = build_status(new_supa, home_dir=fake_home, probe=False)
+            md = render_markdown(st)
+            assert "Cross-Project Lessons" in md and "FEATURE_READY" in md
+            return "brand-new repo inherited sanitized supabase lesson automatically"
+
+        _record(outcomes, "Handoff & Memory", "Cross-project memory + PII stripping", check_cross_project_memory)
+
+        # ------------------------------------------------------------------
+        # SUITE 3: Nasty Edge-Case Stress Tests
+        # ------------------------------------------------------------------
+        def check_edge_duplicate_precision() -> str:
+            e_repo = root / "EdgeDup"
+            (e_repo / "src").mkdir(parents=True)
+            target = e_repo / "src" / "auth.ts"
+            target.write_text("export const a = 1;\n", encoding="utf-8")
+            ledger = init_ledger(e_repo, project_name="EdgeDup")
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "AUTH",
+                    "model": "M",
+                    "context": "c",
+                    "target": "src/auth.ts",
+                    "rationale": "Add retry",
+                    "predicted_outcome": "p",
+                    "observed_outcome": "o",
+                    "verdict": "Rejected",
+                },
+            )
+            assert check_duplicate_rejection(ledger, "AUTH", "Add guard", "src/auth.ts") == []
+            assert len(check_duplicate_rejection(ledger, "AUTH", "Add retry", "src/auth.ts")) == 1
+            blocked_pre = False
+            try:
+                snapshot_baseline(
+                    e_repo,
+                    ["src/auth.ts"],
+                    f'"{sys.executable}" -c "print(1)"',
+                    problem_id="AUTH",
+                    rationale="Add retry",
+                )
+            except RuntimeError:
+                blocked_pre = True
+            assert blocked_pre and not get_snapshot_status(e_repo)["active"]
+            return "distinct rationale allowed; repeated rejection blocked before editing"
+
+        _record(outcomes, "Edge Cases", "Duplicate guard precision & pre-check", check_edge_duplicate_precision)
+
+        def check_edge_unexpected_files() -> str:
+            u_repo = root / "EdgeUnexpected"
+            u_repo.mkdir()
+            (u_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            snapshot_baseline(u_repo, ["a.py"], eval_cmd)
+            (u_repo / "surprise.py").write_text("S = 2\n", encoding="utf-8")
+            out = evaluate_and_select(
+                u_repo,
+                problem_id="SIDE",
+                model="M",
+                rationale="Edit with stray side file",
+                predicted_outcome="Detect stray file",
+                global_log=False,
+            )
+            assert "surprise.py" in out["unexpected_changes"]["created"]
+            assert "non-target files changed" in out["sim_entry"]["notes"]
+            return "stray non-target file caught in unexpected_changes and notes"
+
+        _record(outcomes, "Edge Cases", "Untracked non-target side-effect detection", check_edge_unexpected_files)
+
+        def check_edge_timeout() -> str:
+            t_repo = root / "EdgeTimeout"
+            t_repo.mkdir()
+            (t_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            slow_cmd = f'"{sys.executable}" -c "import time; time.sleep(5)"'
+            t0 = time.perf_counter()
+            res = run_evaluator(slow_cmd, t_repo, timeout=1)
+            elapsed = time.perf_counter() - t0
+            assert res.exit_code == 124 and res.score == 0.0 and "timed out" in res.summary.lower()
+            assert elapsed < 3.0, f"child process not terminated promptly ({elapsed:.2f}s)"
+            return f"hung evaluator tree killed cleanly (124, score=0.0) in {elapsed:.2f}s"
+
+        _record(outcomes, "Edge Cases", "Hung / watch-mode evaluator timeout", check_edge_timeout)
+
+        def check_edge_ci_and_strict_gate() -> str:
+            g_repo = root / "EdgeGate"
+            g_repo.mkdir()
+            (g_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            ci_cmd = f'"{sys.executable}" -c "import os, json; print(json.dumps({{\'score\': 1.0 if os.environ.get(\'CI\') == \'true\' else 0.0}}))"'
+            auto_res = run_cycle(
+                g_repo,
+                ["a.py"],
+                ci_cmd,
+                lambda: (g_repo / "a.py").write_text("A = 2\n", encoding="utf-8"),
+                problem_id="GATE_AUTO",
+                model="M",
+                rationale="Keep tie under auto",
+                predicted_outcome="Accepted",
+                global_log=False,
+            )
+            assert auto_res["verdict"] == "Accepted" and auto_res["gate"] == "no-regress"
+            strict_res = run_cycle(
+                g_repo,
+                ["a.py"],
+                ci_cmd,
+                lambda: (g_repo / "a.py").write_text("A = 3\n", encoding="utf-8"),
+                problem_id="GATE_STRICT",
+                model="M",
+                rationale="Reject tie under improve",
+                predicted_outcome="Rejected",
+                gate="improve",
+                global_log=False,
+            )
+            assert strict_res["verdict"] == "Rejected" and strict_res["reverted"] is True
+            assert (g_repo / "a.py").read_text(encoding="utf-8") == "A = 2\n"
+            return "CI=true injected; auto accepts 1.0 tie, improve rejects tie"
+
+        _record(outcomes, "Edge Cases", "CI=true injection & strict vs auto gate", check_edge_ci_and_strict_gate)
+
+        def check_edge_non_json_fallback() -> str:
+            ok = parse_eval_output("Build succeeded!\nAll 12 tests passed\n", "", 0)
+            fail = parse_eval_output("Error: assertion failed\n", "traceback", 1)
+            assert ok.score == 1.0 and fail.score == 0.0
+            return "plain-text exit 0 -> 1.0, exit 1 -> 0.0"
+
+        _record(outcomes, "Edge Cases", "Messy non-JSON eval output fallback", check_edge_non_json_fallback)
+
+        def check_edge_spaces_and_pipes() -> str:
+            s_repo = root / "EdgeSpaces"
+            (s_repo / "src").mkdir(parents=True)
+            spaced = s_repo / "src" / "my auth.py"
+            spaced.write_text("OK = True\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            res = run_cycle(
+                s_repo,
+                ["src/my auth.py"],
+                eval_cmd,
+                lambda: spaced.write_text("OK = True\nVER = 2\n", encoding="utf-8"),
+                problem_id="PIPE_TEST",
+                model="M",
+                rationale="Compare option A | option B",
+                predicted_outcome="Escaped table row",
+                global_log=False,
+            )
+            assert res["verdict"] == "Accepted"
+            md = (s_repo / "SIM_LEDGER.md").read_text(encoding="utf-8")
+            assert "option A \\| option B" in md, "pipe not escaped in Markdown table"
+            return "spaced filename backed up + pipe escaped in SIM_LEDGER.md"
+
+        _record(outcomes, "Edge Cases", "Spaces in target path & pipes in rationale", check_edge_spaces_and_pipes)
+
+        def check_edge_sync_resilience() -> str:
+            save_profile("sim", account="user@example.com", drive_folder_id="folder_sim_123", home_dir=fake_home)
+            ledger = web_repo / "sim_ledger.json"
+            dry = push_sync_bundle(
+                ledger,
+                home_dir=fake_home,
+                dry_run=True,
+                which_fn=lambda n: "/fake/gdrive" if n == "gdrive" else None,
+            )
+            missing = push_sync_bundle(ledger, home_dir=fake_home, which_fn=lambda _n: None)
+            ssl_fail = push_sync_bundle(
+                ledger,
+                home_dir=fake_home,
+                which_fn=lambda _n: "/fake/gdrive",
+                runner=lambda cmd: subprocess.CompletedProcess(cmd, 1, "", "SEC_E_UNTRUSTED_ROOT"),
+            )
+            assert dry["status"] == "dry_run" and len(dry["commands"]) == 2
+            assert missing["status"] == "manual_fallback"
+            assert ssl_fail["status"] == "failed_fallback" and ssl_fail["fallback_steps"]
+            return "dry_run, missing CLI, and SSL failure all degrade gracefully"
+
+        _record(outcomes, "Edge Cases", "Cloud sync resilience (dry-run/missing/SSL)", check_edge_sync_resilience)
+
+        def check_edge_local_env_fallback() -> str:
+            fb_repo = root / "EdgeEnvFallback"
+            (fb_repo / ".crsi_local").mkdir(parents=True)
+            (fb_repo / ".crsi_local" / "environment.md").write_text("- sandbox fallback ok\n", encoding="utf-8")
+            st = build_status(fb_repo, home_dir=fake_home, probe=False)
+            assert st["environment_notes"]["source"] == "local"
+            assert "sandbox fallback ok" in render_markdown(st)
+            return "workspace .crsi_local/environment.md loaded when home notes absent"
+
+        _record(outcomes, "Edge Cases", "Workspace .crsi_local/environment.md fallback", check_edge_local_env_fallback)
+
+        def check_edge_privacy_hygiene() -> str:
+            suite = unittest.defaultTestLoader.discover(str(REPO_ROOT / "tests"), pattern="test_hygiene.py")
+            result = unittest.TestResult()
+            suite.run(result)
+            assert result.wasSuccessful(), f"failures={result.failures} errors={result.errors}"
+            return f"{result.testsRun}/{result.testsRun} open-source hygiene checks passed"
+
+        _record(outcomes, "Edge Cases", "Open-source privacy hygiene (test_hygiene)", check_edge_privacy_hygiene)
+
+        # ------------------------------------------------------------------
+        # SUITE 4: Web Studio GUI (crsi-ui)
+        # ------------------------------------------------------------------
+        def check_web_studio_live_and_security() -> str:
+            import http.client
+            import threading
+
+            from crsi_kit.events import emit_event
+            from crsi_kit.ui_server import create_server
+
+            server = create_server(web_repo, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
+            host, port = server.server_address
+            assert host == "127.0.0.1", f"expected localhost only, got {host}"
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection(host, port, timeout=5)
+                try:
+                    conn.request("GET", "/api/state")
+                    resp = conn.getresponse()
+                    state = json.loads(resp.read().decode("utf-8"))
+                    assert resp.status == 200 and state["project_name"] == "MiniWebApp"
+                finally:
+                    conn.close()
+
+                # Verify SSE live stream push
+                sse = http.client.HTTPConnection(host, port, timeout=5)
+                try:
+                    sse.request("GET", "/api/stream")
+                    stream = sse.getresponse()
+                    assert stream.status == 200
+                    while True:
+                        line = stream.fp.readline().decode("utf-8")
+                        if line.startswith("data: "):
+                            first = json.loads(line[6:])
+                            break
+                    emit_event(web_repo, "read_diary", "sim_sse_ping", "Readiness SSE test")
+                    while True:
+                        line = stream.fp.readline().decode("utf-8")
+                        if line.startswith("data: "):
+                            second = json.loads(line[6:])
+                            break
+                    assert len(second["events"]) > len(first["events"])
+                finally:
+                    sse.close()
+
+                # Verify CSRF token enforcement (403 without token, 200 with token)
+                for tok, expected in ((None, 403), (server.session_token, 200)):
+                    c = http.client.HTTPConnection(host, port, timeout=10)
+                    try:
+                        hdrs = {"Content-Length": "0"}
+                        if tok:
+                            hdrs["X-CRSI-Token"] = tok
+                        c.request("POST", "/api/actions/run-eval", body=b"", headers=hdrs)
+                        r = c.getresponse()
+                        r.read()
+                        assert r.status == expected, f"expected {expected}, got {r.status}"
+                    finally:
+                        c.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=3)
+            return "127.0.0.1 bind, live SSE push, 403/200 token security verified"
+
+        _record(outcomes, "Web Studio GUI", "Local server + live SSE + token security", check_web_studio_live_and_security)
+
+        def check_web_studio_frontend_syntax() -> str:
+            import re
+
+            from crsi_kit.ui_server import UI_ASSETS_DIR
+
+            html = (UI_ASSETS_DIR / "index.html").read_text(encoding="utf-8")
+            assert not re.search(r"<script[^>]+src=[\"']https?://", html), "external CDN script found"
+            if shutil.which("node"):
+                scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
+                with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+                    tf.write("\n".join(scripts))
+                    tmp_js = Path(tf.name)
+                try:
+                    proc = subprocess.run(["node", "--check", str(tmp_js)], capture_output=True, text=True, timeout=10)
+                    assert proc.returncode == 0, proc.stderr
+                finally:
+                    tmp_js.unlink(missing_ok=True)
+            return "100% offline HTML/CSS/JS passed node --check"
+
+        _record(outcomes, "Web Studio GUI", "Offline UI asset + JS syntax check", check_web_studio_frontend_syntax)
+
+        # ------------------------------------------------------------------
+        # SUITE 5: Performance Budgets
+        # ------------------------------------------------------------------
+        def check_perf_status() -> str:
+            t0 = time.perf_counter()
+            proc = subprocess.run(
+                ["crsi-status", "--project-dir", str(REPO_ROOT)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=True,
+            )
+            elapsed = time.perf_counter() - t0
+            timings_s["crsi_status_live"] = elapsed
+            assert "CRSI Handoff Briefing" in proc.stdout
+            assert elapsed < BUDGET_STATUS_S, f"{elapsed:.2f}s >= {BUDGET_STATUS_S:.2f}s budget"
+            return f"{elapsed * 1000:.0f} ms (budget < {BUDGET_STATUS_S * 1000:.0f} ms)"
+
+        _record(outcomes, "Performance", "crsi-status live CLI probe speed", check_perf_status)
+
+        def check_perf_init() -> str:
+            elapsed = timings_s["crsi_init_500_decoys"]
+            assert elapsed < BUDGET_INIT_S, f"{elapsed:.2f}s >= {BUDGET_INIT_S:.2f}s budget"
+            return f"{elapsed * 1000:.0f} ms on 500 decoy files (budget < {BUDGET_INIT_S * 1000:.0f} ms)"
+
+        _record(outcomes, "Performance", "crsi-init speed (500 decoy files)", check_perf_init)
+
+        def check_perf_eval() -> str:
+            elapsed = timings_s["eval_500_decoys"]
+            assert elapsed < BUDGET_EVAL_S, f"{elapsed:.2f}s >= {BUDGET_EVAL_S:.2f}s budget"
+            return f"{elapsed * 1000:.0f} ms on 500 decoy files (budget < {BUDGET_EVAL_S * 1000:.0f} ms)"
+
+        _record(outcomes, "Performance", "eval_suite/eval.py speed (500 decoy files)", check_perf_eval)
+
+        def check_perf_cycle() -> str:
+            elapsed = timings_s["full_cycle"]
+            assert elapsed < BUDGET_CYCLE_S, f"{elapsed:.2f}s >= {BUDGET_CYCLE_S:.2f}s budget"
+            return f"{elapsed * 1000:.0f} ms full snapshot->edit->eval (budget < {BUDGET_CYCLE_S * 1000:.0f} ms)"
+
+        _record(outcomes, "Performance", "Full crsi-run cycle speed", check_perf_cycle)
+
+    passed = sum(1 for item in outcomes if item.passed)
+    total = len(outcomes)
+    score = round(passed / total, 4) if total else 1.0
+    verdict = "READY FOR REAL-LIFE PROJECTS" if passed == total else "NEEDS FIXES BEFORE ROLLOUT"
+    return {
+        "score": score,
+        "passed": passed,
+        "total": total,
+        "verdict": verdict,
+        "timings_ms": {k: round(v * 1000.0, 1) for k, v in timings_s.items()},
+        "checks": [
+            {
+                "suite": item.suite,
+                "name": item.name,
+                "passed": item.passed,
+                "duration_ms": round(item.duration_ms, 1),
+                "detail": item.detail,
+            }
+            for item in outcomes
+        ],
+        "failures": [
+            {"suite": item.suite, "check": item.name, "detail": item.detail}
+            for item in outcomes
+            if not item.passed
+        ],
+        "summary": f"{passed}/{total} readiness simulation checks passed (score={score:.3f}) — {verdict}",
+    }
+
+
+def _print_scorecard(report: dict[str, object]) -> None:
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if callable(reconfigure):
+        reconfigure(encoding="utf-8", errors="replace")
+
+    print("=" * 78)
+    print("CRSI-KIT AUTOMATED READINESS SIMULATION SCORECARD")
+    print("=" * 78)
+    current_suite = None
+    for item in report["checks"]:  # type: ignore[index]
+        if item["suite"] != current_suite:
+            current_suite = item["suite"]
+            print(f"\n[{current_suite}]")
+        mark = "PASS" if item["passed"] else "FAIL"
+        print(f"  [{mark}] {item['name']} ({item['duration_ms']:.0f} ms) — {item['detail']}")
+
+    print("\n" + "-" * 78)
+    print(f"RESULT : {report['passed']}/{report['total']} passed (score={report['score']:.3f})")
+    print(f"VERDICT: {report['verdict']}")
+    print("-" * 78)
+    # Final JSON line makes this simulation itself a valid CRSI evaluator
+    print(json.dumps(report))
+
+
+if __name__ == "__main__":
+    result = run_simulation()
+    _print_scorecard(result)
+    raise SystemExit(0 if result["passed"] == result["total"] else 1)

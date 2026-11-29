@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-mode="simple">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRSI Studio — Live AI Self-Improvement Pipeline</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --canvas-bg: #eef2f8;
+      --canvas-dot: #cbd5e1;
+      --card: #ffffff;
+      --card-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ef;
+      --wire: #94a3b8;
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.12);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.13);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.13);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --canvas-bg: #0f172a;
+      --canvas-dot: #263449;
+      --card: #151f32;
+      --card-alt: #1b2840;
+      --ink: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #28364f;
+      --wire: #475569;
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.18);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.16);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+    }
+    .sub-path {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--ink);
+    }
+    .pill.live { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+    .pill.warn { border-color: var(--amber); background: var(--amber-soft); color: var(--amber); }
+    .pill.stack { font-family: var(--mono); font-weight: 500; color: var(--blue); border-color: var(--blue-soft); background: var(--blue-soft); }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .seg button, .btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg button.active {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--ink);
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn.danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+    }
+    .toast {
+      margin-left: auto;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .toast.ok { color: var(--green); }
+    .toast.err { color: var(--red); }
+
+    .dropzone {
+      display: none;
+      border: 2px dashed var(--blue);
+      background: var(--blue-soft);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .dropzone.show { display: block; }
+    .dropzone.dragover { background: var(--green-soft); border-color: var(--green); }
+    .dropzone h3 { margin: 0 0 6px; font-size: 0.98rem; }
+    .dropzone p { margin: 0 0 10px; font-size: 0.84rem; color: var(--muted); }
+
+    /* Banner */
+    .banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--amber);
+      background: var(--amber-soft);
+      color: var(--ink);
+      font-size: 0.9rem;
+    }
+    .banner.show { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+    /* ComfyUI-inspired pipeline canvas */
+    .canvas-card {
+      background: var(--canvas-bg);
+      background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+      background-size: 18px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .canvas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .canvas-head h2 { margin: 0; font-size: 0.98rem; }
+    .hint { font-size: 0.8rem; color: var(--muted); }
+
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(150px, 1fr));
+      gap: 16px;
+      align-items: stretch;
+      overflow-x: auto;
+      padding: 6px 2px 10px;
+    }
+    .node {
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+      min-height: 112px;
+    }
+    .node:hover { transform: translateY(-2px); }
+    .node.selected { box-shadow: 0 0 0 3px var(--blue-soft); border-color: var(--blue); }
+
+    /* ComfyUI-style ports & wire connector */
+    .node::before, .node::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--wire);
+      border: 2px solid var(--card);
+      transform: translateY(-50%);
+    }
+    .node::before { left: -6px; }
+    .node::after { right: -6px; }
+    .node:first-child::before { display: none; }
+    .node:last-child::after { display: none; }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .node-title { font-size: 0.82rem; font-weight: 700; }
+    .node-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--card-alt);
+      color: var(--muted);
+    }
+    .node-summary {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .node-time {
+      margin-top: auto;
+      font-size: 0.68rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    /* Node live states */
+    .node[data-status="ok"], .node[data-status="accepted"] { border-color: var(--green); }
+    .node[data-status="ok"] .node-badge, .node[data-status="accepted"] .node-badge { background: var(--green-soft); color: var(--green); }
+    .node[data-status="ok"]::after, .node[data-status="accepted"]::after { background: var(--green); }
+
+    .node[data-status="running"] {
+      border-color: var(--blue);
+      animation: pulseGlow 1.5s infinite;
+    }
+    .node[data-status="running"] .node-badge { background: var(--blue-soft); color: var(--blue); }
+    .node[data-status="running"]::after { background: var(--blue); }
+
+    .node[data-status="warn"] { border-color: var(--amber); }
+    .node[data-status="warn"] .node-badge { background: var(--amber-soft); color: var(--amber); }
+
+    .node[data-status="rejected"], .node[data-status="error"] { border-color: var(--red); }
+    .node[data-status="rejected"] .node-badge, .node[data-status="error"] .node-badge { background: var(--red-soft); color: var(--red); }
+
+    .node[data-status="aborted"] { border-color: var(--purple); }
+    .node[data-status="aborted"] .node-badge { background: var(--purple-soft); color: var(--purple); }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 var(--blue-soft); }
+      50% { box-shadow: 0 0 0 6px var(--blue-soft); }
+    }
+
+    /* KPI + Chart + Inspector Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+    .kpi-val.green { color: var(--green); }
+    .kpi-val.red { color: var(--red); }
+    .kpi-val.blue { color: var(--blue); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Diff & code blocks */
+    .diff-box, .code-box {
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      max-height: 290px;
+      overflow-y: auto;
+      white-space: pre;
+      margin: 0;
+    }
+    .diff-line-add { color: var(--green); background: var(--green-soft); display: block; }
+    .diff-line-del { color: var(--red); background: var(--red-soft); display: block; }
+    .diff-line-hunk { color: var(--blue); font-weight: 700; display: block; }
+
+    /* Table */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar input {
+      flex: 1;
+      min-width: 180px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--ink);
+      font-size: 0.85rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .tag.Accepted { background: var(--green-soft); color: var(--green); }
+    .tag.Rejected { background: var(--red-soft); color: var(--red); }
+    .tag.Baseline { background: var(--blue-soft); color: var(--blue); }
+
+    .list-cards { display: flex; flex-direction: column; gap: 8px; }
+    .mini-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      font-size: 0.82rem;
+    }
+    .mini-card.reject { border-left: 4px solid var(--red); }
+    .mini-card.lesson { border-left: 4px solid var(--blue); }
+
+    /* Builder-only sections */
+    html[data-mode="simple"] .builder-only { display: none; }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: 78px 92px 1fr;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.78rem;
+      align-items: baseline;
+    }
+    .event-row code { font-family: var(--mono); font-size: 0.74rem; }
+
+    .tool-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    @media (max-width: 960px) {
+      .two-col { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <h1 id="project-title">CRSI Studio</h1>
+          <span id="conn-pill" class="pill warn">● Connecting...</span>
+          <span id="stack-pills"></span>
+        </div>
+        <div id="project-path" class="sub-path">Loading workspace...</div>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="View mode">
+          <button id="mode-simple" class="active" type="button">Simple Mode</button>
+          <button id="mode-builder" type="button">Under-the-Hood</button>
+        </div>
+        <button id="theme-toggle" class="btn" type="button">Dark ComfyUI</button>
+      </div>
+    </header>
+
+    <div class="action-bar" id="action-bar">
+      <button id="btn-run-eval" class="btn primary live-only" type="button">▶ Run Safety Check</button>
+      <button id="btn-copy-prompt" class="btn" type="button">📋 Copy Plan-First Prompt</button>
+      <button id="btn-export-comm" class="btn" type="button">🌍 Export Safe Lessons</button>
+      <button id="btn-open-file" class="btn" type="button">📂 Load JSON / CSV</button>
+      <input id="file-picker" type="file" accept=".json,.csv" style="display:none;" />
+      <span id="action-toast" class="toast"></span>
+    </div>
+
+    <div id="dropzone" class="dropzone">
+      <h3>Zero-Install Offline Viewer — Drop your Diary here</h3>
+      <p>Drag &amp; drop <code>sim_ledger.json</code> or Google Sheets <code>SIM_Master_Ledger.csv</code> (100% private in your browser, nothing uploaded).</p>
+      <button id="btn-drop-choose" class="btn primary" type="button">Choose sim_ledger.json or CSV</button>
+    </div>
+
+    <div id="snapshot-banner" class="banner"></div>
+
+    <section class="canvas-card">
+      <div class="canvas-head">
+        <h2 id="pipeline-heading">Live AI Safety Pipeline</h2>
+        <span class="hint">Click any node to inspect what happened at that step</span>
+      </div>
+      <div id="pipeline-row" class="pipeline-row"></div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Latest Score</div><div id="kpi-score" class="kpi-val blue">-</div></div>
+      <div class="kpi"><div class="kpi-label">Kept (Accepted)</div><div id="kpi-accepted" class="kpi-val green">0</div></div>
+      <div class="kpi"><div class="kpi-label">Auto-Undone (Rejected)</div><div id="kpi-rejected" class="kpi-val red">0</div></div>
+      <div class="kpi"><div class="kpi-label">Total Logged Runs</div><div id="kpi-total" class="kpi-val">0</div></div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <h3>
+          <span id="inspector-title">Step Inspector</span>
+          <span id="inspector-badge" class="pill">Select a node</span>
+        </h3>
+        <div id="inspector-body" class="hint">Click any node in the pipeline above to inspect details, diffs, and evaluator output.</div>
+      </div>
+      <div class="panel">
+        <h3>
+          <span>Score Trajectory</span>
+          <span id="eval-cmd-pill" class="pill stack">-</span>
+        </h3>
+        <div id="score-chart"></div>
+      </div>
+    </section>
+
+    <section class="two-col builder-only">
+      <div class="panel">
+        <h3><span>Live File Diff (Before vs After)</span><span id="diff-meta" class="hint"></span></h3>
+        <div id="live-diff-container" class="hint">No active file diff captured yet.</div>
+      </div>
+      <div class="panel">
+        <h3><span>Under-the-Hood Event Stream</span><span id="events-count" class="hint">0 events</span></h3>
+        <div id="events-feed" style="max-height: 290px; overflow-y: auto;"></div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <h3><span>Experiment Diary (SIM Ledger)</span></h3>
+        <div class="filter-bar">
+          <input id="diary-search" type="search" placeholder="Filter by problem, file, or rationale..." />
+          <div class="seg" id="verdict-filters">
+            <button data-verdict="ALL" class="active" type="button">All</button>
+            <button data-verdict="Accepted" type="button">Accepted</button>
+            <button data-verdict="Rejected" type="button">Rejected</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Problem</th><th>Verdict</th><th>Score</th><th>Rationale</th></tr>
+            </thead>
+            <tbody id="diary-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3><span>Mistakes Not to Repeat &amp; Shared Lessons</span></h3>
+        <div id="rejected-list" class="list-cards"></div>
+        <div id="cross-lessons-wrap" style="margin-top: 8px;">
+          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Cross-Project Lessons (Matching Stacks)</span></h3>
+          <div id="cross-lessons-list" class="list-cards"></div>
+        </div>
+        <div class="builder-only" style="margin-top: 8px;">
+          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Local CLI Probe &amp; Machine Notes</span></h3>
+          <div id="tools-grid" class="tool-grid"></div>
+          <pre id="env-notes-box" class="code-box" style="margin-top: 8px; display: none;"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    window.__CRSI_TOKEN__ = "__CRSI_SESSION_TOKEN__";
+
+    const STAGE_META = {
+      read_diary: { simple: "1. Read Diary", builder: "1. Read SIM & Status", help: "Loads your project diary, past mistakes, and machine notes before planning." },
+      pre_check: { simple: "2. Check Past Fails", builder: "2. Duplicate Guard", help: "Blocks repeating an approach that already failed under the same problem ID." },
+      snapshot: { simple: "3. Save Backup", builder: "3. Snapshot Baseline", help: "Saves backup copies of target files and records your starting score." },
+      edit_diff: { simple: "4. Edit File", builder: "4. Live Edit & Diff", help: "Tracks the single focused change made to your target file(s)." },
+      evaluate: { simple: "5. Run Safety Quiz", builder: "5. Evaluator & Gate", help: "Runs your real tests/checks with CI=true and timeout protection." },
+      decision: { simple: "6. Keep or Undo", builder: "6. Selector & Log", help: "Keeps verified edits or auto-reverts regressions, then logs to SIM." }
+    };
+
+    let currentState = null;
+    let selectedStage = "decision";
+    let verdictFilter = "ALL";
+    let searchQuery = "";
+
+    function escHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function shortTime(iso) {
+      if (!iso) return "";
+      const match = String(iso).match(/T(\d{2}:\d{2}:\d{2})/);
+      return match ? match[1] : String(iso).slice(0, 19);
+    }
+
+    function renderDiffHtml(diffText) {
+      if (!diffText) return '<div class="hint">No lines changed.</div>';
+      const lines = diffText.split("\n").map((line) => {
+        const safe = escHtml(line);
+        if (line.startsWith("+") && !line.startsWith("+++")) return '<span class="diff-line-add">' + safe + "</span>";
+        if (line.startsWith("-") && !line.startsWith("---")) return '<span class="diff-line-del">' + safe + "</span>";
+        if (line.startsWith("@@")) return '<span class="diff-line-hunk">' + safe + "</span>";
+        return safe + "\n";
+      });
+      return '<pre class="diff-box">' + lines.join("") + "</pre>";
+    }
+
+    function renderPipeline(state) {
+      const mode = document.documentElement.dataset.mode || "simple";
+      const order = state.pipeline_order || Object.keys(STAGE_META);
+      const nodes = state.pipeline || {};
+      const row = document.getElementById("pipeline-row");
+      row.innerHTML = order.map((stage) => {
+        const meta = STAGE_META[stage] || { simple: stage, builder: stage };
+        const node = nodes[stage] || { status: "idle", summary: "Waiting" };
+        const title = mode === "builder" ? meta.builder : meta.simple;
+        const sel = stage === selectedStage ? " selected" : "";
+        return (
+          '<div class="node' + sel + '" data-stage="' + escHtml(stage) + '" data-status="' + escHtml(node.status || "idle") + '">' +
+            '<div class="node-head">' +
+              '<span class="node-title">' + escHtml(title) + '</span>' +
+              '<span class="node-badge">' + escHtml(node.status || "idle") + '</span>' +
+            '</div>' +
+            '<div class="node-summary">' + escHtml(node.summary || "Waiting") + '</div>' +
+            '<div class="node-time">' + escHtml(shortTime(node.timestamp)) + '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      row.querySelectorAll(".node").forEach((el) => {
+        el.addEventListener("click", () => {
+          selectedStage = el.dataset.stage;
+          renderPipeline(currentState);
+          renderInspector(currentState);
+        });
+      });
+    }
+
+    function renderInspector(state) {
+      const mode = document.documentElement.dataset.mode || "simple";
+      const meta = STAGE_META[selectedStage] || { simple: selectedStage, builder: selectedStage, help: "" };
+      const node = (state.pipeline || {})[selectedStage] || { status: "idle", summary: "Waiting", data: {} };
+      document.getElementById("inspector-title").textContent = mode === "builder" ? meta.builder : meta.simple;
+      document.getElementById("inspector-badge").textContent = node.status || "idle";
+
+      const parts = [
+        '<p style="margin:0 0 8px;"><strong>What this step does:</strong> ' + escHtml(meta.help) + "</p>",
+        '<p style="margin:0 0 10px;"><strong>Latest result:</strong> ' + escHtml(node.summary || "Waiting") + "</p>"
+      ];
+
+      const data = node.data || {};
+      if (selectedStage === "edit_diff") {
+        const diffs = data.diffs || state.live_diffs || [];
+        if (diffs.length) {
+          parts.push(diffs.map((d) => '<div style="margin-bottom:8px;"><div class="hint" style="margin-bottom:4px;">' + escHtml(d.file) + " (+" + d.added + " / -" + d.removed + ")</div>" + renderDiffHtml(d.diff) + "</div>").join(""));
+        }
+      }
+
+      if (mode === "builder") {
+        if (data.stdout_preview) {
+          parts.push('<div class="hint" style="margin:6px 0 4px;">Evaluator stdout</div><pre class="code-box">' + escHtml(data.stdout_preview) + "</pre>");
+        }
+        if (data.stderr_preview) {
+          parts.push('<div class="hint" style="margin:6px 0 4px;">Evaluator stderr</div><pre class="code-box">' + escHtml(data.stderr_preview) + "</pre>");
+        }
+        if (Object.keys(data).length) {
+          parts.push('<div class="hint" style="margin:8px 0 4px;">Raw Node Payload</div><pre class="code-box">' + escHtml(JSON.stringify(data, null, 2)) + "</pre>");
+        }
+      }
+      document.getElementById("inspector-body").innerHTML = parts.join("");
+    }
+
+    function renderScoreChart(entries) {
+      const wrap = document.getElementById("score-chart");
+      const scored = (entries || []).filter((e) => typeof e.candidate_score === "number");
+      if (!scored.length) {
+        wrap.innerHTML = '<div class="hint">Run your first CRSI cycle to plot score progress here.</div>';
+        return;
+      }
+      const w = 440, h = 155, padL = 34, padR = 16, padT = 16, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const pts = scored.map((e, idx) => {
+        const x = padL + (scored.length === 1 ? plotW / 2 : (idx / (scored.length - 1)) * plotW);
+        const clamped = Math.max(0, Math.min(1, Number(e.candidate_score)));
+        const y = padT + (1 - clamped) * plotH;
+        return { x, y, entry: e };
+      });
+      const poly = pts.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+      const dots = pts.map((p) => {
+        const col = p.entry.verdict === "Accepted" ? "var(--green)" : (p.entry.verdict === "Rejected" ? "var(--red)" : "var(--blue)");
+        const label = escHtml(p.entry.id + " (" + p.entry.verdict + "): " + Number(p.entry.candidate_score).toFixed(3));
+        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="5" fill="' + col + '"><title>' + label + "</title></circle>";
+      }).join("");
+
+      wrap.innerHTML =
+        '<svg viewBox="0 0 ' + w + " " + h + '" style="width:100%;height:auto;display:block;">' +
+          '<line x1="' + padL + '" y1="' + padT + '" x2="' + (w - padR) + '" y2="' + padT + '" stroke="var(--border)" stroke-dasharray="4 4" />' +
+          '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />' +
+          '<text x="4" y="' + (padT + 4) + '" font-size="10" fill="var(--muted)">1.0</text>' +
+          '<text x="4" y="' + (padT + plotH + 3) + '" font-size="10" fill="var(--muted)">0.0</text>' +
+          '<polyline fill="none" stroke="var(--blue)" stroke-width="2.5" points="' + poly + '" />' +
+          dots +
+        "</svg>";
+    }
+
+    function renderDiary(entries) {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = (entries || []).filter((e) => {
+        if (verdictFilter !== "ALL" && e.verdict !== verdictFilter) return false;
+        if (!q) return true;
+        const hay = [e.id, e.problem_id, e.target, e.rationale, e.observed_outcome].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+      const tbody = document.getElementById("diary-tbody");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="hint">No matching diary entries yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.slice().reverse().map((e) => {
+        const score = (typeof e.baseline_score === "number" && typeof e.candidate_score === "number")
+          ? e.baseline_score.toFixed(2) + " → " + e.candidate_score.toFixed(2)
+          : "-";
+        return (
+          "<tr>" +
+            "<td><code>" + escHtml(e.id) + "</code></td>" +
+            "<td><code>" + escHtml(e.problem_id) + "</code></td>" +
+            '<td><span class="tag ' + escHtml(e.verdict) + '">' + escHtml(e.verdict) + "</span></td>" +
+            "<td><code>" + escHtml(score) + "</code></td>" +
+            "<td>" + escHtml(e.rationale) + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function renderState(state) {
+      currentState = state;
+      const status = state.status || {};
+      const entries = state.entries || [];
+
+      document.getElementById("project-title").textContent = "CRSI Studio — " + (state.project_name || "Project");
+      document.getElementById("project-path").textContent = state.project_root || "";
+      document.getElementById("eval-cmd-pill").textContent = status.recommended_eval_cmd || "-";
+
+      const stacks = status.stacks || [];
+      document.getElementById("stack-pills").innerHTML = (stacks.length ? stacks : ["general"])
+        .map((s) => '<span class="pill stack">' + escHtml(s) + "</span>").join(" ");
+
+      const snap = status.snapshot || {};
+      const banner = document.getElementById("snapshot-banner");
+      if (snap.active) {
+        banner.classList.add("show");
+        banner.innerHTML =
+          "<div><strong>⚠️ Active Backup Pending:</strong> Editing <code>" + escHtml((snap.targets || []).join(", ")) +
+          "</code> (baseline " + escHtml(snap.baseline_score) + "). Finish with <code>crsi-run evaluate</code> or restore now.</div>" +
+          '<button id="btn-abort-snap" class="btn danger" type="button">↩ Undo Pending Backup</button>';
+        const abortBtn = document.getElementById("btn-abort-snap");
+        if (abortBtn) abortBtn.addEventListener("click", handleAbortSnapshot);
+      } else {
+        banner.classList.remove("show");
+        banner.innerHTML = "";
+      }
+
+      const accepted = entries.filter((e) => e.verdict === "Accepted").length;
+      const rejected = entries.filter((e) => e.verdict === "Rejected").length;
+      const lastScored = entries.slice().reverse().find((e) => typeof e.candidate_score === "number");
+      document.getElementById("kpi-score").textContent = lastScored ? Number(lastScored.candidate_score).toFixed(3) : "-";
+      document.getElementById("kpi-accepted").textContent = String(accepted);
+      document.getElementById("kpi-rejected").textContent = String(rejected);
+      document.getElementById("kpi-total").textContent = String(entries.length);
+
+      renderPipeline(state);
+      renderInspector(state);
+      renderScoreChart(entries);
+      renderDiary(entries);
+
+      // Live diff section (prefer active snapshot live diffs, else last edit_diff event)
+      const diffNode = (state.pipeline || {}).edit_diff || {};
+      const diffs = (state.live_diffs && state.live_diffs.length) ? state.live_diffs : ((diffNode.data || {}).diffs || []);
+      const diffEl = document.getElementById("live-diff-container");
+      document.getElementById("diff-meta").textContent = diffs.length ? diffs.length + " file(s)" : "";
+      diffEl.innerHTML = diffs.length
+        ? diffs.map((d) => '<div style="margin-bottom:8px;"><div class="hint" style="margin-bottom:4px;"><code>' + escHtml(d.file) + "</code> (+" + d.added + " / -" + d.removed + ")</div>" + renderDiffHtml(d.diff) + "</div>").join("")
+        : '<div class="hint">No file diff captured yet. Start a CRSI cycle to watch live edits.</div>';
+
+      // Events feed
+      const events = state.events || [];
+      document.getElementById("events-count").textContent = events.length + " event(s)";
+      document.getElementById("events-feed").innerHTML = events.length
+        ? events.slice().reverse().map((ev) =>
+            '<div class="event-row">' +
+              "<code>" + escHtml(shortTime(ev.timestamp)) + "</code>" +
+              '<span class="pill">' + escHtml(ev.stage) + "</span>" +
+              "<span>" + escHtml(ev.summary) + "</span>" +
+            "</div>"
+          ).join("")
+        : '<div class="hint">No telemetry events yet.</div>';
+
+      // Rejected cards
+      const rejEntries = entries.filter((e) => e.verdict === "Rejected");
+      document.getElementById("rejected-list").innerHTML = rejEntries.length
+        ? rejEntries.slice().reverse().map((e) =>
+            '<div class="mini-card reject"><strong>' + escHtml(e.id) + " · <code>" + escHtml(e.problem_id) + "</code></strong><br/>" +
+            escHtml(e.rationale) + '<div class="hint">Observed: ' + escHtml(e.observed_outcome) + "</div></div>"
+          ).join("")
+        : '<div class="hint">No rejected pitfalls recorded yet — clean slate!</div>';
+
+      // Cross-project lessons
+      const lessons = status.cross_project_lessons || [];
+      document.getElementById("cross-lessons-list").innerHTML = lessons.length
+        ? lessons.map((l) =>
+            '<div class="mini-card lesson"><strong>' + escHtml(l.verdict) + " · <code>" + escHtml(l.problem_id) + "</code></strong> " +
+            '<span class="hint">[' + escHtml((l.stack_tags || []).join(", ")) + "]</span><br/>" + escHtml(l.rationale) + "</div>"
+          ).join("")
+        : '<div class="hint">Matching lessons from your other local repos will appear here automatically.</div>';
+
+      // Tools & notes
+      const tools = status.tools || {};
+      document.getElementById("tools-grid").innerHTML = Object.keys(tools).length
+        ? Object.entries(tools).map(([name, info]) => {
+            const cls = info.installed ? "pill live" : "pill";
+            const label = info.installed ? (info.version || "found") : "missing";
+            return '<span class="' + cls + '">' + escHtml(name + ": " + label) + "</span>";
+          }).join("")
+        : '<span class="hint">CLI probe runs in background...</span>';
+
+      const notes = status.environment_notes || {};
+      const notesBox = document.getElementById("env-notes-box");
+      if (notes.available && (notes.lines || []).length) {
+        notesBox.style.display = "block";
+        notesBox.textContent = notes.lines.join("\n");
+      } else {
+        notesBox.style.display = "none";
+      }
+    }
+
+    function setMode(mode) {
+      document.documentElement.dataset.mode = mode;
+      document.getElementById("mode-simple").classList.toggle("active", mode === "simple");
+      document.getElementById("mode-builder").classList.toggle("active", mode === "builder");
+      try { localStorage.setItem("crsi_mode", mode); } catch (_) {}
+      if (currentState) {
+        renderPipeline(currentState);
+        renderInspector(currentState);
+      }
+    }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      document.getElementById("theme-toggle").textContent = theme === "dark" ? "Light Mode" : "Dark ComfyUI";
+      try { localStorage.setItem("crsi_theme", theme); } catch (_) {}
+    }
+
+    document.getElementById("mode-simple").addEventListener("click", () => setMode("simple"));
+    document.getElementById("mode-builder").addEventListener("click", () => setMode("builder"));
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const cur = document.documentElement.dataset.theme || "light";
+      setTheme(cur === "dark" ? "light" : "dark");
+    });
+    document.getElementById("diary-search").addEventListener("input", (ev) => {
+      searchQuery = ev.target.value || "";
+      if (currentState) renderDiary(currentState.entries);
+    });
+    document.getElementById("verdict-filters").querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        verdictFilter = btn.dataset.verdict;
+        document.getElementById("verdict-filters").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+        if (currentState) renderDiary(currentState.entries);
+      });
+    });
+
+    try {
+      const savedTheme = localStorage.getItem("crsi_theme");
+      if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+      const savedMode = localStorage.getItem("crsi_mode");
+      if (savedMode === "builder" || savedMode === "simple") setMode(savedMode);
+    } catch (_) {}
+
+    const IS_OFFLINE_STATIC = (
+      window.location.protocol === "file:" ||
+      window.__CRSI_TOKEN__ === "__CRSI_" + "SESSION_TOKEN__"
+    );
+
+    function showToast(msg, kind) {
+      const el = document.getElementById("action-toast");
+      el.className = "toast" + (kind ? " " + kind : "");
+      el.textContent = msg;
+    }
+
+    async function postAction(path) {
+      const resp = await fetch(path, {
+        method: "POST",
+        headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ }
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
+      return data;
+    }
+
+    async function handleRunEval() {
+      const btn = document.getElementById("btn-run-eval");
+      btn.disabled = true;
+      showToast("Running safety check...", "");
+      try {
+        const res = await postAction("/api/actions/run-eval");
+        showToast((res.ok ? "Passed: " : "Failed: ") + res.summary, res.ok ? "ok" : "err");
+      } catch (err) {
+        showToast("Check error: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleAbortSnapshot() {
+      showToast("Restoring backup...", "");
+      try {
+        const res = await postAction("/api/actions/abort-snapshot");
+        const count = (res.restored || []).length;
+        showToast(res.aborted ? "Restored " + count + " file(s) cleanly." : "No active snapshot.", "ok");
+      } catch (err) {
+        showToast("Undo error: " + err.message, "err");
+      }
+    }
+
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function sanitizeClientText(text) {
+      return String(text || "")
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]")
+        .replace(/[A-Za-z]:\\Users\\[^\\\s"'`]+/gi, "[USER_HOME]")
+        .replace(/(?:\/Users\/|\/home\/)[A-Za-z0-9._-]+/g, "[USER_HOME]")
+        .replace(/https?:\/\/docs\.google\.com\/\S+/g, "[DRIVE_URL]");
+    }
+
+    async function handleExportCommunity() {
+      if (!IS_OFFLINE_STATIC) {
+        try {
+          const res = await postAction("/api/actions/export-community");
+          downloadTextFile("COMMUNITY_LESSONS.md", res.markdown || "");
+          showToast("Exported " + res.lesson_count + " anonymized lesson(s).", "ok");
+          return;
+        } catch (err) {
+          showToast("Export error: " + err.message, "err");
+          return;
+        }
+      }
+      const entries = (currentState && currentState.entries) || [];
+      const usable = entries.filter((e) => e.verdict === "Accepted" || e.verdict === "Rejected");
+      if (!usable.length) {
+        showToast("Load a ledger with Accepted/Rejected entries first.", "err");
+        return;
+      }
+      const lines = ["# Community Stack Lessons (Anonymized)", ""];
+      usable.forEach((e) => {
+        lines.push("- **" + e.verdict + "** `" + e.problem_id + "`: " + sanitizeClientText(e.rationale) + " -> " + sanitizeClientText(e.observed_outcome));
+      });
+      downloadTextFile("COMMUNITY_LESSONS.md", lines.join("\n") + "\n");
+      showToast("Downloaded " + usable.length + " anonymized lesson(s).", "ok");
+    }
+
+    async function handleCopyPrompt() {
+      const proj = (currentState && currentState.project_name) || "this project";
+      const stacks = ((currentState && currentState.status && currentState.status.stacks) || []).join(", ") || "general";
+      const evalCmd = (currentState && currentState.status && currentState.status.recommended_eval_cmd) || "python eval_suite/eval.py";
+      const text = (currentState && currentState.start_prompt) || (
+        "Project: " + proj + "\nStacks: " + stacks + "\nVerification command: " + evalCmd +
+        "\n\nStage 1 — Plan First (No Code Yet):\n1. Run `crsi-status` (or read `sim_ledger.json`) to avoid repeating past Rejected ideas.\n2. Share your plain-English plan first and wait for my approval.\n\nStage 2 — Build & Verify:\n1. Snapshot before editing (`crsi-run snapshot`).\n2. Make ONE focused change and run `crsi-run evaluate`."
+      );
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Plan-First prompt copied to clipboard!", "ok");
+      } catch (_) {
+        showToast("Clipboard blocked; open START_PROMPT.md to copy.", "err");
+      }
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cell += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ",") { row.push(cell); cell = ""; }
+          else if (ch === "\r" && next === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+          else if (ch === "\n" || ch === "\r") { row.push(cell); rows.push(row); row = []; cell = ""; }
+          else { cell += ch; }
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter((r) => r.some((v) => String(v).trim() !== ""));
+    }
+
+    function buildOfflineState(projectName, stacks, entries) {
+      const last = entries.length ? entries[entries.length - 1] : null;
+      const decisionStatus = !last ? "idle" : (last.verdict === "Accepted" ? "accepted" : (last.verdict === "Rejected" ? "rejected" : "ok"));
+      return {
+        project_name: projectName || "Offline Diary",
+        project_root: "Offline Browser Mode (100% private — no files uploaded)",
+        status: {
+          stacks: stacks || [],
+          recommended_eval_cmd: "Offline Viewer",
+          snapshot: { active: false },
+          cross_project_lessons: [],
+          tools: {},
+          environment_notes: { available: false }
+        },
+        entries: entries,
+        live_diffs: [],
+        events: [],
+        pipeline_order: ["read_diary", "pre_check", "snapshot", "edit_diff", "evaluate", "decision"],
+        pipeline: {
+          read_diary: { stage: "read_diary", status: "ok", summary: "Loaded " + entries.length + " entry(ies) from file", data: {} },
+          pre_check: { stage: "pre_check", status: "ok", summary: entries.filter((e) => e.verdict === "Rejected").length + " rejected pitfall(s) indexed", data: {} },
+          snapshot: { stage: "snapshot", status: "idle", summary: "Available in local crsi-ui mode", data: {} },
+          edit_diff: { stage: "edit_diff", status: "idle", summary: "Available in local crsi-ui mode", data: {} },
+          evaluate: { stage: "evaluate", status: last ? "ok" : "idle", summary: last ? (last.observed_outcome || "Completed") : "Waiting", data: {} },
+          decision: { stage: "decision", status: decisionStatus, summary: last ? (last.id + " " + last.verdict) : "No entries yet", data: last || {} }
+        },
+        start_prompt: ""
+      };
+    }
+
+    function loadUploadedFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        try {
+          if (file.name.toLowerCase().endsWith(".json")) {
+            const data = JSON.parse(text);
+            const entries = Array.isArray(data.entries) ? data.entries : [];
+            renderState(buildOfflineState(data.project || file.name, data.stacks || [], entries));
+            showToast("Loaded " + entries.length + " JSON entry(ies) offline.", "ok");
+            return;
+          }
+          const rows = parseCsvRows(text);
+          if (rows.length < 2) throw new Error("CSV has no data rows.");
+          const headers = rows[0].map((h) => h.trim());
+          const entries = rows.slice(1).map((cols) => {
+            const obj = {};
+            headers.forEach((h, idx) => { obj[h] = (cols[idx] || "").trim(); });
+            const base = parseFloat(obj.Baseline_Score);
+            const cand = parseFloat(obj.Candidate_Score);
+            return {
+              id: obj.ID || "",
+              timestamp: obj.Timestamp || "",
+              project: obj.Project || "",
+              problem_id: obj.Problem_ID || "",
+              model: obj.Model || "",
+              context: obj.Context || "",
+              target: obj.Target || "",
+              rationale: obj.Rationale || "",
+              predicted_outcome: obj.Predicted_Outcome || "",
+              observed_outcome: obj.Observed_Outcome || "",
+              baseline_score: Number.isNaN(base) ? null : base,
+              candidate_score: Number.isNaN(cand) ? null : cand,
+              verdict: obj.Verdict || "Baseline",
+              notes: obj.Notes || "",
+              stack_tags: obj.Stack_Tags ? obj.Stack_Tags.split(",").map((t) => t.trim()).filter(Boolean) : []
+            };
+          });
+          const proj = (entries[0] && entries[0].project) || file.name;
+          const tagSet = Array.from(new Set(entries.flatMap((e) => e.stack_tags || [])));
+          renderState(buildOfflineState(proj, tagSet, entries));
+          showToast("Loaded " + entries.length + " CSV row(s) offline.", "ok");
+        } catch (err) {
+          showToast("Could not read file: " + err.message, "err");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("btn-run-eval").addEventListener("click", handleRunEval);
+    document.getElementById("btn-copy-prompt").addEventListener("click", handleCopyPrompt);
+    document.getElementById("btn-export-comm").addEventListener("click", handleExportCommunity);
+    document.getElementById("btn-open-file").addEventListener("click", () => document.getElementById("file-picker").click());
+    document.getElementById("btn-drop-choose").addEventListener("click", () => document.getElementById("file-picker").click());
+    document.getElementById("file-picker").addEventListener("change", (ev) => {
+      if (ev.target.files && ev.target.files[0]) loadUploadedFile(ev.target.files[0]);
+      ev.target.value = "";
+    });
+
+    const dz = document.getElementById("dropzone");
+    ["dragenter", "dragover"].forEach((evt) => dz.addEventListener(evt, (e) => { e.preventDefault(); dz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((evt) => dz.addEventListener(evt, (e) => { e.preventDefault(); dz.classList.remove("dragover"); }));
+    dz.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) loadUploadedFile(e.dataTransfer.files[0]);
+    });
+
+    function connectLive() {
+      const pill = document.getElementById("conn-pill");
+      if (IS_OFFLINE_STATIC || typeof EventSource === "undefined") {
+        pill.className = "pill";
+        pill.textContent = "● Offline Mode";
+        dz.classList.add("show");
+        document.querySelectorAll(".live-only").forEach((el) => { el.style.display = "none"; });
+        renderState(buildOfflineState("Offline Diary Viewer", [], []));
+        return;
+      }
+      const es = new EventSource("/api/stream");
+      es.addEventListener("state", (ev) => {
+        pill.className = "pill live";
+        pill.textContent = "● Live Connected";
+        renderState(JSON.parse(ev.data));
+      });
+      es.onerror = () => {
+        pill.className = "pill warn";
+        pill.textContent = "● Reconnecting...";
+      };
+    }
+
+    connectLive();
+  </script>
+</body>
+</html>

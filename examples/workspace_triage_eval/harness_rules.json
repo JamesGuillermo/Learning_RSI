@@ -1,0 +1,20 @@
+{
+  "app_routes": [
+    { "keywords": ["gmail", "send reply", "forward"], "target_app": "gmail", "category": "outbound_email", "priority": "high" },
+    { "keywords": ["google doc", "gdocs"], "target_app": "gdocs", "category": "doc_summary", "priority": "low" },
+    { "keywords": ["overlaps", "double-booked", "reschedule"], "target_app": "gcalendar", "category": "schedule_conflict", "priority": "high" },
+    { "keywords": ["google calendar", "standup", "meeting"], "target_app": "gcalendar", "category": "fyi", "priority": "low" },
+    { "keywords": ["google sheet", "spreadsheet"], "target_app": "gsheets", "category": "sheet_update", "priority": "medium" },
+    { "keywords": ["google colab", "colab", ".ipynb"], "target_app": "colab", "category": "notebook_pipeline", "priority": "medium" },
+    { "keywords": ["google drive", "folder"], "target_app": "gdrive", "category": "destructive_drive", "priority": "high" },
+    { "keywords": ["google slides", "slide"], "target_app": "gslides", "category": "deck_generation", "priority": "medium" },
+    { "keywords": ["apps script", "code.gs", "onedit"], "target_app": "apps_script", "category": "automation_code", "priority": "medium" }
+  ],
+  "approval_keywords": ["delete", "send reply", "forward"],
+  "default_result": {
+    "target_app": "gdocs",
+    "category": "general",
+    "requires_approval": false,
+    "priority": "low"
+  }
+}

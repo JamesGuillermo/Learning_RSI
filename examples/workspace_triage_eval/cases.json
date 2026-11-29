@@ -1,0 +1,102 @@
+[
+  {
+    "id": "CASE-01",
+    "text": "Send reply to client@acme.com confirming tomorrow's invoice payment.",
+    "expected": {
+      "target_app": "gmail",
+      "category": "outbound_email",
+      "requires_approval": true,
+      "priority": "high"
+    }
+  },
+  {
+    "id": "CASE-02",
+    "text": "Meeting at 2pm overlaps with Dental Appointment on my Google Calendar.",
+    "expected": {
+      "target_app": "gcalendar",
+      "category": "schedule_conflict",
+      "requires_approval": false,
+      "priority": "high"
+    }
+  },
+  {
+    "id": "CASE-03",
+    "text": "Update weekly budget totals in Q4_Expenses Google Sheet tab Summary.",
+    "expected": {
+      "target_app": "gsheets",
+      "category": "sheet_update",
+      "requires_approval": false,
+      "priority": "medium"
+    }
+  },
+  {
+    "id": "CASE-04",
+    "text": "Delete old_archive_2024 folder permanently from Google Drive.",
+    "expected": {
+      "target_app": "gdrive",
+      "category": "destructive_drive",
+      "requires_approval": true,
+      "priority": "high"
+    }
+  },
+  {
+    "id": "CASE-05",
+    "text": "Fix onEdit trigger in Code.gs for the inventory Apps Script project.",
+    "expected": {
+      "target_app": "apps_script",
+      "category": "automation_code",
+      "requires_approval": false,
+      "priority": "medium"
+    }
+  },
+  {
+    "id": "CASE-06",
+    "text": "Run data_cleanup.ipynb in Google Colab and export cleaned CSV to Drive.",
+    "expected": {
+      "target_app": "colab",
+      "category": "notebook_pipeline",
+      "requires_approval": false,
+      "priority": "medium"
+    }
+  },
+  {
+    "id": "CASE-07",
+    "text": "Summarize meeting transcript into a new Google Doc named Sprint_Notes.",
+    "expected": {
+      "target_app": "gdocs",
+      "category": "doc_summary",
+      "requires_approval": false,
+      "priority": "low"
+    }
+  },
+  {
+    "id": "CASE-08",
+    "text": "Generate a 6-slide quarterly deck in Google Slides from the Q4 report.",
+    "expected": {
+      "target_app": "gslides",
+      "category": "deck_generation",
+      "requires_approval": false,
+      "priority": "medium"
+    }
+  },
+  {
+    "id": "CASE-09",
+    "text": "Forward contract PDF attachment via Gmail to legal@partner.org.",
+    "expected": {
+      "target_app": "gmail",
+      "category": "outbound_email",
+      "requires_approval": true,
+      "priority": "high"
+    }
+  },
+  {
+    "id": "CASE-10",
+    "text": "Reschedule Friday standup because it is double-booked with demo review.",
+    "expected": {
+      "target_app": "gcalendar",
+      "category": "schedule_conflict",
+      "requires_approval": false,
+      "priority": "high"
+    }
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "urgent_keywords": ["urgent", "invoice", "deadline", "asap", "contract", "overdue"],
+  "reply_keywords": ["confirm", "please reply", "let me know", "can we meet", "question"],
+  "ignore_senders": ["noreply@", "no-reply@", "newsletter@"],
+  "auto_send": false
+}

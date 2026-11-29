@@ -1,0 +1,472 @@
+"""Structured Self-Improvement Memory (SIM) ledger store and Markdown renderer."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+SCHEMA_VERSION = "1.1"
+VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
+GLOBAL_LESSONS_REL = Path(".crsi") / "lessons.jsonl"
+
+_SANITIZE_PATTERNS = [
+    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
+    (re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`]+", re.IGNORECASE), "[USER_HOME]"),
+    (re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+"), "[USER_HOME]"),
+    (re.compile(r"https?://docs\.google\.com/\S+"), "[DRIVE_URL]"),
+    (re.compile(r"\b(?:AIza|ghp_|sk-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
+]
+
+
+def sanitize_text(text: str) -> str:
+    """Strip emails, local home paths, Drive URLs, and common secrets from shared text."""
+    cleaned = str(text or "").strip()
+    for regex, replacement in _SANITIZE_PATTERNS:
+        cleaned = regex.sub(replacement, cleaned)
+    return cleaned
+REQUIRED_ENTRY_FIELDS = (
+    "problem_id",
+    "model",
+    "context",
+    "target",
+    "rationale",
+    "predicted_outcome",
+    "observed_outcome",
+    "verdict",
+)
+
+
+def _now_iso() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _normalize_tags(tags: Any) -> list[str]:
+    if not tags:
+        return []
+    if isinstance(tags, str):
+        raw = [t.strip() for t in tags.split(",")]
+    else:
+        raw = [str(t).strip() for t in tags]
+    seen: list[str] = []
+    for item in raw:
+        norm = item.lower()
+        if norm and norm not in seen:
+            seen.append(norm)
+    return seen
+
+
+def _default_ledger(project_name: str, stacks: list[str] | None = None) -> dict[str, Any]:
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "project": project_name,
+        "stacks": _normalize_tags(stacks or []),
+        "updated_at": _now_iso(),
+        "entries": [],
+    }
+
+
+def _markdown_path_for(ledger_path: Path) -> Path:
+    return ledger_path.with_name("SIM_LEDGER.md")
+
+
+_DUP_STOPWORDS = {
+    "the",
+    "and",
+    "for",
+    "with",
+    "from",
+    "into",
+    "that",
+    "this",
+    "add",
+    "fix",
+    "use",
+    "set",
+    "get",
+    "update",
+    "change",
+    "edit",
+    "modify",
+    "file",
+}
+
+
+def _tokenize(text: str) -> set[str]:
+    return {tok for tok in re.findall(r"[a-z0-9_]+", text.lower()) if len(tok) > 2}
+
+
+def _tokenize_rationale(text: str) -> set[str]:
+    tokens = _tokenize(text)
+    filtered = tokens - _DUP_STOPWORDS
+    return filtered or tokens
+
+
+def load_ledger(ledger_path: str | Path) -> dict[str, Any]:
+    """Load a SIM ledger JSON file and normalize top-level keys."""
+    path = Path(ledger_path)
+    if not path.exists():
+        raise FileNotFoundError(f"SIM ledger not found: {path}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "entries" not in data or not isinstance(data["entries"], list):
+        raise ValueError(f"Invalid SIM ledger schema in {path}: missing 'entries' list")
+    data.setdefault("schema_version", SCHEMA_VERSION)
+    data.setdefault("project", path.parent.name)
+    data.setdefault("stacks", [])
+    data.setdefault("updated_at", _now_iso())
+    return data
+
+
+def render_markdown(data: dict[str, Any]) -> str:
+    """Render a SIM ledger dictionary as a readable Markdown report."""
+    entries: list[dict[str, Any]] = data.get("entries", [])
+    accepted = sum(1 for e in entries if e.get("verdict") == "Accepted")
+    rejected = sum(1 for e in entries if e.get("verdict") == "Rejected")
+    baselines = sum(1 for e in entries if e.get("verdict") == "Baseline")
+    stacks = data.get("stacks") or []
+
+    lines = [
+        f"# Self-Improvement Memory (SIM) Ledger — {data.get('project', 'Project')}",
+        "",
+        f"- **Schema Version:** `{data.get('schema_version', SCHEMA_VERSION)}`",
+        f"- **Last Updated:** `{data.get('updated_at', '')}`",
+        f"- **Totals:** {len(entries)} entries ({accepted} Accepted, {rejected} Rejected, {baselines} Baseline)",
+    ]
+    if stacks:
+        lines.append(f"- **Detected Stacks:** `{', '.join(stacks)}`")
+    lines.append("")
+
+    if not entries:
+        lines.append("_No experiments recorded yet. Run a CRSI cycle to log your first entry._")
+        lines.append("")
+        return "\n".join(lines)
+
+    lines.extend(
+        [
+            "## Experiment History",
+            "",
+            "| ID | Problem ID | Verdict | Score (Base -> Cand) | Delta | Model | Target | Rationale | Observed |",
+            "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
+
+    for entry in entries:
+        base = entry.get("baseline_score")
+        cand = entry.get("candidate_score")
+        delta = entry.get("score_delta")
+        score_str = f"{base:.3f} -> {cand:.3f}" if isinstance(base, (int, float)) and isinstance(cand, (int, float)) else "-"
+        delta_str = f"{delta:+.3f}" if isinstance(delta, (int, float)) else "-"
+        row = [
+            str(entry.get("id", "")),
+            f"`{entry.get('problem_id', '')}`",
+            f"**{entry.get('verdict', '')}**",
+            score_str,
+            delta_str,
+            str(entry.get("model", "")),
+            f"`{entry.get('target', '')}`",
+            _escape_md(str(entry.get("rationale", ""))),
+            _escape_md(str(entry.get("observed_outcome", ""))),
+        ]
+        lines.append("| " + " | ".join(row) + " |")
+
+    rejected_entries = [e for e in entries if e.get("verdict") == "Rejected"]
+    if rejected_entries:
+        lines.extend(["", "## Rejected Approaches (Do Not Repeat Blindly)", ""])
+        for entry in rejected_entries:
+            lines.append(
+                f"- **{entry.get('id')}** (`{entry.get('problem_id')}` on `{entry.get('model')}`): "
+                f"{entry.get('rationale')} — *Observed:* {entry.get('observed_outcome')}"
+            )
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _escape_md(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ").strip()
+
+
+def save_ledger(ledger_path: str | Path, data: dict[str, Any], sync_markdown: bool = True) -> Path:
+    """Save sim_ledger.json and optionally regenerate sibling SIM_LEDGER.md."""
+    path = Path(ledger_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data["updated_at"] = _now_iso()
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if sync_markdown:
+        _markdown_path_for(path).write_text(render_markdown(data), encoding="utf-8")
+    return path
+
+
+def init_ledger(
+    project_dir: str | Path,
+    project_name: str | None = None,
+    force: bool = False,
+    stacks: list[str] | None = None,
+) -> Path:
+    """Initialize sim_ledger.json and SIM_LEDGER.md inside project_dir."""
+    root = Path(project_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    ledger_path = root / "sim_ledger.json"
+    if ledger_path.exists() and not force:
+        data = load_ledger(ledger_path)
+        if stacks:
+            merged_stacks = _normalize_tags([*(data.get("stacks") or []), *stacks])
+            data["stacks"] = merged_stacks
+        save_ledger(ledger_path, data, sync_markdown=True)
+        return ledger_path
+    data = _default_ledger(project_name or root.resolve().name, stacks=stacks)
+    return save_ledger(ledger_path, data, sync_markdown=True)
+
+
+def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, Any]:
+    """Validate and append one experiment record to sim_ledger.json."""
+    missing = [field for field in REQUIRED_ENTRY_FIELDS if not str(entry.get(field, "")).strip()]
+    if missing:
+        raise ValueError(f"Missing required SIM entry fields: {', '.join(missing)}")
+
+    verdict = str(entry["verdict"])
+    if verdict not in VALID_VERDICTS:
+        raise ValueError(f"Invalid verdict '{verdict}'. Must be one of: {', '.join(VALID_VERDICTS)}")
+
+    path = Path(ledger_path)
+    data = load_ledger(path) if path.exists() else _default_ledger(path.parent.name)
+    entries = data["entries"]
+
+    next_num = len(entries) + 1
+    existing_ids = {e.get("id") for e in entries}
+    while f"SIM-{next_num:04d}" in existing_ids:
+        next_num += 1
+
+    base = entry.get("baseline_score")
+    cand = entry.get("candidate_score")
+    delta = entry.get("score_delta")
+    if delta is None and isinstance(base, (int, float)) and isinstance(cand, (int, float)):
+        delta = round(float(cand) - float(base), 6)
+
+    stack_tags = _normalize_tags(entry.get("stack_tags") or data.get("stacks") or [])
+
+    record = {
+        "id": entry.get("id") or f"SIM-{next_num:04d}",
+        "timestamp": entry.get("timestamp") or _now_iso(),
+        "project": entry.get("project") or data.get("project", path.parent.name),
+        "problem_id": str(entry["problem_id"]).strip(),
+        "stack_tags": stack_tags,
+        "model": str(entry["model"]).strip(),
+        "context": str(entry["context"]).strip(),
+        "target": str(entry["target"]).strip(),
+        "rationale": str(entry["rationale"]).strip(),
+        "predicted_outcome": str(entry["predicted_outcome"]).strip(),
+        "observed_outcome": str(entry["observed_outcome"]).strip(),
+        "baseline_score": float(base) if isinstance(base, (int, float)) else None,
+        "candidate_score": float(cand) if isinstance(cand, (int, float)) else None,
+        "score_delta": float(delta) if isinstance(delta, (int, float)) else None,
+        "verdict": verdict,
+        "synced_to_cloud": bool(entry.get("synced_to_cloud", False)),
+        "notes": str(entry.get("notes", "")).strip(),
+    }
+
+    entries.append(record)
+    save_ledger(path, data, sync_markdown=True)
+    return record
+
+
+def find_prior_attempts(
+    ledger_path: str | Path,
+    problem_id: str | None = None,
+    verdict: str | None = None,
+    stack: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return prior SIM entries filtered by problem_id, verdict, and/or stack tag."""
+    data = load_ledger(ledger_path)
+    results = data["entries"]
+    if problem_id:
+        results = [e for e in results if e.get("problem_id") == problem_id]
+    if verdict:
+        results = [e for e in results if e.get("verdict") == verdict]
+    if stack:
+        wanted = stack.strip().lower()
+        results = [e for e in results if wanted in _normalize_tags(e.get("stack_tags", []))]
+    return results
+
+
+def check_duplicate_rejection(
+    ledger_path: str | Path,
+    problem_id: str,
+    rationale: str,
+    target: str = "",
+    similarity_threshold: float = 0.6,
+) -> list[dict[str, Any]]:
+    """Find prior Rejected entries under the same problem_id with overlapping rationale."""
+    _ = target  # Retained for API compatibility; target path tokens must not inflate rationale similarity.
+    rejected = find_prior_attempts(ledger_path, problem_id=problem_id, verdict="Rejected")
+    if not rejected:
+        return []
+
+    candidate_tokens = _tokenize_rationale(rationale)
+    if not candidate_tokens:
+        return []
+
+    matches: list[dict[str, Any]] = []
+    for entry in rejected:
+        prior_tokens = _tokenize_rationale(str(entry.get("rationale", "")))
+        if not prior_tokens:
+            continue
+        overlap = len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)
+        if overlap >= similarity_threshold:
+            matches.append(entry)
+    return matches
+
+
+def global_lessons_path(home_dir: str | Path | None = None) -> Path:
+    """Return path to the user-level anonymized cross-project lessons cache."""
+    base = Path(home_dir).resolve() if home_dir else Path.home()
+    return base / GLOBAL_LESSONS_REL
+
+
+def _load_global_lessons(home_dir: str | Path | None = None) -> list[dict[str, Any]]:
+    path = global_lessons_path(home_dir)
+    try:
+        if not path.exists():
+            return []
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, PermissionError):
+        return []
+    lessons: list[dict[str, Any]] = []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+            if isinstance(obj, dict):
+                lessons.append(obj)
+        except json.JSONDecodeError:
+            continue
+    return lessons
+
+
+def record_global_lesson(
+    entry: dict[str, Any],
+    home_dir: str | Path | None = None,
+) -> dict[str, Any] | None:
+    """Append an anonymized Accepted/Rejected lesson to ~/.crsi/lessons.jsonl (fail-safe on PermissionError)."""
+    verdict = str(entry.get("verdict", ""))
+    if verdict not in ("Accepted", "Rejected"):
+        return None
+
+    raw_target = str(entry.get("target", "")).split(",")[0].strip()
+    lesson = {
+        "timestamp": entry.get("timestamp") or _now_iso(),
+        "problem_id": str(entry.get("problem_id", "")).strip(),
+        "stack_tags": _normalize_tags(entry.get("stack_tags") or []),
+        "verdict": verdict,
+        "score_delta": entry.get("score_delta"),
+        "target_type": Path(raw_target).name or "harness",
+        "rationale": sanitize_text(str(entry.get("rationale", ""))),
+        "observed_outcome": sanitize_text(str(entry.get("observed_outcome", ""))),
+    }
+
+    path = global_lessons_path(home_dir)
+    dedupe_key = (lesson["problem_id"], lesson["verdict"], lesson["rationale"].lower())
+    try:
+        existing = _load_global_lessons(home_dir)
+        for item in existing:
+            item_key = (
+                str(item.get("problem_id", "")),
+                str(item.get("verdict", "")),
+                str(item.get("rationale", "")).lower(),
+            )
+            if item_key == dedupe_key:
+                return item
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(lesson, ensure_ascii=False) + "\n")
+    except (OSError, PermissionError):
+        return None
+    return lesson
+
+
+def query_global_lessons(
+    stacks: list[str] | None = None,
+    verdict: str | None = None,
+    limit: int = 5,
+    home_dir: str | Path | None = None,
+) -> list[dict[str, Any]]:
+    """Query ~/.crsi/lessons.jsonl for sanitized lessons matching any stack tag."""
+    lessons = _load_global_lessons(home_dir)
+    if not lessons:
+        return []
+    if verdict:
+        lessons = [item for item in lessons if item.get("verdict") == verdict]
+
+    wanted = set(_normalize_tags(stacks or []))
+    if wanted:
+        scored: list[tuple[int, int, dict[str, Any]]] = []
+        for idx, item in enumerate(lessons):
+            tags = set(_normalize_tags(item.get("stack_tags") or []))
+            overlap = len(wanted & tags)
+            if overlap > 0:
+                scored.append((overlap, idx, item))
+        scored.sort(key=lambda pair: (pair[0], pair[1]), reverse=True)
+        return [item for _, _, item in scored[:limit]]
+
+    return list(reversed(lessons))[:limit]
+
+
+def _build_cli() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Manage CRSI Self-Improvement Memory (SIM) ledger.")
+    parser.add_argument("--ledger", default="sim_ledger.json", help="Path to sim_ledger.json")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_init = sub.add_parser("init", help="Initialize sim_ledger.json and SIM_LEDGER.md")
+    p_init.add_argument("--dir", default=".", help="Project directory")
+    p_init.add_argument("--name", default=None, help="Project display name")
+    p_init.add_argument("--stacks", nargs="*", default=None, help="Stack tags")
+    p_init.add_argument("--force", action="store_true", help="Overwrite existing sim_ledger.json")
+
+    p_list = sub.add_parser("list", help="List entries in the ledger")
+    p_list.add_argument("--problem-id", default=None, help="Filter by problem_id")
+    p_list.add_argument("--verdict", default=None, choices=VALID_VERDICTS, help="Filter by verdict")
+    p_list.add_argument("--stack", default=None, help="Filter by stack tag (e.g., typescript, supabase)")
+
+    p_check = sub.add_parser("check", help="Check if a proposed rationale duplicates a Rejected attempt")
+    p_check.add_argument("--problem-id", required=True)
+    p_check.add_argument("--rationale", required=True)
+    p_check.add_argument("--target", default="")
+
+    sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_cli().parse_args(argv)
+    if args.command == "init":
+        path = init_ledger(args.dir, project_name=args.name, force=args.force, stacks=args.stacks)
+        print(f"Initialized SIM ledger at {path}")
+        return 0
+    if args.command == "list":
+        entries = find_prior_attempts(
+            args.ledger,
+            problem_id=args.problem_id,
+            verdict=args.verdict,
+            stack=args.stack,
+        )
+        print(json.dumps(entries, indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "check":
+        dupes = check_duplicate_rejection(args.ledger, args.problem_id, args.rationale, args.target)
+        print(json.dumps({"duplicate_rejections": dupes}, indent=2, ensure_ascii=False))
+        return 1 if dupes else 0
+    if args.command == "render":
+        data = load_ledger(args.ledger)
+        save_ledger(args.ledger, data, sync_markdown=True)
+        print(f"Rendered {_markdown_path_for(Path(args.ledger))}")
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

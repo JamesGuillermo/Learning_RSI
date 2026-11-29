@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "project": "Example_Project",
+  "updated_at": "2026-01-01T00:00:00+00:00",
+  "entries": [
+    {
+      "id": "SIM-0001",
+      "timestamp": "2026-01-01T00:00:00+00:00",
+      "project": "Example_Project",
+      "problem_id": "BASELINE",
+      "model": "ExampleModel",
+      "context": "Initial baseline run",
+      "target": "harness_rules.json",
+      "rationale": "Record reproducible starting benchmark score",
+      "predicted_outcome": "Establish baseline score",
+      "observed_outcome": "3/10 cases passed (score=0.300)",
+      "baseline_score": 0.3,
+      "candidate_score": 0.3,
+      "score_delta": 0.0,
+      "verdict": "Baseline",
+      "synced_to_cloud": false,
+      "notes": ""
+    }
+  ]
+}

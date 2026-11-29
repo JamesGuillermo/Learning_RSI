@@ -1,0 +1,94 @@
+Analyzed SKILL.md:L1-122
+Analyzed SKILL.md:L1-144
+Searched "2611.18856" arxiv
+Searched "YOsQULgqgNA" youtube
+Searched "Self-Improvement Memory Enables Continual Recursive Self-Improvement" SIM architecture workflow
+Searched "YOsQULgqgNA" OR "Self-Improvement Memory" youtube
+Ran check uv installation · Exited with code 1
+Searched arxiv.org for "Self-Improvement Memory Enables Continual Recursive Self-Improvement" 2611.18856
+
+The paper (`arxiv.org/html/2611.18856v1`) and video (`youtube.com/watch?v=YOsQULgqgNA`) are about **"Self-Improvement Memory Enables Continual Recursive Self-Improvement"** (Google Cloud AI, Google DeepMind, and Penn State).
+
+Its core idea is simple: when you optimize an **agent harness** (prompts, rules, skills, tool wrappers, verification checks) rather than model weights, transferring that harness to a **new model** or **new dataset/project** usually causes regressions because the new run forgets *why* each edit was made and *what already failed*. **Self-Improvement Memory (SIM)** fixes this by keeping a structured historical ledger alongside the harness (**recurring problem → edit rationale → predicted vs. observed outcome → model/task context**, including *failed* edits) so an outer **Proposer → Evaluator → Selector** loop can keep improving across model swaps without restarting from zero.
+
+---
+
+### 1. Which Available Model Should You Use?
+
+In CRSI + SIM, split the work into **two roles** rather than forcing one model to do everything:
+
+| Role in the SIM Loop | What It Does | Best Model Choice Right Now |
+| :--- | :--- | :--- |
+| **Meta-Optimizer (Proposer & Selector)** | Reads the SIM ledger, diagnoses root causes, proposes targeted harness/skill/rule edits, and decides whether to keep or revert based on eval results. | **Gemini 4 Hydrogen (High)** (your current model) — use it as your primary Antigravity orchestrator for reasoning over trade-offs and avoiding repeated dead ends. |
+| **Task Executor / Batch Evaluator** | Runs the candidate harness against test cases/benchmarks to measure accuracy, regressions, and formatting compliance. | **Flash / Flash-Lite** (e.g., delegating eval runs to `flash` / `flash_lite` subagents, or `gemini-3.5-flash-lite` / `gemini-4-hydrogen` via `gemini-api`) — fast and cheap for repeated eval loops, and great for testing cross-model transfer. |
+
+> **Why this matters for your question:** You can run the **Proposer/Selector** with **Gemini 4 Hydrogen (High)** while testing the harness across **different** executor models, and any model you switch to later in Antigravity can inherit the same SIM ledger.
+
+---
+
+### 2. How CRSI + SIM Maps to Antigravity + Google Workspace
+
+| Paper Concept | Antigravity + Google Workspace Equivalent |
+| :--- | :--- |
+| **Agent Harness** | Your `.agents/rules/`, `.agents/skills/`, `GEMINI.md`, prompt templates, and Apps Script (`Code.gs`) / tool wrappers. |
+| **SIM Ledger (Local)** | A repo-level `sim_ledger.json` + `SIM_LEDGER.md` in the project folder (fast, versioned in Git, readable by any model). |
+| **SIM Ledger (Cloud / Cross-Project)** | A master **Google Sheet** (`gsheets`) with tabs for `SIM_Ledger` (Problem ID, Rationale, Prediction, Observation, Status, Model, Score Delta) and `Eval_Runs`, plus a **Google Doc** (`gdocs`) summary playbook. |
+| **Automation & Triggers** | **Apps Script (`clasp`)** to auto-calculate score deltas/regressions in the Sheet, plus Antigravity's **`/learn`** (to graduate proven fixes into skills/rules) and **`/schedule`** (for periodic eval checks). |
+| **Proposer → Evaluator → Selector Loop** | Antigravity **`/plan`** + **`invoke_subagent`** (or `run_workflow` for parallel candidate testing). |
+
+---
+
+### 3. Step-by-Step Plan You Can Follow
+
+#### Phase 1 — Learn & Build a Sandbox Prototype (in `Learning_RSI`)
+1. **Stay on Gemini 4 Hydrogen (High)** in your `Learning_RSI` window.
+2. **Create the local SIM schema & minimal harness:** Build a tiny, measurable benchmark (e.g., 10–15 test prompts/tasks such as structured JSON extraction, Workspace formatting, or code repair) with an automated grader script (`eval.py` or `eval.mjs`).
+3. **Run 3–5 CRSI cycles on Model A:** Let the Proposer inspect failures, check `sim_ledger.json`, propose **one** harness change with a stated rationale and prediction, run the Evaluator, and let the Selector accept or revert—**logging failed attempts too**.
+4. **Test Model Transfer:** Switch the executor model (e.g., Flash ↔ Hydrogen, or another model) and run 2 more cycles *reading* `sim_ledger.json` so you observe how SIM preserves constraints and avoids repeating rejected edits.
+
+#### Phase 2 — Bridge SIM into Google Workspace
+5. **Create a central `SIM_Master_Ledger` Google Sheet** (using your connected `gsheets` plugin) so learnings aren't trapped in one local folder.
+6. **Sync local → Sheet** with a simple script or `gsheets` CLI call after each accepted/rejected experiment.
+7. *(Optional)* Use **`clasp`** to attach an Apps Script summary tab/trigger that highlights regressions per model or sends a summary when a benchmark drops.
+
+#### Phase 3 — Apply to Real Projects (`Web_App_Builder`, etc.)
+8. Whenever you open another folder or switch to **any** other model in Antigravity, start the session with the **Portable Apply Prompt** below so the new model reads your SIM history before touching your prompts, rules, or code.
+
+---
+
+### 4. Ready-to-Use Prompts
+
+#### Prompt A — Paste this into your `Learning_RSI` Antigravity window to learn & build the prototype
+```text
+I want to learn and implement the Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) workflow from:
+- Paper: https://arxiv.org/html/2611.18856v1 ("Self-Improvement Memory Enables Continual Recursive Self-Improvement")
+- Video: https://www.youtube.com/watch?v=YOsQULgqgNA
+
+Do this step-by-step in this `Learning_RSI` workspace:
+1. Teach me the core concepts concisely (Harness vs. Frozen Policy Model, Proposer, Evaluator, Selector, and why SIM logs recurring problems, edit rationales, predicted vs. observed outcomes, and failed attempts).
+2. Design a clean, lightweight local implementation in this folder:
+   - `sim_ledger.json` (structured SIM schema) + `SIM_LEDGER.md` (human-readable view)
+   - `harness/` (a starter system prompt + helper rules/wrapper)
+   - `eval_suite/` (a small 10-case reproducible test benchmark with an automated scorer)
+   - `run_crsi_loop` script or agent workflow implementing: Read SIM -> Propose 1 edit with rationale & prediction -> Evaluate -> Select (Accept/Revert) -> Append result to SIM.
+3. Also design a Google Workspace integration plan (without modifying my Drive yet until I approve) showing how `sim_ledger.json` can mirror to a Google Sheet (`gsheets`) and optionally trigger Apps Script (`clasp`) summaries.
+
+Start by giving me the concept breakdown and proposing the folder layout before writing files.
+```
+
+#### Prompt B — Portable Prompt for **Any Project Folder** & **Any Model**
+*(Paste this whenever you switch to a new project folder or change models so the new model follows CRSI + SIM instead of overwriting prior work blindly.)*
+```text
+Operate on this project using the Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM) discipline:
+
+1. **Read SIM First:** Before editing any agent harness files (prompts, `.agents/rules/`, `.agents/skills/`, `GEMINI.md`, tool wrappers, or Apps Script automation), inspect `sim_ledger.json` / `SIM_LEDGER.md` (and our `SIM_Master_Ledger` Google Sheet if referenced). Never repeat an approach already marked Rejected/Reverted under the same problem category unless the model/context has changed and you explain why.
+2. **Isolate One Recurring Problem:** Group the current failure or bottleneck under a `Problem_ID`.
+3. **Propose with Explicit Hypothesis:** Before making an edit, state:
+   - `Target` (which prompt/rule/skill/script changes)
+   - `Rationale` (why this fixes the root cause)
+   - `Predicted_Outcome` (exact measurable improvement or check that should pass)
+4. **Evaluate Empirically:** Run the concrete test/verification command or eval cases (never assume it worked).
+5. **Select & Log to SIM:** If the check improves without regressions, keep the edit; otherwise revert it. In **both** cases (Accepted OR Rejected), append a structured entry to `sim_ledger.json` recording `Problem_ID`, `Model`, `Context`, `Rationale`, `Predicted_Outcome`, `Observed_Outcome`, and `Verdict`.
+
+Acknowledge this protocol, check if `sim_ledger.json` exists in this folder (or initialize an empty one if not), and wait for my first task.
+```

@@ -1,0 +1,20 @@
+# Python & packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Secrets & personal local configuration (never commit to GitHub)
+.env
+.env.*
+crsi_cloud_config.json
+sim_ledger.json
+SIM_LEDGER.md
+.crsi_local/
+
+# CRSI temporary state
+.crsi_state.json
+.crsi_events.jsonl
+.crsi_backups/
+.crsi_sync/

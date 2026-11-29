@@ -1,0 +1,132 @@
+# crsi-kit — Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM)
+
+An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system implementing **CRSI + SIM** (`arXiv:2611.18856v1`) for **Antigravity**, **VS Code**, **Cursor**, **Gemini Web App**, **Google Workspace**, and full-stack web projects.
+
+---
+
+## Why Use This?
+
+Without memory across sessions, switching AI models or starting a new repository makes AI assistants forget *why* rules exist and repeat the same broken edits.
+
+**crsi-kit** gives every project:
+1. **A Structured Diary (`sim_ledger.json` + `SIM_LEDGER.md`) + Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), and why, tagged by `problem_id` and `stack_tags`. Automatically records sanitized stack lessons to `~/.crsi/lessons.jsonl` and surfaces matching lessons when starting new repos.
+2. **One-Command Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes (`~/.crsi/environment.md` or `.crsi_local/environment.md`).
+3. **Safe Snapshot & Auto-Revert (`crsi-run`):** Backs up target files before editing (refusing to overwrite an active snapshot unless `--replace` is passed), runs your test/eval command with `CI=true` and `--timeout`, uses `--gate auto` (`no-regress` at a `1.0` baseline, strict `improve` otherwise), detects non-target file edits, and supports `crsi-run status` / `crsi-run abort`.
+4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
+5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
+6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
+
+---
+
+## 60-Second Quickstart (Developers — Windows / macOS / Linux)
+
+```bash
+git clone <your-repo-url>
+cd Learning_RSI
+pip install -e . --no-deps --no-build-isolation
+
+# Optional: install global Antigravity skill & rule into ~/.gemini/config/
+crsi-setup --install-antigravity
+```
+
+Initialize **any** existing or new repository (optionally filter rule files with `--ide`):
+
+```bash
+cd /path/to/your-project
+crsi-init .                                # all IDE rules (merges safely into existing AGENTS.md)
+crsi-init . --ide antigravity --skip-local-rule-if-global
+crsi-init . --ide vscode                   # AGENTS.md + Copilot instructions only
+crsi-init . --ide minimal                  # ledger + eval_suite/eval.py + .gitignore only
+```
+
+Get instant context on any new chat window or model switch — or launch the live visual dashboard:
+
+```bash
+crsi-status
+crsi-ui                    # opens http://127.0.0.1:8765 in your browser (100% free & local)
+```
+
+Run a safe CRSI cycle on any target file:
+
+```bash
+crsi-run snapshot --target src/auth.ts --eval-cmd "python eval_suite/eval.py" --problem-id "AUTH_GUARD" --rationale "Require session check before query"
+# Make ONE focused edit (use `crsi-run status` or `crsi-run abort` anytime)
+crsi-run evaluate \
+  --problem-id "AUTH_GUARD" \
+  --model "Gemini 4 Hydrogen (High)" \
+  --stack-tags typescript supabase \
+  --rationale "Require session check before query" \
+  --predicted "All checks pass (1.000)"
+# Default `--gate auto` accepts non-regressing edits at 1.0 baseline and requires strict > otherwise (`--gate improve` for benchmarks).
+```
+
+Open `START_PROMPT.md` in the initialized folder for copy-paste **Plan-First** prompts for Antigravity, VS Code, Cursor, or Gemini Web.
+
+---
+
+## 3-Minute Quickstart (Non-Coders — Google Sheets + Gemini Web)
+
+If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md):
+1. Import [SIM_Master_Ledger_Template.csv](non_coder_pack/SIM_Master_Ledger_Template.csv) into Google Sheets.
+2. Paste [Apps_Script_Starter.gs](non_coder_pack/Apps_Script_Starter.gs) into **Extensions -> Apps Script**.
+3. Save [GEMINI_WEB_START_PROMPT.md](non_coder_pack/GEMINI_WEB_START_PROMPT.md) as a Gemini Gem or paste it into your chat.
+
+---
+
+## Repository Map
+
+```text
+├── crsi_kit/
+│   ├── sim_store.py            # sim_ledger.json v1.1 + SIM_LEDGER.md + duplicate guard + ~/.crsi/lessons.jsonl
+│   ├── events.py               # Sanitized live telemetry (.crsi_events.jsonl) & unified snapshot diff previews
+│   ├── loop_runner.py          # Snapshot -> Eval -> Gate (auto/improve/no-regress) -> Auto-Revert -> Log
+│   ├── status.py               # crsi-status one-command handoff briefing & offline CLI probe
+│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server & token-protected safe actions
+│   ├── ui_assets/index.html    # Self-contained ComfyUI-inspired GUI & zero-install offline viewer
+│   ├── stack_detector.py       # Auto-detect stacks, package managers (pnpm/yarn/bun/npm), & pytest/unittest
+│   ├── init_project.py         # Cross-IDE (--ide), safe AGENTS.md merge, hybrid behavioral eval_suite/eval.py
+│   ├── profiles.py             # Per-account cloud profiles in ~/.crsi/profiles.json
+│   ├── setup_wizard.py         # crsi-setup CLI for new PCs, global rules & CLI status
+│   └── workspace_sync.py       # Multi-repo CSV merge, resilient crsi-sync push & anonymized community export
+├── non_coder_pack/             # Zero-terminal Google Sheets + Gemini Web starter pack
+├── workflows/
+│   ├── fullstack_web/          # Guardrail evaluator for TS/Next/Vercel/Firebase/Supabase/Convex
+│   ├── sheets_appscript/       # Code.gs helper + clasp workflow + syntax/safety eval
+│   ├── gmail_calendar/         # Draft-only inbox triage & calendar overlap detector
+│   ├── drive_docs_slides/      # Markdown Docs & density-guarded Slides outline builder
+│   └── colab_notebooks/        # # %% Python -> .ipynb builder + local execution check
+├── examples/workspace_triage_eval/  # 10-case runnable CRSI benchmark
+├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
+└── tests/                      # Unit tests & open-source privacy hygiene tests
+```
+
+---
+
+## Switching Accounts, Moving to a New PC & Privacy
+
+- **New PC:** Clone the repo, run `pip install -e . --no-deps --no-build-isolation`, and run `crsi-setup --install-antigravity`.
+- **Multiple Google Accounts:** Use `crsi-setup --profile work --account work@example.com --sheet-id <ID>` and switch anytime with `crsi-setup --use-profile work`. Profiles live in `~/.crsi/profiles.json` (never committed to Git).
+- **Safe Multi-Project Cloud Sync:**
+  ```bash
+  crsi-sync export --merge-csv path/to/existing_cloud_ledger.csv
+  crsi-sync push --dry-run     # preview gdrive upload commands (graceful manual fallback if CLI/SSL fails)
+  crsi-sync export-community   # strips emails, paths, Drive URLs, and project names
+  ```
+- **Privacy Guarantee:** Run `python -m unittest discover -s tests -v` before pushing to GitHub—`tests/test_hygiene.py` checks publishable files for personal home paths, emails, Drive IDs, and API keys.
+
+---
+
+## Run All Checks
+
+```bash
+python -m unittest discover -s tests -v
+python examples/readiness_sim/run_readiness_sim.py
+python examples/workspace_triage_eval/eval.py
+python workflows/sheets_appscript/eval.py
+python workflows/gmail_calendar/eval.py
+python workflows/drive_docs_slides/eval.py
+python workflows/colab_notebooks/eval.py
+python workflows/fullstack_web/eval_stack.py --project-dir .
+```
+
+Licensed under the [MIT License](LICENSE). See [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) for a plain-English beginner walkthrough.

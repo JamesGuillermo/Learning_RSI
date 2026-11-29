@@ -1,0 +1,126 @@
+"""Detect project technology stacks, package managers, and CRSI evaluator commands."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+
+def _read_package_json(root: Path) -> dict[str, Any]:
+    pkg = root / "package.json"
+    if not pkg.exists():
+        return {}
+    try:
+        return json.loads(pkg.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _has_glob(root: Path, pattern: str) -> bool:
+    for p in root.glob(pattern):
+        if p.is_file():
+            return True
+    return False
+
+
+def detect_package_manager(project_dir: str | Path) -> str:
+    """Detect JS/TS package manager from lockfiles (defaults to npm)."""
+    root = Path(project_dir).resolve()
+    if (root / "pnpm-lock.yaml").exists():
+        return "pnpm"
+    if (root / "yarn.lock").exists():
+        return "yarn"
+    if (root / "bun.lockb").exists() or (root / "bun.lock").exists():
+        return "bun"
+    return "npm"
+
+
+def detect_python_test_command(project_dir: str | Path) -> str | None:
+    """Return a concrete Python test command if pytest or unittest suites are present."""
+    root = Path(project_dir).resolve()
+    has_pytest_cfg = (root / "pytest.ini").exists() or (root / "conftest.py").exists()
+    if not has_pytest_cfg and (root / "pyproject.toml").exists():
+        try:
+            text = (root / "pyproject.toml").read_text(encoding="utf-8", errors="ignore")
+            has_pytest_cfg = "[tool.pytest" in text
+        except OSError:
+            pass
+    if not has_pytest_cfg and (root / "setup.cfg").exists():
+        try:
+            text = (root / "setup.cfg").read_text(encoding="utf-8", errors="ignore")
+            has_pytest_cfg = "[tool:pytest]" in text
+        except OSError:
+            pass
+    if has_pytest_cfg:
+        return "pytest -q"
+
+    tests_dir = root / "tests"
+    if tests_dir.is_dir() and (_has_glob(tests_dir, "test_*.py") or _has_glob(tests_dir, "**/test_*.py")):
+        return "python -m unittest discover -s tests"
+    return None
+
+
+def detect_stacks(project_dir: str | Path) -> list[str]:
+    """Inspect project_dir and return detected stack tags."""
+    root = Path(project_dir).resolve()
+    if not root.exists():
+        return []
+
+    pkg = _read_package_json(root)
+    deps: set[str] = set()
+    for section in ("dependencies", "devDependencies", "peerDependencies"):
+        sec = pkg.get(section)
+        if isinstance(sec, dict):
+            deps.update(str(k).lower() for k in sec.keys())
+
+    stacks: list[str] = []
+
+    if (root / "tsconfig.json").exists() or "typescript" in deps or _has_glob(root, "src/**/*.ts") or _has_glob(root, "*.ts"):
+        stacks.append("typescript")
+    if pkg or _has_glob(root, "*.js") or _has_glob(root, "src/**/*.js"):
+        stacks.append("javascript")
+    if "next" in deps or any((root / name).exists() for name in ("next.config.js", "next.config.mjs", "next.config.ts")):
+        stacks.append("nextjs")
+    if (root / "vercel.json").exists() or any(d.startswith("@vercel/") for d in deps):
+        stacks.append("vercel")
+    if (root / "firebase.json").exists() or (root / "firestore.rules").exists() or "firebase" in deps or "firebase-admin" in deps:
+        stacks.append("firebase")
+    if (root / "supabase").is_dir() or "@supabase/supabase-js" in deps:
+        stacks.append("supabase")
+    if (root / "convex").is_dir() or (root / "convex.json").exists() or "convex" in deps:
+        stacks.append("convex")
+    if (root / "appsscript.json").exists() or (root / ".clasp.json").exists() or _has_glob(root, "*.gs") or _has_glob(root, "src/*.gs"):
+        stacks.append("apps_script")
+    if _has_glob(root, "*.ipynb") or _has_glob(root, "**/*.ipynb"):
+        stacks.append("colab")
+    if (
+        (root / "pyproject.toml").exists()
+        or (root / "requirements.txt").exists()
+        or _has_glob(root, "*.py")
+        or _has_glob(root, "src/**/*.py")
+    ):
+        stacks.append("python")
+
+    return stacks
+
+
+def recommend_eval_command(project_dir: str | Path, stacks: list[str] | None = None) -> str:
+    """Suggest the default evaluation command based on detected stacks and project scripts."""
+    root = Path(project_dir).resolve()
+    detected = stacks if stacks is not None else detect_stacks(root)
+    pkg = _read_package_json(root)
+    scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}
+    pm = detect_package_manager(root)
+
+    if "test" in scripts and "no test specified" not in str(scripts["test"]).lower():
+        return f"{pm} test"
+    if "typescript" in detected and "typecheck" in scripts:
+        return f"{pm} run typecheck"
+    if "build" in scripts and ("nextjs" in detected or "typescript" in detected):
+        return f"{pm} run build"
+    if "python" in detected:
+        py_cmd = detect_python_test_command(root)
+        if py_cmd:
+            return py_cmd
+    return "python eval_suite/eval.py"

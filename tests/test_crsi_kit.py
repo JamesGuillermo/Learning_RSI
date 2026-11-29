@@ -1,0 +1,1356 @@
+"""Unit tests for crsi_kit core modules and sandbox evaluator."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from crsi_kit.init_project import bootstrap_project
+from crsi_kit.loop_runner import (
+    abort_snapshot,
+    evaluate_and_select,
+    get_snapshot_status,
+    parse_eval_output,
+    run_cycle,
+    run_evaluator,
+    snapshot_baseline,
+)
+from crsi_kit.profiles import get_active_profile, import_from_cloud_config, save_profile, use_profile
+from crsi_kit.setup_wizard import get_status, install_antigravity_global
+from crsi_kit.sim_store import (
+    append_entry,
+    check_duplicate_rejection,
+    find_prior_attempts,
+    init_ledger,
+    load_ledger,
+)
+from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
+from crsi_kit.workspace_sync import (
+    SHEET_HEADERS,
+    export_community_lessons,
+    export_sync_bundle,
+    mark_entries_synced,
+    resolve_cloud_target,
+)
+
+
+class TestSimStoreAndLoopRunner(unittest.TestCase):
+    def test_init_append_and_duplicate_guard(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger_path = init_ledger(root, project_name="DemoProj")
+            self.assertTrue((root / "SIM_LEDGER.md").exists())
+
+            append_entry(
+                ledger_path,
+                {
+                    "problem_id": "FORMAT_DRIFT",
+                    "model": "Gemini 4 Hydrogen",
+                    "context": "unit test",
+                    "target": "prompt.txt",
+                    "rationale": "Add overly strict regex filter on headers",
+                    "predicted_outcome": "Increase accuracy to 0.90",
+                    "observed_outcome": "0.40 regression",
+                    "baseline_score": 0.60,
+                    "candidate_score": 0.40,
+                    "verdict": "Rejected",
+                },
+            )
+            rejected = find_prior_attempts(ledger_path, problem_id="FORMAT_DRIFT", verdict="Rejected")
+            self.assertEqual(len(rejected), 1)
+
+            dupes = check_duplicate_rejection(
+                ledger_path,
+                "FORMAT_DRIFT",
+                "Add overly strict regex filter on headers",
+                "prompt.txt",
+            )
+            self.assertEqual(len(dupes), 1)
+            md_text = (root / "SIM_LEDGER.md").read_text(encoding="utf-8")
+            self.assertIn("FORMAT_DRIFT", md_text)
+            self.assertIn("Rejected", md_text)
+
+    def test_loop_runner_accept_and_auto_revert(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "config.json"
+            target.write_text(json.dumps({"threshold": 1}), encoding="utf-8")
+
+            eval_script = root / "eval.py"
+            eval_script.write_text(
+                "import json\n"
+                "from pathlib import Path\n"
+                "val = json.loads(Path('config.json').read_text())['threshold']\n"
+                "score = 0.9 if val == 2 else (0.2 if val == 0 else 0.5)\n"
+                "print(json.dumps({'score': score}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = "python eval.py"
+
+            # Rejected cycle should auto-revert config.json back to threshold=1
+            res_reject = run_cycle(
+                project_dir=root,
+                targets=["config.json"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: target.write_text(json.dumps({"threshold": 0}), encoding="utf-8"),
+                problem_id="THRESH_OPT",
+                model="Gemini 4 Hydrogen",
+                rationale="Lower threshold to zero",
+                predicted_outcome="Expect higher score",
+            )
+            self.assertEqual(res_reject["verdict"], "Rejected")
+            self.assertTrue(res_reject["reverted"])
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["threshold"], 1)
+
+            # Accepted cycle should keep config.json at threshold=2
+            res_accept = run_cycle(
+                project_dir=root,
+                targets=["config.json"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: target.write_text(json.dumps({"threshold": 2}), encoding="utf-8"),
+                problem_id="THRESH_OPT",
+                model="Gemini 4 Hydrogen",
+                rationale="Raise threshold to two",
+                predicted_outcome="Expect 0.90 score",
+            )
+            self.assertEqual(res_accept["verdict"], "Accepted")
+            self.assertFalse(res_accept["reverted"])
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["threshold"], 2)
+
+            data = load_ledger(root / "sim_ledger.json")
+            self.assertEqual(len(data["entries"]), 2)
+
+    def test_parse_eval_output_fallbacks(self) -> None:
+        r1 = parse_eval_output("debug\n{\"score\": 0.75, \"passed\": 3, \"total\": 4}\n", "", 0)
+        self.assertEqual(r1.score, 0.75)
+        r2 = parse_eval_output("CRSI_SCORE=0.85\n", "", 0)
+        self.assertEqual(r2.score, 0.85)
+        r3 = parse_eval_output("ok\n", "", 0)
+        self.assertEqual(r3.score, 1.0)
+
+    def test_bootstrap_project(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            created = bootstrap_project(tmp, project_name="AnyProject")
+            self.assertTrue(Path(created["sim_ledger"]).exists())
+            self.assertTrue(Path(created["rule"]).exists())
+            self.assertTrue(Path(created["eval_template"]).exists())
+            self.assertIn(".crsi_backups/", (Path(tmp) / ".gitignore").read_text(encoding="utf-8"))
+
+    def test_workspace_sync_export_and_mark(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger_path = init_ledger(root, project_name="SyncProj")
+            append_entry(
+                ledger_path,
+                {
+                    "problem_id": "SYNC_CHECK",
+                    "model": "Gemini 4 Hydrogen",
+                    "context": "sync test",
+                    "target": "prompt.txt",
+                    "rationale": "Verify export bundle",
+                    "predicted_outcome": "CSV and batch JSON generated",
+                    "observed_outcome": "OK",
+                    "baseline_score": 0.5,
+                    "candidate_score": 0.8,
+                    "verdict": "Accepted",
+                },
+            )
+            bundle = export_sync_bundle(ledger_path)
+            self.assertEqual(bundle["entry_count"], 1)
+            self.assertTrue(Path(bundle["csv_path"]).exists())
+            self.assertTrue(Path(bundle["batch_path"]).exists())
+            self.assertTrue(Path(bundle["playbook_path"]).exists())
+
+            marked = mark_entries_synced(ledger_path)
+            self.assertEqual(marked, 1)
+            unsynced = export_sync_bundle(ledger_path, only_unsynced=True)
+            self.assertEqual(unsynced["entry_count"], 0)
+
+    def test_setup_wizard_installs_in_temp_home(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp)
+            installed = install_antigravity_global(home_dir=fake_home)
+            self.assertTrue(Path(installed["skill"]).exists())
+            self.assertTrue(Path(installed["rule"]).exists())
+            status = get_status(home_dir=fake_home)
+            self.assertTrue(status["antigravity_skill_installed"])
+            self.assertTrue(status["antigravity_rule_installed"])
+
+    def test_profiles_multi_account_and_resolution(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp) / "home"
+            proj_dir = Path(tmp) / "proj"
+            proj_dir.mkdir(parents=True)
+
+            legacy_cfg = Path(tmp) / "crsi_cloud_config.json"
+            legacy_cfg.write_text(
+                json.dumps(
+                    {
+                        "account": "alice@example.com",
+                        "drive_folder_id": "folder_a",
+                        "sim_master_ledger_id": "sheet_a",
+                        "sim_playbook_id": "doc_a",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            import_from_cloud_config(legacy_cfg, profile_name="personal", home_dir=fake_home)
+            save_profile(
+                "work",
+                account="work@example.com",
+                drive_folder_id="folder_w",
+                sim_master_ledger_id="sheet_w",
+                sim_playbook_id="doc_w",
+                set_active=False,
+                home_dir=fake_home,
+            )
+            self.assertEqual(get_active_profile(home_dir=fake_home)["account"], "alice@example.com")
+            use_profile("work", home_dir=fake_home)
+            resolved = resolve_cloud_target(proj_dir, home_dir=fake_home)
+            self.assertEqual(resolved["sim_master_ledger_id"], "sheet_w")
+
+    def test_multi_project_csv_merge_preserves_other_projects(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj_a = root / "RepoA"
+            proj_b = root / "RepoB"
+            ledger_a = init_ledger(proj_a, project_name="RepoA")
+            ledger_b = init_ledger(proj_b, project_name="RepoB")
+
+            append_entry(
+                ledger_a,
+                {
+                    "problem_id": "AUTH_FIX",
+                    "model": "Hydrogen",
+                    "context": "ctx a",
+                    "target": "auth.ts",
+                    "rationale": "Fix token refresh",
+                    "predicted_outcome": "10/10",
+                    "observed_outcome": "10/10",
+                    "baseline_score": 0.5,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            bundle_a = export_sync_bundle(ledger_a)
+
+            append_entry(
+                ledger_b,
+                {
+                    "problem_id": "SHEET_RULE",
+                    "model": "Flash",
+                    "context": "ctx b",
+                    "target": "Code.gs",
+                    "rationale": "Avoid broad range clear",
+                    "predicted_outcome": "5/5",
+                    "observed_outcome": "5/5",
+                    "baseline_score": 0.8,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            bundle_b = export_sync_bundle(ledger_b, merge_csv=bundle_a["csv_path"])
+            self.assertEqual(bundle_b["entry_count"], 2)
+            merged_text = Path(bundle_b["csv_path"]).read_text(encoding="utf-8")
+            self.assertIn("RepoA", merged_text)
+            self.assertIn("RepoB", merged_text)
+
+    def test_community_export_strips_pii_and_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ledger = init_ledger(root, project_name="PrivateClinicApp")
+            sample_drive_url = "https://" + "docs.google.com/" + "spreadsheets/d/" + ("A" * 24) + "/edit"
+            sample_win_path = "C:\\" + "Users\\Secret\\app"
+            sample_unix_path = "/ho" + "me/devuser/proj"
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "APPSCRIPT_AUTH",
+                    "model": "Hydrogen",
+                    "context": "private context",
+                    "target": "src/Code.gs",
+                    "rationale": f"Fix script owned by doctor@example.com at {sample_win_path} and {sample_drive_url}",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": f"Passed for {sample_unix_path}",
+                    "baseline_score": 0.5,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            comm = export_community_lessons(ledger)
+            self.assertEqual(comm["lesson_count"], 1)
+            md_text = Path(comm["md_path"]).read_text(encoding="utf-8")
+            self.assertNotIn("PrivateClinicApp", md_text)
+            self.assertNotIn("doctor@example.com", md_text)
+            self.assertNotIn(sample_win_path, md_text)
+            self.assertNotIn(sample_unix_path, md_text)
+            self.assertNotIn("A" * 24, md_text)
+            self.assertIn("[REDACTED_EMAIL]", md_text)
+            self.assertIn("[USER_HOME]", md_text)
+            self.assertIn("[DRIVE_URL]", md_text)
+
+    def test_multi_stack_detection_cross_ide_and_stack_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Next.js + TypeScript + Supabase + Vercel repo
+            web_repo = root / "ClinicWeb"
+            web_repo.mkdir()
+            (web_repo / "package.json").write_text(
+                json.dumps(
+                    {
+                        "name": "clinic-web",
+                        "scripts": {"build": "next build", "typecheck": "tsc --noEmit"},
+                        "dependencies": {"next": "15.0.0", "@supabase/supabase-js": "2.0.0"},
+                        "devDependencies": {"typescript": "5.0.0"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (web_repo / "tsconfig.json").write_text("{}", encoding="utf-8")
+            (web_repo / "vercel.json").write_text("{}", encoding="utf-8")
+            (web_repo / "supabase").mkdir()
+
+            created = bootstrap_project(web_repo)
+            for stack in ("typescript", "nextjs", "vercel", "supabase"):
+                self.assertIn(stack, created["detected_stacks"])
+            self.assertEqual(created["recommended_eval_cmd"], "npm run typecheck")
+            for key in ("rule", "agents_md", "copilot_instructions", "cursor_rule", "eval_template"):
+                self.assertTrue(Path(created[key]).exists())
+
+            # Run generated eval_suite/eval.py
+            proc = subprocess.run(
+                [sys.executable, created["eval_template"]],
+                cwd=web_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout.strip())
+            self.assertEqual(payload["score"], 1.0)
+
+            # Stack filtering in sim_store
+            append_entry(
+                created["sim_ledger"],
+                {
+                    "problem_id": "RLS_POLICY",
+                    "model": "Hydrogen",
+                    "context": "supabase check",
+                    "target": "supabase/policies.sql",
+                    "rationale": "Require authenticated role",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            self.assertEqual(len(find_prior_attempts(created["sim_ledger"], stack="supabase")), 1)
+            self.assertEqual(len(find_prior_attempts(created["sim_ledger"], stack="firebase")), 0)
+
+            # 2. Firebase + Convex + Apps Script + Colab repo detection
+            multi_repo = root / "MultiBackend"
+            multi_repo.mkdir()
+            (multi_repo / "firebase.json").write_text("{}", encoding="utf-8")
+            (multi_repo / "firestore.rules").write_text("rules_version = '2';\n", encoding="utf-8")
+            (multi_repo / "convex").mkdir()
+            (multi_repo / "appsscript.json").write_text("{\"runtimeVersion\": \"V8\"}", encoding="utf-8")
+            (multi_repo / "notebook.ipynb").write_text("{}", encoding="utf-8")
+
+            detected = detect_stacks(multi_repo)
+            for expected in ("firebase", "convex", "apps_script", "colab"):
+                self.assertIn(expected, detected)
+            self.assertEqual(recommend_eval_command(multi_repo, detected), "python eval_suite/eval.py")
+
+    def test_start_prompt_and_non_coder_pack_validity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            created = bootstrap_project(tmp, project_name="ClinicCompliance", stacks=["typescript", "supabase"])
+            prompt_path = Path(created["start_prompt"])
+            self.assertTrue(prompt_path.exists())
+            prompt_text = prompt_path.read_text(encoding="utf-8")
+            self.assertIn("ClinicCompliance", prompt_text)
+            self.assertIn("typescript, supabase", prompt_text)
+            self.assertIn("Stage 1 — Plan First", prompt_text)
+
+        repo_root = Path(__file__).resolve().parent.parent
+        csv_path = repo_root / "non_coder_pack" / "SIM_Master_Ledger_Template.csv"
+        header_line = csv_path.read_text(encoding="utf-8").splitlines()[0].split(",")
+        self.assertEqual(header_line, SHEET_HEADERS)
+
+        gs_path = repo_root / "non_coder_pack" / "Apps_Script_Starter.gs"
+        gs_code = gs_path.read_text(encoding="utf-8")
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+            tf.write(gs_code)
+            tmp_js = Path(tf.name)
+        try:
+            proc = subprocess.run(["node", "--check", str(tmp_js)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        finally:
+            tmp_js.unlink(missing_ok=True)
+
+    def test_fullstack_web_evaluator_positive_and_negative(self) -> None:
+        from workflows.fullstack_web.eval_stack import evaluate_project
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Negative fixture: open Firestore rule, Supabase client key, unignored .env, real-looking email
+            (root / "package.json").write_text(
+                json.dumps({"dependencies": {"@supabase/supabase-js": "2.0.0", "firebase": "10.0.0"}}),
+                encoding="utf-8",
+            )
+            (root / "vercel.json").write_text(
+                json.dumps({"env": {"API_KEY": "plaintext-oops"}}),
+                encoding="utf-8",
+            )
+            (root / ".env").write_text("DUMMY=1\n", encoding="utf-8")
+            (root / "firebase.json").write_text("{}", encoding="utf-8")
+            (root / "firestore.rules").write_text("service cloud.firestore { match /{document=**} { allow read, write: if true; } }\n", encoding="utf-8")
+            (root / "src").mkdir()
+            (root / "src" / "client.ts").write_text("const k = process.env.SUPABASE_SERVICE_ROLE_KEY;\n", encoding="utf-8")
+            (root / "supabase" / "migrations").mkdir(parents=True)
+            (root / "supabase" / "migrations" / "01.sql").write_text("ALTER TABLE patients DISABLE ROW LEVEL SECURITY;\n", encoding="utf-8")
+            (root / "fixtures").mkdir()
+            (root / "fixtures" / "patients.json").write_text(
+                json.dumps({"email": "patient1@" + "gmail.com"}),
+                encoding="utf-8",
+            )
+
+            neg = evaluate_project(root)
+            self.assertLess(neg["score"], 1.0)
+            failed_checks = {f["check"] for f in neg["failures"]}
+            for expected_fail in (
+                "pii_fixture_hygiene",
+                "env_gitignored",
+                "firestore_rules_version",
+                "firestore_no_open_wildcard",
+                "supabase_client_key_guard",
+                "supabase_rls_guard",
+                "vercel_no_plaintext_secrets",
+            ):
+                self.assertIn(expected_fail, failed_checks)
+
+            # Fix every issue and verify score reaches 1.0
+            (root / ".gitignore").write_text(".env\n", encoding="utf-8")
+            (root / "vercel.json").write_text(json.dumps({"env": {"API_KEY": "@vercel_secret_ref"}}), encoding="utf-8")
+            (root / "firestore.rules").write_text("rules_version = '2';\nservice cloud.firestore { match /b/{db}/o { allow read: if request.auth != null; } }\n", encoding="utf-8")
+            (root / "src" / "client.ts").write_text("const k = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;\n", encoding="utf-8")
+            (root / "supabase" / "migrations" / "01.sql").write_text("ALTER TABLE patients ENABLE ROW LEVEL SECURITY;\n", encoding="utf-8")
+            (root / "fixtures" / "patients.json").write_text(json.dumps({"email": "patient1@example.com"}), encoding="utf-8")
+
+            pos = evaluate_project(root)
+            self.assertEqual(pos["score"], 1.0, pos["failures"])
+
+    def test_fresh_pc_end_to_end_cli_flow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "FreshProject"
+            proj.mkdir()
+            (proj / "app.py").write_text("VALUE = 1\n", encoding="utf-8")
+
+            # 1. crsi-init .
+            init_res = subprocess.run(
+                ["crsi-init", str(proj)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            init_json = json.loads(init_res.stdout)
+            self.assertIn("python", init_json["detected_stacks"])
+            self.assertTrue((proj / "START_PROMPT.md").exists())
+            self.assertTrue((proj / "AGENTS.md").exists())
+
+            # 2. Custom deterministic eval script simulating improvement from 0.5 -> 1.0
+            (proj / "eval_suite" / "eval.py").write_text(
+                "import json\n"
+                "from pathlib import Path\n"
+                "txt = Path('app.py').read_text()\n"
+                "score = 1.0 if 'VALUE = 2' in txt else 0.5\n"
+                "print(json.dumps({'score': score, 'passed': int(score * 2), 'total': 2}))\n",
+                encoding="utf-8",
+            )
+
+            # 3. crsi-run snapshot -> edit -> crsi-run evaluate
+            subprocess.run(
+                ["crsi-run", "--project-dir", str(proj), "snapshot", "--target", "app.py", "--eval-cmd", "python eval_suite/eval.py"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            (proj / "app.py").write_text("VALUE = 2\n", encoding="utf-8")
+            eval_res = subprocess.run(
+                [
+                    "crsi-run",
+                    "--project-dir",
+                    str(proj),
+                    "evaluate",
+                    "--problem-id",
+                    "FRESH_PC_SMOKE",
+                    "--model",
+                    "TestModel",
+                    "--stack-tags",
+                    "python",
+                    "--rationale",
+                    "Update VALUE to 2",
+                    "--predicted",
+                    "Score increases from 0.5 to 1.0",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            eval_json = json.loads(eval_res.stdout)
+            self.assertEqual(eval_json["verdict"], "Accepted")
+
+            # 4. crsi-sim list --stack python & crsi-sync export + export-community
+            sim_res = subprocess.run(
+                ["crsi-sim", "--ledger", str(proj / "sim_ledger.json"), "list", "--stack", "python"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(len(json.loads(sim_res.stdout)), 1)
+
+            sync_res = subprocess.run(
+                ["crsi-sync", "--ledger", str(proj / "sim_ledger.json"), "export"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(json.loads(sync_res.stdout)["entry_count"], 1)
+
+            comm_res = subprocess.run(
+                ["crsi-sync", "--ledger", str(proj / "sim_ledger.json"), "export-community"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(json.loads(comm_res.stdout)["lesson_count"], 1)
+
+    def test_phase1_gate_auto_and_improve_at_baseline_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app_file = root / "app.py"
+            app_file.write_text("def add(a, b): return a + b\n", encoding="utf-8")
+            eval_script = root / "eval.py"
+            eval_script.write_text(
+                "import ast, json\n"
+                "from pathlib import Path\n"
+                "ast.parse(Path('app.py').read_text(encoding='utf-8'))\n"
+                "print(json.dumps({'score': 1.0, 'passed': 1, 'total': 1}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" eval.py'
+
+            # Default gate='auto' at baseline 1.0 should accept a valid non-regressing edit
+            res_auto = run_cycle(
+                project_dir=root,
+                targets=["app.py"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: app_file.write_text(
+                    "def add(a, b): return a + b\ndef sub(a, b): return a - b\n",
+                    encoding="utf-8",
+                ),
+                problem_id="ADD_SUB",
+                model="TestModel",
+                rationale="Add subtract helper",
+                predicted_outcome="Score stays 1.0",
+                stack_tags=["python"],
+            )
+            self.assertEqual(res_auto["verdict"], "Accepted")
+            self.assertEqual(res_auto["gate"], "no-regress")
+            self.assertIn("sub", app_file.read_text(encoding="utf-8"))
+            self.assertEqual(res_auto["sim_entry"]["stack_tags"], ["python"])
+
+            # Explicit gate='improve' at baseline 1.0 still rejects ties
+            res_strict = run_cycle(
+                project_dir=root,
+                targets=["app.py"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: app_file.write_text(
+                    "def add(a, b): return a + b\ndef mul(a, b): return a * b\n",
+                    encoding="utf-8",
+                ),
+                problem_id="ADD_MUL",
+                model="TestModel",
+                rationale="Add multiply helper",
+                predicted_outcome="Strict gate rejects tie",
+                gate="improve",
+            )
+            self.assertEqual(res_strict["verdict"], "Rejected")
+            self.assertEqual(res_strict["gate"], "improve")
+            self.assertTrue(res_strict["reverted"])
+            self.assertNotIn("mul", app_file.read_text(encoding="utf-8"))
+
+    def test_phase1_snapshot_safety_status_abort_and_unexpected_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "app.py"
+            target.write_text("X = 1\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+
+            self.assertFalse(get_snapshot_status(root)["active"])
+            snapshot_baseline(root, ["app.py"], eval_cmd)
+            status = get_snapshot_status(root)
+            self.assertTrue(status["active"])
+            self.assertEqual(status["targets"], ["app.py"])
+
+            # Mutate file, then verify second snapshot is blocked without replace=True
+            target.write_text("X = 999\n", encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                snapshot_baseline(root, ["app.py"], eval_cmd)
+
+            # Abort should restore original X = 1 and clear active state
+            aborted = abort_snapshot(root)
+            self.assertTrue(aborted["aborted"])
+            self.assertEqual(aborted["restored"], ["app.py"])
+            self.assertEqual(target.read_text(encoding="utf-8"), "X = 1\n")
+            self.assertFalse(get_snapshot_status(root)["active"])
+
+            # Non-target file created during cycle should be reported in unexpected_changes
+            snapshot_baseline(root, ["app.py"], eval_cmd)
+            side = root / "side_effect.py"
+            side.write_text("Y = 2\n", encoding="utf-8")
+            out = evaluate_and_select(
+                root,
+                problem_id="SIDE_TEST",
+                model="TestModel",
+                rationale="Test manifest diff",
+                predicted_outcome="Detect side file",
+            )
+            self.assertIn("side_effect.py", out["unexpected_changes"]["created"])
+            self.assertIn("non-target files changed", out["sim_entry"]["notes"])
+
+    def test_phase1_timeout_ci_env_and_duplicate_guard_precision(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Timeout returns exit_code 124 and score 0.0 cleanly
+            slow_cmd = f'"{sys.executable}" -c "import time; time.sleep(3)"'
+            timed_out = run_evaluator(slow_cmd, root, timeout=1)
+            self.assertEqual(timed_out.exit_code, 124)
+            self.assertEqual(timed_out.score, 0.0)
+            self.assertIn("timed out", timed_out.summary.lower())
+
+            # 2. CI=true is injected into evaluator environment
+            ci_cmd = f'"{sys.executable}" -c "import os, json; print(json.dumps({{\'score\': 1.0 if os.environ.get(\'CI\') == \'true\' else 0.0}}))"'
+            ci_res = run_evaluator(ci_cmd, root)
+            self.assertEqual(ci_res.score, 1.0)
+
+            # 3. Duplicate guard should not false-positive on different rationales targeting the same file
+            ledger = init_ledger(root, project_name="DupTest")
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "AUTH_GUARD",
+                    "model": "TestModel",
+                    "context": "ctx",
+                    "target": "src/auth/session.ts",
+                    "rationale": "Add retry",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Fail",
+                    "verdict": "Rejected",
+                },
+            )
+            self.assertEqual(
+                check_duplicate_rejection(ledger, "AUTH_GUARD", "Add guard", "src/auth/session.ts"),
+                [],
+            )
+            self.assertEqual(
+                len(check_duplicate_rejection(ledger, "AUTH_GUARD", "Add retry", "src/auth/session.ts")),
+                1,
+            )
+
+            # 4. Pre-edit snapshot duplicate check blocks before creating snapshot
+            target = root / "src" / "auth" / "session.ts"
+            target.parent.mkdir(parents=True)
+            target.write_text("export const ok = true;\n", encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                snapshot_baseline(
+                    root,
+                    ["src/auth/session.ts"],
+                    ci_cmd,
+                    problem_id="AUTH_GUARD",
+                    rationale="Add retry",
+                )
+            self.assertFalse(get_snapshot_status(root)["active"])
+
+    def test_phase2_status_handoff_briefing(self) -> None:
+        from crsi_kit.status import build_status, render_markdown
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "proj"
+            fake_home = Path(tmp) / "home"
+            root.mkdir()
+            (root / ".git").mkdir()
+            (root / "app.py").write_text("X = 1\n", encoding="utf-8")
+            (fake_home / ".crsi").mkdir(parents=True)
+            (fake_home / ".crsi" / "environment.md").write_text(
+                "- gsheets: SSL download error on this PC\n", encoding="utf-8"
+            )
+            (root / ".crsi_local").mkdir()
+            (root / ".crsi_local" / "sim_ledger.json").write_text('{"entries": []}', encoding="utf-8")
+
+            ledger = init_ledger(root, project_name="HandoffProj")
+            base = {"model": "M", "context": "c", "target": "app.py", "predicted_outcome": "p", "observed_outcome": "o"}
+            append_entry(ledger, {**base, "problem_id": "SOLVED", "rationale": "First try", "verdict": "Rejected"})
+            append_entry(ledger, {**base, "problem_id": "SOLVED", "rationale": "Second try", "verdict": "Accepted"})
+            append_entry(ledger, {**base, "problem_id": "STILL_OPEN", "rationale": "Bad idea", "verdict": "Rejected"})
+
+            eval_cmd = f'"{sys.executable}" -c "print(1)"'
+            snapshot_baseline(root, ["app.py"], eval_cmd)
+
+            executed: list[str] = []
+
+            def fake_which(name: str) -> str | None:
+                return None if name == "supabase" else f"/fake/bin/{name}"
+
+            def fake_version(path: str) -> str:
+                executed.append(Path(path).name)
+                return f"{Path(path).name} 1.0"
+
+            status = build_status(root, home_dir=fake_home, which_fn=fake_which, version_runner=fake_version)
+
+            self.assertTrue(status["git"]["is_project_root"])
+            self.assertEqual(status["ledger"]["total"], 3)
+            self.assertTrue(status["ledger"]["rejected_by_problem"]["SOLVED"]["resolved_later"])
+            self.assertFalse(status["ledger"]["rejected_by_problem"]["STILL_OPEN"]["resolved_later"])
+            self.assertTrue(status["snapshot"]["active"])
+            self.assertTrue(any("PENDING SNAPSHOT" in w for w in status["warnings"]))
+            self.assertTrue(any("Legacy duplicate ledger" in w for w in status["warnings"]))
+            self.assertIn("abort", status["next_actions"][0])
+            self.assertTrue(any("STILL_OPEN" in a for a in status["next_actions"]))
+            self.assertFalse(any("SOLVED" in a for a in status["next_actions"]))
+
+            # Locate-only tools must never be executed (plugin wrappers may download / hit network)
+            self.assertTrue(status["tools"]["gsheets"]["installed"])
+            self.assertFalse(status["tools"]["gsheets"]["probed"])
+            self.assertNotIn("gsheets", executed)
+            self.assertNotIn("clasp", executed)
+            self.assertNotIn("firebase", executed)
+            self.assertIn("node", executed)
+            self.assertFalse(status["tools"]["supabase"]["installed"])
+
+            # Local fallback .crsi_local/environment.md works when ~/.crsi/environment.md is absent
+            (fake_home / ".crsi" / "environment.md").unlink()
+            (root / ".crsi_local" / "environment.md").write_text("- local fallback note\n", encoding="utf-8")
+            fallback_status = build_status(root, home_dir=fake_home, probe=False)
+            self.assertEqual(fallback_status["environment_notes"]["source"], "local")
+            self.assertIn("local fallback note", render_markdown(fallback_status))
+
+            md = render_markdown(status)
+            for expected in ("CRSI Handoff Briefing", "ACTIVE", "STILL_OPEN", "SSL download error", "not executed"):
+                self.assertIn(expected, md)
+
+            abort_snapshot(root)
+            clean = build_status(root, home_dir=fake_home, probe=False)
+            self.assertFalse(clean["snapshot"]["active"])
+            self.assertEqual(clean["tools"], {})
+
+    def test_phase2_cloud_profile_precedence_and_status_cli(self) -> None:
+        from crsi_kit.workspace_sync import describe_cloud_source, save_cloud_config
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp) / "home"
+            proj = Path(tmp) / "proj"
+            proj.mkdir()
+            save_cloud_config(proj, {"sim_master_ledger_id": "sheet_local"})
+
+            # No profiles configured -> legacy local config is used
+            self.assertEqual(resolve_cloud_target(proj, home_dir=fake_home)["sim_master_ledger_id"], "sheet_local")
+            self.assertEqual(describe_cloud_source(proj, home_dir=fake_home)["source"], "local_config")
+
+            # Active profile now wins over local config
+            save_profile("work", account="work@example.com", sim_master_ledger_id="sheet_work", home_dir=fake_home)
+            self.assertEqual(resolve_cloud_target(proj, home_dir=fake_home)["sim_master_ledger_id"], "sheet_work")
+            src = describe_cloud_source(proj, home_dir=fake_home)
+            self.assertEqual((src["source"], src["profile"]), ("profile", "work"))
+
+            # Explicitly requested but missing profile fails loudly
+            with self.assertRaises(KeyError):
+                resolve_cloud_target(proj, profile_name="missing", home_dir=fake_home)
+
+            # CLI: JSON + Markdown modes run cleanly through a pipe (Windows cp1252-safe)
+            for extra in (["--json"], []):
+                proc = subprocess.run(
+                    [sys.executable, "-m", "crsi_kit.status", "--project-dir", str(proj), "--no-probe", *extra],
+                    capture_output=True,
+                    cwd=Path(__file__).resolve().parent.parent,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
+                out = proc.stdout.decode("utf-8")
+                if extra:
+                    payload = json.loads(out)
+                    self.assertNotIn("sheet_local", out)
+                    self.assertIn("configured_fields", payload["cloud"])
+                else:
+                    self.assertIn("CRSI Handoff Briefing", out)
+
+    def test_phase3_stack_detection_pm_pytest_and_unittest(self) -> None:
+        from crsi_kit.stack_detector import detect_package_manager, detect_python_test_command
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # pnpm + typecheck
+            pnpm_repo = root / "PnpmWeb"
+            pnpm_repo.mkdir()
+            (pnpm_repo / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
+            (pnpm_repo / "package.json").write_text(
+                json.dumps({"scripts": {"typecheck": "tsc --noEmit"}, "devDependencies": {"typescript": "5.0.0"}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(detect_package_manager(pnpm_repo), "pnpm")
+            self.assertEqual(recommend_eval_command(pnpm_repo), "pnpm run typecheck")
+
+            # pytest project
+            pytest_repo = root / "PytestApp"
+            pytest_repo.mkdir()
+            (pytest_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            (pytest_repo / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+            self.assertEqual(detect_python_test_command(pytest_repo), "pytest -q")
+            self.assertEqual(recommend_eval_command(pytest_repo), "pytest -q")
+
+            # unittest project
+            unit_repo = root / "UnitApp"
+            (unit_repo / "tests").mkdir(parents=True)
+            (unit_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            (unit_repo / "tests" / "test_app.py").write_text("import unittest\n", encoding="utf-8")
+            self.assertEqual(recommend_eval_command(unit_repo), "python -m unittest discover -s tests")
+
+    def test_phase3_firebase_key_skip_dirs_and_hybrid_behavioral_eval(self) -> None:
+        from workflows.fullstack_web.eval_stack import evaluate_project
+
+        # Construct synthetic keys dynamically so open-source hygiene scanner stays clean
+        fake_google_key = "AIza" + "SyD" + ("E" * 32)
+        fake_openai_key = "sk-" + ("T" * 24)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Firebase web app with public client apiKey + ignored .next artifact
+            fb_repo = root / "FbWeb"
+            (fb_repo / "src").mkdir(parents=True)
+            (fb_repo / ".next").mkdir()
+            (fb_repo / "package.json").write_text(
+                json.dumps({"dependencies": {"next": "15.0.0", "firebase": "11.0.0"}}),
+                encoding="utf-8",
+            )
+            (fb_repo / "tsconfig.json").write_text("{}", encoding="utf-8")
+            (fb_repo / "src" / "firebase.ts").write_text(
+                f'export const firebaseConfig = {{ apiKey: "{fake_google_key}", projectId: "demo" }};\n',
+                encoding="utf-8",
+            )
+            # Secret inside .next build dir should be skipped
+            (fb_repo / ".next" / "bundle.js").write_text(f'const k = "{fake_openai_key}";\n', encoding="utf-8")
+
+            eval_res = evaluate_project(fb_repo, run_tsc=True)
+            self.assertEqual(eval_res["score"], 1.0, eval_res["failures"])
+            self.assertTrue(any(s["check"] == "typescript_tsc" for s in eval_res["skipped"]))
+
+            created = bootstrap_project(fb_repo)
+            proc = subprocess.run(
+                [sys.executable, created["eval_template"]],
+                cwd=fb_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            payload = json.loads(proc.stdout.strip())
+            self.assertEqual(payload["score"], 1.0, payload["failures"])
+            self.assertTrue(any(s["check"] == "typescript_tsc" for s in payload["skipped"]))
+
+            # Uncontextualized leaked secret in server.ts MUST still fail both evaluators
+            (fb_repo / "src" / "server.ts").write_text(f'const secret = "{fake_openai_key}";\n', encoding="utf-8")
+            self.assertLess(evaluate_project(fb_repo)["score"], 1.0)
+            proc_fail = subprocess.run(
+                [sys.executable, created["eval_template"]],
+                cwd=fb_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            fail_payload = json.loads(proc_fail.stdout.strip())
+            self.assertLess(fail_payload["score"], 1.0)
+            self.assertTrue(any(f["check"] == "secret_hygiene" for f in fail_payload["failures"]))
+
+            # 2. Python project with real unittest suite executed by starter eval_suite/eval.py
+            py_repo = root / "PyBehavior"
+            (py_repo / "tests").mkdir(parents=True)
+            (py_repo / "calc.py").write_text("def add(a, b): return a + b\n", encoding="utf-8")
+            (py_repo / "tests" / "test_calc.py").write_text(
+                "import unittest\n"
+                "from calc import add\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_add(self): self.assertEqual(add(2, 3), 5)\n",
+                encoding="utf-8",
+            )
+            py_created = bootstrap_project(py_repo)
+            ok_run = subprocess.run(
+                [sys.executable, py_created["eval_template"]],
+                cwd=py_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(json.loads(ok_run.stdout.strip())["score"], 1.0)
+
+            # Break behavior in calc.py -> starter eval catches behavioral regression!
+            (py_repo / "calc.py").write_text("def add(a, b): return a - b\n", encoding="utf-8")
+            bad_run = subprocess.run(
+                [sys.executable, py_created["eval_template"]],
+                cwd=py_repo,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            bad_payload = json.loads(bad_run.stdout.strip())
+            self.assertLess(bad_payload["score"], 1.0)
+            self.assertTrue(any(f["check"] == "python_unittest" for f in bad_payload["failures"]))
+
+    def test_phase4_ide_filtering_managed_merge_and_global_rule_skip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Existing AGENTS.md preserved + CRSI block merged idempotently
+            merge_repo = root / "MergeRepo"
+            merge_repo.mkdir()
+            (merge_repo / "AGENTS.md").write_text("# My Existing Rules\nUse pnpm.\n", encoding="utf-8")
+            bootstrap_project(merge_repo, ide="vscode")
+            first_text = (merge_repo / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertIn("# My Existing Rules\nUse pnpm.", first_text)
+            self.assertIn("<!-- crsi:start -->", first_text)
+            self.assertIn("crsi-status", first_text)
+            self.assertFalse((merge_repo / ".agents").exists())
+            self.assertFalse((merge_repo / ".cursor").exists())
+            self.assertTrue((merge_repo / ".github" / "copilot-instructions.md").exists())
+            self.assertIn(".crsi_local/", (merge_repo / ".gitignore").read_text(encoding="utf-8"))
+
+            # Re-running must be idempotent (single managed block, exact same content)
+            bootstrap_project(merge_repo, ide="vscode")
+            second_text = (merge_repo / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertEqual(first_text, second_text)
+            self.assertEqual(second_text.count("<!-- crsi:start -->"), 1)
+
+            # 2. --ide antigravity + --skip-local-rule-if-global
+            fake_home = root / "home"
+            install_antigravity_global(home_dir=fake_home)
+            agy_repo = root / "AgyRepo"
+            agy_res = bootstrap_project(
+                agy_repo,
+                ide="antigravity",
+                skip_local_rule_if_global=True,
+                home_dir=fake_home,
+            )
+            self.assertEqual(agy_res.get("skipped_local_rule"), "global_rule_installed")
+            self.assertFalse((agy_repo / ".agents" / "rules" / "crsi-sim.md").exists())
+            self.assertFalse((agy_repo / "AGENTS.md").exists())
+            self.assertTrue((agy_repo / "START_PROMPT.md").exists())
+
+            # 3. --ide minimal creates no IDE rule or prompt files
+            min_repo = root / "MinimalRepo"
+            bootstrap_project(min_repo, ide="minimal")
+            self.assertTrue((min_repo / "sim_ledger.json").exists())
+            self.assertTrue((min_repo / "eval_suite" / "eval.py").exists())
+            self.assertFalse((min_repo / "AGENTS.md").exists())
+            self.assertFalse((min_repo / "START_PROMPT.md").exists())
+            self.assertFalse((min_repo / ".agents").exists())
+            self.assertFalse((min_repo / ".cursor").exists())
+            self.assertFalse((min_repo / ".github").exists())
+
+    def test_phase5_cross_project_lessons_auto_export_and_sync_push(self) -> None:
+        from crsi_kit.status import build_status, render_markdown
+        from crsi_kit.workspace_sync import push_sync_bundle
+
+        sample_win_path = "C:\\" + "Users\\DevPrivate\\repo"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+
+            # 1. Repo A logs a supabase lesson (with PII) + auto_export=True
+            repo_a = root / "RepoA"
+            (repo_a / "supabase").mkdir(parents=True)
+            target = repo_a / "policy.sql"
+            target.write_text("-- old\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+
+            res = run_cycle(
+                project_dir=repo_a,
+                targets=["policy.sql"],
+                eval_cmd=eval_cmd,
+                edit_fn=lambda: target.write_text("ENABLE ROW LEVEL SECURITY;\n", encoding="utf-8"),
+                problem_id="RLS_GUARD",
+                model="TestModel",
+                rationale=f"Enable RLS for alice@example.com at {sample_win_path}",
+                predicted_outcome="Score stays 1.0",
+                stack_tags=["supabase"],
+                auto_export=True,
+                home_dir=fake_home,
+            )
+            self.assertTrue(res["global_lesson_recorded"])
+            self.assertTrue(Path(res["sync_export"]["csv_path"]).exists())
+
+            # 2. Brand-new Repo B (also supabase) surfaces sanitized lesson in init & status
+            repo_b = root / "RepoB"
+            (repo_b / "supabase").mkdir(parents=True)
+            init_b = bootstrap_project(repo_b, ide="minimal", home_dir=fake_home)
+            lessons_b = init_b.get("matching_global_lessons") or []
+            self.assertEqual(len(lessons_b), 1)
+            self.assertEqual(lessons_b[0]["problem_id"], "RLS_GUARD")
+            self.assertNotIn("alice@example.com", lessons_b[0]["rationale"])
+            self.assertIn("[REDACTED_EMAIL]", lessons_b[0]["rationale"])
+            self.assertIn("[USER_HOME]", lessons_b[0]["rationale"])
+
+            status_b = build_status(repo_b, home_dir=fake_home, probe=False)
+            self.assertEqual(len(status_b["cross_project_lessons"]), 1)
+            md_b = render_markdown(status_b)
+            self.assertIn("Cross-Project Lessons", md_b)
+            self.assertIn("RLS_GUARD", md_b)
+
+            # 3. Unrelated python-only Repo C gets no supabase lessons
+            repo_c = root / "RepoC"
+            repo_c.mkdir()
+            (repo_c / "main.py").write_text("X = 1\n", encoding="utf-8")
+            init_c = bootstrap_project(repo_c, ide="minimal", home_dir=fake_home)
+            self.assertNotIn("matching_global_lessons", init_c)
+
+            # 4. crsi-sync push: dry_run, missing gdrive fallback, failed upload fallback, and pushed
+            save_profile(
+                "personal",
+                account="user@example.com",
+                drive_folder_id="folder_demo_123",
+                home_dir=fake_home,
+            )
+            ledger_a = repo_a / "sim_ledger.json"
+
+            dry = push_sync_bundle(
+                ledger_a,
+                home_dir=fake_home,
+                dry_run=True,
+                which_fn=lambda name: "/fake/gdrive" if name == "gdrive" else None,
+            )
+            self.assertEqual(dry["status"], "dry_run")
+            self.assertEqual(len(dry["commands"]), 2)
+            self.assertTrue(dry["gdrive_available"])
+
+            no_cli = push_sync_bundle(ledger_a, home_dir=fake_home, which_fn=lambda _n: None)
+            self.assertEqual(no_cli["status"], "manual_fallback")
+
+            fail_push = push_sync_bundle(
+                ledger_a,
+                home_dir=fake_home,
+                which_fn=lambda _n: "/fake/gdrive",
+                runner=lambda cmd: subprocess.CompletedProcess(cmd, 1, "", "SSL error"),
+            )
+            self.assertEqual(fail_push["status"], "failed_fallback")
+
+            ok_push = push_sync_bundle(
+                ledger_a,
+                home_dir=fake_home,
+                which_fn=lambda _n: "/fake/gdrive",
+                runner=lambda cmd: subprocess.CompletedProcess(cmd, 0, "Uploaded", ""),
+            )
+            self.assertEqual(ok_push["status"], "pushed")
+            self.assertEqual(len(ok_push["executed"]), 2)
+
+    def test_ui_phase1_events_rotation_sanitization_and_diff_capture(self) -> None:
+        from crsi_kit.events import EVENTS_FILENAME, emit_event, read_events
+
+        sample_win_path = "C:\\" + "Users\\PrivateUi\\proj"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Sanitization & rotation cap
+            for idx in range(5):
+                emit_event(
+                    root,
+                    "read_diary",
+                    "ping",
+                    f"Event {idx} for alice@example.com at {sample_win_path}",
+                    max_events=3,
+                )
+            capped = read_events(root, limit=10)
+            self.assertEqual(len(capped), 3)
+            self.assertIn("Event 4", capped[-1]["summary"])
+            self.assertNotIn("alice@example.com", capped[-1]["summary"])
+            self.assertIn("[REDACTED_EMAIL]", capped[-1]["summary"])
+            self.assertIn("[USER_HOME]", capped[-1]["summary"])
+
+            # 2. Full pipeline stages + diff preview + no false unexpected_changes from .crsi_events.jsonl
+            proj = root / "UiFlow"
+            proj.mkdir()
+            target = proj / "app.py"
+            target.write_text("VALUE = 1\n", encoding="utf-8")
+            bootstrap_project(proj, ide="minimal")
+            self.assertIn(EVENTS_FILENAME, (proj / ".gitignore").read_text(encoding="utf-8"))
+
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            snapshot_baseline(
+                proj,
+                ["app.py"],
+                eval_cmd,
+                problem_id="UI_STAGE_TEST",
+                rationale="Verify diff capture",
+            )
+            target.write_text("VALUE = 2\nEXTRA = True\n", encoding="utf-8")
+            out = evaluate_and_select(
+                proj,
+                problem_id="UI_STAGE_TEST",
+                model="TestModel",
+                rationale="Verify diff capture",
+                predicted_outcome="Score remains 1.0",
+                global_log=False,
+            )
+            self.assertEqual(out["verdict"], "Accepted")
+            self.assertEqual(out["unexpected_changes"]["created"], [])
+            self.assertEqual(out["unexpected_changes"]["modified"], [])
+
+            events = read_events(proj, limit=20)
+            stages = [e["stage"] for e in events]
+            for expected_stage in ("read_diary", "pre_check", "snapshot", "edit_diff", "evaluate", "decision"):
+                self.assertIn(expected_stage, stages)
+
+            diff_event = next(e for e in events if e["stage"] == "edit_diff")
+            diff_entry = diff_event["data"]["diffs"][0]
+            self.assertTrue(diff_entry["changed"])
+            self.assertEqual(diff_entry["added"], 2)
+            self.assertEqual(diff_entry["removed"], 1)
+            self.assertIn("+VALUE = 2", diff_entry["diff"])
+
+            # 3. Abort emits decision/aborted
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            abort_snapshot(proj)
+            after_abort = read_events(proj, limit=5)
+            self.assertEqual(after_abort[-1]["stage"], "decision")
+            self.assertEqual(after_abort[-1]["event_type"], "aborted")
+
+    def test_ui_phase2_localhost_server_api_state_and_live_sse(self) -> None:
+        import http.client
+        import threading
+
+        from crsi_kit.events import emit_event
+        from crsi_kit.ui_server import TOKEN_PLACEHOLDER, create_server
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "StudioProj"
+            fake_home = root / "home"
+            proj.mkdir()
+            target = proj / "app.py"
+            target.write_text("V = 1\n", encoding="utf-8")
+            bootstrap_project(proj, project_name="StudioProj", ide="minimal", home_dir=fake_home)
+
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            target.write_text("V = 2\n", encoding="utf-8")
+
+            server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
+            host, port = server.server_address
+            self.assertEqual(host, "127.0.0.1")
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            thread.start()
+
+            def _get(path: str) -> tuple[int, str, bytes]:
+                conn = http.client.HTTPConnection(host, port, timeout=3)
+                try:
+                    conn.request("GET", path)
+                    resp = conn.getresponse()
+                    return resp.status, resp.getheader("Content-Type", ""), resp.read()
+                finally:
+                    conn.close()
+
+            try:
+                # 1. GET / injects session token
+                status_code, _ct, body = _get("/")
+                self.assertEqual(status_code, 200)
+                html = body.decode("utf-8")
+                self.assertIn(server.session_token, html)
+                self.assertNotIn(TOKEN_PLACEHOLDER, html)
+
+                # 2. GET /api/state includes live snapshot diff and pipeline nodes
+                status_code, _ct, body = _get("/api/state")
+                self.assertEqual(status_code, 200)
+                state = json.loads(body.decode("utf-8"))
+                self.assertEqual(state["project_name"], "StudioProj")
+                self.assertTrue(state["status"]["snapshot"]["active"])
+                self.assertEqual(len(state["live_diffs"]), 1)
+                self.assertIn("+V = 2", state["live_diffs"][0]["diff"])
+                self.assertEqual(state["pipeline"]["edit_diff"]["status"], "running")
+
+                # 3. GET /api/stream delivers initial frame + live push when new event arrives
+                sse_conn = http.client.HTTPConnection(host, port, timeout=5)
+                try:
+                    sse_conn.request("GET", "/api/stream")
+                    stream = sse_conn.getresponse()
+                    self.assertEqual(stream.status, 200)
+                    self.assertIn("text/event-stream", stream.getheader("Content-Type", ""))
+
+                    def _read_sse_json() -> dict:
+                        while True:
+                            line = stream.fp.readline().decode("utf-8")
+                            if not line:
+                                raise AssertionError("SSE stream closed early")
+                            if line.startswith("data: "):
+                                return json.loads(line[len("data: ") :])
+
+                    first_frame = _read_sse_json()
+                    first_count = len(first_frame["events"])
+
+                    emit_event(proj, "read_diary", "live_ping", "SSE live push check")
+                    second_frame = _read_sse_json()
+                    self.assertGreater(len(second_frame["events"]), first_count)
+                    self.assertEqual(second_frame["events"][-1]["event_type"], "live_ping")
+                finally:
+                    sse_conn.close()
+
+                # 4. Unknown endpoint returns JSON 404
+                status_code, _ct, _body = _get("/api/nope")
+                self.assertEqual(status_code, 404)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=3)
+                self.assertFalse(thread.is_alive())
+
+    def test_ui_phase3_frontend_asset_offline_and_js_syntax(self) -> None:
+        import re
+
+        from crsi_kit.ui_server import TOKEN_PLACEHOLDER, UI_ASSETS_DIR, _load_index_html
+
+        index_path = UI_ASSETS_DIR / "index.html"
+        self.assertTrue(index_path.exists(), "crsi_kit/ui_assets/index.html must exist")
+
+        rendered = _load_index_html("test-session-token-123").decode("utf-8")
+        self.assertIn("test-session-token-123", rendered)
+        self.assertNotIn(TOKEN_PLACEHOLDER, rendered)
+        for marker in ("Live AI Safety Pipeline", "Simple Mode", "Under-the-Hood", "Dark ComfyUI", "Score Trajectory"):
+            self.assertIn(marker, rendered)
+        # Must remain 100% self-contained / offline (no external CDN scripts or stylesheets)
+        self.assertNotRegex(rendered, r"<script[^>]+src=[\"']https?://")
+        self.assertNotRegex(rendered, r"<link[^>]+href=[\"']https?://")
+
+        # Validate embedded JS syntax via node --check
+        scripts = re.findall(r"<script>(.*?)</script>", rendered, flags=re.DOTALL)
+        self.assertTrue(scripts, "Expected inline <script> block in index.html")
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as tf:
+            tf.write("\n".join(scripts))
+            tmp_js = Path(tf.name)
+        try:
+            proc = subprocess.run(["node", "--check", str(tmp_js)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        finally:
+            tmp_js.unlink(missing_ok=True)
+
+    def test_ui_phase4_token_security_safe_actions_and_csv_parser(self) -> None:
+        import http.client
+        import re
+        import threading
+
+        from crsi_kit.ui_server import UI_ASSETS_DIR, create_server
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "ActionsProj"
+            fake_home = root / "home"
+            proj.mkdir()
+            target = proj / "app.py"
+            target.write_text("X = 1\n", encoding="utf-8")
+            bootstrap_project(proj, project_name="ActionsProj", ide="minimal", home_dir=fake_home)
+            append_entry(
+                proj / "sim_ledger.json",
+                {
+                    "problem_id": "UI_ACTION_CHECK",
+                    "model": "TestModel",
+                    "context": "test",
+                    "target": "app.py",
+                    "rationale": "Fix issue reported by user@example.com",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "baseline_score": 0.5,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            target.write_text("X = 999\n", encoding="utf-8")
+
+            server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
+            host, port = server.server_address
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            thread.start()
+
+            def _post(path: str, token: str | None) -> tuple[int, dict]:
+                conn = http.client.HTTPConnection(host, port, timeout=10)
+                try:
+                    headers = {"Content-Length": "0"}
+                    if token is not None:
+                        headers["X-CRSI-Token"] = token
+                    conn.request("POST", path, body=b"", headers=headers)
+                    resp = conn.getresponse()
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+                finally:
+                    conn.close()
+
+            try:
+                # 1. Missing or wrong token rejected with 403
+                code_missing, _ = _post("/api/actions/run-eval", None)
+                code_wrong, _ = _post("/api/actions/run-eval", "wrong-token")
+                self.assertEqual(code_missing, 403)
+                self.assertEqual(code_wrong, 403)
+
+                # 2. Valid token runs eval cleanly
+                code_eval, eval_data = _post("/api/actions/run-eval", server.session_token)
+                self.assertEqual(code_eval, 200)
+                self.assertTrue(eval_data["ok"])
+                self.assertEqual(eval_data["score"], 1.0)
+
+                # 3. Valid token aborts pending snapshot and restores X = 1
+                code_abort, abort_data = _post("/api/actions/abort-snapshot", server.session_token)
+                self.assertEqual(code_abort, 200)
+                self.assertTrue(abort_data["aborted"])
+                self.assertEqual(target.read_text(encoding="utf-8"), "X = 1\n")
+
+                # 4. Valid token exports anonymized community lessons
+                code_comm, comm_data = _post("/api/actions/export-community", server.session_token)
+                self.assertEqual(code_comm, 200)
+                self.assertEqual(comm_data["lesson_count"], 1)
+                self.assertNotIn("user@example.com", comm_data["markdown"])
+                self.assertIn("[REDACTED_EMAIL]", comm_data["markdown"])
+
+                # 5. Unknown action returns 404
+                code_404, _ = _post("/api/actions/nope", server.session_token)
+                self.assertEqual(code_404, 404)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=3)
+
+        # 6. Verify embedded RFC-4180 CSV parser handles quoted commas & escaped quotes
+        html_text = (UI_ASSETS_DIR / "index.html").read_text(encoding="utf-8")
+        match = re.search(r"(function parseCsvRows\(text\) \{[\s\S]*?\n    \})", html_text)
+        self.assertIsNotNone(match, "parseCsvRows helper not found in index.html")
+        csv_check_js = (
+            match.group(1)
+            + '\nconst rows = parseCsvRows(\'ID,Rationale\\r\\nSIM-1,"Fix, ""quoted"" value"\\r\\n\');'
+            + '\nif (rows.length !== 2 || rows[1][1] !== \'Fix, "quoted" value\') { process.exit(1); }'
+        )
+        proc = subprocess.run(["node", "-e", csv_check_js], capture_output=True, text=True, timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_ui_phase5_wheel_bundles_ui_assets(self) -> None:
+        import zipfile
+
+        import _crsi_build
+
+        with tempfile.TemporaryDirectory() as tmp:
+            whl_name = _crsi_build.build_wheel(tmp)
+            with zipfile.ZipFile(Path(tmp) / whl_name, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("crsi_kit/ui_server.py", names)
+                self.assertIn("crsi_kit/events.py", names)
+                self.assertIn("crsi_kit/ui_assets/index.html", names)
+
+
+if __name__ == "__main__":
+    unittest.main()

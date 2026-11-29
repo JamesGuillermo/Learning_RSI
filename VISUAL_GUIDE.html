@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRSI + SIM Visual Guide (Interactive)</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 1.85rem; }
+    .hero p { margin: 0; opacity: 0.94; font-size: 1.05rem; max-width: 760px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      margin-bottom: 10px;
+    }
+
+    h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .subtitle { margin: 0 0 18px; color: var(--muted); font-size: 0.98rem; }
+
+    /* Compare Grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .box {
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 2px solid var(--border);
+    }
+    .box-bad { background: var(--red-soft); border-color: #fecaca; }
+    .box-good { background: var(--green-soft); border-color: #bbf7d0; }
+    .box h3 { margin: 0 0 8px; font-size: 1.05rem; }
+
+    /* Flowchart SVG wrapper */
+    .diagram-wrap {
+      overflow-x: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    /* Interactive Simulator */
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button.btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+    button.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    button.btn-danger { background: var(--red-soft); color: var(--red); border-color: #fca5a5; }
+    button.btn-success { background: var(--green-soft); color: var(--green); border-color: #86efac; }
+    button.btn-purple { background: var(--purple-soft); color: var(--purple); border-color: #c4b5fd; }
+    button.btn.active { outline: 3px solid rgba(37, 99, 235, 0.25); }
+
+    .sim-stage {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) {
+      .sim-stage { grid-template-columns: 1fr; }
+    }
+
+    .meter-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .score-bar-bg {
+      width: 100%;
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .score-bar-fill {
+      height: 100%;
+      width: 30%;
+      background: var(--blue);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-red { background: var(--red-soft); color: var(--red); }
+
+    table.diary {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+    table.diary th, table.diary td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.diary th { color: var(--muted); font-weight: 700; }
+
+    /* Workflow Picker */
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .pick-card {
+      text-align: left;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pick-card:hover { border-color: #93c5fd; background: #f8fafc; }
+    .pick-card.selected { border-color: var(--blue); background: var(--blue-soft); }
+    .pick-card .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+    .pick-card .title { font-weight: 700; font-size: 0.92rem; display: block; }
+    .pick-card .sub { font-size: 0.78rem; color: var(--muted); }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .step-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-right: 6px;
+    }
+
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.86rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin-top: 12px;
+      position: relative;
+    }
+
+    .copy-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 10px;
+    }
+
+    .file-badges {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .file-badge {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+    }
+    .file-badge code {
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 0.92rem;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HERO -->
+    <div class="hero">
+      <h1>CRSI + SIM Visual Guide (Like You're 10!)</h1>
+      <p>
+        Stop memorizing folders and technical words. Look at the pictures below, click the buttons to watch how it works, and pick your type of project to see your exact 3 steps.
+      </p>
+    </div>
+
+    <!-- SECTION 1: BIG PICTURE -->
+    <div class="card">
+      <span class="section-tag">1. Why This Exists</span>
+      <h2>The "Cookie Diary + Automatic Undo" Picture</h2>
+      <p class="subtitle">
+        When you switch AI models or start a new chat tomorrow, a new AI helper has zero memory of what failed yesterday—unless you keep a Diary.
+      </p>
+
+      <div class="compare-grid">
+        <div class="box box-bad">
+          <h3>Without SIM (Old Way)</h3>
+          <p>Day 1: Robot A puts <strong>salt</strong> in cookies -> Yuck!<br>
+             Day 2: New Robot B arrives -> Doesn't know salt failed -> Puts <strong>salt again</strong>! You waste time and AI tokens.</p>
+        </div>
+        <div class="box box-good">
+          <h3>With CRSI + SIM (Your New Way)</h3>
+          <p>Before touching anything, Robot B reads the <strong>Diary</strong>, saves a <strong>Backup</strong>, tries <strong>1 small change</strong>, runs a <strong>Quiz</strong>, and hits <strong>Auto-Undo</strong> if anything breaks!</p>
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 920 215" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" aria-label="CRSI Loop Flowchart">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a" />
+            </marker>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            </marker>
+          </defs>
+
+          <!-- Step 1 -->
+          <rect x="12" y="65" width="150" height="80" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="87" y="95" text-anchor="middle" font-weight="700" font-size="14" fill="#1e3a8a">1. Read Diary</text>
+          <text x="87" y="116" text-anchor="middle" font-size="12" fill="#334155">SIM_LEDGER.md</text>
+          <text x="87" y="133" text-anchor="middle" font-size="11" fill="#64748b">Skip old bad ideas</text>
+
+          <line x1="162" y1="105" x2="198" y2="105" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+          <!-- Step 2 -->
+          <rect x="202" y="65" width="150" height="80" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+          <text x="277" y="95" text-anchor="middle" font-weight="700" font-size="14" fill="#92400e">2. Save Backup</text>
+          <text x="277" y="116" text-anchor="middle" font-size="12" fill="#334155">crsi-run snapshot</text>
+          <text x="277" y="133" text-anchor="middle" font-size="11" fill="#64748b">+ 1 small edit</text>
+
+          <line x1="352" y1="105" x2="388" y2="105" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+          <!-- Step 3 -->
+          <rect x="392" y="65" width="150" height="80" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+          <text x="467" y="95" text-anchor="middle" font-weight="700" font-size="14" fill="#5b21b6">3. Run Quiz</text>
+          <text x="467" y="116" text-anchor="middle" font-size="12" fill="#334155">eval.py / npm test</text>
+          <text x="467" y="133" text-anchor="middle" font-size="11" fill="#64748b">Did score go up?</text>
+
+          <!-- Branch UP (Green) -->
+          <path d="M 542 90 L 595 45" stroke="#16a34a" stroke-width="2.5" fill="none" marker-end="url(#arrow-green)"/>
+          <rect x="600" y="12" width="175" height="66" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+          <text x="687" y="38" text-anchor="middle" font-weight="700" font-size="13" fill="#166534">Score Went UP!</text>
+          <text x="687" y="57" text-anchor="middle" font-size="12" fill="#15803d">KEEP Edit (Accepted)</text>
+
+          <!-- Branch DOWN (Red) -->
+          <path d="M 542 120 L 595 165" stroke="#dc2626" stroke-width="2.5" fill="none" marker-end="url(#arrow-red)"/>
+          <rect x="600" y="134" width="175" height="66" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="687" y="160" text-anchor="middle" font-weight="700" font-size="13" fill="#991b1b">Score Dropped!</text>
+          <text x="687" y="179" text-anchor="middle" font-size="12" fill="#b91c1c">AUTO-UNDO (Rejected)</text>
+
+          <!-- Both write to Diary -->
+          <path d="M 775 45 L 820 88" stroke="#16a34a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <path d="M 775 165 L 820 122" stroke="#dc2626" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <rect x="815" y="68" width="95" height="75" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="862" y="100" text-anchor="middle" font-weight="700" font-size="13" fill="#1e3a8a">4. Write</text>
+          <text x="862" y="118" text-anchor="middle" font-size="12" fill="#1e3a8a">in Diary</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SECTION 2: INTERACTIVE DEMO -->
+    <div class="card">
+      <span class="section-tag">2. Click To Watch It Work</span>
+      <h2>Interactive "Try It Yourself" Simulator</h2>
+      <p class="subtitle">
+        Click the 4 buttons in order to watch what happened in our real sandbox test—even when we switched AI models halfway!
+      </p>
+
+      <div class="sim-controls">
+        <button class="btn btn-primary active" onclick="runSimStep(0, this)">Step 1: Start Quiz (3/10)</button>
+        <button class="btn btn-danger" onclick="runSimStep(1, this)">Step 2: Try Bad Shortcut (Breaks!)</button>
+        <button class="btn btn-success" onclick="runSimStep(2, this)">Step 3: Try Smart Fix (6/10)</button>
+        <button class="btn btn-purple" onclick="runSimStep(3, this)">Step 4: Switch to Flash AI (10/10!)</button>
+      </div>
+
+      <div class="sim-stage">
+        <div class="meter-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>Project Quiz Score</strong>
+            <span id="sim-pill" class="status-pill pill-blue">Baseline: 30% (3/10)</span>
+          </div>
+          <div class="score-bar-bg">
+            <div id="sim-bar" class="score-bar-fill"></div>
+          </div>
+          <p id="sim-explain" style="margin:8px 0 0; font-size:0.93rem;">
+            We ran the starting quiz. Only 3 out of 10 tests passed. Time to improve 1 small rule!
+          </p>
+        </div>
+
+        <div class="meter-card">
+          <strong>What Happened to Your File?</strong>
+          <div id="sim-file-state" style="margin-top:8px; padding:10px 12px; background:#fff; border:1px solid var(--border); border-radius:8px; font-size:0.9rem;">
+            Backup saved safely. Starting rules active.
+          </div>
+        </div>
+      </div>
+
+      <table class="diary">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>AI Model</th>
+            <th>What Was Tried</th>
+            <th>Score</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="sim-diary-body">
+          <tr>
+            <td><strong>SIM-0001</strong></td>
+            <td>Hydrogen</td>
+            <td>Starting baseline</td>
+            <td>3/10</td>
+            <td><span class="status-pill pill-blue">Baseline</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 3: RIGHT AFTER crsi-init . -->
+    <div class="card">
+      <span class="section-tag">3. Your Question: "I Ran crsi-init . — Now What?"</span>
+      <h2>Look Inside Your Folder + Pick Your Work Type</h2>
+      <p class="subtitle">
+        First: <strong>M&#8595;</strong> files (like <code>WORKFLOW.md</code> or <code>START_PROMPT.md</code>) are just readable instruction pages—you do NOT run them. Click your project type below to see your exact 3 steps.
+      </p>
+
+      <div class="file-badges">
+        <div class="file-badge">
+          <code>START_PROMPT.md</code>
+          <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Your copy-paste message to give AI so it plans first.</div>
+        </div>
+        <div class="file-badge">
+          <code>SIM_LEDGER.md</code>
+          <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Your Diary showing every Accepted &amp; Rejected edit.</div>
+        </div>
+        <div class="file-badge">
+          <code>eval_suite/eval.py</code>
+          <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Your automatic Quiz that checks if your project works.</div>
+        </div>
+        <div class="file-badge">
+          <code>AGENTS.md</code> + <code>.agents/</code>
+          <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Sticky notes so Antigravity, VS Code &amp; Cursor obey rules.</div>
+        </div>
+      </div>
+
+      <h3 style="margin:22px 0 10px; font-size:1.08rem;">Pick what you are building right now:</h3>
+      <div class="picker-grid">
+        <button class="pick-card selected" onclick="selectWorkflow('sheets', this)">
+          <span class="icon">📊</span>
+          <span class="title">Sheets + Apps Script</span>
+          <span class="sub">Trackers, forms, Code.gs</span>
+        </button>
+        <button class="pick-card" onclick="selectWorkflow('web', this)">
+          <span class="icon">🌐</span>
+          <span class="title">Full-Stack Web App</span>
+          <span class="sub">TS, Next, Firebase, Supabase</span>
+        </button>
+        <button class="pick-card" onclick="selectWorkflow('gmail', this)">
+          <span class="icon">📧</span>
+          <span class="title">Gmail + Calendar</span>
+          <span class="sub">Inbox triage, overlaps</span>
+        </button>
+        <button class="pick-card" onclick="selectWorkflow('docs', this)">
+          <span class="icon">📄</span>
+          <span class="title">Docs + Slides + Drive</span>
+          <span class="sub">Notes to Docs &amp; Decks</span>
+        </button>
+        <button class="pick-card" onclick="selectWorkflow('colab', this)">
+          <span class="icon">🐍</span>
+          <span class="title">Python + Colab</span>
+          <span class="sub">.ipynb tested locally</span>
+        </button>
+        <button class="pick-card" onclick="selectWorkflow('nocode', this)">
+          <span class="icon">✨</span>
+          <span class="title">No-Code Friend Mode</span>
+          <span class="sub">Only Sheets + Gemini Web</span>
+        </button>
+      </div>
+
+      <div id="wf-output"></div>
+    </div>
+
+    <!-- SECTION 4: NEW PC / ACCOUNTS / FRIENDS -->
+    <div class="card">
+      <span class="section-tag">4. Anywhere, Any Account, Any Friend</span>
+      <h2>How Your Data Stays Safe &amp; Portable</h2>
+      <div class="three-col">
+        <div class="step-box">
+          <strong>💻 New Work PC</strong>
+          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--muted);">
+            Clone repo -> run <code>pip install -e . --no-deps --no-build-isolation</code> -> run <code>crsi-setup --install-antigravity</code>. Everything works right away.
+          </p>
+        </div>
+        <div class="step-box">
+          <strong>🔑 Switching Accounts</strong>
+          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--muted);">
+            Your private Drive IDs live in <code>~/.crsi/profiles.json</code> (never uploaded to GitHub). Switch anytime with <code>crsi-setup --use-profile work</code>.
+          </p>
+        </div>
+        <div class="step-box">
+          <strong>🤝 Sharing With Friends</strong>
+          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--muted);">
+            Run <code>crsi-sync export-community</code> to create a clean <code>COMMUNITY_LESSONS.md</code> with all emails, paths, and project names removed.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const simSteps = [
+      {
+        score: 30,
+        pill: "Baseline: 30% (3/10)",
+        pillClass: "pill-blue",
+        barColor: "#2563eb",
+        explain: "We ran the starting quiz. Only 3 out of 10 tests passed. Time to improve 1 small rule!",
+        fileState: "Backup saved safely. Starting rules active.",
+        rows: [
+          ["SIM-0001", "Hydrogen", "Starting baseline", "3/10", "Baseline", "pill-blue"]
+        ]
+      },
+      {
+        score: 10,
+        pill: "Dropped to 10%! AUTO-UNDONE",
+        pillClass: "pill-red",
+        barColor: "#dc2626",
+        explain: "Robot tried adding the broad word 'google' at the top. It broke Sheets, Drive, and Slides! crsi-run hit AUTO-UNDO and logged 'Rejected' so nobody tries it again.",
+        fileState: "⚠️ Regression caught! File automatically restored back to 3/10 snapshot.",
+        rows: [
+          ["SIM-0001", "Hydrogen", "Starting baseline", "3/10", "Baseline", "pill-blue"],
+          ["SIM-0002", "Hydrogen", "Broad keyword 'google'", "1/10 (-2)", "Rejected", "pill-red"]
+        ]
+      },
+      {
+        score: 60,
+        pill: "Improved: 60% (6/10)",
+        pillClass: "pill-green",
+        barColor: "#16a34a",
+        explain: "Because the Diary warned against 'google', the AI used specific words ('google doc', 'send reply') instead. Score jumped to 6/10 -> KEPT!",
+        fileState: "✅ Edit kept! Rules updated safely and logged in Diary.",
+        rows: [
+          ["SIM-0001", "Hydrogen", "Starting baseline", "3/10", "Baseline", "pill-blue"],
+          ["SIM-0002", "Hydrogen", "Broad keyword 'google'", "1/10 (-2)", "Rejected", "pill-red"],
+          ["SIM-0003..4", "Hydrogen", "Specific 'google doc' + approval guard", "6/10 (+3)", "Accepted", "pill-green"]
+        ]
+      },
+      {
+        score: 100,
+        pill: "Perfect: 100% (10/10)!",
+        pillClass: "pill-green",
+        barColor: "#16a34a",
+        explain: "We switched to a different model (Flash)! Flash read SIM-0002 in the Diary, avoided the trap, fixed Calendar, Apps Script, and Colab -> 10/10!",
+        fileState: "🎉 10/10 passing! Cross-model memory worked without repeating old mistakes.",
+        rows: [
+          ["SIM-0001", "Hydrogen", "Starting baseline", "3/10", "Baseline", "pill-blue"],
+          ["SIM-0002", "Hydrogen", "Broad keyword 'google'", "1/10 (-2)", "Rejected", "pill-red"],
+          ["SIM-0003..4", "Hydrogen", "Specific 'google doc' + approval guard", "6/10 (+3)", "Accepted", "pill-green"],
+          ["SIM-0005..7", "Flash (New Model!)", "Read Diary, fixed Calendar + Apps Script + Colab", "10/10 (+4)", "Accepted", "pill-green"]
+        ]
+      }
+    ];
+
+    function runSimStep(idx, btn) {
+      document.querySelectorAll(".sim-controls .btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const s = simSteps[idx];
+      const bar = document.getElementById("sim-bar");
+      bar.style.width = s.score + "%";
+      bar.style.background = s.barColor;
+      const pill = document.getElementById("sim-pill");
+      pill.textContent = s.pill;
+      pill.className = "status-pill " + s.pillClass;
+      document.getElementById("sim-explain").textContent = s.explain;
+      document.getElementById("sim-file-state").textContent = s.fileState;
+
+      const tbody = document.getElementById("sim-diary-body");
+      tbody.innerHTML = s.rows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td>${r[1]}</td>
+          <td>${r[2]}</td>
+          <td>${r[3]}</td>
+          <td><span class="status-pill ${r[5]}">${r[4]}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    const workflows = {
+      sheets: {
+        title: "📊 Google Sheets + Apps Script Workflow",
+        steps: [
+          ["Open START_PROMPT.md", "Copy Box 1 and paste it to AI with your Sheet goal. Ask for a Plan First (no code yet)."],
+          ["Approve & Test Locally", "Before pasting Code.gs into Google Sheets, run the safety check to catch syntax bugs or accidental deletes."],
+          ["Push to Sheet Safely", "Copy tested Code.gs into Extensions -> Apps Script (or run clasp push) on a test Sheet first."]
+        ],
+        cmd: "python workflows/sheets_appscript/eval.py",
+        prompt: "Read START_PROMPT.md and SIM_LEDGER.md first. Give me a plain plan to automate this Google Sheet + Apps Script task (no code yet). Once I approve, check Code.gs with eval.py before I put it in my Sheet."
+      },
+      web: {
+        title: "🌐 Full-Stack Web App (TS / Next / Firebase / Supabase / Convex / Vercel)",
+        steps: [
+          ["Run crsi-init . in Your Repo", "It auto-detects your stack (TS, Firebase, Supabase, Convex, Vercel) and sets up AGENTS.md + START_PROMPT.md."],
+          ["Run Guardrail Check", "Run eval_stack.py to catch leaked API keys, open firestore.rules, client-side Supabase keys, or real emails in test files."],
+          ["Fix 1 Bug Per Cycle", "Let AI make 1 change at a time, run tsc/build/eval_stack.py, and tag lessons with --stack-tags so your next app remembers!"]
+        ],
+        cmd: "python workflows/fullstack_web/eval_stack.py --project-dir /path/to/your-web-repo",
+        prompt: "Read START_PROMPT.md and sim_ledger.json first. Give me your Stage 1 plan (no code yet). After I approve, make 1 change at a time and verify with eval_stack.py + typecheck before keeping edits."
+      },
+      gmail: {
+        title: "📧 Gmail + Google Calendar Triage",
+        steps: [
+          ["Check Rules (Draft-Only)", "Open workflows/gmail_calendar/triage_rules.json. Keep auto_send: false so AI never sends emails on its own."],
+          ["Verify Safety Quiz", "Run eval.py to make sure spam filtering, overlap detection, and draft-only guardrails pass."],
+          ["Ask Antigravity to Triage", "Paste the prompt from workflows/gmail_calendar/WORKFLOW.md so AI summarizes urgent emails & meeting overlaps for your approval."]
+        ],
+        cmd: "python workflows/gmail_calendar/eval.py",
+        prompt: "Run a read-only Gmail + Calendar triage using workflows/gmail_calendar/triage_rules.json. Flag urgent emails and double-booked meetings, and prepare drafts for my approval—never send or delete anything automatically."
+      },
+      docs: {
+        title: "📄 Google Drive + Docs + Slides",
+        steps: [
+          ["Prepare Notes or Outline", "Give Antigravity messy bullet notes or SIM_LEDGER.md to organize into clean sections."],
+          ["Check Slide Density", "Run eval.py so no slide gets overloaded (keeps <= 5 bullets per slide automatically)."],
+          ["Upload to Drive", "Ask Antigravity to push the clean Markdown directly as a native Google Doc using gdrive."]
+        ],
+        cmd: "python workflows/drive_docs_slides/eval.py",
+        prompt: "Organize these notes using workflows/drive_docs_slides/pipeline_builder.py, verify with eval.py (<= 5 bullets per slide), and upload the summary Doc to my Drive folder."
+      },
+      colab: {
+        title: "🐍 Python + Google Colab (.ipynb)",
+        steps: [
+          ["Write Normal Python (# %%)", "Write your notebook in a normal .py file using # %% to split cells (see starter_crsi_analysis.py)."],
+          ["Test Locally in 1 Second", "Run eval.py to verify every code cell runs on your PC with zero crashes before waiting on Colab."],
+          ["Build & Upload .ipynb", "Convert to .ipynb with notebook_builder.py and upload straight to Google Drive to open in Colab."]
+        ],
+        cmd: "python workflows/colab_notebooks/eval.py",
+        prompt: "Build and test my Python script with # %% cells using workflows/colab_notebooks/eval.py first. Only convert to .ipynb and upload to Drive after all local cell checks pass."
+      },
+      nocode: {
+        title: "✨ Non-Coder Mode (Only Google Sheets + Gemini Web)",
+        steps: [
+          ["Import Sheet Template", "Open Google Sheets -> File -> Import -> upload non_coder_pack/SIM_Master_Ledger_Template.csv."],
+          ["Optional Menu Script", "Paste non_coder_pack/Apps_Script_Starter.gs into Extensions -> Apps Script for colored Accepted/Rejected rows."],
+          ["Paste Gem Prompt", "Copy non_coder_pack/GEMINI_WEB_START_PROMPT.md into Gemini Web App (gemini.google.com) and attach your Sheet rows!"]
+        ],
+        cmd: "Open folder: non_coder_pack/README_NON_CODERS.md (Zero terminal commands needed!)",
+        prompt: "Use non_coder_pack/GEMINI_WEB_START_PROMPT.md at gemini.google.com: check my attached SIM_Master_Ledger rows first, give me a plain plan before any formulas/scripts, and give me a 1-line summary row after each test."
+      }
+    };
+
+    function selectWorkflow(key, card) {
+      document.querySelectorAll(".pick-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      const wf = workflows[key];
+      const container = document.getElementById("wf-output");
+      container.innerHTML = `
+        <h3 style="margin:0 0 8px;">${wf.title}</h3>
+        <div class="steps-row">
+          ${wf.steps.map((st, i) => `
+            <div class="step-box">
+              <div><span class="step-num">${i + 1}</span><strong>${st[0]}</strong></div>
+              <p style="margin:8px 0 0; font-size:0.88rem; color:var(--muted);">${st[1]}</p>
+            </div>
+          `).join("")}
+        </div>
+        <div class="code-box"><strong>Command / Where to Look:</strong>\n${wf.cmd}</div>
+        <div class="copy-bar">
+          <strong>What to Paste Into Your AI Chat:</strong>
+          <button class="btn btn-primary" onclick="copyPrompt(this, '${key}')">Copy This Message</button>
+        </div>
+        <div class="code-box" id="prompt-preview">${wf.prompt}</div>
+      `;
+    }
+
+    function copyPrompt(btn, key) {
+      const text = workflows[key].prompt;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      });
+    }
+
+    // Initialize default view
+    selectWorkflow("sheets", document.querySelector(".pick-card"));
+  </script>
+</body>
+</html>

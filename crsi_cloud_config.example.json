@@ -1,0 +1,9 @@
+{
+  "account": "you@example.com",
+  "drive_folder_name": "Antigravity_CRSI",
+  "drive_folder_id": "<YOUR_DRIVE_FOLDER_ID>",
+  "sim_master_ledger_id": "<YOUR_SIM_SHEET_ID>",
+  "sim_master_ledger_url": "https://docs.google.com/spreadsheets/d/<YOUR_SIM_SHEET_ID>/edit",
+  "sim_playbook_id": "<YOUR_SIM_PLAYBOOK_DOC_ID>",
+  "sim_playbook_url": "https://docs.google.com/document/d/<YOUR_SIM_PLAYBOOK_DOC_ID>/edit"
+}

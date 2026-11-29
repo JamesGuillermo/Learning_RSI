@@ -1,0 +1,169 @@
+"""Cross-platform setup helper for installing CRSI + SIM and per-account profiles on any machine."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from crsi_kit.profiles import get_active_profile, import_from_cloud_config, list_profiles, save_profile, use_profile
+
+SKILL_CONTENT = """---
+name: crsi-sim-loop
+description: >-
+  Apply Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM)
+  across any project or Google Workspace workflow. Use when optimizing prompts, rules,
+  skills, Apps Script (Code.gs), Colab notebooks, or automation scripts, or when
+  working in a workspace with sim_ledger.json.
+---
+
+# CRSI + Self-Improvement Memory (SIM) Workflow
+
+Use this skill to run disciplined **Proposer -> Evaluator -> Selector** optimization loops without repeating past failures across sessions or model switches.
+
+## 0. Start Every New Chat / Model Switch With a Handoff Briefing
+
+```bash
+crsi-status
+```
+
+It shows the canonical ledger, recent + Rejected attempts, any **pending snapshot**, the recommended eval command, and which local CLIs exist. If a snapshot is pending, finish it (`crsi-run evaluate ...`) or undo it (`crsi-run abort`) before starting anything new.
+
+## 1. Bootstrap Any New Project (One Command)
+
+If the current workspace does not yet have `sim_ledger.json`, initialize it:
+
+```bash
+crsi-init .
+```
+
+## 2. Five-Step CRSI + SIM Loop
+
+1. **Read SIM First:** Run `crsi-status` (or inspect `sim_ledger.json` / `SIM_LEDGER.md`, plus your cloud `SIM_Master_Ledger` if configured).
+2. **Isolate One Recurring Problem:** Assign a clear `problem_id` and run `crsi-sim check` so you **never** repeat a `Rejected` approach unless model/context changed and you justify why.
+3. **Propose with Hypothesis (Before Editing):** State `Target`, `Rationale`, and `Predicted_Outcome` for 1 focused edit.
+4. **Snapshot & Evaluate Empirically:**
+   ```bash
+   crsi-run snapshot --target "<file>" --eval-cmd "<eval_command>" --problem-id "<ID>" --rationale "<why>"
+   # Apply 1 focused edit to <file> (list every file you will touch in --target)
+   crsi-run evaluate --problem-id "<ID>" --model "<Model>" --rationale "<why>" --predicted "<metric>"
+   ```
+5. **Select & Log:** The default `--gate auto` keeps an edit when the score does not regress at a perfect 1.0 baseline and requires a strict improvement otherwise (`--gate improve` forces strict benchmark hill-climbing). Regressions auto-revert; both `Accepted` and `Rejected` runs are logged. Review any `unexpected_changes` reported for non-target files.
+
+## 3. Dual-Model Pattern & Safety Guardrails
+
+- Use a high-reasoning model for Proposer/Selector decisions and `flash` / `flash_lite` subagents for fast batch checks and cross-model transfer verification.
+- Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
+- Use `/learn` to graduate proven fixes into permanent rules and `/schedule` for recurring evaluator checks.
+"""
+
+RULE_CONTENT = """# CRSI + Self-Improvement Memory (SIM) Global Protocol
+
+When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, prompt templates, `Code.gs`, or automation scripts) OR when `sim_ledger.json` exists in the workspace:
+
+0. **Handoff First:** On a new chat or model switch, run `crsi-status`. If it reports a PENDING SNAPSHOT, finish it with `crsi-run evaluate` or undo it with `crsi-run abort` — never start a new snapshot on top of it.
+1. **Read SIM First:** Inspect `sim_ledger.json` / `SIM_LEDGER.md` before proposing edits. Never repeat a `Rejected` approach under the same `problem_id` unless the model/context changed and you explain why.
+2. **State Hypothesis Before Editing:** Declare `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` for 1 focused change.
+3. **Evaluate & Log Empirically:** Snapshot before editing, run the concrete test/evaluator command (`crsi-run`), keep only verified improvements (default `--gate auto`: no regression at a 1.0 baseline, strict improvement otherwise), and log **both** `Accepted` and `Rejected` attempts to `sim_ledger.json`.
+4. **Workspace Safety:** Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
+"""
+
+
+def install_antigravity_global(home_dir: Path | None = None) -> dict[str, str]:
+    """Install global Antigravity skill and rule under ~/.gemini/config/."""
+    base = (home_dir or Path.home()) / ".gemini" / "config"
+    skill_path = base / "skills" / "crsi-sim-loop" / "SKILL.md"
+    rule_path = base / "rules" / "crsi-sim-protocol.md"
+    skill_path.parent.mkdir(parents=True, exist_ok=True)
+    rule_path.parent.mkdir(parents=True, exist_ok=True)
+    skill_path.write_text(SKILL_CONTENT, encoding="utf-8")
+    rule_path.write_text(RULE_CONTENT, encoding="utf-8")
+    return {"skill": str(skill_path), "rule": str(rule_path)}
+
+
+def get_status(home_dir: Path | None = None, probe: bool = False) -> dict[str, object]:
+    home = home_dir or Path.home()
+    skill_path = home / ".gemini" / "config" / "skills" / "crsi-sim-loop" / "SKILL.md"
+    rule_path = home / ".gemini" / "config" / "rules" / "crsi-sim-protocol.md"
+    profile_dir = home / ".crsi"
+    try:
+        active = get_active_profile(home_dir=home)
+        all_profiles = list_profiles(home_dir=home)
+        active_name = active.get("name") if active else None
+        profile_count = len(all_profiles.get("profiles", {}))
+    except PermissionError:
+        active_name = "restricted"
+        profile_count = -1
+    try:
+        profile_dir_exists = profile_dir.exists()
+    except PermissionError:
+        profile_dir_exists = None
+    status: dict[str, object] = {
+        "home": str(home),
+        "antigravity_skill_installed": skill_path.exists(),
+        "antigravity_rule_installed": rule_path.exists(),
+        "crsi_profile_dir": str(profile_dir),
+        "crsi_profile_dir_exists": profile_dir_exists,
+        "active_profile": active_name,
+        "profile_count": profile_count,
+    }
+    if probe:
+        from crsi_kit.status import probe_tools
+
+        status["tools"] = {
+            name: (info["version"] or ("found" if info["installed"] else "not found"))
+            for name, info in probe_tools().items()
+        }
+    return status
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Set up crsi-kit on this machine (cross-platform).")
+    parser.add_argument(
+        "--install-antigravity",
+        action="store_true",
+        help="Install global Antigravity skill and rule into ~/.gemini/config/",
+    )
+    parser.add_argument("--status", action="store_true", help="Print local installation status")
+    parser.add_argument("--profile", default=None, help="Create/update a named cloud profile")
+    parser.add_argument("--account", default="", help="Google account email for --profile")
+    parser.add_argument("--folder-id", default="", help="Drive folder ID for --profile")
+    parser.add_argument("--sheet-id", default="", help="SIM_Master_Ledger Sheet ID for --profile")
+    parser.add_argument("--doc-id", default="", help="SIM_Playbook Doc ID for --profile")
+    parser.add_argument("--use-profile", default=None, help="Switch active cloud profile")
+    parser.add_argument("--import-config", default=None, help="Import crsi_cloud_config.json into profile")
+    parser.add_argument("--list-profiles", action="store_true", help="Show configured cloud profiles")
+    args = parser.parse_args(argv)
+
+    result: dict[str, object] = {}
+    if args.install_antigravity:
+        result["installed"] = install_antigravity_global()
+    if args.import_config:
+        result["imported_profile"] = import_from_cloud_config(
+            args.import_config, profile_name=args.profile or "personal"
+        )
+    elif args.profile:
+        result["saved_profile"] = save_profile(
+            args.profile,
+            account=args.account,
+            drive_folder_id=args.folder_id,
+            sim_master_ledger_id=args.sheet_id,
+            sim_playbook_id=args.doc_id,
+        )
+    if args.use_profile:
+        result["active_profile"] = use_profile(args.use_profile)
+    if args.list_profiles:
+        result["profiles"] = list_profiles()
+
+    if not result or args.status:
+        result["status"] = get_status(probe=True) if result else None
+        if not result.get("status"):
+            print(json.dumps(get_status(probe=True), indent=2))
+            return 0
+
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,32 @@
+[build-system]
+requires = []
+build-backend = "_crsi_build"
+backend-path = ["."]
+
+[project]
+name = "crsi-kit"
+version = "0.2.0"
+description = "Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) for AI coding workflows, Google Workspace, and multi-stack projects."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "CRSI-Kit Contributors" }
+]
+keywords = ["ai", "agent", "rsi", "crsi", "sim", "workflow", "automation", "eval"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+crsi-setup = "crsi_kit.setup_wizard:main"
+crsi-init = "crsi_kit.init_project:main"
+crsi-run = "crsi_kit.loop_runner:main"
+crsi-sim = "crsi_kit.sim_store:main"
+crsi-sync = "crsi_kit.workspace_sync:main"
+crsi-status = "crsi_kit.status:main"
+crsi-ui = "crsi_kit.ui_server:main"
