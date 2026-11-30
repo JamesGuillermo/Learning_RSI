@@ -275,6 +275,7 @@ def file_lock(
     lpath.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + max(0.05, float(timeout))
     fd: int | None = None
+    nt_perm_retries = 0
 
     while True:
         try:
@@ -285,6 +286,14 @@ def file_lock(
                 os.close(fd)
                 fd = None
             break
+        except PermissionError:
+            # On Windows NTFS, unlinking a lockfile briefly leaves it DELETE_PENDING,
+            # causing concurrent O_CREAT|O_EXCL opens to raise PermissionError instead of FileExistsError.
+            if os.name == "nt" and nt_perm_retries < 25 and time.monotonic() < deadline:
+                nt_perm_retries += 1
+                time.sleep(0.01)
+                continue
+            raise
         except FileExistsError:
             try:
                 age = time.time() - lpath.stat().st_mtime
@@ -300,10 +309,14 @@ def file_lock(
     try:
         yield
     finally:
-        try:
-            lpath.unlink(missing_ok=True)
-        except OSError:
-            pass
+        for _ in range(5):
+            try:
+                lpath.unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(0.01)
+            except OSError:
+                break
 
 
 def save_ledger(ledger_path: str | Path, data: dict[str, Any], sync_markdown: bool = True) -> Path:
