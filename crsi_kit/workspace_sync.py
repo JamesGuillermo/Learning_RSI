@@ -1,4 +1,4 @@
-"""Cloud sync helpers, safe multi-project CSV merge, and anonymized community export."""
+"""Cloud sync helpers, safe multi-project CSV merge, and sanitized community export."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any, Callable
@@ -152,15 +153,30 @@ def export_sync_bundle(
     }
 
 
+def _apply_custom_redactions(text: str, redact_terms: list[str] | None = None) -> str:
+    """Case-insensitively redact user-specified custom terms (e.g. client or repo names)."""
+    cleaned = sanitize_text(text)
+    if not redact_terms:
+        return cleaned
+    for term in redact_terms:
+        t = str(term).strip()
+        if not t:
+            continue
+        cleaned = re.sub(re.escape(t), "[REDACTED_CUSTOM]", cleaned, flags=re.IGNORECASE)
+    return cleaned
+
+
 def export_community_lessons(
     ledger_path: str | Path,
     out_dir: str | Path | None = None,
+    *,
+    redact_terms: list[str] | None = None,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Export anonymized, non-sensitive stack lessons safe to share with friends or GitHub."""
+    """Export sanitized stack lessons (always review before public sharing)."""
     lpath = Path(ledger_path).resolve()
     data = load_ledger(lpath)
     target_dir = Path(out_dir).resolve() if out_dir else (lpath.parent / ".crsi_sync")
-    target_dir.mkdir(parents=True, exist_ok=True)
 
     lessons: list[dict[str, Any]] = []
     for entry in data.get("entries", []):
@@ -170,25 +186,23 @@ def export_community_lessons(
         target_name = Path(str(entry.get("target", ""))).name or "harness"
         lessons.append(
             {
-                "problem_id": str(entry.get("problem_id", "")),
+                "problem_id": _apply_custom_redactions(str(entry.get("problem_id", "")), redact_terms),
                 "stack_tags": entry.get("stack_tags") or [],
                 "verdict": verdict,
                 "score_delta": entry.get("score_delta"),
-                "target_type": target_name,
-                "rationale": sanitize_text(str(entry.get("rationale", ""))),
-                "observed_outcome": sanitize_text(str(entry.get("observed_outcome", ""))),
+                "target_type": _apply_custom_redactions(target_name, redact_terms),
+                "rationale": _apply_custom_redactions(str(entry.get("rationale", "")), redact_terms),
+                "observed_outcome": _apply_custom_redactions(str(entry.get("observed_outcome", "")), redact_terms),
             }
         )
-
-    json_path = target_dir / "COMMUNITY_LESSONS.json"
-    json_path.write_text(json.dumps({"lessons": lessons}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     accepted = [l for l in lessons if l["verdict"] == "Accepted"]
     rejected = [l for l in lessons if l["verdict"] == "Rejected"]
     lines = [
-        "# Community Stack Lessons (Anonymized)",
+        "# Community Stack Lessons (Sanitized — Review Before Public Sharing)",
         "",
-        "Safe, project-agnostic patterns and pitfalls exported with `crsi-sync export-community`.",
+        "Sanitized patterns and pitfalls exported with `crsi-sync export-community`.",
+        "Always review output (and use `--redact` for internal client/repo names) before sharing publicly.",
         "",
         "## Proven Patterns (Accepted)",
         "",
@@ -209,9 +223,24 @@ def export_community_lessons(
         lines.append("- None exported yet.")
     lines.append("")
 
+    md_text = "\n".join(lines)
+    json_path = target_dir / "COMMUNITY_LESSONS.json"
     md_path = target_dir / "COMMUNITY_LESSONS.md"
-    md_path.write_text("\n".join(lines), encoding="utf-8")
-    return {"lesson_count": len(lessons), "json_path": str(json_path), "md_path": str(md_path)}
+
+    if dry_run:
+        return {
+            "dry_run": True,
+            "lesson_count": len(lessons),
+            "json_path": str(json_path),
+            "md_path": str(md_path),
+            "preview_markdown": md_text,
+            "lessons": lessons,
+        }
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json.dumps({"lessons": lessons}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    md_path.write_text(md_text, encoding="utf-8")
+    return {"dry_run": False, "lesson_count": len(lessons), "json_path": str(json_path), "md_path": str(md_path)}
 
 
 def build_playbook_markdown(data: dict[str, Any]) -> str:
@@ -536,8 +565,10 @@ def _build_cli() -> argparse.ArgumentParser:
     p_exp.add_argument("--only-unsynced", action="store_true")
     p_exp.add_argument("--merge-csv", default=None, help="Existing cloud CSV to merge by (Project, ID)")
 
-    p_comm = sub.add_parser("export-community", help="Export anonymized stack lessons")
+    p_comm = sub.add_parser("export-community", help="Export sanitized stack lessons (review before public sharing)")
     p_comm.add_argument("--out-dir", default=None)
+    p_comm.add_argument("--redact", nargs="*", default=None, help="Custom strings (e.g. client/company names) to redact")
+    p_comm.add_argument("--dry-run", action="store_true", help="Preview sanitized Markdown without writing files")
 
     p_mark = sub.add_parser("mark-synced", help="Mark SIM entries as synced_to_cloud=true")
     p_mark.add_argument("--ids", nargs="*", default=None, help="Specific SIM IDs (omit for all)")
@@ -570,8 +601,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0
     if args.command == "export-community":
-        res = export_community_lessons(args.ledger, out_dir=args.out_dir)
-        print(json.dumps(res, indent=2))
+        res = export_community_lessons(args.ledger, out_dir=args.out_dir, redact_terms=args.redact, dry_run=args.dry_run)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
     if args.command == "mark-synced":
         updated = mark_entries_synced(args.ledger, entry_ids=args.ids)

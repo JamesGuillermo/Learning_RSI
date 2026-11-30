@@ -25,6 +25,7 @@ from crsi_kit.sim_store import (
     _normalize_tags,
     file_lock,
     global_lessons_path,
+    is_rejection_resolved,
     load_ledger,
     sanitize_text,
 )
@@ -143,10 +144,7 @@ def _collect_memory_records(
             verdict = str(entry.get("verdict", "")).strip()
             unresolved = False
             if verdict == "Rejected" and pid:
-                unresolved = not any(
-                    later.get("problem_id") == pid and later.get("verdict") == "Accepted"
-                    for later in entries[idx + 1 :]
-                )
+                unresolved = not is_rejection_resolved(entry, idx, entries)
             records.append(
                 {
                     "source": "local",

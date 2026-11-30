@@ -22,7 +22,7 @@ from crsi_kit.events import emit_event
 from crsi_kit.git_isolation import get_worktree_status
 from crsi_kit.loop_runner import get_snapshot_status
 from crsi_kit.memory_index import search_memories
-from crsi_kit.sim_store import query_global_lessons
+from crsi_kit.sim_store import is_rejection_resolved, query_global_lessons
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 CHARS_PER_TOKEN = 4
@@ -174,12 +174,17 @@ def _ledger_summary(ledger_path: Path, recent: int) -> dict[str, Any]:
         if entry.get("verdict") != "Rejected":
             continue
         pid = str(entry.get("problem_id", ""))
-        later_accepted = any(
-            later.get("problem_id") == pid and later.get("verdict") == "Accepted" for later in entries[idx + 1:]
+        later_accepted = is_rejection_resolved(entry, idx, entries)
+        group = rejected_by_problem.setdefault(pid, {"resolved_later": True, "attempts": []})
+        group["attempts"].append(
+            {
+                "id": entry.get("id"),
+                "rationale": entry.get("rationale"),
+                "observed": entry.get("observed_outcome"),
+                "resolved": later_accepted,
+            }
         )
-        group = rejected_by_problem.setdefault(pid, {"resolved_later": False, "attempts": []})
-        group["attempts"].append({"id": entry.get("id"), "rationale": entry.get("rationale"), "observed": entry.get("observed_outcome")})
-        group["resolved_later"] = group["resolved_later"] or later_accepted
+        group["resolved_later"] = group["resolved_later"] and later_accepted
 
     return {
         "path": str(ledger_path),

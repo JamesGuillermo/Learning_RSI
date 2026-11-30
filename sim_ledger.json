@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-11-30T20:56:05+08:00",
+  "updated_at": "2026-11-30T21:06:07+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1087,6 +1087,78 @@
       "files_changed": 10,
       "lines_added": 344,
       "lines_removed": 66,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0036",
+      "timestamp": "2026-11-30T21:01:12+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_PHASE3_MEMORY_CORRECTNESS",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py",
+      "rationale": "Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export",
+      "predicted_outcome": "Tier 1 hygiene + all 53 unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "2/3 self-eval (unit-only) checks passed (score=0.667)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.6667,
+      "score_delta": -0.3333,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 36725,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 303,
+      "lines_removed": 33,
+      "failure_signatures": [
+        "unit_tests: exit=1 (36.2s): Ran 53 tests in 35.903s |  | FAILED (failures=1)"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0037",
+      "timestamp": "2026-11-30T21:06:07+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_PHASE3_MEMORY_CORRECTNESS_V2",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py",
+      "rationale": "Add polarity-aware duplicate guard (avoiding English preposition false-positives), explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export",
+      "predicted_outcome": "Tier 1 hygiene + all 53 unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 34219,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 331,
+      "lines_removed": 34,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

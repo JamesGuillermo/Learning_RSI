@@ -226,6 +226,91 @@ def _tokenize_rationale(text: str) -> set[str]:
     return filtered or tokens
 
 
+_NEGATION_RE = re.compile(r"\b(?:not|never|don't|dont|do\s+not|cannot|can't|cant|without|no)\b", re.IGNORECASE)
+_POLARITY_AXES: tuple[tuple[str, re.Pattern[str], re.Pattern[str]], ...] = (
+    (
+        "enable_disable",
+        re.compile(r"\b(?:enable|enabling|enabled|activate|turn\s+on|switch\s+on|enforce|require)\b", re.IGNORECASE),
+        re.compile(r"\b(?:disable|disabling|disabled|deactivate|turn\s+off|switch\s+off|bypass|skip|suppress|ignore)\b", re.IGNORECASE),
+    ),
+    (
+        "allow_deny",
+        re.compile(r"\b(?:allow|permit|grant|accept|whitelist)\b", re.IGNORECASE),
+        re.compile(r"\b(?:deny|block|reject|forbid|disallow|blacklist|revoke)\b", re.IGNORECASE),
+    ),
+    (
+        "add_remove",
+        re.compile(r"\b(?:add|adding|added|insert|include|keep|retain|preserve)\b", re.IGNORECASE),
+        re.compile(r"\b(?:remove|removing|removed|delete|drop|strip|omit|exclude)\b", re.IGNORECASE),
+    ),
+    (
+        "increase_decrease",
+        re.compile(r"\b(?:increase|raise|boost|expand|higher|more|widen|strict|stricter)\b", re.IGNORECASE),
+        re.compile(r"\b(?:decrease|lower|reduce|shrink|smaller|fewer|narrow|relax|loosen)\b", re.IGNORECASE),
+    ),
+    (
+        "true_false",
+        re.compile(r"\btrue\b", re.IGNORECASE),
+        re.compile(r"\bfalse\b", re.IGNORECASE),
+    ),
+)
+
+
+def _extract_polarity(text: str) -> dict[str, int]:
+    """Extract coarse directional polarity (+1 / -1) across engineering antonym axes."""
+    raw = str(text or "")
+    out: dict[str, int] = {}
+    for axis, pos_re, neg_re in _POLARITY_AXES:
+        has_pos = bool(pos_re.search(raw))
+        has_neg = bool(neg_re.search(raw))
+        if has_pos and not has_neg:
+            out[axis] = 1
+        elif has_neg and not has_pos:
+            out[axis] = -1
+    out["negated"] = -1 if _NEGATION_RE.search(raw) else 1
+    return out
+
+
+def _has_opposite_polarity(text_a: str, text_b: str) -> bool:
+    """Return True when two rationales express opposing engineering actions (e.g. Enable vs Disable)."""
+    pol_a = _extract_polarity(text_a)
+    pol_b = _extract_polarity(text_b)
+    for axis, _, _ in _POLARITY_AXES:
+        va = pol_a.get(axis)
+        vb = pol_b.get(axis)
+        if va is not None and vb is not None and va != vb:
+            return True
+    # Also guard explicit negation flips ("do not disable X" vs "disable X")
+    if pol_a.get("negated") != pol_b.get("negated"):
+        return True
+    return False
+
+
+def is_rejection_resolved(entry: dict[str, Any], idx: int, entries: list[dict[str, Any]]) -> bool:
+    """Determine if a Rejected entry at `idx` was resolved by a later Accepted entry.
+
+    Checks explicit `resolves_ids` first (any later Accepted entry listing this entry's ID),
+    then falls back to the legacy heuristic (a later Accepted entry with the same `problem_id`
+    and no conflicting explicit `resolves_ids` that excludes this entry).
+    """
+    if entry.get("verdict") != "Rejected":
+        return False
+    eid = str(entry.get("id") or "").strip()
+    pid = str(entry.get("problem_id") or "").strip()
+
+    for later in entries[idx + 1 :]:
+        if later.get("verdict") != "Accepted":
+            continue
+        resolves = [str(r).strip() for r in (later.get("resolves_ids") or []) if str(r).strip()]
+        if resolves:
+            if eid and eid in resolves:
+                return True
+            continue
+        if pid and str(later.get("problem_id") or "").strip() == pid:
+            return True
+    return False
+
+
 def _semantic_concept_tokens(text: str) -> set[str]:
     """Normalize common engineering paraphrases into canonical concept tokens."""
     expanded = str(text or "")
@@ -587,6 +672,9 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
         }
         if entry.get("backfilled"):
             record["backfilled"] = True
+        resolves_ids = _normalize_str_list(entry.get("resolves_ids"))
+        if resolves_ids:
+            record["resolves_ids"] = resolves_ids
 
         data["schema_version"] = SCHEMA_VERSION
         entries.append(record)
@@ -847,6 +935,8 @@ def check_duplicate_rejection(
     matches: list[dict[str, Any]] = []
     for entry in rejected:
         prior_text = str(entry.get("rationale", ""))
+        if _has_opposite_polarity(rationale, prior_text):
+            continue
         prior_tokens = _tokenize_rationale(prior_text)
         lexical_sim = (
             len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)
@@ -926,6 +1016,18 @@ LEARNED_RULES_START = "<!-- CRSI-LEARNED-RULES:START -->"
 LEARNED_RULES_END = "<!-- CRSI-LEARNED-RULES:END -->"
 
 
+def _sanitize_promoted_text(text: str, max_len: int | None = None) -> str:
+    """Strip HTML comments, code fences, heading markers, and newlines from promoted Markdown text."""
+    cleaned = sanitize_text(str(text or ""))
+    cleaned = cleaned.replace("<!--", "").replace("-->", "").replace("```", "`")
+    cleaned = re.sub(r"[\r\n]+", " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    cleaned = cleaned.lstrip("#>-* ").strip()
+    if max_len is not None and len(cleaned) > max_len:
+        cleaned = cleaned[: max(0, max_len - 3)] + "..."
+    return cleaned
+
+
 def promote_lesson(
     ledger_path: str | Path,
     sim_id: str,
@@ -942,12 +1044,14 @@ def promote_lesson(
         raise KeyError(f"SIM entry '{wanted_id}' not found in {lpath}")
 
     dest = Path(target_file).resolve() if target_file else (lpath.parent / "AGENTS.md")
-    verdict = str(match.get("verdict") or "Accepted")
-    pid = sanitize_text(str(match.get("problem_id") or "GENERAL"))
-    rationale = sanitize_text(str(match.get("rationale") or "")).replace("\n", " ").strip()
-    observed = sanitize_text(str(match.get("observed_outcome") or "")).replace("\n", " ").strip()
-    if len(observed) > 120:
-        observed = observed[:117] + "..."
+    verdict = str(match.get("verdict") or "")
+    if verdict not in ("Accepted", "Rejected"):
+        raise ValueError(
+            f"Cannot promote SIM entry '{wanted_id}' with verdict '{verdict}': only Accepted or Rejected entries can be promoted."
+        )
+    pid = _sanitize_promoted_text(str(match.get("problem_id") or "GENERAL"), max_len=80) or "GENERAL"
+    rationale = _sanitize_promoted_text(str(match.get("rationale") or ""), max_len=240)
+    observed = _sanitize_promoted_text(str(match.get("observed_outcome") or ""), max_len=120)
     if verdict == "Rejected":
         bullet = f"- **[{wanted_id} · `{pid}`]** Avoid: {rationale} _(pitfall: {observed})_"
     else:

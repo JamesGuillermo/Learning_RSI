@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T20:56:05+08:00`
-- **Totals:** 35 entries (22 Accepted, 10 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T21:06:07+08:00`
+- **Totals:** 37 entries (23 Accepted, 11 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -43,6 +43,8 @@
 | SIM-0033 | `V080_PHASE1_SAFETY_LOOP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_crsi_kit.py` | Close evaluator target self-modification bypass, add created-file conflict detection and transactional rollback to worktree promotion, record fast-eval baseline, and reject symlinked storage roots | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0034 | `V080_PHASE2_CACHE_INDEX_LOCK` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `.gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py` | Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery | 2/3 self-eval (unit-only) checks passed (score=0.667) |
 | SIM-0035 | `V080_PHASE2_CACHE_INDEX_LOCK_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py` | Use verified search_memories(use_fts5=...) signature and TimeoutError fallback with [tool.crsi] default eval, 20MB streaming manifest hashing, SHA-256 atomic SQLite rebuild, and PID-aware unified ledger locking | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0036 | `V080_PHASE3_MEMORY_CORRECTNESS` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py` | Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export | 2/3 self-eval (unit-only) checks passed (score=0.667) |
+| SIM-0037 | `V080_PHASE3_MEMORY_CORRECTNESS_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py` | Add polarity-aware duplicate guard (avoiding English preposition false-positives), explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -56,3 +58,4 @@
 - **SIM-0023** (`API_SIGNATURE_MISUSE` on `Historical (v0.3-v0.6)`): Call init_ledger(project=...) and append_entry(**kwargs) from memory without checking function signatures — *Observed:* TypeError on init_ledger and append_entry during v0.6.0 Phase 4 verification
 - **SIM-0024** (`NO_DOGFOODING_V03_V06` on `Historical (v0.3-v0.6)`): Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run — *Observed:* Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hosting Rule
 - **SIM-0034** (`V080_PHASE2_CACHE_INDEX_LOCK` on `Gemini 4 Neon`): Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
+- **SIM-0036** (`V080_PHASE3_MEMORY_CORRECTNESS` on `Gemini 4 Neon`): Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
