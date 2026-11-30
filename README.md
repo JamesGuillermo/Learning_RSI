@@ -9,8 +9,8 @@ An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system im
 Without memory across sessions, switching AI models or starting a new repository makes AI assistants forget *why* rules exist and repeat the same broken edits.
 
 **crsi-kit** gives every project:
-1. **A Structured Diary (`sim_ledger.json` + `SIM_LEDGER.md`) + Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), and why, tagged by `problem_id` and `stack_tags`. Automatically records sanitized stack lessons to `~/.crsi/lessons.jsonl` and surfaces matching lessons when starting new repos.
-2. **One-Command Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes (`~/.crsi/environment.md` or `.crsi_local/environment.md`).
+1. **A Structured Diary (`sim_ledger.json` v1.2 + `SIM_LEDGER.md`), Local SQLite FTS5/BM25 Search & Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), cycle duration, diff size, and normalized `failure_signatures`, tagged by `problem_id` and `stack_tags`. Auto-indexes into a disposable local `.crsi_index.sqlite` cache (`crsi-sim search`), records sanitized stack lessons to `~/.crsi/lessons.jsonl`, and surfaces matching lessons across repos.
+2. **One-Command Context-Budgeted Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes. Use `--query "<task or error>"` for BM25-ranked memory retrieval and `--context-budget <tokens>` (or `--max-chars`) to fit cleanly into tight context windows while preserving urgent warnings.
 3. **Safe Snapshot, Anti-Tamper & Auto-Revert (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle evaluator tampering (pass `--allow-eval-change` or include the evaluator in `--target` when intentional), runs your test/eval command with forced `CI=true` and `--timeout`, enforces hard `blocking_failures` security gates even when aggregate scores improve, uses `--gate auto` (`no-regress` at a `1.0` baseline, strict `improve` otherwise), detects non-target file edits via SHA-256 manifests, and supports `crsi-run status` / `crsi-run abort`.
 4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
 5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
@@ -43,6 +43,8 @@ Get instant context on any new chat window or model switch — or launch the liv
 
 ```bash
 crsi-status
+crsi-status --query "auth session rls" --context-budget 500   # BM25-ranked handoff within ~500 tokens
+crsi-sim search "supabase_rls_guard" --include-global         # search local + cross-project lessons
 crsi-ui                    # opens http://127.0.0.1:8765 in your browser (100% free & local)
 ```
 
@@ -77,11 +79,12 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 
 ```text
 ├── crsi_kit/
-│   ├── sim_store.py            # sim_ledger.json v1.1 + SIM_LEDGER.md + duplicate guard + ~/.crsi/lessons.jsonl
+│   ├── sim_store.py            # sim_ledger.json v1.2 + SIM_LEDGER.md + telemetry + duplicate guard + ~/.crsi/lessons.jsonl
+│   ├── memory_index.py         # Disposable SQLite FTS5/BM25 local search index (.crsi_index.sqlite) + Python fallback
 │   ├── events.py               # Sanitized live telemetry (.crsi_events.jsonl) & unified snapshot diff previews
-│   ├── loop_runner.py          # Snapshot -> Eval -> Gate (auto/improve/no-regress) -> Auto-Revert -> Log
-│   ├── status.py               # crsi-status one-command handoff briefing & offline CLI probe
-│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server & token-protected safe actions
+│   ├── loop_runner.py          # Snapshot -> Anti-Tamper -> Eval -> Gate -> Auto-Revert -> Telemetry Log
+│   ├── status.py               # crsi-status handoff briefing (--query, --context-budget) & offline CLI probe
+│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search & token-protected safe actions
 │   ├── ui_assets/index.html    # Self-contained ComfyUI-inspired GUI & zero-install offline viewer
 │   ├── stack_detector.py       # Auto-detect stacks, package managers (pnpm/yarn/bun/npm), & pytest/unittest
 │   ├── init_project.py         # Cross-IDE (--ide), safe AGENTS.md merge, hybrid behavioral eval_suite/eval.py
@@ -122,7 +125,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 - **Evaluator Integrity & Hard Security Gates:** Local evaluator scripts referenced in `--eval-cmd` (and `eval_suite/eval.py`) are SHA-256 hashed at snapshot time and blocked before execution if modified unexpectedly. Critical security failures emitted in `"blocking_failures": [...]` (such as leaked secrets, open Firestore wildcard rules, or disabled Supabase RLS) force `Rejected` + auto-revert regardless of aggregate score.
 - **Atomic Persistence & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs.
 - **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default).
-- **Automated CI:** Every push and PR runs unit tests, open-source privacy hygiene checks, workflow evaluators, and the 24-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13** via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Automated CI:** Every push and PR runs unit tests, open-source privacy hygiene checks, workflow evaluators, and the automated Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13** via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 

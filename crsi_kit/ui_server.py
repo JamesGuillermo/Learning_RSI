@@ -18,13 +18,14 @@ import sys
 import threading
 import time
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import webbrowser
 
 from crsi_kit import __version__
 from crsi_kit.events import EVENTS_FILENAME, PIPELINE_STAGES, compute_snapshot_diffs, emit_event, read_events
 from crsi_kit.loop_runner import STATE_FILENAME, abort_snapshot, run_evaluator
-from crsi_kit.sim_store import load_ledger
+from crsi_kit.memory_index import search_memories
+from crsi_kit.sim_store import VALID_VERDICTS, load_ledger
 from crsi_kit.stack_detector import recommend_eval_command
 from crsi_kit.status import build_status, probe_tools
 from crsi_kit.workspace_sync import export_community_lessons
@@ -296,6 +297,33 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
                 cached_tools=self.server.cached_tools,
             )
             self._send_json(HTTPStatus.OK, state)
+            return
+
+        if path == "/api/search":
+            qs = parse_qs(parsed.query or "")
+            q = (qs.get("q") or [""])[0]
+            raw_verdict = (qs.get("verdict") or [""])[0].strip()
+            verdict = raw_verdict if raw_verdict in VALID_VERDICTS else None
+            stack = (qs.get("stack") or [""])[0].strip() or None
+            inc_raw = (qs.get("include_global") or ["1"])[0].strip().lower()
+            include_global = inc_raw not in ("0", "false", "no")
+            try:
+                limit = max(1, min(50, int((qs.get("limit") or ["15"])[0])))
+            except ValueError:
+                limit = 15
+            results = search_memories(
+                self.server.project_dir,
+                query=q,
+                verdict=verdict,
+                stack=stack,
+                include_global=include_global,
+                limit=limit,
+                home_dir=self.server.home_dir,
+            )
+            self._send_json(
+                HTTPStatus.OK,
+                {"query": q, "count": len(results), "results": results},
+            )
             return
 
         if path == "/api/stream":

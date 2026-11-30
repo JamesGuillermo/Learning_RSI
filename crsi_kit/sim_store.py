@@ -13,7 +13,7 @@ import tempfile
 import time
 from typing import Any, Iterator
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
 GLOBAL_LESSONS_REL = Path(".crsi") / "lessons.jsonl"
 LEDGER_LOCK_FILENAME = ".crsi_ledger.lock"
@@ -62,6 +62,37 @@ def _normalize_tags(tags: Any) -> list[str]:
         if norm and norm not in seen:
             seen.append(norm)
     return seen
+
+
+def _normalize_str_list(items: Any, max_items: int = 20, max_len: int = 120) -> list[str]:
+    if not items:
+        return []
+    if isinstance(items, str):
+        raw = [items]
+    elif isinstance(items, (list, tuple, set)):
+        raw = list(items)
+    else:
+        raw = [str(items)]
+    seen: list[str] = []
+    for item in raw:
+        cleaned = sanitize_text(str(item)).replace("\n", " ").strip()
+        if max_len > 0 and len(cleaned) > max_len:
+            cleaned = cleaned[: max_len - 1] + "…"
+        if cleaned and cleaned not in seen:
+            seen.append(cleaned)
+            if len(seen) >= max_items:
+                break
+    return seen
+
+
+def _coerce_optional_int(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(value)
+
+
+def _coerce_optional_bool(value: Any) -> bool | None:
+    return bool(value) if isinstance(value, bool) else None
 
 
 def _default_ledger(project_name: str, stacks: list[str] | None = None) -> dict[str, Any]:
@@ -353,8 +384,18 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             "verdict": verdict,
             "synced_to_cloud": bool(entry.get("synced_to_cloud", False)),
             "notes": str(entry.get("notes", "")).strip(),
+            "eval_duration_ms": _coerce_optional_int(entry.get("eval_duration_ms")),
+            "eval_exit_code": _coerce_optional_int(entry.get("eval_exit_code")),
+            "gate": str(entry["gate"]).strip() if entry.get("gate") else None,
+            "reverted": _coerce_optional_bool(entry.get("reverted")),
+            "files_changed": _coerce_optional_int(entry.get("files_changed")),
+            "lines_added": _coerce_optional_int(entry.get("lines_added")),
+            "lines_removed": _coerce_optional_int(entry.get("lines_removed")),
+            "failure_signatures": _normalize_str_list(entry.get("failure_signatures")),
+            "blocking_failures": _normalize_str_list(entry.get("blocking_failures")),
         }
 
+        data["schema_version"] = SCHEMA_VERSION
         entries.append(record)
         save_ledger(path, data, sync_markdown=True)
     return record
@@ -454,6 +495,7 @@ def record_global_lesson(
         "target_type": Path(raw_target).name or "harness",
         "rationale": sanitize_text(str(entry.get("rationale", ""))),
         "observed_outcome": sanitize_text(str(entry.get("observed_outcome", ""))),
+        "failure_signatures": _normalize_str_list(entry.get("failure_signatures")),
     }
 
     path = global_lessons_path(home_dir)
@@ -525,6 +567,14 @@ def _build_cli() -> argparse.ArgumentParser:
     p_check.add_argument("--rationale", required=True)
     p_check.add_argument("--target", default="")
 
+    p_search = sub.add_parser("search", help="Search SIM memory (and optional cross-project lessons) using BM25")
+    p_search.add_argument("query", nargs="?", default="", help="Search terms, error signature, file path, or problem_id")
+    p_search.add_argument("--verdict", default=None, choices=VALID_VERDICTS, help="Filter by verdict")
+    p_search.add_argument("--stack", default=None, help="Filter by stack tag")
+    p_search.add_argument("--include-global", action="store_true", help="Also search ~/.crsi/lessons.jsonl")
+    p_search.add_argument("--limit", type=int, default=5, help="Max results to return (default: 5)")
+    p_search.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
     return parser
 
@@ -548,6 +598,33 @@ def main(argv: list[str] | None = None) -> int:
         dupes = check_duplicate_rejection(args.ledger, args.problem_id, args.rationale, args.target)
         print(json.dumps({"duplicate_rejections": dupes}, indent=2, ensure_ascii=False))
         return 1 if dupes else 0
+    if args.command == "search":
+        from crsi_kit.memory_index import search_memories
+
+        ledger_path = Path(args.ledger).resolve()
+        results = search_memories(
+            ledger_path.parent,
+            query=args.query,
+            verdict=args.verdict,
+            stack=args.stack,
+            include_global=args.include_global,
+            limit=args.limit,
+            ledger_name=ledger_path.name,
+        )
+        if args.as_json:
+            print(json.dumps(results, indent=2, ensure_ascii=False))
+        elif not results:
+            print("No matching SIM memories found.")
+        else:
+            for item in results:
+                src = "global" if item["source"] == "global" else item["id"]
+                sigs = f" | sigs={','.join(item['failure_signatures'][:3])}" if item.get("failure_signatures") else ""
+                print(
+                    f"[{item['verdict']}] {src} ({item['problem_id']}) rel={item['relevance']:.2f}{sigs}\n"
+                    f"  target={item['target']} | rationale={item['rationale']}\n"
+                    f"  observed={item['observed_outcome']}"
+                )
+        return 0
     if args.command == "render":
         data = load_ledger(args.ledger)
         save_ledger(args.ledger, data, sync_markdown=True)

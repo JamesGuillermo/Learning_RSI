@@ -18,5 +18,9 @@ other_models_opinion_add_this_folder_to_git_ignore/
 .crsi_state.json
 .crsi_events.jsonl
 .crsi_ledger.lock
+.crsi_index.sqlite
+.crsi_index.sqlite-wal
+.crsi_index.sqlite-shm
+.crsi_index.sqlite-journal
 .crsi_backups/
 .crsi_sync/

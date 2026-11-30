@@ -8,10 +8,19 @@ from pathlib import Path
 from typing import Any
 
 from crsi_kit.events import EVENTS_FILENAME, emit_event
+from crsi_kit.memory_index import INDEX_SIDE_FILES
 from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
-GITIGNORE_ENTRIES = (".crsi_state.json", EVENTS_FILENAME, LEDGER_LOCK_FILENAME, ".crsi_backups/", ".crsi_sync/", ".crsi_local/")
+GITIGNORE_ENTRIES = (
+    ".crsi_state.json",
+    EVENTS_FILENAME,
+    LEDGER_LOCK_FILENAME,
+    *INDEX_SIDE_FILES,
+    ".crsi_backups/",
+    ".crsi_sync/",
+    ".crsi_local/",
+)
 VALID_IDES = ("all", "antigravity", "vscode", "cursor", "minimal")
 MANAGED_START = "<!-- crsi:start -->"
 MANAGED_END = "<!-- crsi:end -->"

@@ -352,6 +352,102 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Handoff & Memory", "Cross-project memory + PII stripping", check_cross_project_memory)
 
+        def check_telemetry_v12_and_fts5_search() -> str:
+            from crsi_kit.memory_index import search_memories, sync_index
+            from crsi_kit.sim_store import SCHEMA_VERSION, load_ledger
+
+            assert SCHEMA_VERSION == "1.2"
+            web_ledger = load_ledger(web_repo / "sim_ledger.json")
+            assert web_ledger["schema_version"] == "1.2"
+            last_entry = web_ledger["entries"][-1]
+            assert isinstance(last_entry.get("eval_duration_ms"), int) and last_entry["eval_duration_ms"] >= 0
+            assert last_entry.get("files_changed") == 1
+            assert "secret_hygiene" in (last_entry.get("failure_signatures") or [])
+
+            # Build 100-entry synthetic ledger and verify FTS5/BM25 accuracy + warm query speed < 150ms
+            idx_repo = root / "MemoryScale100"
+            idx_repo.mkdir()
+            entries = [
+                {
+                    "id": "SIM-0001",
+                    "timestamp": "2026-01-01T00:00:00+00:00",
+                    "project": "MemoryScale100",
+                    "problem_id": "OAUTH_REFRESH_BUG",
+                    "stack_tags": ["typescript", "supabase"],
+                    "model": "M",
+                    "context": "auth",
+                    "target": "src/oauth.ts",
+                    "rationale": "Store refresh token in localStorage without encryption",
+                    "predicted_outcome": "Survives reload",
+                    "observed_outcome": "Rejected by token_storage_guard",
+                    "baseline_score": 0.9,
+                    "candidate_score": 0.4,
+                    "score_delta": -0.5,
+                    "verdict": "Rejected",
+                    "synced_to_cloud": False,
+                    "notes": "",
+                    "failure_signatures": ["token_storage_guard"],
+                }
+            ]
+            for i in range(2, 101):
+                entries.append(
+                    {
+                        "id": f"SIM-{i:04d}",
+                        "timestamp": "2026-01-02T00:00:00+00:00",
+                        "project": "MemoryScale100",
+                        "problem_id": f"LAYOUT_{i}",
+                        "stack_tags": ["typescript"],
+                        "model": "M",
+                        "context": "ui",
+                        "target": f"src/panel_{i}.tsx",
+                        "rationale": f"Adjust grid margin padding on panel variant {i}",
+                        "predicted_outcome": "Clean spacing",
+                        "observed_outcome": "Passed UI check",
+                        "baseline_score": 0.9,
+                        "candidate_score": 1.0,
+                        "score_delta": 0.1,
+                        "verdict": "Accepted",
+                        "synced_to_cloud": False,
+                        "notes": "",
+                        "failure_signatures": [],
+                    }
+                )
+            (idx_repo / "sim_ledger.json").write_text(
+                json.dumps({"schema_version": "1.2", "project": "MemoryScale100", "stacks": ["typescript", "supabase"], "updated_at": "2026-01-02T00:00:00+00:00", "entries": entries}),
+                encoding="utf-8",
+            )
+            sync_info = sync_index(idx_repo)
+            assert sync_info["engine"] == "sqlite_fts5" and sync_info["count"] == 100
+            t0 = time.perf_counter()
+            hits = search_memories(idx_repo, "token_storage_guard src/oauth.ts", limit=5)
+            query_ms = (time.perf_counter() - t0) * 1000
+            assert hits and hits[0]["problem_id"] == "OAUTH_REFRESH_BUG"
+            assert query_ms < 150.0, f"warm FTS5 query too slow: {query_ms:.1f}ms"
+            return f"v1.2 telemetry verified; 100-entry FTS5/BM25 warm search took {query_ms:.1f} ms"
+
+        _record(outcomes, "Handoff & Memory", "Telemetry v1.2 & FTS5/BM25 search (100 entries)", check_telemetry_v12_and_fts5_search)
+
+        def check_context_budgeted_status_query() -> str:
+            from crsi_kit.status import estimate_tokens
+
+            idx_repo = root / "MemoryScale100"
+            (idx_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            snapshot_baseline(idx_repo, ["app.py"], f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"')
+            st = build_status(
+                idx_repo,
+                home_dir=fake_home,
+                probe=False,
+                query="token_storage_guard OAuth",
+                query_limit=3,
+            )
+            assert st["relevant_memories"] and st["relevant_memories"][0]["problem_id"] == "OAUTH_REFRESH_BUG"
+            md = render_markdown(st, context_budget=300)
+            assert len(md) <= 300 * 4 and estimate_tokens(md) <= 300
+            assert "PENDING SNAPSHOT" in md and "OAUTH_REFRESH_BUG" in md
+            return f"buried match surfaced within 300-token budget ({len(md)} chars / ~{estimate_tokens(md)} tok)"
+
+        _record(outcomes, "Handoff & Memory", "Context-budgeted crsi-status --query", check_context_budgeted_status_query)
+
         # ------------------------------------------------------------------
         # SUITE 3: Nasty Edge-Case Stress Tests
         # ------------------------------------------------------------------

@@ -549,9 +549,9 @@
 
     <section class="two-col">
       <div class="panel">
-        <h3><span>Experiment Diary (SIM Ledger)</span></h3>
+        <h3><span>Experiment Diary (SIM Ledger)</span><span id="search-mode-badge" class="hint"></span></h3>
         <div class="filter-bar">
-          <input id="diary-search" type="search" placeholder="Filter by problem, file, or rationale..." />
+          <input id="diary-search" type="search" placeholder="BM25 search by error, problem, file, or rationale..." />
           <div class="seg" id="verdict-filters">
             <button data-verdict="ALL" class="active" type="button">All</button>
             <button data-verdict="Accepted" type="button">Accepted</button>
@@ -599,6 +599,9 @@
     let selectedStage = "decision";
     let verdictFilter = "ALL";
     let searchQuery = "";
+    let liveSearchResults = null;
+    let searchDebounceTimer = null;
+    let searchRequestSeq = 0;
 
     function escHtml(value) {
       return String(value == null ? "" : value)
@@ -726,33 +729,81 @@
         "</svg>";
     }
 
-    function renderDiary(entries) {
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = (entries || []).filter((e) => {
-        if (verdictFilter !== "ALL" && e.verdict !== verdictFilter) return false;
-        if (!q) return true;
-        const hay = [e.id, e.problem_id, e.target, e.rationale, e.observed_outcome].join(" ").toLowerCase();
-        return hay.includes(q);
-      });
+    function renderDiaryRows(rows, isRanked) {
       const tbody = document.getElementById("diary-tbody");
-      if (!filtered.length) {
+      const badge = document.getElementById("search-mode-badge");
+      if (badge) {
+        badge.textContent = isRanked ? ("BM25 ranked · " + rows.length + " hit(s)") : "";
+      }
+      if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="5" class="hint">No matching diary entries yet.</td></tr>';
         return;
       }
-      tbody.innerHTML = filtered.slice().reverse().map((e) => {
+      const ordered = isRanked ? rows : rows.slice().reverse();
+      tbody.innerHTML = ordered.map((e) => {
         const score = (typeof e.baseline_score === "number" && typeof e.candidate_score === "number")
           ? e.baseline_score.toFixed(2) + " → " + e.candidate_score.toFixed(2)
-          : "-";
+          : (typeof e.score_delta === "number" ? ((e.score_delta >= 0 ? "+" : "") + e.score_delta.toFixed(2)) : "-");
+        const srcTag = e.source === "global" ? ' <span class="pill stack">global</span>' : "";
+        const sigs = (e.failure_signatures || []).length
+          ? '<div class="hint">sigs: ' + escHtml((e.failure_signatures || []).slice(0, 2).join(", ")) + "</div>"
+          : "";
         return (
           "<tr>" +
-            "<td><code>" + escHtml(e.id) + "</code></td>" +
+            "<td><code>" + escHtml(e.id) + "</code>" + srcTag + "</td>" +
             "<td><code>" + escHtml(e.problem_id) + "</code></td>" +
             '<td><span class="tag ' + escHtml(e.verdict) + '">' + escHtml(e.verdict) + "</span></td>" +
             "<td><code>" + escHtml(score) + "</code></td>" +
-            "<td>" + escHtml(e.rationale) + "</td>" +
+            "<td>" + escHtml(e.rationale) + sigs + "</td>" +
           "</tr>"
         );
       }).join("");
+    }
+
+    function renderDiary(entries) {
+      const q = searchQuery.trim().toLowerCase();
+      if (q && liveSearchResults !== null && !IS_OFFLINE_STATIC) {
+        renderDiaryRows(liveSearchResults, true);
+        return;
+      }
+      const filtered = (entries || []).filter((e) => {
+        if (verdictFilter !== "ALL" && e.verdict !== verdictFilter) return false;
+        if (!q) return true;
+        const hay = [
+          e.id,
+          e.problem_id,
+          e.target,
+          e.rationale,
+          e.observed_outcome,
+          (e.failure_signatures || []).join(" ")
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+      renderDiaryRows(filtered, false);
+    }
+
+    async function runLiveSearch() {
+      const q = searchQuery.trim();
+      if (!q || IS_OFFLINE_STATIC) {
+        liveSearchResults = null;
+        if (currentState) renderDiary(currentState.entries);
+        return;
+      }
+      const seq = ++searchRequestSeq;
+      const params = new URLSearchParams({ q: q, include_global: "1", limit: "25" });
+      if (verdictFilter !== "ALL") params.set("verdict", verdictFilter);
+      try {
+        const resp = await fetch("/api/search?" + params.toString());
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        if (seq !== searchRequestSeq) return;
+        liveSearchResults = data.results || [];
+        renderDiaryRows(liveSearchResults, true);
+      } catch (_) {
+        if (seq !== searchRequestSeq) return;
+        liveSearchResults = null;
+        if (currentState) renderDiary(currentState.entries);
+      }
     }
 
     function renderState(state) {
@@ -881,13 +932,23 @@
     });
     document.getElementById("diary-search").addEventListener("input", (ev) => {
       searchQuery = ev.target.value || "";
-      if (currentState) renderDiary(currentState.entries);
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      if (!searchQuery.trim() || IS_OFFLINE_STATIC) {
+        liveSearchResults = null;
+        if (currentState) renderDiary(currentState.entries);
+        return;
+      }
+      searchDebounceTimer = setTimeout(runLiveSearch, 140);
     });
     document.getElementById("verdict-filters").querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
         verdictFilter = btn.dataset.verdict;
         document.getElementById("verdict-filters").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-        if (currentState) renderDiary(currentState.entries);
+        if (searchQuery.trim() && !IS_OFFLINE_STATIC) {
+          runLiveSearch();
+        } else if (currentState) {
+          renderDiary(currentState.entries);
+        }
       });
     });
 

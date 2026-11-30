@@ -16,6 +16,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 from typing import Any, Callable
 
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
@@ -26,6 +27,7 @@ from crsi_kit.sim_store import (
     check_duplicate_rejection,
     init_ledger,
     record_global_lesson,
+    sanitize_text,
 )
 
 STATE_FILENAME = ".crsi_state.json"
@@ -51,7 +53,17 @@ MANIFEST_SKIP_DIRS = {
     ".cache",
     "coverage",
 }
-MANIFEST_SKIP_FILES = {STATE_FILENAME, EVENTS_FILENAME, LEDGER_LOCK_FILENAME, "sim_ledger.json", "SIM_LEDGER.md"}
+MANIFEST_SKIP_FILES = {
+    STATE_FILENAME,
+    EVENTS_FILENAME,
+    LEDGER_LOCK_FILENAME,
+    ".crsi_index.sqlite",
+    ".crsi_index.sqlite-wal",
+    ".crsi_index.sqlite-shm",
+    ".crsi_index.sqlite-journal",
+    "sim_ledger.json",
+    "SIM_LEDGER.md",
+}
 MANIFEST_HASH_MAX_BYTES = 2 * 1024 * 1024  # 2 MB cap for SHA-256 manifest hashing
 
 
@@ -69,6 +81,8 @@ class EvalResult:
     stdout: str
     stderr: str
     blocking_failures: list[str] = field(default_factory=list)
+    failure_signatures: list[str] = field(default_factory=list)
+    duration_ms: int | None = None
 
 
 def _normalize_blocking_failures(raw: Any) -> list[str]:
@@ -77,12 +91,42 @@ def _normalize_blocking_failures(raw: Any) -> list[str]:
     out: list[str] = []
     for item in raw:
         if isinstance(item, dict):
-            label = str(item.get("check") or item.get("name") or item).strip()
+            label = str(item.get("check") or item.get("name") or item.get("id") or item).strip()
         else:
             label = str(item).strip()
+        label = sanitize_text(label).replace("\n", " ").strip()
         if label and label not in out:
             out.append(label)
     return out
+
+
+def _extract_failure_signatures(
+    payload: dict[str, Any] | None,
+    stdout: str,
+    stderr: str,
+    exit_code: int,
+    blocking: list[str],
+) -> list[str]:
+    sigs: list[str] = []
+    for item in blocking:
+        if item not in sigs:
+            sigs.append(item)
+    if isinstance(payload, dict):
+        for item in _normalize_blocking_failures(payload.get("failures")):
+            if item not in sigs:
+                sigs.append(item)
+    if exit_code != 0 and not sigs:
+        source = stderr.strip() or stdout.strip()
+        lines = [ln.strip() for ln in source.splitlines() if ln.strip()]
+        if lines:
+            tail = sanitize_text(lines[-1])
+            if len(tail) > 100:
+                tail = tail[:99] + "…"
+            if tail:
+                sigs.append(tail)
+        else:
+            sigs.append(f"exit_code={exit_code}")
+    return sigs[:20]
 
 
 def _build_json_eval_result(
@@ -96,23 +140,27 @@ def _build_json_eval_result(
     raw_score = payload["score"]
     blocking = _normalize_blocking_failures(payload.get("blocking_failures"))
     if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
+        all_blocking = blocking + (["invalid_score"] if "invalid_score" not in blocking else [])
         return EvalResult(
             0.0,
             exit_code,
             f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
             stdout,
             stderr,
-            blocking_failures=blocking + (["invalid_score"] if "invalid_score" not in blocking else []),
+            blocking_failures=all_blocking,
+            failure_signatures=_extract_failure_signatures(payload, stdout, stderr, exit_code, all_blocking),
         )
     score = float(raw_score)
     if not math.isfinite(score) or score < 0.0 or score > 1.0:
+        all_blocking = blocking + (["invalid_score"] if "invalid_score" not in blocking else [])
         return EvalResult(
             0.0,
             exit_code,
             f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
             stdout,
             stderr,
-            blocking_failures=blocking + (["invalid_score"] if "invalid_score" not in blocking else []),
+            blocking_failures=all_blocking,
+            failure_signatures=_extract_failure_signatures(payload, stdout, stderr, exit_code, all_blocking),
         )
     passed = payload.get("passed")
     total = payload.get("total")
@@ -122,7 +170,16 @@ def _build_json_eval_result(
         else f"score={score:.3f}"
     )
     summary = str(payload.get("summary") or default_summary)
-    return EvalResult(score, exit_code, summary, stdout, stderr, blocking_failures=blocking)
+    failure_sigs = _extract_failure_signatures(payload, stdout, stderr, exit_code, blocking)
+    return EvalResult(
+        score,
+        exit_code,
+        summary,
+        stdout,
+        stderr,
+        blocking_failures=blocking,
+        failure_signatures=failure_sigs,
+    )
 
 
 def parse_eval_output(stdout: str, stderr: str, exit_code: int) -> EvalResult:
@@ -185,12 +242,15 @@ def parse_eval_output(stdout: str, stderr: str, exit_code: int) -> EvalResult:
                 stdout,
                 stderr,
                 blocking_failures=["invalid_score"],
+                failure_signatures=["invalid_score"],
             )
-        return EvalResult(score, exit_code, f"CRSI_SCORE={score:.3f}", stdout, stderr)
+        sigs = _extract_failure_signatures(None, stdout, stderr, exit_code, [])
+        return EvalResult(score, exit_code, f"CRSI_SCORE={score:.3f}", stdout, stderr, failure_signatures=sigs)
 
     fallback = 1.0 if exit_code == 0 else 0.0
     summary = f"exit_code={exit_code} (score={fallback:.3f})"
-    return EvalResult(fallback, exit_code, summary, stdout, stderr)
+    sigs = _extract_failure_signatures(None, stdout, stderr, exit_code, [])
+    return EvalResult(fallback, exit_code, summary, stdout, stderr, failure_signatures=sigs)
 
 
 def _coerce_text(value: str | bytes | None) -> str:
@@ -281,6 +341,7 @@ def run_evaluator(
         popen_kwargs["start_new_session"] = True
 
     win_job = _create_win_job()
+    t0 = time.perf_counter()
     try:
         with tempfile.TemporaryFile(mode="w+b") as out_f, tempfile.TemporaryFile(mode="w+b") as err_f:
             proc = subprocess.Popen(
@@ -311,6 +372,7 @@ def run_evaluator(
     finally:
         _close_win_job(win_job)
 
+    duration_ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
     if timed_out:
         return EvalResult(
             score=0.0,
@@ -318,8 +380,12 @@ def run_evaluator(
             summary=f"Evaluator timed out after {timeout}s",
             stdout=stdout,
             stderr=stderr,
+            failure_signatures=["evaluator_timeout"],
+            duration_ms=duration_ms,
         )
-    return parse_eval_output(stdout, stderr, proc.returncode)
+    parsed = parse_eval_output(stdout, stderr, proc.returncode)
+    parsed.duration_ms = duration_ms
+    return parsed
 
 
 _EVAL_SCRIPT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".json"}
@@ -787,6 +853,8 @@ def evaluate_and_select(
         )
 
     changed_count = sum(1 for d in diffs if d["changed"])
+    total_lines_added = sum(int(d.get("added", 0)) for d in diffs)
+    total_lines_removed = sum(int(d.get("removed", 0)) for d in diffs)
     emit_event(
         root,
         "edit_diff",
@@ -844,6 +912,15 @@ def evaluate_and_select(
                     f"Auto-reverted to snapshot (evaluator integrity violation: {tamper_list}). "
                     "Declare evaluator files in --target or pass --allow-eval-change if intentional."
                 ),
+                "eval_duration_ms": 0,
+                "eval_exit_code": None,
+                "gate": effective_gate,
+                "reverted": True,
+                "files_changed": changed_count,
+                "lines_added": total_lines_added,
+                "lines_removed": total_lines_removed,
+                "failure_signatures": ["evaluator_tampered"],
+                "blocking_failures": ["evaluator_tampered"],
             },
         )
         emit_event(
@@ -965,6 +1042,15 @@ def evaluate_and_select(
             "candidate_score": candidate.score,
             "verdict": verdict,
             "notes": " ".join(notes_parts),
+            "eval_duration_ms": candidate.duration_ms,
+            "eval_exit_code": candidate.exit_code,
+            "gate": effective_gate,
+            "reverted": reverted,
+            "files_changed": changed_count,
+            "lines_added": total_lines_added,
+            "lines_removed": total_lines_removed,
+            "failure_signatures": candidate.failure_signatures,
+            "blocking_failures": candidate.blocking_failures,
         },
     )
     emit_event(
@@ -1180,6 +1266,10 @@ def main(argv: list[str] | None = None) -> int:
                 "baseline_score": res.score,
                 "candidate_score": res.score,
                 "verdict": "Baseline",
+                "eval_duration_ms": res.duration_ms,
+                "eval_exit_code": res.exit_code,
+                "failure_signatures": res.failure_signatures,
+                "blocking_failures": res.blocking_failures,
             },
         )
         print(json.dumps(entry, indent=2))

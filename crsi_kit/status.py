@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import math
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,8 +20,11 @@ from typing import Any, Callable
 
 from crsi_kit.events import emit_event
 from crsi_kit.loop_runner import get_snapshot_status
+from crsi_kit.memory_index import search_memories
 from crsi_kit.sim_store import query_global_lessons
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
+
+CHARS_PER_TOKEN = 4
 
 LEDGER_FILENAME = "sim_ledger.json"
 LEGACY_LEDGER_PATHS = (Path(".crsi_local") / "sim_ledger.json",)
@@ -200,6 +204,9 @@ def build_status(
     ledger_name: str = LEDGER_FILENAME,
     which_fn: Callable[[str], str | None] = shutil.which,
     version_runner: Callable[[str], str] = _default_version_runner,
+    query: str | None = None,
+    query_limit: int = 5,
+    include_global: bool = True,
 ) -> dict[str, Any]:
     """Collect a handoff briefing for project_dir."""
     root = Path(project_dir).resolve()
@@ -226,7 +233,10 @@ def build_status(
             warnings.append(f"Legacy duplicate ledger found at {legacy.as_posix()}; canonical ledger is {ledger_name}.")
 
     snapshot = get_snapshot_status(root)
-    if snapshot.get("active"):
+    if snapshot.get("corrupt"):
+        warnings.append(f"CORRUPT SNAPSHOT STATE in .crsi_state.json: {snapshot.get('error', 'invalid JSON')}")
+        next_actions.insert(0, "Inspect or replace corrupt snapshot with `crsi-run snapshot --replace ...`.")
+    elif snapshot.get("active"):
         warnings.append(
             "PENDING SNAPSHOT for [" + ", ".join(snapshot.get("targets") or []) + "] — do NOT start a new snapshot."
         )
@@ -245,6 +255,19 @@ def build_status(
     if not next_actions:
         next_actions.append("Pick one problem_id, state Target/Rationale/Predicted_Outcome, then `crsi-run snapshot`.")
 
+    clean_query = str(query or "").strip()
+    relevant_memories: list[dict[str, Any]] = []
+    if clean_query:
+        relevant_memories = search_memories(
+            root,
+            query=clean_query,
+            stacks_boost=stacks,
+            include_global=include_global,
+            limit=max(1, int(query_limit)),
+            ledger_name=ledger_name,
+            home_dir=home,
+        )
+
     return {
         "project_root": str(root),
         "git": git_info,
@@ -256,6 +279,8 @@ def build_status(
         "cloud": _cloud_summary(root, Path(home_dir).resolve() if home_dir else None),
         "environment_notes": _read_environment_notes(home, project_root=root),
         "cross_project_lessons": query_global_lessons(stacks=stacks, limit=5, home_dir=home),
+        "query": clean_query or None,
+        "relevant_memories": relevant_memories,
         "tools": probe_tools(which_fn=which_fn, version_runner=version_runner) if probe else {},
         "warnings": warnings,
         "next_actions": next_actions,
@@ -263,6 +288,13 @@ def build_status(
 
 
 # --------------------------------------------------------------------------- render
+
+
+def estimate_tokens(text: str) -> int:
+    """Estimate LLM token count deterministically using the standard ~4 chars/token heuristic."""
+    if not text:
+        return 0
+    return math.ceil(len(text) / CHARS_PER_TOKEN)
 
 
 def _fmt_score(base: Any, cand: Any) -> str:
@@ -276,11 +308,21 @@ def _truncate(text: Any, limit: int = 90) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
-def render_markdown(status: dict[str, Any]) -> str:
-    """Render a compact Markdown handoff briefing."""
+def _render_sections(
+    status: dict[str, Any],
+    *,
+    compact_header: bool = False,
+    max_relevant: int | None = None,
+    include_resolved_rejected: bool = True,
+    max_recent: int | None = None,
+    include_cross_lessons: bool = True,
+    include_notes: bool = True,
+    include_tools: bool = True,
+) -> str:
     lines = ["# CRSI Handoff Briefing", "", f"- **Project:** `{status['project_root']}`"]
     git = status["git"]
-    lines.append(f"- **Git root:** `{git['root'] or 'none'}`" + (" (project root ✅)" if git["is_project_root"] else ""))
+    if not compact_header or not git["is_project_root"]:
+        lines.append(f"- **Git root:** `{git['root'] or 'none'}`" + (" (project root ✅)" if git["is_project_root"] else ""))
     lines.append(f"- **Stacks:** `{', '.join(status['stacks']) or 'general'}`")
     lines.append(f"- **Eval command:** `{status['recommended_eval_cmd']}`" + (" ⚠️ missing" if status["eval_file_missing"] else ""))
 
@@ -295,22 +337,25 @@ def render_markdown(status: dict[str, Any]) -> str:
         lines.append(f"- **Ledger:** {'invalid: ' + ledger['error'] if 'error' in ledger else 'not initialized'}")
 
     snap = status["snapshot"]
-    if snap.get("active"):
+    if snap.get("corrupt"):
+        lines.append(f"- **Snapshot:** ⚠️ CORRUPT ({_truncate(snap.get('error'), 80)})")
+    elif snap.get("active"):
         lines.append(
             f"- **Snapshot:** ⚠️ ACTIVE since `{snap.get('created_at')}` on `{', '.join(snap.get('targets') or [])}` "
             f"(baseline {snap.get('baseline_score')})"
         )
-    else:
+    elif not compact_header:
         lines.append("- **Snapshot:** none pending")
 
-    cloud = status["cloud"]
-    cloud_label = cloud.get("source", "none")
-    if cloud.get("profile"):
-        cloud_label += f" (profile `{cloud['profile']}`)"
-    if cloud.get("restricted"):
-        cloud_label += " — ~/.crsi not readable here"
-    fields = cloud.get("configured_fields") or []
-    lines.append(f"- **Cloud config:** {cloud_label}" + (f"; set: {', '.join(fields)}" if fields else ""))
+    if not compact_header:
+        cloud = status["cloud"]
+        cloud_label = cloud.get("source", "none")
+        if cloud.get("profile"):
+            cloud_label += f" (profile `{cloud['profile']}`)"
+        if cloud.get("restricted"):
+            cloud_label += " — ~/.crsi not readable here"
+        fields = cloud.get("configured_fields") or []
+        lines.append(f"- **Cloud config:** {cloud_label}" + (f"; set: {', '.join(fields)}" if fields else ""))
 
     if status["warnings"]:
         lines.extend(["", "## ⚠️ Warnings", ""])
@@ -319,10 +364,29 @@ def render_markdown(status: dict[str, Any]) -> str:
     lines.extend(["", "## Next Actions", ""])
     lines.extend(f"{i}. {a}" for i, a in enumerate(status["next_actions"], start=1))
 
+    query_text = status.get("query")
+    relevant = status.get("relevant_memories") or []
+    if query_text:
+        shown_rel = relevant if max_relevant is None else relevant[:max_relevant]
+        lines.extend(["", f'## Relevant Memories (query: "{_truncate(query_text, 60)}")', ""])
+        if shown_rel:
+            for item in shown_rel:
+                src = "global" if item.get("source") == "global" else item.get("id")
+                tag = " OPEN" if item.get("unresolved") else ""
+                sigs = item.get("failure_signatures") or []
+                sig_part = f" [sigs: {', '.join(sigs[:2])}]" if sigs else ""
+                lines.append(
+                    f"- **{item.get('verdict')}{tag}** `{item.get('problem_id')}` ({src}){sig_part}: "
+                    f"{_truncate(item.get('rationale'), 80)} → {_truncate(item.get('observed_outcome'), 55)}"
+                )
+        else:
+            lines.append("_No matching memories found for this query._")
+
     recent = ledger.get("recent") or []
-    if recent:
+    if recent and (max_recent is None or max_recent > 0):
+        shown_recent = recent if max_recent is None else recent[-max_recent:]
         lines.extend(["", "## Recent Ledger Entries", "", "| ID | Problem | Verdict | Score | Rationale |", "| :--- | :--- | :--- | :--- | :--- |"])
-        for e in recent:
+        for e in shown_recent:
             lines.append(
                 f"| {e['id']} | `{e['problem_id']}` | {e['verdict']} | {_fmt_score(e['baseline_score'], e['candidate_score'])} | "
                 f"{_truncate(e['rationale']).replace('|', '/')} |"
@@ -330,14 +394,21 @@ def render_markdown(status: dict[str, Any]) -> str:
 
     rejected = ledger.get("rejected_by_problem") or {}
     if rejected:
-        lines.extend(["", "## Rejected Approaches (do not repeat blindly)", ""])
-        for pid, group in rejected.items():
+        rej_lines: list[str] = []
+        # Always list unresolved OPEN rejections ahead of resolved ones
+        ordered_rejected = sorted(rejected.items(), key=lambda pair: (bool(pair[1]["resolved_later"]), pair[0]))
+        for pid, group in ordered_rejected:
+            if group["resolved_later"] and not include_resolved_rejected:
+                continue
             tag = "resolved later" if group["resolved_later"] else "OPEN"
             for attempt in group["attempts"]:
-                lines.append(f"- `{pid}` [{tag}] {attempt['id']}: {_truncate(attempt['rationale'])} → {_truncate(attempt['observed'], 60)}")
+                rej_lines.append(f"- `{pid}` [{tag}] {attempt['id']}: {_truncate(attempt['rationale'])} → {_truncate(attempt['observed'], 60)}")
+        if rej_lines:
+            lines.extend(["", "## Rejected Approaches (do not repeat blindly)", ""])
+            lines.extend(rej_lines)
 
     cross_lessons = status.get("cross_project_lessons") or []
-    if cross_lessons:
+    if cross_lessons and include_cross_lessons:
         lines.extend(["", "## Cross-Project Lessons (matching stacks)", ""])
         for item in cross_lessons:
             tags = f" [{', '.join(item.get('stack_tags') or [])}]" if item.get("stack_tags") else ""
@@ -347,7 +418,7 @@ def render_markdown(status: dict[str, Any]) -> str:
             )
 
     tools = status["tools"]
-    if tools:
+    if tools and include_tools:
         lines.extend(["", "## Local CLI Probe (offline)", ""])
         for name, info in tools.items():
             if not info["installed"]:
@@ -359,24 +430,91 @@ def render_markdown(status: dict[str, Any]) -> str:
             else:
                 lines.append(f"- `{name}`: ✅ found (not executed; auth/network untested)")
 
-    notes = status["environment_notes"]
-    notes_label = (
-        ".crsi_local/environment.md"
-        if notes.get("source") == "local"
-        else "~/.crsi/environment.md"
-    )
-    lines.extend(["", f"## Machine Notes ({notes_label})", ""])
-    if notes.get("available"):
-        lines.extend(notes["lines"])
-        if notes.get("truncated"):
-            lines.append("…(truncated)")
-    elif notes.get("restricted"):
-        lines.append("_~/.crsi/environment.md is permission-restricted here; add workspace-local `.crsi_local/environment.md` for sandboxed sessions._")
-    else:
-        lines.append("_None yet. Record machine quirks (e.g. CLIs that fail auth/SSL) in ~/.crsi/environment.md or .crsi_local/environment.md._")
+    if include_notes:
+        notes = status["environment_notes"]
+        notes_label = (
+            ".crsi_local/environment.md"
+            if notes.get("source") == "local"
+            else "~/.crsi/environment.md"
+        )
+        lines.extend(["", f"## Machine Notes ({notes_label})", ""])
+        if notes.get("available"):
+            lines.extend(notes["lines"])
+            if notes.get("truncated"):
+                lines.append("…(truncated)")
+        elif notes.get("restricted"):
+            lines.append("_~/.crsi/environment.md is permission-restricted here; add workspace-local `.crsi_local/environment.md` for sandboxed sessions._")
+        else:
+            lines.append("_None yet. Record machine quirks (e.g. CLIs that fail auth/SSL) in ~/.crsi/environment.md or .crsi_local/environment.md._")
 
     lines.append("")
     return "\n".join(lines)
+
+
+def _resolve_char_budget(context_budget: int | None, max_chars: int | None) -> tuple[int | None, str]:
+    limits: list[int] = []
+    labels: list[str] = []
+    if context_budget is not None:
+        if int(context_budget) <= 0:
+            raise ValueError("--context-budget must be a positive integer (estimated tokens).")
+        limits.append(int(context_budget) * CHARS_PER_TOKEN)
+        labels.append(f"~{int(context_budget)} tokens")
+    if max_chars is not None:
+        if int(max_chars) <= 0:
+            raise ValueError("--max-chars must be a positive integer.")
+        limits.append(int(max_chars))
+        labels.append(f"{int(max_chars)} chars")
+    if not limits:
+        return None, ""
+    return min(limits), " / ".join(labels)
+
+
+def render_markdown(
+    status: dict[str, Any],
+    context_budget: int | None = None,
+    max_chars: int | None = None,
+) -> str:
+    """Render a compact Markdown handoff briefing, optionally trimmed to a token/char budget."""
+    full_text = _render_sections(status)
+    char_limit, budget_label = _resolve_char_budget(context_budget, max_chars)
+    if char_limit is None or len(full_text) <= char_limit:
+        return full_text
+
+    footer_template = f"\n_(trimmed to fit {budget_label} budget)_\n"
+    # Progressively drop lowest-priority sections while preserving warnings, snapshot alerts, and top query hits
+    stages: list[dict[str, Any]] = [
+        {"include_tools": False},
+        {"include_tools": False, "include_notes": False},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 3},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 3},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 2, "compact_header": True},
+        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 1, "compact_header": True},
+    ]
+
+    chosen = full_text
+    for opts in stages:
+        candidate = _render_sections(status, **opts)
+        if len(candidate) + len(footer_template) <= char_limit:
+            return candidate.rstrip("\n") + "\n" + footer_template.lstrip("\n")
+        chosen = candidate
+
+    # Final hard line-aware ceiling so output NEVER exceeds char_limit
+    if char_limit <= len(footer_template) + 16:
+        return chosen[:char_limit]
+    allowance = char_limit - len(footer_template) - 1
+    kept_lines: list[str] = []
+    used = 0
+    for line in chosen.splitlines():
+        add_len = len(line) + (1 if kept_lines else 0)
+        if used + add_len > allowance:
+            break
+        kept_lines.append(line)
+        used += add_len
+    body = "\n".join(kept_lines) if kept_lines else chosen[:allowance]
+    return body.rstrip("\n") + "\n" + footer_template.lstrip("\n")
 
 
 # --------------------------------------------------------------------------- cli
@@ -388,6 +526,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of Markdown")
     parser.add_argument("--no-probe", action="store_true", help="Skip the local CLI probe")
     parser.add_argument("--recent", type=int, default=5, help="Number of recent ledger entries to show")
+    parser.add_argument("-q", "--query", default=None, help="Rank relevant local + cross-project memories for a task or error")
+    parser.add_argument("--limit", type=int, default=5, help="Max relevant memories to include with --query (default: 5)")
+    parser.add_argument("--local-only", action="store_true", help="With --query, search only this project's sim_ledger.json")
+    parser.add_argument(
+        "--context-budget",
+        type=int,
+        default=None,
+        help="Max estimated token budget for Markdown output (~4 chars/token, e.g. 500)",
+    )
+    parser.add_argument(
+        "--max-chars",
+        type=int,
+        default=None,
+        help="Optional exact character ceiling for Markdown output",
+    )
     args = parser.parse_args(argv)
 
     # Windows consoles/pipes may default to cp1252; never crash on emoji or arrows.
@@ -395,7 +548,14 @@ def main(argv: list[str] | None = None) -> int:
     if callable(reconfigure):
         reconfigure(encoding="utf-8", errors="replace")
 
-    status = build_status(args.project_dir, probe=not args.no_probe, recent=args.recent)
+    status = build_status(
+        args.project_dir,
+        probe=not args.no_probe,
+        recent=args.recent,
+        query=args.query,
+        query_limit=args.limit,
+        include_global=not args.local_only,
+    )
     ledger = status.get("ledger") or {}
     emit_event(
         args.project_dir,
@@ -407,12 +567,20 @@ def main(argv: list[str] | None = None) -> int:
             "stacks": status.get("stacks") or [],
             "eval_cmd": status.get("recommended_eval_cmd"),
             "snapshot_active": bool((status.get("snapshot") or {}).get("active")),
+            "query": status.get("query"),
+            "relevant_count": len(status.get("relevant_memories") or []),
         },
     )
     if args.json:
         print(json.dumps(status, indent=2, ensure_ascii=False))
     else:
-        print(render_markdown(status))
+        print(
+            render_markdown(
+                status,
+                context_budget=args.context_budget,
+                max_chars=args.max_chars,
+            )
+        )
     return 0
 
 

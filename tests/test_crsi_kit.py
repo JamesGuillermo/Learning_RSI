@@ -1712,6 +1712,463 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertIn("secret_hygiene", starter_res.blocking_failures)
             self.assertIn("firestore_no_open_wildcard", starter_res.blocking_failures)
 
+    def test_v040_phase1_telemetry_v12_and_v11_backward_compat(self) -> None:
+        from crsi_kit.sim_store import SCHEMA_VERSION, query_global_lessons
+
+        self.assertEqual(SCHEMA_VERSION, "1.2")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            proj = root / "TelemetryProj"
+            proj.mkdir()
+
+            # 1. Legacy v1.1 ledger loads cleanly and upgrades to 1.2 on append
+            legacy_ledger = proj / "sim_ledger.json"
+            legacy_ledger.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.1",
+                        "project": "TelemetryProj",
+                        "stacks": ["python"],
+                        "updated_at": "2026-01-01T00:00:00+00:00",
+                        "entries": [
+                            {
+                                "id": "SIM-0001",
+                                "timestamp": "2026-01-01T00:00:00+00:00",
+                                "project": "TelemetryProj",
+                                "problem_id": "LEGACY_1",
+                                "stack_tags": ["python"],
+                                "model": "LegacyModel",
+                                "context": "legacy",
+                                "target": "app.py",
+                                "rationale": "Legacy entry without telemetry",
+                                "predicted_outcome": "Pass",
+                                "observed_outcome": "Pass",
+                                "baseline_score": 0.5,
+                                "candidate_score": 1.0,
+                                "score_delta": 0.5,
+                                "verdict": "Accepted",
+                                "synced_to_cloud": False,
+                                "notes": "",
+                            }
+                        ],
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            loaded_legacy = load_ledger(legacy_ledger)
+            self.assertEqual(loaded_legacy["schema_version"], "1.1")
+            self.assertEqual(len(loaded_legacy["entries"]), 1)
+
+            # 2. Rejected cycle records structured telemetry + sanitized failure_signatures + global lesson
+            app = proj / "app.py"
+            app.write_text("X = 1\n", encoding="utf-8")
+            ev = proj / "eval.py"
+            ev.write_text(
+                "import json, pathlib\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'BAD' in txt:\n"
+                "    print(json.dumps({'score': 0.25, 'summary': 'failed check', 'failures': [{'check': 'auth_guard', 'detail': 'fail'}], 'blocking_failures': ['secret_hygiene']}))\n"
+                "elif 'GOOD' in txt:\n"
+                "    print(json.dumps({'score': 1.0, 'summary': 'all good', 'failures': [], 'blocking_failures': []}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 0.5, 'summary': 'base', 'failures': [], 'blocking_failures': []}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" eval.py'
+
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            app.write_text("X = 'BAD'\nY = 2\n", encoding="utf-8")
+            rej = evaluate_and_select(
+                proj,
+                problem_id="TEL_FAIL",
+                model="TestModel",
+                rationale="Try risky change",
+                predicted_outcome="Expect 1.0",
+                stack_tags=["python"],
+                home_dir=fake_home,
+            )
+            self.assertEqual(rej["verdict"], "Rejected")
+            sim_rej = rej["sim_entry"]
+            self.assertIsInstance(sim_rej["eval_duration_ms"], int)
+            self.assertGreaterEqual(sim_rej["eval_duration_ms"], 0)
+            self.assertEqual(sim_rej["eval_exit_code"], 0)
+            self.assertEqual(sim_rej["gate"], "improve")
+            self.assertTrue(sim_rej["reverted"])
+            self.assertEqual(sim_rej["files_changed"], 1)
+            self.assertEqual(sim_rej["lines_added"], 2)
+            self.assertEqual(sim_rej["lines_removed"], 1)
+            self.assertEqual(sim_rej["blocking_failures"], ["secret_hygiene"])
+            self.assertIn("secret_hygiene", sim_rej["failure_signatures"])
+            self.assertIn("auth_guard", sim_rej["failure_signatures"])
+
+            # Global lesson includes failure_signatures
+            lessons = query_global_lessons(stacks=["python"], limit=5, home_dir=fake_home)
+            self.assertEqual(len(lessons), 1)
+            self.assertIn("auth_guard", lessons[0]["failure_signatures"])
+
+            # 3. Accepted cycle records clean metrics and upgraded schema_version 1.2
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            app.write_text("X = 'GOOD'\n", encoding="utf-8")
+            acc = evaluate_and_select(
+                proj,
+                problem_id="TEL_OK",
+                model="TestModel",
+                rationale="Apply clean fix",
+                predicted_outcome="Expect 1.0",
+                stack_tags=["python"],
+                home_dir=fake_home,
+            )
+            self.assertEqual(acc["verdict"], "Accepted")
+            sim_acc = acc["sim_entry"]
+            self.assertFalse(sim_acc["reverted"])
+            self.assertEqual(sim_acc["files_changed"], 1)
+            self.assertEqual(sim_acc["lines_added"], 1)
+            self.assertEqual(sim_acc["lines_removed"], 1)
+            self.assertEqual(sim_acc["failure_signatures"], [])
+            self.assertEqual(sim_acc["blocking_failures"], [])
+
+            upgraded = load_ledger(legacy_ledger)
+            self.assertEqual(upgraded["schema_version"], "1.2")
+            self.assertEqual(len(upgraded["entries"]), 3)
+
+            # 4. Non-zero non-JSON failure extracts sanitized stderr tail as failure_signature
+            sample_win = "C:\\" + "Users\\PrivateUser\\repo"
+            r_err = parse_eval_output("", f"Traceback...\nValueError: bad path {sample_win} for bob@example.com\n", 1)
+            self.assertEqual(len(r_err.failure_signatures), 1)
+            self.assertIn("[USER_HOME]", r_err.failure_signatures[0])
+            self.assertIn("[REDACTED_EMAIL]", r_err.failure_signatures[0])
+            self.assertNotIn("PrivateUser", r_err.failure_signatures[0])
+
+    def test_v040_phase2_sqlite_fts5_search_rebuild_corrupt_recovery_and_fallback(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+
+        from crsi_kit.memory_index import INDEX_FILENAME, index_path_for, search_memories, sync_index
+        from crsi_kit.sim_store import main as sim_main, record_global_lesson
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            proj = root / "SearchProj"
+            proj.mkdir()
+            bootstrap_project(proj, project_name="SearchProj", ide="minimal", home_dir=fake_home)
+            self.assertIn(INDEX_FILENAME, (proj / ".gitignore").read_text(encoding="utf-8"))
+
+            ledger = proj / "sim_ledger.json"
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "AUTH_SESSION",
+                    "stack_tags": ["typescript", "supabase"],
+                    "model": "TestModel",
+                    "context": "auth",
+                    "target": "src/auth.ts",
+                    "rationale": "Disable row level security temporarily for debugging",
+                    "predicted_outcome": "Queries succeed",
+                    "observed_outcome": "Rejected by RLS guardrail",
+                    "baseline_score": 0.8,
+                    "candidate_score": 0.4,
+                    "verdict": "Rejected",
+                    "failure_signatures": ["supabase_rls_guard"],
+                },
+            )
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "CACHE_TTL",
+                    "stack_tags": ["python"],
+                    "model": "TestModel",
+                    "context": "cache",
+                    "target": "crsi_kit/cache.py",
+                    "rationale": "Set Redis TTL to 300 seconds for dashboard queries",
+                    "predicted_outcome": "Lower latency",
+                    "observed_outcome": "Passed all cache checks",
+                    "baseline_score": 0.7,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            record_global_lesson(
+                {
+                    "problem_id": "FIREBASE_RULES",
+                    "stack_tags": ["firebase"],
+                    "verdict": "Rejected",
+                    "score_delta": -0.5,
+                    "target": "firestore.rules",
+                    "rationale": "Use allow read, write if true during staging",
+                    "observed_outcome": "Blocked by firestore_no_open_wildcard",
+                    "failure_signatures": ["firestore_no_open_wildcard"],
+                },
+                home_dir=fake_home,
+            )
+
+            # 1. Incremental sync (first rebuilds, second is cache hit)
+            s1 = sync_index(proj, include_global=True, home_dir=fake_home)
+            self.assertTrue(s1["rebuilt"])
+            self.assertEqual(s1["engine"], "sqlite_fts5")
+            self.assertEqual(s1["count"], 3)
+
+            s2 = sync_index(proj, include_global=True, home_dir=fake_home)
+            self.assertFalse(s2["rebuilt"])
+
+            # 2. Ranked search with special characters / file path / failure signature
+            hits = search_memories(proj, 'TypeError: "src/auth.ts" supabase_rls_guard --strict!', limit=5)
+            self.assertGreaterEqual(len(hits), 1)
+            self.assertEqual(hits[0]["problem_id"], "AUTH_SESSION")
+            self.assertEqual(hits[0]["engine"], "sqlite_fts5")
+            self.assertTrue(hits[0]["unresolved"])
+
+            # Punctuation-only query never crashes
+            self.assertEqual(search_memories(proj, "---:::\"\"()***"), [])
+
+            # 3. Cross-project global lesson retrieval
+            global_hits = search_memories(
+                proj,
+                "firestore_no_open_wildcard",
+                include_global=True,
+                home_dir=fake_home,
+            )
+            self.assertEqual(len(global_hits), 1)
+            self.assertEqual(global_hits[0]["source"], "global")
+            self.assertEqual(global_hits[0]["problem_id"], "FIREBASE_RULES")
+
+            # 4. Auto-rebuild after ledger append + self-healing after corrupt SQLite file
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "PAYMENT_WEBHOOK",
+                    "stack_tags": ["typescript"],
+                    "model": "TestModel",
+                    "context": "billing",
+                    "target": "src/webhook.ts",
+                    "rationale": "Verify Stripe webhook HMAC signature before parsing body",
+                    "predicted_outcome": "Reject forged webhooks",
+                    "observed_outcome": "10/10 webhook tests passed",
+                    "baseline_score": 0.6,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+            fresh = search_memories(proj, "Stripe webhook HMAC")
+            self.assertEqual(fresh[0]["problem_id"], "PAYMENT_WEBHOOK")
+
+            index_path_for(proj).write_bytes(b"NOT A VALID SQLITE DATABASE!!!")
+            healed = search_memories(proj, "Redis TTL")
+            self.assertEqual(healed[0]["problem_id"], "CACHE_TTL")
+
+            # 5. Pure-Python BM25 fallback agrees on top hit
+            py_hits = search_memories(proj, "supabase_rls_guard src/auth.ts", use_fts5=False)
+            self.assertGreaterEqual(len(py_hits), 1)
+            self.assertEqual(py_hits[0]["engine"], "python_bm25")
+            self.assertEqual(py_hits[0]["problem_id"], "AUTH_SESSION")
+
+            # 6. CLI `crsi-sim search --json`
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = sim_main(["--ledger", str(ledger), "search", "webhook HMAC", "--verdict", "Accepted", "--json"])
+            self.assertEqual(rc, 0)
+            cli_out = json.loads(buf.getvalue())
+            self.assertEqual(len(cli_out), 1)
+            self.assertEqual(cli_out[0]["problem_id"], "PAYMENT_WEBHOOK")
+
+    def test_v040_phase3_status_query_and_priority_context_budget(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+
+        from crsi_kit.status import build_status, estimate_tokens, main as status_main, render_markdown
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            proj = root / "BudgetProj"
+            proj.mkdir()
+            (proj / ".crsi_local").mkdir()
+            (proj / ".crsi_local" / "environment.md").write_text(
+                "\n".join(f"- Machine quirk note line {i}: long diagnostic details for testing compaction" for i in range(25)),
+                encoding="utf-8",
+            )
+            app = proj / "app.py"
+            app.write_text("V = 1\n", encoding="utf-8")
+            bootstrap_project(proj, project_name="BudgetProj", ide="minimal", home_dir=fake_home)
+
+            ledger = proj / "sim_ledger.json"
+            # Put a critical Rejected memory FIRST, then bury it under 12 unrelated newer entries
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "OLD_OAUTH_BUG",
+                    "stack_tags": ["typescript", "supabase"],
+                    "model": "TestModel",
+                    "context": "auth",
+                    "target": "src/oauth.ts",
+                    "rationale": "Store OAuth refresh token in localStorage without encryption",
+                    "predicted_outcome": "Session survives reload",
+                    "observed_outcome": "Rejected by token_storage_guard",
+                    "baseline_score": 0.9,
+                    "candidate_score": 0.4,
+                    "verdict": "Rejected",
+                    "failure_signatures": ["token_storage_guard"],
+                },
+            )
+            for idx in range(12):
+                append_entry(
+                    ledger,
+                    {
+                        "problem_id": f"UI_TWEAK_{idx}",
+                        "stack_tags": ["typescript"],
+                        "model": "TestModel",
+                        "context": "ui",
+                        "target": f"src/button_{idx}.tsx",
+                        "rationale": f"Adjust padding spacing on card component variant {idx}",
+                        "predicted_outcome": "Cleaner layout",
+                        "observed_outcome": "Passed UI check",
+                        "baseline_score": 0.9,
+                        "candidate_score": 1.0,
+                        "verdict": "Accepted",
+                    },
+                )
+
+            # Create an active pending snapshot so Warnings has high-priority alert
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+
+            st = build_status(
+                proj,
+                home_dir=fake_home,
+                probe=True,
+                recent=5,
+                query="token_storage_guard OAuth refresh",
+                query_limit=3,
+                which_fn=lambda name: f"/bin/{name}",
+                version_runner=lambda _p: "v1.2.3",
+            )
+            self.assertEqual(st["query"], "token_storage_guard OAuth refresh")
+            self.assertGreaterEqual(len(st["relevant_memories"]), 1)
+            self.assertEqual(st["relevant_memories"][0]["problem_id"], "OLD_OAUTH_BUG")
+
+            full_md = render_markdown(st)
+            self.assertIn("Relevant Memories", full_md)
+            self.assertIn("OLD_OAUTH_BUG", full_md)
+            self.assertIn("Local CLI Probe", full_md)
+            self.assertIn("Machine Notes", full_md)
+
+            # Token budget trims low-priority sections FIRST while keeping PENDING SNAPSHOT and Relevant Memories
+            budgeted_tokens = 320
+            md_budget = render_markdown(st, context_budget=budgeted_tokens)
+            self.assertLessEqual(len(md_budget), budgeted_tokens * 4)
+            self.assertLessEqual(estimate_tokens(md_budget), budgeted_tokens)
+            self.assertIn("PENDING SNAPSHOT", md_budget)
+            self.assertIn("OLD_OAUTH_BUG", md_budget)
+            self.assertIn("trimmed to fit", md_budget)
+            self.assertNotIn("Local CLI Probe", md_budget)
+
+            # Exact max_chars hard ceiling never exceeds cap
+            md_tight = render_markdown(st, max_chars=700)
+            self.assertLessEqual(len(md_tight), 700)
+            self.assertIn("PENDING SNAPSHOT", md_tight)
+
+            # Invalid budgets raise ValueError
+            with self.assertRaises(ValueError):
+                render_markdown(st, context_budget=0)
+            with self.assertRaises(ValueError):
+                render_markdown(st, max_chars=-10)
+
+            # CLI integration with --query and --context-budget
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = status_main(
+                    [
+                        "--project-dir",
+                        str(proj),
+                        "--no-probe",
+                        "--query",
+                        "OAuth refresh token",
+                        "--context-budget",
+                        "300",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            out_md = buf.getvalue()
+            self.assertIn("OLD_OAUTH_BUG", out_md)
+            self.assertLessEqual(len(out_md), 300 * 4 + 2)
+
+    def test_v040_phase4_ui_search_endpoint_and_frontend_syntax(self) -> None:
+        import http.client
+        import threading
+        from urllib.parse import urlencode
+
+        from crsi_kit.sim_store import record_global_lesson
+        from crsi_kit.ui_server import create_server
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            proj = root / "SearchStudio"
+            proj.mkdir()
+            bootstrap_project(proj, project_name="SearchStudio", ide="minimal", home_dir=fake_home)
+            ledger = proj / "sim_ledger.json"
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "CORS_HEADER",
+                    "stack_tags": ["nextjs"],
+                    "model": "TestModel",
+                    "context": "api",
+                    "target": "src/api.ts",
+                    "rationale": "Avoid wildcard Access-Control-Allow-Origin with credentials",
+                    "predicted_outcome": "CORS check passes",
+                    "observed_outcome": "Rejected wildcard CORS config",
+                    "verdict": "Rejected",
+                    "failure_signatures": ["cors_wildcard_guard"],
+                },
+            )
+            record_global_lesson(
+                {
+                    "problem_id": "GLOBAL_RLS",
+                    "stack_tags": ["supabase"],
+                    "verdict": "Rejected",
+                    "score_delta": -0.4,
+                    "target": "schema.sql",
+                    "rationale": "Never disable row level security in production migrations",
+                    "observed_outcome": "Blocked by supabase_rls_guard",
+                    "failure_signatures": ["supabase_rls_guard"],
+                },
+                home_dir=fake_home,
+            )
+
+            server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
+            host, port = server.server_address
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            thread.start()
+            try:
+                conn = http.client.HTTPConnection(host, port, timeout=5)
+                try:
+                    qs = urlencode({"q": "cors_wildcard_guard", "include_global": "1", "limit": "5"})
+                    conn.request("GET", f"/api/search?{qs}")
+                    resp = conn.getresponse()
+                    data = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(data["count"], 1)
+                    self.assertEqual(data["results"][0]["problem_id"], "CORS_HEADER")
+                    self.assertEqual(data["results"][0]["engine"], "sqlite_fts5")
+
+                    qs_g = urlencode({"q": "supabase_rls_guard", "include_global": "1", "limit": "5"})
+                    conn.request("GET", f"/api/search?{qs_g}")
+                    resp_g = conn.getresponse()
+                    data_g = json.loads(resp_g.read().decode("utf-8"))
+                    self.assertEqual(resp_g.status, 200)
+                    self.assertEqual(data_g["count"], 1)
+                    self.assertEqual(data_g["results"][0]["source"], "global")
+                finally:
+                    conn.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=3)
+
 
 if __name__ == "__main__":
     unittest.main()
