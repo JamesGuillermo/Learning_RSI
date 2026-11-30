@@ -33,10 +33,10 @@ LOCAL_ENVIRONMENT_NOTES_REL = Path(".crsi_local") / "environment.md"
 MAX_NOTE_LINES = 40
 
 # Tools whose `--version` is fast and offline.
-VERSION_PROBE_TOOLS = ("python", "node", "npm", "git", "tsc", "pytest", "gh")
+VERSION_PROBE_TOOLS = ("python", "node", "npm", "git", "pytest", "gh")
 # Tools that are only located on PATH, never executed: plugin wrappers may download
-# binaries on first run, and heavy Node CLIs (clasp/firebase/supabase) are slow or hit network.
-LOCATE_ONLY_TOOLS = ("clasp", "gdrive", "gsheets", "gdocs", "firebase", "supabase")
+# binaries on first run, and heavy Node CLIs (tsc/clasp/firebase/supabase) are slow or hit network.
+LOCATE_ONLY_TOOLS = ("tsc", "clasp", "gdrive", "gsheets", "gdocs", "firebase", "supabase")
 DEFAULT_TOOLS = VERSION_PROBE_TOOLS + LOCATE_ONLY_TOOLS
 PROBE_TIMEOUT_SECONDS = 3
 

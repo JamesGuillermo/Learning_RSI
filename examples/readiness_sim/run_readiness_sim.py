@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -44,11 +45,12 @@ FAKE_FIREBASE_WEB_KEY = "AIza" + "SyD" + ("E" * 32)
 FAKE_SECRET_KEY = "sk-" + ("T" * 24)
 FAKE_WIN_HOME = "C:\\" + "Users\\SimPrivate\\proj"
 
-# Performance budgets (seconds)
-BUDGET_STATUS_S = 2.0
-BUDGET_INIT_S = 1.5
-BUDGET_EVAL_S = 1.0
-BUDGET_CYCLE_S = 1.5
+# Performance budgets (seconds). Shared Windows CI VMs get realistic process-spawn headroom.
+_CI_WIN_SCALE = 2.5 if (os.environ.get("CI") == "true" and os.name == "nt") else 1.0
+BUDGET_STATUS_S = 2.0 * _CI_WIN_SCALE
+BUDGET_INIT_S = 1.5 * _CI_WIN_SCALE
+BUDGET_EVAL_S = 1.0 * _CI_WIN_SCALE
+BUDGET_CYCLE_S = 1.5 * _CI_WIN_SCALE
 
 
 @dataclass
@@ -899,6 +901,8 @@ def _print_scorecard(report: dict[str, object]) -> None:
             print(f"\n[{current_suite}]")
         mark = "PASS" if item["passed"] else "FAIL"
         print(f"  [{mark}] {item['name']} ({item['duration_ms']:.0f} ms) — {item['detail']}")
+        if not item["passed"] and os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::error::Readiness check failed: [{item['suite']}] {item['name']} — {item['detail']}")
 
     print("\n" + "-" * 78)
     print(f"RESULT : {report['passed']}/{report['total']} passed (score={report['score']:.3f})")

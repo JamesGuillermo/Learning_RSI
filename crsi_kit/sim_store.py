@@ -248,14 +248,14 @@ def atomic_write_text(path: str | Path, content: str, encoding: str = "utf-8") -
                 pass
 
         last_err: OSError | None = None
-        for attempt in range(5):
+        for attempt in range(20):
             try:
                 os.replace(tmp_path, target)
                 tmp_path = None
                 break
             except PermissionError as exc:
                 last_err = exc
-                time.sleep(0.01 * (attempt + 1))
+                time.sleep(min(0.05, 0.01 * (attempt + 1)))
         if tmp_path is not None and last_err is not None:
             raise last_err
     finally:
