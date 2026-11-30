@@ -17,5 +17,6 @@ other_models_opinion_add_this_folder_to_git_ignore/
 # CRSI temporary state
 .crsi_state.json
 .crsi_events.jsonl
+.crsi_ledger.lock
 .crsi_backups/
 .crsi_sync/

@@ -8,4 +8,4 @@ Thank you for contributing! To keep this repository clean, cross-platform, and s
    python -m unittest discover -s tests -v
    ```
 3. **Follow CRSI + SIM:** Make focused, verifiable changes with clear rationales and passing evaluators.
-4. **Keep `crsi_kit/` zero-dependency:** Core modules should rely only on the Python 3.10+ standard library so anyone can install and run them anywhere.
+4. **Keep `crsi_kit/` zero-dependency:** Core modules should rely only on the Python 3.11+ standard library so anyone can install and run them anywhere.

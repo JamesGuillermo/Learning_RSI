@@ -5,10 +5,10 @@ backend-path = ["."]
 
 [project]
 name = "crsi-kit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) for AI coding workflows, Google Workspace, and multi-stack projects."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
   { name = "CRSI-Kit Contributors" }

@@ -56,6 +56,13 @@ SECRET_PATTERNS = [
 REAL_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@(?:gmail|yahoo|outlook|hotmail)\.com\b", re.IGNORECASE)
 OPEN_FIRESTORE_RE = re.compile(r"allow\s+read\s*,\s*write\s*:\s*if\s+true\s*;")
 DISABLED_RLS_RE = re.compile(r"disable\s+row\s+level\s+security", re.IGNORECASE)
+BLOCKING_CHECKS = {
+    "secret_leak_scan",
+    "firestore_no_open_wildcard",
+    "supabase_client_key_guard",
+    "supabase_rls_guard",
+    "vercel_no_plaintext_secrets",
+}
 
 
 def _iter_repo_files(root: Path) -> list[Path]:
@@ -197,7 +204,7 @@ def _run_tsc_check(root: Path) -> tuple[str, bool | None, str]:
     if not tsc_bin.exists() and not (root / "node_modules" / ".bin" / "tsc.cmd").exists():
         return ("typescript_tsc", None, "Local tsc binary not installed (skipped)")
     env = os.environ.copy()
-    env.setdefault("CI", "true")
+    env["CI"] = "true"
     proc = subprocess.run(
         ["npx", "--no-install", "tsc", "--noEmit"],
         cwd=str(root),
@@ -255,6 +262,7 @@ def evaluate_project(
     total = len(checks)
     score = round(passed / total, 4) if total else 1.0
     failures = [{"check": name, "detail": msg} for name, ok, msg in checks if not ok]
+    blocking_failures = [name for name, ok, _ in checks if not ok and name in BLOCKING_CHECKS]
     return {
         "score": score,
         "passed": passed,
@@ -263,6 +271,7 @@ def evaluate_project(
         "stacks": stacks,
         "summary": f"{passed}/{total} fullstack checks passed (score={score:.3f})",
         "failures": failures,
+        "blocking_failures": blocking_failures,
     }
 
 

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js (for JS/Apps Script syntax checks)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install crsi-kit in editable mode (zero dependencies)
+        run: python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Run unit and open-source privacy hygiene tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run automated readiness simulation
+        run: python examples/readiness_sim/run_readiness_sim.py
+
+      - name: Run workflow evaluators
+        run: |
+          python examples/workspace_triage_eval/eval.py
+          python workflows/sheets_appscript/eval.py
+          python workflows/gmail_calendar/eval.py
+          python workflows/drive_docs_slides/eval.py
+          python workflows/colab_notebooks/eval.py
+          python workflows/fullstack_web/eval_stack.py --project-dir .
+
+      - name: Smoke test CLI entry points
+        run: |
+          crsi-status --help
+          crsi-run --help
+          crsi-ui --help

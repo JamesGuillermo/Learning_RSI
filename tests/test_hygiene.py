@@ -29,6 +29,7 @@ IGNORED_ROOT_FILES = {
     "SIM_LEDGER.md",
     ".crsi_state.json",
     ".crsi_events.jsonl",
+    ".crsi_ledger.lock",
     ".env",
 }
 

@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from crsi_kit.events import EVENTS_FILENAME, emit_event
-from crsi_kit.sim_store import init_ledger, query_global_lessons
+from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
-GITIGNORE_ENTRIES = (".crsi_state.json", EVENTS_FILENAME, ".crsi_backups/", ".crsi_sync/", ".crsi_local/")
+GITIGNORE_ENTRIES = (".crsi_state.json", EVENTS_FILENAME, LEDGER_LOCK_FILENAME, ".crsi_backups/", ".crsi_sync/", ".crsi_local/")
 VALID_IDES = ("all", "antigravity", "vscode", "cursor", "minimal")
 MANAGED_START = "<!-- crsi:start -->"
 MANAGED_END = "<!-- crsi:end -->"
@@ -146,6 +146,10 @@ FIREBASE_CLIENT_HINTS = (
 )
 API_KEY_ASSIGN_RE = re.compile(r"(?:apiKey|api_key|FIREBASE_API_KEY)\s*[:=]\s*['\"]?$", re.IGNORECASE)
 OPEN_FIRESTORE_RE = re.compile(r"allow\s+read\s*,\s*write\s*:\s*if\s+true\s*;")
+BLOCKING_CHECKS = {
+    "secret_hygiene",
+    "firestore_no_open_wildcard",
+}
 
 
 def custom_checks() -> list[tuple[str, bool, str]]:
@@ -177,7 +181,7 @@ def _is_public_firebase_web_key(path: Path, text: str, match: re.Match[str]) -> 
 
 def _run_cmd(cmd: list[str] | str, shell: bool = False) -> tuple[bool, str]:
     env = os.environ.copy()
-    env.setdefault("CI", "true")
+    env["CI"] = "true"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     try:
         proc = subprocess.run(
@@ -361,6 +365,7 @@ def run_checks() -> dict[str, object]:
     total = len(checks)
     score = round(passed / total, 4) if total else 1.0
     failures = [{"check": name, "detail": msg} for name, ok, msg in checks if not ok]
+    blocking_failures = [name for name, ok, _ in checks if not ok and name in BLOCKING_CHECKS]
     skip_suffix = f", {len(skipped)} skipped" if skipped else ""
     return {
         "score": score,
@@ -370,6 +375,7 @@ def run_checks() -> dict[str, object]:
         "stacks": DETECTED_STACKS,
         "summary": f"{passed}/{total} stack checks passed{skip_suffix} (score={score:.3f})",
         "failures": failures,
+        "blocking_failures": blocking_failures,
     }
 
 

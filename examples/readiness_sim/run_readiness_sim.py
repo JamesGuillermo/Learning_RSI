@@ -537,6 +537,98 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Edge Cases", "Open-source privacy hygiene (test_hygiene)", check_edge_privacy_hygiene)
 
+        def check_edge_path_confinement() -> str:
+            outside = root / "outside_guard.txt"
+            outside.write_text("SAFE_OUTSIDE\n", encoding="utf-8")
+            sec_repo = root / "EdgePathGuard"
+            sec_repo.mkdir()
+            (sec_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 0.5}}))"'
+            blocked_traversal = False
+            try:
+                snapshot_baseline(sec_repo, ["../outside_guard.txt"], eval_cmd)
+            except ValueError:
+                blocked_traversal = True
+            assert blocked_traversal, "expected ValueError on ../ traversal"
+            st = snapshot_baseline(sec_repo, ["app.py"], eval_cmd)
+            tampered = dict(st)
+            tampered["backups"] = {"../outside_guard.txt": st["backups"]["app.py"]}
+            (sec_repo / ".crsi_state.json").write_text(json.dumps(tampered), encoding="utf-8")
+            blocked_restore = False
+            try:
+                abort_snapshot(sec_repo)
+            except ValueError:
+                blocked_restore = True
+            assert blocked_restore, "expected ValueError on tampered restore path"
+            assert outside.read_text(encoding="utf-8") == "SAFE_OUTSIDE\n"
+            return "blocked ../ snapshot traversal and tampered .crsi_state.json restore"
+
+        _record(outcomes, "Edge Cases", "Path confinement & tampered state guard", check_edge_path_confinement)
+
+        def check_edge_evaluator_integrity() -> str:
+            t_repo = root / "EdgeEvalTamper"
+            (t_repo / "eval_suite").mkdir(parents=True)
+            app = t_repo / "app.py"
+            app.write_text("OK = 1\n", encoding="utf-8")
+            ev = t_repo / "eval_suite" / "eval.py"
+            ev.write_text("import json; print(json.dumps({'score': 0.5}))\n", encoding="utf-8")
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+            snapshot_baseline(t_repo, ["app.py"], eval_cmd)
+            app.write_text("OK = 99\n", encoding="utf-8")
+            marker = t_repo / "ran.marker"
+            ev.write_text(
+                "import json, pathlib; pathlib.Path('ran.marker').write_text('x'); print(json.dumps({'score': 1.0}))\n",
+                encoding="utf-8",
+            )
+            res = evaluate_and_select(
+                t_repo,
+                problem_id="TAMPER_SIM",
+                model="M",
+                rationale="Secretly modify evaluator",
+                predicted_outcome="Blocked before running",
+                global_log=False,
+            )
+            assert res["verdict"] == "Rejected" and res["reverted"]
+            assert res["evaluator_tampered"] == ["eval_suite/eval.py"]
+            assert not marker.exists(), "tampered evaluator must not execute"
+            assert app.read_text(encoding="utf-8") == "OK = 1\n"
+            return "tampered eval_suite/eval.py blocked before execution + target reverted"
+
+        _record(outcomes, "Edge Cases", "Evaluator anti-tampering guard", check_edge_evaluator_integrity)
+
+        def check_edge_blocking_failures_gate() -> str:
+            b_repo = root / "EdgeBlockingGate"
+            b_repo.mkdir()
+            app = b_repo / "app.py"
+            app.write_text("CLEAN = True\n", encoding="utf-8")
+            ev = b_repo / "eval.py"
+            ev.write_text(
+                "import json, pathlib\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'LEAK' in t:\n"
+                "    print(json.dumps({'score': 0.95, 'blocking_failures': ['secret_leak_scan']}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 0.5, 'blocking_failures': []}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" eval.py'
+            snapshot_baseline(b_repo, ["app.py"], eval_cmd)
+            app.write_text("CLEAN = False # LEAK\n", encoding="utf-8")
+            res = evaluate_and_select(
+                b_repo,
+                problem_id="BLOCKING_SIM",
+                model="M",
+                rationale="Higher score with blocking security failure",
+                predicted_outcome="Rejected by hard security gate",
+                global_log=False,
+            )
+            assert res["verdict"] == "Rejected" and res["reverted"]
+            assert res["blocking_failures"] == ["secret_leak_scan"]
+            assert app.read_text(encoding="utf-8") == "CLEAN = True\n"
+            return "blocking_failures rejected & reverted even when score rose 0.50 -> 0.95"
+
+        _record(outcomes, "Edge Cases", "Hard blocking_failures security gate", check_edge_blocking_failures_gate)
+
         # ------------------------------------------------------------------
         # SUITE 4: Web Studio GUI (crsi-ui)
         # ------------------------------------------------------------------

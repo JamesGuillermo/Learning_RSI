@@ -182,7 +182,7 @@ def collect_ui_state(
         try:
             snap_raw = json.loads(state_file.read_text(encoding="utf-8"))
             live_diffs = compute_snapshot_diffs(root, snap_raw.get("backups") or {})
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError, json.JSONDecodeError):
             live_diffs = []
 
     start_prompt = ""

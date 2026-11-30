@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import re
-from typing import Any
+import tempfile
+import time
+from typing import Any, Iterator
 
 SCHEMA_VERSION = "1.1"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
 GLOBAL_LESSONS_REL = Path(".crsi") / "lessons.jsonl"
+LEDGER_LOCK_FILENAME = ".crsi_ledger.lock"
 
 _SANITIZE_PATTERNS = [
     (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
@@ -189,14 +194,95 @@ def _escape_md(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ").strip()
 
 
+def atomic_write_text(path: str | Path, content: str, encoding: str = "utf-8") -> Path:
+    """Write text atomically via a same-directory temporary file and os.replace()."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            dir=str(target.parent),
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            encoding=encoding,
+            delete=False,
+        ) as fh:
+            tmp_path = Path(fh.name)
+            fh.write(content)
+            fh.flush()
+            try:
+                os.fsync(fh.fileno())
+            except OSError:
+                pass
+
+        last_err: OSError | None = None
+        for attempt in range(5):
+            try:
+                os.replace(tmp_path, target)
+                tmp_path = None
+                break
+            except PermissionError as exc:
+                last_err = exc
+                time.sleep(0.01 * (attempt + 1))
+        if tmp_path is not None and last_err is not None:
+            raise last_err
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+    return target
+
+
+@contextmanager
+def file_lock(
+    lock_path: str | Path,
+    timeout: float = 5.0,
+    stale_seconds: float = 30.0,
+) -> Iterator[None]:
+    """Cross-platform exclusive lockfile with automatic stale-lock recovery."""
+    lpath = Path(lock_path)
+    lpath.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + max(0.05, float(timeout))
+    fd: int | None = None
+
+    while True:
+        try:
+            fd = os.open(str(lpath), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            try:
+                os.write(fd, f"pid={os.getpid()} time={_now_iso()}\n".encode("utf-8"))
+            finally:
+                os.close(fd)
+                fd = None
+            break
+        except FileExistsError:
+            try:
+                age = time.time() - lpath.stat().st_mtime
+                if age >= stale_seconds:
+                    lpath.unlink(missing_ok=True)
+                    continue
+            except OSError:
+                continue
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Timed out waiting for lock: {lpath}")
+            time.sleep(0.02)
+
+    try:
+        yield
+    finally:
+        try:
+            lpath.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def save_ledger(ledger_path: str | Path, data: dict[str, Any], sync_markdown: bool = True) -> Path:
-    """Save sim_ledger.json and optionally regenerate sibling SIM_LEDGER.md."""
+    """Atomically save sim_ledger.json and optionally regenerate sibling SIM_LEDGER.md."""
     path = Path(ledger_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     data["updated_at"] = _now_iso()
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    atomic_write_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     if sync_markdown:
-        _markdown_path_for(path).write_text(render_markdown(data), encoding="utf-8")
+        atomic_write_text(_markdown_path_for(path), render_markdown(data))
     return path
 
 
@@ -232,44 +318,45 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
         raise ValueError(f"Invalid verdict '{verdict}'. Must be one of: {', '.join(VALID_VERDICTS)}")
 
     path = Path(ledger_path)
-    data = load_ledger(path) if path.exists() else _default_ledger(path.parent.name)
-    entries = data["entries"]
+    with file_lock(path.with_name(LEDGER_LOCK_FILENAME)):
+        data = load_ledger(path) if path.exists() else _default_ledger(path.parent.name)
+        entries = data["entries"]
 
-    next_num = len(entries) + 1
-    existing_ids = {e.get("id") for e in entries}
-    while f"SIM-{next_num:04d}" in existing_ids:
-        next_num += 1
+        next_num = len(entries) + 1
+        existing_ids = {e.get("id") for e in entries}
+        while f"SIM-{next_num:04d}" in existing_ids:
+            next_num += 1
 
-    base = entry.get("baseline_score")
-    cand = entry.get("candidate_score")
-    delta = entry.get("score_delta")
-    if delta is None and isinstance(base, (int, float)) and isinstance(cand, (int, float)):
-        delta = round(float(cand) - float(base), 6)
+        base = entry.get("baseline_score")
+        cand = entry.get("candidate_score")
+        delta = entry.get("score_delta")
+        if delta is None and isinstance(base, (int, float)) and isinstance(cand, (int, float)):
+            delta = round(float(cand) - float(base), 6)
 
-    stack_tags = _normalize_tags(entry.get("stack_tags") or data.get("stacks") or [])
+        stack_tags = _normalize_tags(entry.get("stack_tags") or data.get("stacks") or [])
 
-    record = {
-        "id": entry.get("id") or f"SIM-{next_num:04d}",
-        "timestamp": entry.get("timestamp") or _now_iso(),
-        "project": entry.get("project") or data.get("project", path.parent.name),
-        "problem_id": str(entry["problem_id"]).strip(),
-        "stack_tags": stack_tags,
-        "model": str(entry["model"]).strip(),
-        "context": str(entry["context"]).strip(),
-        "target": str(entry["target"]).strip(),
-        "rationale": str(entry["rationale"]).strip(),
-        "predicted_outcome": str(entry["predicted_outcome"]).strip(),
-        "observed_outcome": str(entry["observed_outcome"]).strip(),
-        "baseline_score": float(base) if isinstance(base, (int, float)) else None,
-        "candidate_score": float(cand) if isinstance(cand, (int, float)) else None,
-        "score_delta": float(delta) if isinstance(delta, (int, float)) else None,
-        "verdict": verdict,
-        "synced_to_cloud": bool(entry.get("synced_to_cloud", False)),
-        "notes": str(entry.get("notes", "")).strip(),
-    }
+        record = {
+            "id": entry.get("id") or f"SIM-{next_num:04d}",
+            "timestamp": entry.get("timestamp") or _now_iso(),
+            "project": entry.get("project") or data.get("project", path.parent.name),
+            "problem_id": str(entry["problem_id"]).strip(),
+            "stack_tags": stack_tags,
+            "model": str(entry["model"]).strip(),
+            "context": str(entry["context"]).strip(),
+            "target": str(entry["target"]).strip(),
+            "rationale": str(entry["rationale"]).strip(),
+            "predicted_outcome": str(entry["predicted_outcome"]).strip(),
+            "observed_outcome": str(entry["observed_outcome"]).strip(),
+            "baseline_score": float(base) if isinstance(base, (int, float)) else None,
+            "candidate_score": float(cand) if isinstance(cand, (int, float)) else None,
+            "score_delta": float(delta) if isinstance(delta, (int, float)) else None,
+            "verdict": verdict,
+            "synced_to_cloud": bool(entry.get("synced_to_cloud", False)),
+            "notes": str(entry.get("notes", "")).strip(),
+        }
 
-    entries.append(record)
-    save_ledger(path, data, sync_markdown=True)
+        entries.append(record)
+        save_ledger(path, data, sync_markdown=True)
     return record
 
 
@@ -372,19 +459,20 @@ def record_global_lesson(
     path = global_lessons_path(home_dir)
     dedupe_key = (lesson["problem_id"], lesson["verdict"], lesson["rationale"].lower())
     try:
-        existing = _load_global_lessons(home_dir)
-        for item in existing:
-            item_key = (
-                str(item.get("problem_id", "")),
-                str(item.get("verdict", "")),
-                str(item.get("rationale", "")).lower(),
-            )
-            if item_key == dedupe_key:
-                return item
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(lesson, ensure_ascii=False) + "\n")
-    except (OSError, PermissionError):
+        with file_lock(path.with_name(".crsi_lessons.lock")):
+            existing = _load_global_lessons(home_dir)
+            for item in existing:
+                item_key = (
+                    str(item.get("problem_id", "")),
+                    str(item.get("verdict", "")),
+                    str(item.get("rationale", "")).lower(),
+                )
+                if item_key == dedupe_key:
+                    return item
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(lesson, ensure_ascii=False) + "\n")
+    except (OSError, PermissionError, TimeoutError):
         return None
     return lesson
 

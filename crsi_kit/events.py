@@ -12,10 +12,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from crsi_kit.sim_store import sanitize_text
+from crsi_kit.sim_store import atomic_write_text, sanitize_text
 
 EVENTS_FILENAME = ".crsi_events.jsonl"
 MAX_EVENTS = 300
+TRIM_BYTE_ESTIMATE_PER_EVENT = 350
 MAX_DIFF_LINES = 120
 PIPELINE_STAGES = (
     "read_diary",
@@ -46,6 +47,24 @@ def _sanitize_payload(value: Any) -> Any:
     return value
 
 
+def trim_events(project_dir: str | Path, max_events: int = MAX_EVENTS) -> int:
+    """Atomically trim .crsi_events.jsonl to at most max_events latest lines."""
+    if max_events <= 0:
+        return 0
+    path = events_path(project_dir)
+    try:
+        if not path.exists():
+            return 0
+        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if len(lines) <= max_events:
+            return len(lines)
+        kept = lines[-max_events:]
+        atomic_write_text(path, "\n".join(kept) + "\n")
+        return len(kept)
+    except (OSError, PermissionError):
+        return 0
+
+
 def emit_event(
     project_dir: str | Path,
     stage: str,
@@ -55,7 +74,7 @@ def emit_event(
     data: dict[str, Any] | None = None,
     max_events: int = MAX_EVENTS,
 ) -> dict[str, Any] | None:
-    """Append one sanitized telemetry event to .crsi_events.jsonl (fail-safe, auto-capped)."""
+    """Append one sanitized telemetry event to .crsi_events.jsonl (O(1) append, atomic periodic trim)."""
     if stage not in PIPELINE_STAGES:
         raise ValueError(f"Invalid pipeline stage '{stage}'. Expected one of: {', '.join(PIPELINE_STAGES)}")
 
@@ -69,15 +88,15 @@ def emit_event(
     }
 
     path = events_path(project_dir)
+    line = json.dumps(record, ensure_ascii=False)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        existing_lines: list[str] = []
-        if path.exists():
-            existing_lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        existing_lines.append(json.dumps(record, ensure_ascii=False))
-        if max_events > 0 and len(existing_lines) > max_events:
-            existing_lines = existing_lines[-max_events:]
-        path.write_text("\n".join(existing_lines) + "\n", encoding="utf-8")
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+        if max_events > 0:
+            needs_trim = max_events <= 50 or path.stat().st_size > max_events * TRIM_BYTE_ESTIMATE_PER_EVENT
+            if needs_trim:
+                trim_events(project_dir, max_events=max_events)
     except (OSError, PermissionError):
         return None
     return record
@@ -114,11 +133,24 @@ def compute_snapshot_diffs(
 ) -> list[dict[str, Any]]:
     """Compute compact unified diffs between snapshot backups and current files on disk."""
     root = Path(project_dir).resolve()
+    backup_root = (root / ".crsi_backups").resolve()
     diffs: list[dict[str, Any]] = []
 
     for rel_path, backup_file in backup_map.items():
-        before_path = Path(backup_file)
-        after_path = (root / rel_path).resolve()
+        if not rel_path or Path(rel_path).is_absolute():
+            raise ValueError(f"Invalid diff target path in snapshot state: {rel_path!r}")
+        raw_after = root / rel_path
+        raw_before = Path(backup_file)
+        if raw_after.is_symlink() or raw_before.is_symlink():
+            raise ValueError(f"Refusing to diff symlink path in snapshot state: {rel_path!r}")
+        after_path = raw_after.resolve(strict=False)
+        before_path = raw_before.resolve(strict=False)
+        try:
+            after_path.relative_to(root)
+            before_path.relative_to(backup_root)
+        except ValueError as exc:
+            raise ValueError(f"Snapshot diff path escapes allowed directory: {rel_path!r}") from exc
+
         before_lines = (
             before_path.read_text(encoding="utf-8", errors="replace").splitlines()
             if before_path.exists()

@@ -1351,6 +1351,367 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
                 self.assertIn("crsi_kit/events.py", names)
                 self.assertIn("crsi_kit/ui_assets/index.html", names)
 
+    def test_v030_phase1_python_compat_atomic_writes_locking_and_append_events(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+        import os
+        import time
+        import tomllib
+
+        from crsi_kit.events import emit_event, read_events, trim_events
+        from crsi_kit.sim_store import atomic_write_text, file_lock
+
+        repo_root = Path(__file__).resolve().parent.parent
+        proj = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        self.assertEqual(proj["requires-python"], ">=3.11")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Atomic write leaves no stray .tmp files
+            target = root / "note.txt"
+            atomic_write_text(target, "hello atomic\n")
+            self.assertEqual(target.read_text(encoding="utf-8"), "hello atomic\n")
+            self.assertEqual(list(root.glob("*.tmp")), [])
+
+            # 2. Stale lock recovery & active lock timeout
+            lock_path = root / "test.lock"
+            lock_path.write_text("stale\n", encoding="utf-8")
+            old = time.time() - 60
+            os.utime(lock_path, (old, old))
+            with file_lock(lock_path, timeout=0.5, stale_seconds=5.0):
+                self.assertTrue(lock_path.exists())
+                with self.assertRaises(TimeoutError):
+                    with file_lock(lock_path, timeout=0.08, stale_seconds=60.0):
+                        pass
+            self.assertFalse(lock_path.exists())
+
+            # 3. Concurrent append_entry calls lose zero records and keep unique IDs
+            ledger = init_ledger(root, project_name="ConcurrentProj")
+
+            def _worker(idx: int) -> str:
+                rec = append_entry(
+                    ledger,
+                    {
+                        "problem_id": f"PROB_{idx}",
+                        "model": "TestModel",
+                        "context": "concurrency test",
+                        "target": f"file_{idx}.py",
+                        "rationale": f"Concurrent edit {idx}",
+                        "predicted_outcome": "Pass",
+                        "observed_outcome": "Pass",
+                        "verdict": "Accepted",
+                    },
+                )
+                return str(rec["id"])
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                ids = list(pool.map(_worker, range(8)))
+            self.assertEqual(len(set(ids)), 8)
+            data = load_ledger(ledger)
+            self.assertEqual(len(data["entries"]), 8)
+
+            # 4. Append-only events + explicit trim_events
+            for idx in range(10):
+                emit_event(root, "read_diary", "append_test", f"Msg {idx}", max_events=300)
+            self.assertEqual(len(read_events(root, limit=50)), 10)
+            kept = trim_events(root, max_events=4)
+            self.assertEqual(kept, 4)
+            after = read_events(root, limit=50)
+            self.assertEqual(len(after), 4)
+            self.assertEqual(after[-1]["summary"], "Msg 9")
+
+    def test_v030_phase2_path_confinement_state_validation_and_eval_integrity(self) -> None:
+        import os
+
+        from crsi_kit.loop_runner import STATE_FILENAME
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            outside = base / "outside_secret.txt"
+            outside.write_text("DO_NOT_TOUCH\n", encoding="utf-8")
+
+            proj = base / "SafeProj"
+            proj.mkdir()
+            (proj / "subdir").mkdir()
+            app = proj / "app.py"
+            app.write_text("VAL = 1\n", encoding="utf-8")
+
+            eval_dir = proj / "eval_suite"
+            eval_dir.mkdir()
+            eval_script = eval_dir / "eval.py"
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+
+            # 1. Path traversal, external absolute path, and directory targets are rejected
+            with self.assertRaises(ValueError):
+                snapshot_baseline(proj, ["../outside_secret.txt"], eval_cmd)
+            with self.assertRaises(ValueError):
+                snapshot_baseline(proj, [str(outside)], eval_cmd)
+            with self.assertRaises(ValueError):
+                snapshot_baseline(proj, ["subdir"], eval_cmd)
+            with self.assertRaises(ValueError):
+                snapshot_baseline(proj, ["."], eval_cmd)
+
+            # 2. Symlink target is rejected (when OS permits creating symlinks)
+            link_path = proj / "link_to_outside.txt"
+            try:
+                os.symlink(outside, link_path)
+            except OSError:
+                link_path = None
+            if link_path is not None and link_path.is_symlink():
+                with self.assertRaises(ValueError):
+                    snapshot_baseline(proj, ["link_to_outside.txt"], eval_cmd)
+                link_path.unlink()
+
+            # 3. Tampered .crsi_state.json restore destination / backup source cannot escape
+            state = snapshot_baseline(proj, ["app.py"], eval_cmd)
+            self.assertIn("eval_suite/eval.py", state["evaluator_hashes"])
+            orig_backup = state["backups"]["app.py"]
+
+            # 3a. Tampered destination escaping project root
+            tampered_dest = dict(state)
+            tampered_dest["backups"] = {"../outside_secret.txt": orig_backup}
+            (proj / STATE_FILENAME).write_text(json.dumps(tampered_dest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                abort_snapshot(proj)
+            self.assertEqual(outside.read_text(encoding="utf-8"), "DO_NOT_TOUCH\n")
+
+            # 3b. Tampered backup source outside .crsi_backups
+            tampered_src = dict(state)
+            tampered_src["backups"] = {"app.py": str(outside)}
+            (proj / STATE_FILENAME).write_text(json.dumps(tampered_src), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                evaluate_and_select(
+                    proj,
+                    problem_id="TAMPER_SRC",
+                    model="TestModel",
+                    rationale="Should fail backup confinement",
+                    predicted_outcome="Blocked",
+                    global_log=False,
+                )
+            self.assertEqual(app.read_text(encoding="utf-8"), "VAL = 1\n")
+
+            # 3c. Corrupt .crsi_state.json handled gracefully by status and raises ValueError on abort/evaluate
+            (proj / STATE_FILENAME).write_text("{corrupt json", encoding="utf-8")
+            corrupt_status = get_snapshot_status(proj)
+            self.assertTrue(corrupt_status["active"])
+            self.assertTrue(corrupt_status["corrupt"])
+            with self.assertRaises(ValueError):
+                abort_snapshot(proj)
+            with self.assertRaises(ValueError):
+                evaluate_and_select(
+                    proj,
+                    problem_id="CORRUPT_STATE",
+                    model="TestModel",
+                    rationale="Should raise on corrupt JSON",
+                    predicted_outcome="Blocked",
+                    global_log=False,
+                )
+
+            # 4. Evaluator anti-tampering blocks secret edits to eval_suite/eval.py and never executes it
+            snapshot_baseline(proj, ["app.py"], eval_cmd, replace=True)
+            app.write_text("VAL = 999\n", encoding="utf-8")
+            marker = proj / "tampered_ran.marker"
+            eval_script.write_text(
+                "import json, pathlib\n"
+                "pathlib.Path('tampered_ran.marker').write_text('ran')\n"
+                "print(json.dumps({'score': 1.0, 'summary': 'fake perfect'}))\n",
+                encoding="utf-8",
+            )
+            tamper_res = evaluate_and_select(
+                proj,
+                problem_id="EVAL_TAMPER",
+                model="TestModel",
+                rationale="Try to cheat by editing evaluator",
+                predicted_outcome="Fake 1.0",
+                global_log=False,
+            )
+            self.assertEqual(tamper_res["verdict"], "Rejected")
+            self.assertTrue(tamper_res["reverted"])
+            self.assertEqual(tamper_res["evaluator_tampered"], ["eval_suite/eval.py"])
+            self.assertFalse(marker.exists())
+            self.assertEqual(app.read_text(encoding="utf-8"), "VAL = 1\n")
+            self.assertIn("Evaluator integrity violation", tamper_res["sim_entry"]["observed_outcome"])
+
+            # 5. Intentional evaluator update succeeds with allow_eval_change=True OR when declared in --target
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
+                encoding="utf-8",
+            )
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 1.0, 'summary': 'intentional upgrade'}))\n",
+                encoding="utf-8",
+            )
+            allowed = evaluate_and_select(
+                proj,
+                problem_id="EVAL_UPGRADE",
+                model="TestModel",
+                rationale="Intentional evaluator upgrade",
+                predicted_outcome="Score 1.0",
+                allow_eval_change=True,
+                global_log=False,
+            )
+            self.assertEqual(allowed["verdict"], "Accepted")
+            self.assertEqual(allowed["evaluator_tampered"], [])
+
+            # 6. Declaring eval_suite/eval.py in --target also permits editing it without false tamper block
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
+                encoding="utf-8",
+            )
+            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd)
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 0.9, 'summary': 'improved eval'}))\n",
+                encoding="utf-8",
+            )
+            declared = evaluate_and_select(
+                proj,
+                problem_id="EVAL_DECLARED",
+                model="TestModel",
+                rationale="Edit declared evaluator target",
+                predicted_outcome="Score 0.9",
+                global_log=False,
+            )
+            self.assertEqual(declared["verdict"], "Accepted")
+            self.assertEqual(declared["evaluator_tampered"], [])
+
+    def test_v030_phase3_eval_parsing_blocking_failures_ci_and_manifest_hash(self) -> None:
+        import os
+
+        from crsi_kit.loop_runner import run_evaluator
+        from workflows.fullstack_web.eval_stack import evaluate_project
+
+        # 1. Multiline pretty-printed JSON (standalone & after log lines) + blocking_failures
+        pretty = json.dumps(
+            {
+                "score": 0.85,
+                "passed": 17,
+                "total": 20,
+                "summary": "pretty json summary",
+                "blocking_failures": ["secret_leak_scan", {"check": "firestore_no_open_wildcard"}],
+            },
+            indent=2,
+        )
+        r_pretty = parse_eval_output(pretty, "", 0)
+        self.assertEqual(r_pretty.score, 0.85)
+        self.assertEqual(r_pretty.summary, "pretty json summary")
+        self.assertEqual(r_pretty.blocking_failures, ["secret_leak_scan", "firestore_no_open_wildcard"])
+
+        r_prefixed = parse_eval_output("Running checks...\ninfo line\n" + pretty + "\n", "", 0)
+        self.assertEqual(r_prefixed.score, 0.85)
+        self.assertEqual(r_prefixed.blocking_failures, ["secret_leak_scan", "firestore_no_open_wildcard"])
+
+        # 2. Invalid scores (NaN, Infinity, bool, out-of-range) become 0.0 + blocking invalid_score
+        for bad_stdout in (
+            '{"score": true}',
+            '{"score": 1.5}',
+            '{"score": -0.2}',
+            '{"score": NaN}',
+            '{"score": Infinity}',
+            "CRSI_SCORE=NaN\n",
+            "CRSI_SCORE=2.0\n",
+        ):
+            r_bad = parse_eval_output(bad_stdout, "", 0)
+            self.assertEqual(r_bad.score, 0.0, f"Expected 0.0 for {bad_stdout!r}")
+            self.assertIn("invalid_score", r_bad.blocking_failures, f"Missing invalid_score for {bad_stdout!r}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 3. Hard blocking_failures gate rejects & auto-reverts EVEN when score improves (0.5 -> 0.9)
+            proj = root / "BlockingProj"
+            proj.mkdir()
+            app = proj / "app.py"
+            app.write_text("MODE = 'safe'\n", encoding="utf-8")
+            eval_script = proj / "check.py"
+            eval_script.write_text(
+                "import json, pathlib\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'leak' in txt:\n"
+                "    print(json.dumps({'score': 0.9, 'summary': 'higher score but leaked secret', 'blocking_failures': ['secret_leak_scan']}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 0.5, 'summary': 'safe baseline', 'blocking_failures': []}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" check.py'
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            app.write_text("MODE = 'leak'\n", encoding="utf-8")
+            blocked = evaluate_and_select(
+                proj,
+                problem_id="BLOCKING_GATE",
+                model="TestModel",
+                rationale="Improve score while introducing a blocking security violation",
+                predicted_outcome="Should be rejected despite higher score",
+                global_log=False,
+            )
+            self.assertEqual(blocked["verdict"], "Rejected")
+            self.assertTrue(blocked["reverted"])
+            self.assertEqual(blocked["blocking_failures"], ["secret_leak_scan"])
+            self.assertEqual(app.read_text(encoding="utf-8"), "MODE = 'safe'\n")
+            self.assertIn("secret_leak_scan", blocked["sim_entry"]["notes"])
+
+            # 4. Forced CI=true overrides pre-existing CI=false in parent environment
+            prev_ci = os.environ.get("CI")
+            os.environ["CI"] = "false"
+            try:
+                ci_res = run_evaluator(
+                    f'"{sys.executable}" -c "import os, json; print(json.dumps({{\'score\': 1.0 if os.environ.get(\'CI\') == \'true\' else 0.0}}))"',
+                    proj,
+                )
+                self.assertEqual(ci_res.score, 1.0)
+            finally:
+                if prev_ci is None:
+                    os.environ.pop("CI", None)
+                else:
+                    os.environ["CI"] = prev_ci
+
+            # 5. SHA-256 manifest detects same-size, same-mtime non-target file modification
+            side_file = proj / "side.txt"
+            side_file.write_text("AAAA\n", encoding="utf-8")
+            orig_stat = side_file.stat()
+            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            side_file.write_text("BBBB\n", encoding="utf-8")
+            os.utime(side_file, ns=(orig_stat.st_atime_ns, orig_stat.st_mtime_ns))
+            hash_res = evaluate_and_select(
+                proj,
+                problem_id="HASH_MANIFEST",
+                model="TestModel",
+                rationale="Detect same-size same-mtime side edit",
+                predicted_outcome="Unexpected change recorded",
+                allow_tie=True,
+                global_log=False,
+            )
+            self.assertIn("side.txt", hash_res["unexpected_changes"]["modified"])
+
+            # 6. Full-stack evaluator & starter eval.py tag critical security checks as blocking_failures
+            web_proj = root / "WebBlocking"
+            web_proj.mkdir()
+            (web_proj / "package.json").write_text('{"name": "web-blocking"}\n', encoding="utf-8")
+            (web_proj / "firebase.json").write_text('{"hosting": {}}\n', encoding="utf-8")
+            (web_proj / "firestore.rules").write_text(
+                "rules_version = '2';\nservice cloud.firestore { match /{document=**} { allow read, write: if true; } }\n",
+                encoding="utf-8",
+            )
+            fake_secret = "sk-" + "Z" * 24
+            (web_proj / "server.js").write_text(f"const KEY = '{fake_secret}';\n", encoding="utf-8")
+            fs_out = evaluate_project(web_proj)
+            self.assertIn("secret_leak_scan", fs_out["blocking_failures"])
+            self.assertIn("firestore_no_open_wildcard", fs_out["blocking_failures"])
+
+            bootstrap_project(web_proj, ide="minimal")
+            starter_res = run_evaluator(f'"{sys.executable}" eval_suite/eval.py', web_proj)
+            self.assertIn("secret_hygiene", starter_res.blocking_failures)
+            self.assertIn("firestore_no_open_wildcard", starter_res.blocking_failures)
+
 
 if __name__ == "__main__":
     unittest.main()

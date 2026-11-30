@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
+import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -16,7 +19,14 @@ import tempfile
 from typing import Any, Callable
 
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
-from crsi_kit.sim_store import append_entry, check_duplicate_rejection, init_ledger, record_global_lesson
+from crsi_kit.sim_store import (
+    LEDGER_LOCK_FILENAME,
+    append_entry,
+    atomic_write_text,
+    check_duplicate_rejection,
+    init_ledger,
+    record_global_lesson,
+)
 
 STATE_FILENAME = ".crsi_state.json"
 BACKUP_DIRNAME = ".crsi_backups"
@@ -41,7 +51,8 @@ MANIFEST_SKIP_DIRS = {
     ".cache",
     "coverage",
 }
-MANIFEST_SKIP_FILES = {STATE_FILENAME, EVENTS_FILENAME, "sim_ledger.json", "SIM_LEDGER.md"}
+MANIFEST_SKIP_FILES = {STATE_FILENAME, EVENTS_FILENAME, LEDGER_LOCK_FILENAME, "sim_ledger.json", "SIM_LEDGER.md"}
+MANIFEST_HASH_MAX_BYTES = 2 * 1024 * 1024  # 2 MB cap for SHA-256 manifest hashing
 
 
 def _now_iso() -> str:
@@ -57,37 +68,124 @@ class EvalResult:
     summary: str
     stdout: str
     stderr: str
+    blocking_failures: list[str] = field(default_factory=list)
+
+
+def _normalize_blocking_failures(raw: Any) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, dict):
+            label = str(item.get("check") or item.get("name") or item).strip()
+        else:
+            label = str(item).strip()
+        if label and label not in out:
+            out.append(label)
+    return out
+
+
+def _build_json_eval_result(
+    payload: Any,
+    stdout: str,
+    stderr: str,
+    exit_code: int,
+) -> EvalResult | None:
+    if not isinstance(payload, dict) or "score" not in payload:
+        return None
+    raw_score = payload["score"]
+    blocking = _normalize_blocking_failures(payload.get("blocking_failures"))
+    if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
+        return EvalResult(
+            0.0,
+            exit_code,
+            f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
+            stdout,
+            stderr,
+            blocking_failures=blocking + (["invalid_score"] if "invalid_score" not in blocking else []),
+        )
+    score = float(raw_score)
+    if not math.isfinite(score) or score < 0.0 or score > 1.0:
+        return EvalResult(
+            0.0,
+            exit_code,
+            f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
+            stdout,
+            stderr,
+            blocking_failures=blocking + (["invalid_score"] if "invalid_score" not in blocking else []),
+        )
+    passed = payload.get("passed")
+    total = payload.get("total")
+    default_summary = (
+        f"{passed}/{total} passed (score={score:.3f})"
+        if passed is not None and total is not None
+        else f"score={score:.3f}"
+    )
+    summary = str(payload.get("summary") or default_summary)
+    return EvalResult(score, exit_code, summary, stdout, stderr, blocking_failures=blocking)
 
 
 def parse_eval_output(stdout: str, stderr: str, exit_code: int) -> EvalResult:
-    """Extract numeric score and summary from evaluator stdout/stderr.
+    """Extract numeric score, summary, and optional blocking_failures from evaluator output.
 
     Supports:
-    1. A JSON object (or last JSON line) containing `"score": <float>`.
-    2. A `CRSI_SCORE=<float>` marker anywhere in stdout.
-    3. Fallback: `1.0` if `exit_code == 0` else `0.0`.
+    1. A complete JSON object (single-line or pretty-printed multiline) containing `"score"`.
+    2. A trailing single-line or multiline JSON object in stdout.
+    3. A `CRSI_SCORE=<float>` marker anywhere in stdout.
+    4. Fallback: `1.0` if `exit_code == 0` else `0.0`.
     """
-    lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+    stripped = stdout.strip()
+    if stripped.startswith("{") and stripped.endswith("}"):
+        try:
+            payload = json.loads(stripped)
+            parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
+            if parsed is not None:
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+    raw_lines = stdout.splitlines()
+    lines = [line.strip() for line in raw_lines if line.strip()]
     for line in reversed(lines):
         if line.startswith("{") and line.endswith("}"):
             try:
                 payload = json.loads(line)
-                if "score" in payload and isinstance(payload["score"], (int, float)):
-                    passed = payload.get("passed")
-                    total = payload.get("total")
-                    default_summary = (
-                        f"{passed}/{total} passed (score={payload['score']:.3f})"
-                        if passed is not None and total is not None
-                        else f"score={payload['score']:.3f}"
-                    )
-                    summary = str(payload.get("summary") or default_summary)
-                    return EvalResult(float(payload["score"]), exit_code, summary, stdout, stderr)
+                parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
+                if parsed is not None:
+                    return parsed
             except json.JSONDecodeError:
                 pass
 
-    marker = re.search(r"CRSI_SCORE\s*=\s*([0-9]+(?:\.[0-9]+)?)", stdout)
+    # Support log text followed by a pretty-printed multiline JSON object at the end
+    if stripped.endswith("}"):
+        for idx in range(len(raw_lines) - 1, -1, -1):
+            if raw_lines[idx].lstrip().startswith("{"):
+                chunk = "\n".join(raw_lines[idx:]).strip()
+                try:
+                    payload = json.loads(chunk)
+                    parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
+                    if parsed is not None:
+                        return parsed
+                except json.JSONDecodeError:
+                    continue
+
+    marker = re.search(
+        r"CRSI_SCORE\s*=\s*([+-]?(?:[0-9]+(?:\.[0-9]+)?|nan|inf(?:inity)?))",
+        stdout,
+        re.IGNORECASE,
+    )
     if marker:
-        score = float(marker.group(1))
+        raw_val = marker.group(1)
+        score = float(raw_val)
+        if not math.isfinite(score) or score < 0.0 or score > 1.0:
+            return EvalResult(
+                0.0,
+                exit_code,
+                f"Invalid CRSI_SCORE ({raw_val}); expected finite float in [0.0, 1.0]",
+                stdout,
+                stderr,
+                blocking_failures=["invalid_score"],
+            )
         return EvalResult(score, exit_code, f"CRSI_SCORE={score:.3f}", stdout, stderr)
 
     fallback = 1.0 if exit_code == 0 else 0.0
@@ -176,8 +274,8 @@ def run_evaluator(
 ) -> EvalResult:
     """Execute the evaluator command in cwd with CI=true and process-tree timeout protection."""
     env = os.environ.copy()
-    env.setdefault("CI", "true")
-    env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    env["CI"] = "true"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     popen_kwargs: dict[str, Any] = {}
     if os.name != "nt":
         popen_kwargs["start_new_session"] = True
@@ -224,15 +322,143 @@ def run_evaluator(
     return parse_eval_output(stdout, stderr, proc.returncode)
 
 
+_EVAL_SCRIPT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".json"}
+
+
+def _ensure_within_root(root: Path, candidate: Path, label: str = "Path") -> Path:
+    """Resolve candidate and enforce that it stays strictly inside root."""
+    root_real = root.resolve(strict=False)
+    cand_real = candidate.resolve(strict=False)
+    try:
+        rel = cand_real.relative_to(root_real)
+    except ValueError as exc:
+        raise ValueError(f"{label} escapes allowed directory '{root_real}': {candidate}") from exc
+    if str(rel) in ("", "."):
+        raise ValueError(f"{label} cannot be the root directory itself: {candidate}")
+    return cand_real
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
+    """Identify local evaluator/harness script files referenced by eval_cmd inside project_root."""
+    root_real = project_root.resolve()
+    candidates: list[Path] = []
+    default_eval = root_real / "eval_suite" / "eval.py"
+    if default_eval.is_file() and not default_eval.is_symlink():
+        candidates.append(default_eval.resolve())
+
+    try:
+        tokens = shlex.split(eval_cmd, posix=(os.name != "nt"))
+    except ValueError:
+        tokens = eval_cmd.split()
+
+    for raw_tok in tokens:
+        cleaned = raw_tok.strip().strip("\"'")
+        if not cleaned or cleaned.startswith("-"):
+            continue
+        p = Path(cleaned)
+        if p.suffix.lower() not in _EVAL_SCRIPT_EXTS:
+            continue
+        joined = p if p.is_absolute() else (root_real / p)
+        if joined.is_symlink() or not joined.is_file():
+            continue
+        try:
+            confined = _ensure_within_root(root_real, joined, "Evaluator script")
+            if confined not in candidates:
+                candidates.append(confined)
+        except ValueError:
+            continue
+    return sorted(candidates)
+
+
+def _capture_evaluator_hashes(project_root: Path, eval_cmd: str) -> dict[str, str]:
+    root_real = project_root.resolve()
+    return {
+        _relative_display(root_real, path): _sha256_file(path)
+        for path in _discover_evaluator_files(root_real, eval_cmd)
+    }
+
+
+def _check_evaluator_integrity(
+    project_root: Path,
+    evaluator_hashes: dict[str, str],
+    declared_targets: set[str],
+) -> list[str]:
+    """Return evaluator files modified/deleted mid-cycle without being declared in --target."""
+    root_real = project_root.resolve()
+    tampered: list[str] = []
+    for rel_path, expected_hash in sorted(evaluator_hashes.items()):
+        if rel_path in declared_targets:
+            continue
+        try:
+            full_path = _ensure_within_root(root_real, root_real / rel_path, "Evaluator script")
+        except ValueError:
+            tampered.append(rel_path)
+            continue
+        if not full_path.is_file() or full_path.is_symlink():
+            tampered.append(rel_path)
+            continue
+        if _sha256_file(full_path) != expected_hash:
+            tampered.append(rel_path)
+    return tampered
+
+
+def _load_snapshot_state(project_root: Path) -> dict[str, Any]:
+    """Load and validate .crsi_state.json before evaluating or aborting."""
+    state_file = project_root.resolve() / STATE_FILENAME
+    if not state_file.exists():
+        raise FileNotFoundError(
+            f"No active snapshot found ({state_file}). Run 'snapshot' before 'evaluate'."
+        )
+    try:
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Malformed snapshot state in {state_file}: {exc}") from exc
+
+    if not isinstance(state, dict):
+        raise ValueError(f"Invalid snapshot state in {state_file}: expected JSON object")
+    eval_cmd = state.get("eval_cmd")
+    backups = state.get("backups")
+    baseline = state.get("baseline_score")
+    if not isinstance(eval_cmd, str) or not eval_cmd.strip():
+        raise ValueError(f"Invalid snapshot state in {state_file}: missing 'eval_cmd'")
+    if not isinstance(backups, dict) or not backups or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in backups.items()
+    ):
+        raise ValueError(f"Invalid snapshot state in {state_file}: invalid 'backups' map")
+    if isinstance(baseline, bool) or not isinstance(baseline, (int, float)):
+        raise ValueError(f"Invalid snapshot state in {state_file}: invalid 'baseline_score'")
+    return state
+
+
 def _resolve_targets(project_root: Path, targets: list[str | Path]) -> list[Path]:
+    root_real = project_root.resolve()
     resolved: list[Path] = []
+    seen: set[Path] = set()
     for raw in targets:
-        path = Path(raw)
-        if not path.is_absolute():
-            path = (project_root / path).resolve()
-        if not path.exists():
-            raise FileNotFoundError(f"Target file does not exist: {path}")
-        resolved.append(path)
+        raw_str = str(raw).strip()
+        if not raw_str:
+            raise ValueError("Target path cannot be empty.")
+        raw_path = Path(raw_str)
+        candidate = raw_path if raw_path.is_absolute() else (root_real / raw_path)
+        if candidate.is_symlink():
+            raise ValueError(f"Symlink targets are not allowed for snapshot safety: {raw}")
+        # Check containment before existence so external probes never leak info or escape root
+        confined = _ensure_within_root(root_real, candidate, "Target path")
+        if not confined.exists():
+            raise FileNotFoundError(f"Target file does not exist: {confined}")
+        if not confined.is_file():
+            raise ValueError(f"Target must be a regular file, not a directory: {raw}")
+        if confined not in seen:
+            seen.add(confined)
+            resolved.append(confined)
     return resolved
 
 
@@ -251,12 +477,39 @@ def _backup_targets(project_root: Path, targets: list[Path]) -> dict[str, str]:
     return mapping
 
 
-def _restore_targets(project_root: Path, backup_map: dict[str, str]) -> list[str]:
-    restored: list[str] = []
+def _validate_backup_map(
+    project_root: Path,
+    backup_map: dict[str, str],
+) -> list[tuple[str, Path, Path]]:
+    """Pre-validate every backup source and restore destination before reading or writing."""
+    root_real = project_root.resolve()
+    backup_root = (root_real / BACKUP_DIRNAME).resolve()
+    validated: list[tuple[str, Path, Path]] = []
+
     for rel_path, backup_file in backup_map.items():
-        dest = (project_root / rel_path).resolve()
+        if not rel_path or Path(rel_path).is_absolute():
+            raise ValueError(f"Invalid restore target path in snapshot state: {rel_path!r}")
+        raw_dest = root_real / rel_path
+        if raw_dest.is_symlink():
+            raise ValueError(f"Refusing to restore over symlink destination: {rel_path}")
+        dest = _ensure_within_root(root_real, raw_dest, "Restore destination")
+
+        raw_src = Path(backup_file)
+        if raw_src.is_symlink():
+            raise ValueError(f"Refusing to restore from symlink backup: {backup_file}")
+        src = _ensure_within_root(backup_root, raw_src, "Backup source")
+        if not src.is_file():
+            raise FileNotFoundError(f"Snapshot backup file missing: {src}")
+        validated.append((rel_path, src, dest))
+    return validated
+
+
+def _restore_targets(project_root: Path, backup_map: dict[str, str]) -> list[str]:
+    validated = _validate_backup_map(project_root, backup_map)
+    restored: list[str] = []
+    for rel_path, src, dest in validated:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(backup_file, dest)
+        shutil.copy2(src, dest)
         restored.append(rel_path)
     return restored
 
@@ -277,9 +530,9 @@ def _relative_display(project_root: Path, path: Path) -> str:
         return str(path)
 
 
-def _capture_manifest(project_root: Path) -> dict[str, list[int]]:
-    """Capture a lightweight (size, mtime_ns) manifest of workspace files."""
-    manifest: dict[str, list[int]] = {}
+def _capture_manifest(project_root: Path) -> dict[str, list[int | str]]:
+    """Capture a content-hashed manifest (size, sha256) for files <= 2 MB, else (size, mtime_ns)."""
+    manifest: dict[str, list[int | str]] = {}
     root = project_root.resolve()
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [
@@ -291,18 +544,25 @@ def _capture_manifest(project_root: Path) -> dict[str, list[int]]:
             if base == root and fname in MANIFEST_SKIP_FILES:
                 continue
             fpath = base / fname
+            if fpath.is_symlink():
+                continue
             try:
                 st = fpath.stat()
+                size = int(st.st_size)
+                if size <= MANIFEST_HASH_MAX_BYTES:
+                    sig: list[int | str] = [size, _sha256_file(fpath)]
+                else:
+                    sig = [size, int(st.st_mtime_ns)]
             except OSError:
                 continue
             rel = fpath.relative_to(root).as_posix()
-            manifest[rel] = [int(st.st_size), int(st.st_mtime_ns)]
+            manifest[rel] = sig
     return manifest
 
 
 def _diff_manifest(
-    before: dict[str, list[int]],
-    after: dict[str, list[int]],
+    before: dict[str, list[int | str]],
+    after: dict[str, list[int | str]],
     ignored_rels: set[str],
 ) -> dict[str, list[str]]:
     """Return non-target files modified, created, or deleted since snapshot."""
@@ -338,7 +598,15 @@ def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
     state_file = root / STATE_FILENAME
     if not state_file.exists():
         return {"active": False, "state_file": str(state_file)}
-    state = json.loads(state_file.read_text(encoding="utf-8"))
+    try:
+        state = _load_snapshot_state(root)
+    except ValueError as exc:
+        return {
+            "active": True,
+            "corrupt": True,
+            "state_file": str(state_file),
+            "error": str(exc),
+        }
     backups = state.get("backups") or {}
     return {
         "active": True,
@@ -350,6 +618,7 @@ def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
         "baseline_exit_code": state.get("baseline_exit_code"),
         "baseline_summary": state.get("baseline_summary"),
         "timeout": state.get("timeout", DEFAULT_TIMEOUT_SECONDS),
+        "evaluator_hashes": state.get("evaluator_hashes") or {},
     }
 
 
@@ -359,8 +628,8 @@ def abort_snapshot(project_dir: str | Path) -> dict[str, Any]:
     state_file = root / STATE_FILENAME
     if not state_file.exists():
         return {"aborted": False, "restored": [], "message": "No active snapshot to abort."}
-    state = json.loads(state_file.read_text(encoding="utf-8"))
-    restored = _restore_targets(root, state.get("backups") or {})
+    state = _load_snapshot_state(root)
+    restored = _restore_targets(root, state["backups"])
     _cleanup_snapshot(root)
     emit_event(
         root,
@@ -387,8 +656,11 @@ def snapshot_baseline(
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
     if state_file.exists() and not replace:
-        existing = json.loads(state_file.read_text(encoding="utf-8"))
-        existing_targets = ", ".join((existing.get("backups") or {}).keys()) or "<unknown>"
+        try:
+            existing = _load_snapshot_state(root)
+            existing_targets = ", ".join((existing.get("backups") or {}).keys()) or "<unknown>"
+        except ValueError:
+            existing_targets = "<corrupt>"
         raise RuntimeError(
             f"Active snapshot already exists for [{existing_targets}]. "
             "Run 'crsi-run status', 'crsi-run evaluate', or 'crsi-run abort' first "
@@ -424,6 +696,7 @@ def snapshot_baseline(
             data={"problem_id": problem_id, "target": target_display},
         )
 
+    evaluator_hashes = _capture_evaluator_hashes(root, eval_cmd)
     baseline = run_evaluator(eval_cmd, root, timeout=timeout)
     backup_map = _backup_targets(root, resolved_targets)
     manifest = _capture_manifest(root)
@@ -436,9 +709,10 @@ def snapshot_baseline(
         "baseline_summary": baseline.summary,
         "baseline_exit_code": baseline.exit_code,
         "backups": backup_map,
+        "evaluator_hashes": evaluator_hashes,
         "manifest": manifest,
     }
-    state_file.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
     emit_event(
         root,
         "snapshot",
@@ -451,6 +725,7 @@ def snapshot_baseline(
             "baseline_score": baseline.score,
             "baseline_exit_code": baseline.exit_code,
             "baseline_summary": baseline.summary,
+            "evaluator_files": sorted(evaluator_hashes.keys()),
         },
     )
     return state
@@ -472,18 +747,14 @@ def evaluate_and_select(
     global_log: bool = True,
     auto_export: bool = False,
     home_dir: str | Path | None = None,
+    allow_eval_change: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
-    state_file = root / STATE_FILENAME
-    if not state_file.exists():
-        raise FileNotFoundError(
-            f"No active snapshot found ({state_file}). Run 'snapshot' before 'evaluate'."
-        )
-
-    state = json.loads(state_file.read_text(encoding="utf-8"))
+    state = _load_snapshot_state(root)
     ledger_path = root / ledger_name
     backup_map: dict[str, str] = state["backups"]
+    _validate_backup_map(root, backup_map)
     target_display = ", ".join(backup_map.keys())
 
     if not force_duplicate:
@@ -525,6 +796,96 @@ def evaluate_and_select(
         data={"diffs": diffs, "unexpected_changes": unexpected_changes},
     )
 
+    baseline_score = float(state["baseline_score"])
+    baseline_exit_code = int(state.get("baseline_exit_code", 0))
+    effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
+
+    evaluator_hashes = state.get("evaluator_hashes")
+    tampered_evaluators: list[str] = []
+    if not allow_eval_change and isinstance(evaluator_hashes, dict) and evaluator_hashes:
+        tampered_evaluators = _check_evaluator_integrity(
+            root,
+            evaluator_hashes,
+            set(backup_map.keys()),
+        )
+
+    if tampered_evaluators:
+        tamper_list = ", ".join(tampered_evaluators)
+        tamper_summary = f"Evaluator integrity violation: unauthorized modification to {tamper_list}"
+        emit_event(
+            root,
+            "evaluate",
+            "eval_tampered",
+            tamper_summary,
+            status="error",
+            data={
+                "problem_id": problem_id,
+                "tampered_files": tampered_evaluators,
+                "gate": effective_gate,
+            },
+        )
+        _restore_targets(root, backup_map)
+        _cleanup_snapshot(root)
+        entry = append_entry(
+            ledger_path,
+            {
+                "problem_id": problem_id,
+                "stack_tags": stack_tags or [],
+                "model": model,
+                "context": context,
+                "target": target_display,
+                "rationale": rationale,
+                "predicted_outcome": predicted_outcome,
+                "observed_outcome": tamper_summary,
+                "baseline_score": baseline_score,
+                "candidate_score": 0.0,
+                "verdict": "Rejected",
+                "notes": (
+                    f"Auto-reverted to snapshot (evaluator integrity violation: {tamper_list}). "
+                    "Declare evaluator files in --target or pass --allow-eval-change if intentional."
+                ),
+            },
+        )
+        emit_event(
+            root,
+            "decision",
+            "rejected",
+            f"{entry['id']} Rejected (evaluator tampered: {tamper_list}) for {problem_id}",
+            status="rejected",
+            data={
+                "id": entry["id"],
+                "problem_id": problem_id,
+                "verdict": "Rejected",
+                "reverted": True,
+                "gate": effective_gate,
+                "baseline_score": baseline_score,
+                "candidate_score": 0.0,
+                "score_delta": entry["score_delta"],
+                "target": target_display,
+                "rationale": rationale,
+                "evaluator_tampered": tampered_evaluators,
+            },
+        )
+        recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
+        result: dict[str, Any] = {
+            "verdict": "Rejected",
+            "gate": effective_gate,
+            "reverted": True,
+            "baseline_score": baseline_score,
+            "candidate_score": 0.0,
+            "score_delta": entry["score_delta"],
+            "unexpected_changes": unexpected_changes,
+            "evaluator_tampered": tampered_evaluators,
+            "blocking_failures": ["evaluator_tampered"],
+            "global_lesson_recorded": recorded is not None,
+            "sim_entry": entry,
+        }
+        if auto_export:
+            from crsi_kit.workspace_sync import export_sync_bundle
+
+            result["sync_export"] = export_sync_bundle(ledger_path)
+        return result
+
     effective_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
     emit_event(
         root,
@@ -535,16 +896,14 @@ def evaluate_and_select(
         data={"eval_cmd": state["eval_cmd"], "problem_id": problem_id},
     )
     candidate = run_evaluator(state["eval_cmd"], root, timeout=effective_timeout)
-    baseline_score = float(state["baseline_score"])
-    baseline_exit_code = int(state.get("baseline_exit_code", 0))
-    effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
 
     improved = (
         candidate.score >= baseline_score
         if effective_gate == "no-regress"
         else candidate.score > baseline_score
     )
-    passed_gate = improved and candidate.exit_code == 0
+    has_blocking = bool(candidate.blocking_failures)
+    passed_gate = improved and candidate.exit_code == 0 and not has_blocking
     verdict = "Accepted" if passed_gate else "Rejected"
 
     emit_event(
@@ -560,6 +919,7 @@ def evaluate_and_select(
             "exit_code": candidate.exit_code,
             "gate": effective_gate,
             "summary": candidate.summary,
+            "blocking_failures": candidate.blocking_failures,
             "stdout_preview": candidate.stdout[-800:],
             "stderr_preview": candidate.stderr[-800:],
         },
@@ -576,6 +936,10 @@ def evaluate_and_select(
         if reverted
         else f"Kept candidate edit (gate={effective_gate})."
     ]
+    if has_blocking:
+        notes_parts.append(
+            f"Blocked by critical failure(s): {', '.join(candidate.blocking_failures)}."
+        )
     unexpected_flat = (
         unexpected_changes["modified"]
         + unexpected_changes["created"]
@@ -620,10 +984,11 @@ def evaluate_and_select(
             "score_delta": entry["score_delta"],
             "target": target_display,
             "rationale": rationale,
+            "blocking_failures": candidate.blocking_failures,
         },
     )
     recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
-    result: dict[str, Any] = {
+    result = {
         "verdict": verdict,
         "gate": effective_gate,
         "reverted": reverted,
@@ -631,6 +996,8 @@ def evaluate_and_select(
         "candidate_score": candidate.score,
         "score_delta": entry["score_delta"],
         "unexpected_changes": unexpected_changes,
+        "evaluator_tampered": [],
+        "blocking_failures": candidate.blocking_failures,
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
     }
@@ -660,6 +1027,7 @@ def run_cycle(
     global_log: bool = True,
     auto_export: bool = False,
     home_dir: str | Path | None = None,
+    allow_eval_change: bool = False,
 ) -> dict[str, Any]:
     """Execute a complete atomic CRSI cycle in Python."""
     snapshot_baseline(
@@ -675,7 +1043,7 @@ def run_cycle(
         root = Path(project_dir).resolve()
         state_file = root / STATE_FILENAME
         if state_file.exists():
-            state = json.loads(state_file.read_text(encoding="utf-8"))
+            state = _load_snapshot_state(root)
             _restore_targets(root, state["backups"])
             _cleanup_snapshot(root)
         raise
@@ -694,6 +1062,7 @@ def run_cycle(
         global_log=global_log,
         auto_export=auto_export,
         home_dir=home_dir,
+        allow_eval_change=allow_eval_change,
     )
 
 
@@ -728,6 +1097,11 @@ def _build_cli() -> argparse.ArgumentParser:
     p_eval.add_argument("--timeout", type=int, default=None, help="Override snapshot evaluator timeout in seconds")
     p_eval.add_argument("--no-global-log", action="store_true", help="Skip appending sanitized lesson to ~/.crsi/lessons.jsonl")
     p_eval.add_argument("--auto-export", action="store_true", help="Refresh .crsi_sync/ export bundle after logging")
+    p_eval.add_argument(
+        "--allow-eval-change",
+        action="store_true",
+        help="Allow evaluator script modifications during this cycle (otherwise rejected as tampering)",
+    )
 
     sub.add_parser("status", help="Show active snapshot status")
     sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
@@ -777,6 +1151,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.timeout,
             global_log=not args.no_global_log,
             auto_export=args.auto_export,
+            allow_eval_change=args.allow_eval_change,
         )
         print(json.dumps(result, indent=2))
         return 0

@@ -32,7 +32,7 @@ def _metadata_text(proj: dict) -> str:
         f"Name: {proj['name']}",
         f"Version: {proj['version']}",
         f"Summary: {proj.get('description', '')}",
-        f"Requires-Python: {proj.get('requires-python', '>=3.10')}",
+        f"Requires-Python: {proj.get('requires-python', '>=3.11')}",
         "License: MIT",
         "",
     ]

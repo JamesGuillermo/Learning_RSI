@@ -11,14 +11,14 @@ Without memory across sessions, switching AI models or starting a new repository
 **crsi-kit** gives every project:
 1. **A Structured Diary (`sim_ledger.json` + `SIM_LEDGER.md`) + Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), and why, tagged by `problem_id` and `stack_tags`. Automatically records sanitized stack lessons to `~/.crsi/lessons.jsonl` and surfaces matching lessons when starting new repos.
 2. **One-Command Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes (`~/.crsi/environment.md` or `.crsi_local/environment.md`).
-3. **Safe Snapshot & Auto-Revert (`crsi-run`):** Backs up target files before editing (refusing to overwrite an active snapshot unless `--replace` is passed), runs your test/eval command with `CI=true` and `--timeout`, uses `--gate auto` (`no-regress` at a `1.0` baseline, strict `improve` otherwise), detects non-target file edits, and supports `crsi-run status` / `crsi-run abort`.
+3. **Safe Snapshot, Anti-Tamper & Auto-Revert (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle evaluator tampering (pass `--allow-eval-change` or include the evaluator in `--target` when intentional), runs your test/eval command with forced `CI=true` and `--timeout`, enforces hard `blocking_failures` security gates even when aggregate scores improve, uses `--gate auto` (`no-regress` at a `1.0` baseline, strict `improve` otherwise), detects non-target file edits via SHA-256 manifests, and supports `crsi-run status` / `crsi-run abort`.
 4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
 5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
 6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
 
 ---
 
-## 60-Second Quickstart (Developers — Windows / macOS / Linux)
+## 60-Second Quickstart (Developers — Python 3.11+ on Windows / macOS / Linux)
 
 ```bash
 git clone https://github.com/JamesGuillermo/Learning_RSI.git
@@ -113,6 +113,16 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
   crsi-sync export-community   # strips emails, paths, Drive URLs, and project names
   ```
 - **Privacy Guarantee:** Run `python -m unittest discover -s tests -v` before pushing to GitHub—`tests/test_hygiene.py` checks publishable files for personal home paths, emails, Drive IDs, and API keys.
+
+---
+
+## Safety Boundaries & Trust Model
+
+- **Target Auto-Revert Scope:** `crsi-run` automatically backs up and reverts files explicitly passed to `--target`. Changes to non-target files are flagged via SHA-256 manifest diffing (`unexpected_changes`) in the ledger and UI; use Git alongside `crsi-run` when refactoring across many untracked files.
+- **Evaluator Integrity & Hard Security Gates:** Local evaluator scripts referenced in `--eval-cmd` (and `eval_suite/eval.py`) are SHA-256 hashed at snapshot time and blocked before execution if modified unexpectedly. Critical security failures emitted in `"blocking_failures": [...]` (such as leaked secrets, open Firestore wildcard rules, or disabled Supabase RLS) force `Rejected` + auto-revert regardless of aggregate score.
+- **Atomic Persistence & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs.
+- **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default).
+- **Automated CI:** Every push and PR runs unit tests, open-source privacy hygiene checks, workflow evaluators, and the 24-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13** via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 
