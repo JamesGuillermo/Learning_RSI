@@ -25,6 +25,7 @@ from crsi_kit import __version__
 from crsi_kit.events import EVENTS_FILENAME, PIPELINE_STAGES, compute_snapshot_diffs, emit_event, read_events
 from crsi_kit.loop_runner import STATE_FILENAME, abort_snapshot, run_evaluator
 from crsi_kit.memory_index import search_memories
+from crsi_kit.risk_advisor import assess_edit_risk
 from crsi_kit.sim_store import VALID_VERDICTS, load_ledger
 from crsi_kit.stack_detector import recommend_eval_command
 from crsi_kit.status import build_status, probe_tools
@@ -324,6 +325,39 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.OK,
                 {"query": q, "count": len(results), "results": results},
             )
+            return
+
+        if path == "/api/advise":
+            qs = parse_qs(parsed.query or "")
+            raw_targets: list[str] = []
+            for t in qs.get("target") or []:
+                for part in t.split(","):
+                    if part.strip():
+                        raw_targets.append(part.strip())
+            rationale = (qs.get("rationale") or [""])[0].strip()
+            problem_id = (qs.get("problem_id") or [""])[0].strip() or None
+            if not raw_targets and not rationale:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"error": "Provide at least target or rationale."},
+                )
+                return
+            local_only = (qs.get("local_only") or ["0"])[0].strip().lower() in ("1", "true", "yes")
+            inc_raw = (qs.get("include_global") or ["1"])[0].strip().lower()
+            include_global = (not local_only) and (inc_raw not in ("0", "false", "no"))
+            no_ml = (qs.get("no_ml") or ["0"])[0].strip().lower() in ("1", "true", "yes")
+            use_ml_raw = (qs.get("use_ml") or ["1"])[0].strip().lower()
+            use_ml = (not no_ml) and (use_ml_raw not in ("0", "false", "no"))
+            report = assess_edit_risk(
+                self.server.project_dir,
+                targets=raw_targets,
+                rationale=rationale,
+                problem_id=problem_id,
+                include_global=include_global,
+                home_dir=self.server.home_dir,
+                use_ml=use_ml,
+            )
+            self._send_json(HTTPStatus.OK, report)
             return
 
         if path == "/api/stream":

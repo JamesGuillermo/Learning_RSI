@@ -1,0 +1,282 @@
+"""Explainable, zero-dependency rule-based pre-edit risk advisor for CRSI+SIM.
+
+Scores a planned edit (`low` / `medium` / `high`) BEFORE touching code using:
+1. Exact SIM duplicate-rejection overlap under the same problem_id
+2. Target file hotspot & prior blocking_failures history
+3. BM25-ranked semantic/failure-signature matches across local + cross-project memory
+4. Security/infrastructure sensitive path patterns
+5. Multi-file refactor scope
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+from typing import Any
+
+from crsi_kit.memory_index import search_memories
+from crsi_kit.sim_store import (
+    check_duplicate_rejection,
+    load_ledger,
+    sanitize_text,
+)
+
+HIGH_RISK_THRESHOLD = 0.65
+MEDIUM_RISK_THRESHOLD = 0.35
+
+_SENSITIVE_PATH_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?:^|/)(?:firestore|storage)\.rules$", re.IGNORECASE), "Firebase security rules"),
+    (re.compile(r"\.sql$|(?:^|/)migrations/", re.IGNORECASE), "Database/RLS SQL migration"),
+    (re.compile(r"(?:^|/)eval_suite/", re.IGNORECASE), "Evaluator harness script"),
+    (re.compile(r"(?:^|/)(?:vercel|firebase)\.json$|(?:^|/)next\.config\.", re.IGNORECASE), "Deployment/runtime configuration"),
+    (
+        re.compile(r"(?:auth|oauth|session|middleware|security|rbac|permission|secret|token|payment|webhook)", re.IGNORECASE),
+        "Security/auth/billing code surface",
+    ),
+]
+
+
+def _normalize_target_list(targets: list[str] | str | None) -> list[str]:
+    if not targets:
+        return []
+    if isinstance(targets, str):
+        raw = [part.strip() for part in targets.split(",")]
+    else:
+        raw = [str(item).strip() for item in targets]
+    cleaned: list[str] = []
+    for item in raw:
+        norm = item.replace("\\", "/").lstrip("./")
+        if norm and norm not in cleaned:
+            cleaned.append(norm)
+    return cleaned
+
+
+def _detect_sensitive_surfaces(targets: list[str]) -> list[tuple[str, str]]:
+    hits: list[tuple[str, str]] = []
+    for target in targets:
+        for pattern, label in _SENSITIVE_PATH_PATTERNS:
+            if pattern.search(target):
+                hits.append((target, label))
+                break
+    return hits
+
+
+def _risk_level_for(score: float) -> str:
+    if score >= HIGH_RISK_THRESHOLD:
+        return "high"
+    if score >= MEDIUM_RISK_THRESHOLD:
+        return "medium"
+    return "low"
+
+
+def _compact_match(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "source": item.get("source", "local"),
+        "id": item.get("id"),
+        "problem_id": item.get("problem_id"),
+        "verdict": item.get("verdict"),
+        "target": item.get("target"),
+        "rationale": item.get("rationale"),
+        "observed_outcome": item.get("observed_outcome"),
+        "failure_signatures": item.get("failure_signatures") or [],
+        "relevance": item.get("relevance"),
+    }
+
+
+def assess_edit_risk(
+    project_dir: str | Path,
+    targets: list[str] | str,
+    rationale: str,
+    *,
+    problem_id: str | None = None,
+    include_global: bool = True,
+    ledger_name: str = "sim_ledger.json",
+    home_dir: str | Path | None = None,
+    use_ml: bool = True,
+) -> dict[str, Any]:
+    """Assess pre-edit risk with transparent reasons, matched history, and actionable recommendations."""
+    root = Path(project_dir).resolve()
+    ledger_path = root / ledger_name
+    norm_targets = _normalize_target_list(targets)
+    target_display = ", ".join(norm_targets) if norm_targets else "(unspecified)"
+    clean_rationale = sanitize_text(rationale)
+    clean_pid = str(problem_id).strip() if problem_id and str(problem_id).strip() else None
+
+    score = 0.0
+    signals: dict[str, float] = {}
+    reasons: list[str] = []
+    recommendations: list[str] = []
+
+    def _add_rec(text: str) -> None:
+        if text not in recommendations:
+            recommendations.append(text)
+
+    # Load local ledger entries (gracefully empty on brand-new repos)
+    local_entries: list[dict[str, Any]] = []
+    if ledger_path.exists():
+        try:
+            local_entries = load_ledger(ledger_path).get("entries") or []
+        except (OSError, ValueError):
+            local_entries = []
+
+    # 1. Exact duplicate-rejection check under the same problem_id
+    duplicate_ids: set[str] = set()
+    if clean_pid and clean_rationale and ledger_path.exists():
+        try:
+            dupes = check_duplicate_rejection(ledger_path, clean_pid, clean_rationale, target_display)
+        except (OSError, ValueError):
+            dupes = []
+        if dupes:
+            duplicate_ids = {str(d.get("id", "")) for d in dupes}
+            ids_str = ", ".join(sorted(i for i in duplicate_ids if i))
+            signals["duplicate_rejection"] = 0.45
+            score += 0.45
+            reasons.append(f"Rationale closely overlaps prior Rejected attempt(s) [{ids_str}] for '{clean_pid}'.")
+            _add_rec(f"Revise your approach before snapshotting — repeating [{ids_str}] will be blocked by the SIM guard.")
+
+    # 2. Target hotspot & prior blocking failures history
+    target_rejections = 0
+    target_total = 0
+    target_blocking: list[str] = []
+    if norm_targets and local_entries:
+        wanted_basenames = {Path(t).name.lower() for t in norm_targets}
+        wanted_paths = {t.lower() for t in norm_targets}
+        for entry in local_entries:
+            entry_targets = [
+                part.strip().replace("\\", "/").lstrip("./").lower()
+                for part in str(entry.get("target", "")).split(",")
+                if part.strip()
+            ]
+            if not any(et in wanted_paths or Path(et).name in wanted_basenames for et in entry_targets):
+                continue
+            verdict = entry.get("verdict")
+            if verdict in ("Accepted", "Rejected"):
+                target_total += 1
+            if verdict == "Rejected":
+                target_rejections += 1
+                for bf in entry.get("blocking_failures") or []:
+                    if bf not in target_blocking:
+                        target_blocking.append(str(bf))
+
+    if target_blocking:
+        signals["target_blocking_history"] = 0.25
+        score += 0.25
+        reasons.append(
+            f"Target file(s) previously triggered blocking security failure(s): {', '.join(target_blocking[:4])}."
+        )
+        _add_rec("Verify security guardrails explicitly and avoid weakening checks.")
+    elif target_rejections >= 2 or (target_total >= 2 and (target_rejections / target_total) >= 0.5):
+        signals["target_hotspot"] = 0.18
+        score += 0.18
+        reasons.append(
+            f"Target hotspot: {target_rejections}/{target_total} prior runs on [{target_display}] were Rejected."
+        )
+    elif target_rejections == 1:
+        signals["target_prior_rejection"] = 0.10
+        score += 0.10
+        reasons.append(f"Target [{target_display}] has 1 prior Rejected attempt in local history.")
+
+    # 3. BM25 semantic & failure-signature matches across local + cross-project memory
+    query_parts = [p for p in (clean_pid, " ".join(norm_targets), clean_rationale) if p]
+    search_hits = (
+        search_memories(
+            root,
+            query=" ".join(query_parts),
+            include_global=include_global,
+            limit=6,
+            ledger_name=ledger_name,
+            home_dir=home_dir,
+        )
+        if query_parts
+        else []
+    )
+    matched_rejections = [_compact_match(h) for h in search_hits if h.get("verdict") == "Rejected"][:3]
+    matched_acceptances = [_compact_match(h) for h in search_hits if h.get("verdict") == "Accepted"][:3]
+
+    non_dup_rejections = [m for m in matched_rejections if m.get("id") not in duplicate_ids]
+    if non_dup_rejections:
+        top_rej = non_dup_rejections[0]
+        has_sig = bool(top_rej.get("failure_signatures"))
+        boost = 0.20 if (top_rej.get("source") == "local" and has_sig) else 0.14
+        signals["similar_rejection_memory"] = boost
+        score += boost
+        src_label = f"{top_rej['id']}" if top_rej["source"] == "local" else f"cross-project {top_rej['problem_id']}"
+        reasons.append(f"Similar past Rejected memory found ({src_label}): {top_rej['rationale'][:90]}.")
+        _add_rec(f"Review rejected lesson ({src_label}) before editing to avoid the same failure mode.")
+
+    # 4. Sensitive security / infrastructure surface
+    sensitive_hits = _detect_sensitive_surfaces(norm_targets)
+    if sensitive_hits:
+        signals["sensitive_surface"] = 0.20
+        score += 0.20
+        labels = ", ".join(f"{t} ({lbl})" for t, lbl in sensitive_hits[:3])
+        reasons.append(f"Sensitive target surface: {labels}.")
+        if any(lbl == "Evaluator harness script" for _, lbl in sensitive_hits):
+            _add_rec("Include evaluator files in --target (or pass --allow-eval-change) when updating checks intentionally.")
+        else:
+            _add_rec("Pair `crsi-run snapshot --fast-eval-cmd ...` with full security checks before keeping edits.")
+
+    # 5. Multi-file refactor scope
+    if len(norm_targets) >= 3:
+        signals["multi_file_scope"] = 0.10
+        score += 0.10
+        reasons.append(f"Multi-file scope ({len(norm_targets)} targets) increases rollback and coupling risk.")
+        _add_rec("Consider `crsi-run worktree start` to isolate multi-file changes in a detached Git worktree.")
+
+    # 6. Small confidence credit when relevant Accepted precedent exists (without exact duplicate rejection)
+    if matched_acceptances and not duplicate_ids and score > 0.0:
+        signals["accepted_precedent_credit"] = -0.05
+        score = max(0.0, score - 0.05)
+
+    # Optional Phase 3 statistical/ML blend hook (safe no-op if ml_advisor not yet installed or < 25 entries)
+    ml_signal: dict[str, Any] | None = None
+    if use_ml:
+        try:
+            from crsi_kit.ml_advisor import predict_rejection_risk
+
+            ml_signal = predict_rejection_risk(
+                local_entries,
+                targets=norm_targets,
+                rationale=clean_rationale,
+                problem_id=clean_pid,
+            )
+            if ml_signal and ml_signal.get("available"):
+                ml_prob = float(ml_signal["predicted_reject_prob"])
+                # Blend conservatively (75% deterministic rules + 25% calibrated historical probability),
+                # never reducing a hard duplicate-rejection warning below high risk.
+                blended = 0.75 * min(1.0, score) + 0.25 * ml_prob
+                if duplicate_ids:
+                    blended = max(blended, score)
+                signals["ml_historical_prob"] = round(ml_prob, 4)
+                score = blended
+                reasons.append(
+                    f"Historical classifier ({ml_signal['engine']}, n={ml_signal['train_size']}) "
+                    f"estimates {ml_prob:.0%} rejection likelihood."
+                )
+        except ImportError:
+            ml_signal = None
+
+    final_score = round(min(1.0, max(0.0, score)), 4)
+    level = _risk_level_for(final_score)
+
+    if not reasons:
+        reasons.append("No prior rejections, hotspots, or sensitive surfaces matched this plan.")
+    if not recommendations:
+        if level == "low":
+            recommendations.append("Low risk — proceed with standard `crsi-run snapshot` -> 1 focused edit -> `crsi-run evaluate`.")
+        else:
+            recommendations.append("Run a fast pre-flight check (`--fast-eval-cmd`) and inspect diffs closely before accepting.")
+
+    return {
+        "risk_score": final_score,
+        "risk_level": level,
+        "problem_id": clean_pid,
+        "targets": norm_targets,
+        "rationale": clean_rationale,
+        "signals": signals,
+        "reasons": reasons,
+        "recommendations": recommendations,
+        "matched_rejections": matched_rejections,
+        "matched_acceptances": matched_acceptances,
+        "ml_signal": ml_signal,
+    }

@@ -14,7 +14,19 @@ Without memory across sessions, switching AI models or starting a new repository
 3. **Safe Snapshot, Tiered Eval, Caching, Anti-Tamper & Optional Git Worktrees (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle tampering (`--allow-eval-change` when intentional), supports fail-fast Tier 1 pre-flight checks (`--fast-eval-cmd`), opt-in content-hash eval caching (`--cache-eval` + `crsi-run cache status/clear`), optional isolated multi-file Git worktrees (`crsi-run worktree start/status/evaluate/abort`), forced `CI=true` + `--timeout`, hard `blocking_failures` security gates, SHA-256 non-target edit detection, and `crsi-run status` / `crsi-run abort`.
 4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
 5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
-6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
+6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, BM25 memory search, an interactive Pre-Edit Risk Advisor (`/api/advise`), token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
+7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Optional `crsi-kit[ml]` & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in calibrated historical probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a built-in pure-Python Naive Bayes fallback (`stdlib_nb`) — keeping core `crsi-kit` 100% zero-dependency.
+
+### Reproducible `SIM vs no-SIM` Benchmark (`examples/sim_ab_benchmark/run_ab_benchmark.py`)
+
+Run `python examples/sim_ab_benchmark/run_ab_benchmark.py` (offline, < 3 seconds, 6 paired multi-session tasks):
+
+| Metric | `no-SIM` (Stateless Handoffs) | `CRSI+SIM` |
+| :--- | :---: | :---: |
+| **Tasks Solved** | 1 / 6 (16.7%) | **6 / 6 (100.0%)** |
+| **Repeated Failed Approaches** | 11 | **0** |
+| **Unreverted Regressions Left on Disk** | 1 | **0** |
+| **Duplicate Traps Blocked Pre-Edit** | 0 | **11** |
 
 ---
 
@@ -24,6 +36,10 @@ Without memory across sessions, switching AI models or starting a new repository
 git clone https://github.com/JamesGuillermo/Learning_RSI.git
 cd Learning_RSI
 pip install -e . --no-deps --no-build-isolation
+
+# Optional: enable scikit-learn TF-IDF + LogisticRegression risk calibration on 25+ entry ledgers
+# (Base crsi-kit stays 100% zero-dependency with a pure-Python stdlib_nb fallback)
+# pip install -e ".[ml]"
 
 # Optional: install global Antigravity skill & rule into ~/.gemini/config/
 crsi-setup --install-antigravity
@@ -45,6 +61,7 @@ Get instant context on any new chat window or model switch — or launch the liv
 crsi-status
 crsi-status --query "auth session rls" --context-budget 500   # BM25-ranked handoff within ~500 tokens
 crsi-sim search "supabase_rls_guard" --include-global         # search local + cross-project lessons
+crsi-sim advise --target supabase/migrations/001.sql --rationale "Add owner RLS policy"
 crsi-ui                    # opens http://127.0.0.1:8765 in your browser (100% free & local)
 ```
 
@@ -89,12 +106,14 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ├── crsi_kit/
 │   ├── sim_store.py            # sim_ledger.json v1.2 + SIM_LEDGER.md + telemetry + duplicate guard + ~/.crsi/lessons.jsonl
 │   ├── memory_index.py         # Disposable SQLite FTS5/BM25 local search index (.crsi_index.sqlite) + Python fallback
+│   ├── risk_advisor.py         # Explainable rule-based + BM25 pre-edit risk advisor (`crsi-sim advise`)
+│   ├── ml_advisor.py           # Optional `crsi-kit[ml]` scikit-learn scorer + pure-Python `stdlib_nb` fallback (25+ entries)
 │   ├── eval_cache.py           # Opt-in SHA-256 content-hash eval cache (.crsi_eval_cache.json) with 1-byte invalidation
 │   ├── git_isolation.py        # Optional detached git worktree isolation for multi-file refactors & conflict-safe promotion
 │   ├── events.py               # Sanitized live telemetry (.crsi_events.jsonl) & unified snapshot diff previews
 │   ├── loop_runner.py          # Snapshot -> Tiered Eval -> Gate -> Auto-Revert / Worktree -> Telemetry Log
 │   ├── status.py               # crsi-status handoff briefing (--query, --context-budget) & offline CLI probe
-│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search & token-protected safe actions
+│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search, /api/advise & token-protected actions
 │   ├── ui_assets/index.html    # Self-contained ComfyUI-inspired GUI & zero-install offline viewer
 │   ├── stack_detector.py       # Auto-detect stacks, package managers (pnpm/yarn/bun/npm), & pytest/unittest
 │   ├── init_project.py         # Cross-IDE (--ide), safe AGENTS.md merge, hybrid behavioral eval_suite/eval.py
@@ -108,7 +127,10 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── gmail_calendar/         # Draft-only inbox triage & calendar overlap detector
 │   ├── drive_docs_slides/      # Markdown Docs & density-guarded Slides outline builder
 │   └── colab_notebooks/        # # %% Python -> .ipynb builder + local execution check
-├── examples/workspace_triage_eval/  # 10-case runnable CRSI benchmark
+├── examples/
+│   ├── sim_ab_benchmark/       # Controlled 6-task SIM vs no-SIM A/B ROI benchmark
+│   ├── readiness_sim/          # 32-check automated end-to-end readiness simulator & perf benchmark
+│   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
 └── tests/                      # Unit tests & open-source privacy hygiene tests
 ```
@@ -144,6 +166,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ```bash
 python -m unittest discover -s tests -v
 python examples/readiness_sim/run_readiness_sim.py
+python examples/sim_ab_benchmark/run_ab_benchmark.py
 python examples/workspace_triage_eval/eval.py
 python workflows/sheets_appscript/eval.py
 python workflows/gmail_calendar/eval.py

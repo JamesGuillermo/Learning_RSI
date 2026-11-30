@@ -588,6 +588,14 @@ def _build_cli() -> argparse.ArgumentParser:
     p_search.add_argument("--limit", type=int, default=5, help="Max results to return (default: 5)")
     p_search.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
+    p_advise = sub.add_parser("advise", help="Score pre-edit risk and recommend CRSI safeguards before modifying files")
+    p_advise.add_argument("--target", nargs="+", required=True, help="Target file(s) you plan to edit")
+    p_advise.add_argument("--rationale", required=True, help="Planned change rationale")
+    p_advise.add_argument("--problem-id", default=None, help="Optional problem_id")
+    p_advise.add_argument("--local-only", action="store_true", help="Skip cross-project ~/.crsi/lessons.jsonl")
+    p_advise.add_argument("--no-ml", action="store_true", help="Disable optional statistical/ML risk blending")
+    p_advise.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
     return parser
 
@@ -637,6 +645,28 @@ def main(argv: list[str] | None = None) -> int:
                     f"  target={item['target']} | rationale={item['rationale']}\n"
                     f"  observed={item['observed_outcome']}"
                 )
+        return 0
+    if args.command == "advise":
+        from crsi_kit.risk_advisor import assess_edit_risk
+
+        ledger_path = Path(args.ledger).resolve()
+        report = assess_edit_risk(
+            ledger_path.parent,
+            targets=args.target,
+            rationale=args.rationale,
+            problem_id=args.problem_id,
+            include_global=not args.local_only,
+            ledger_name=ledger_path.name,
+            use_ml=not args.no_ml,
+        )
+        if args.as_json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print(f"RISK: {report['risk_level'].upper()} ({report['risk_score']:.2f}) | targets={', '.join(report['targets'])}")
+            for reason in report["reasons"]:
+                print(f"  - Reason: {reason}")
+            for rec in report["recommendations"]:
+                print(f"  * Advice: {rec}")
         return 0
     if args.command == "render":
         data = load_ledger(args.ledger)

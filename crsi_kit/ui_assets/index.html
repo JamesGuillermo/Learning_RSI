@@ -461,9 +461,52 @@
       gap: 6px;
     }
 
+    /* Pre-Edit Risk Advisor */
+    .risk-form {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 0.7fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .risk-form input {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--ink);
+      font-size: 0.84rem;
+      min-width: 0;
+    }
+    .risk-result {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      font-size: 0.83rem;
+    }
+    .risk-result.show { display: block; }
+    .risk-result.low { border-left: 4px solid var(--green); }
+    .risk-result.medium { border-left: 4px solid var(--amber); }
+    .risk-result.high { border-left: 4px solid var(--red); }
+    .risk-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .risk-pill.low { background: var(--green-soft); color: var(--green); }
+    .risk-pill.medium { background: var(--amber-soft); color: var(--amber); }
+    .risk-pill.high { background: var(--red-soft); color: var(--red); }
+    .risk-list { margin: 6px 0 0 18px; padding: 0; }
+    .risk-list li { margin-bottom: 3px; }
+
     @media (max-width: 960px) {
       .two-col { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .risk-form { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -545,6 +588,20 @@
         <h3><span>Under-the-Hood Event Stream</span><span id="events-count" class="hint">0 events</span></h3>
         <div id="events-feed" style="max-height: 290px; overflow-y: auto;"></div>
       </div>
+    </section>
+
+    <section class="panel" id="risk-advisor-panel">
+      <h3>
+        <span>Pre-Edit Risk Advisor</span>
+        <span id="risk-engine-badge" class="hint">Check planned edits against SIM memory before touching files</span>
+      </h3>
+      <form id="risk-form" class="risk-form">
+        <input id="risk-target" type="text" placeholder="Target file(s), e.g. firestore.rules or app.py" />
+        <input id="risk-rationale" type="text" placeholder="Planned change rationale..." />
+        <input id="risk-problem" type="text" placeholder="Problem ID (optional)" />
+        <button id="btn-check-risk" class="btn primary" type="submit">Check Risk</button>
+      </form>
+      <div id="risk-output" class="risk-result"></div>
     </section>
 
     <section class="two-col">
@@ -803,6 +860,99 @@
         if (seq !== searchRequestSeq) return;
         liveSearchResults = null;
         if (currentState) renderDiary(currentState.entries);
+      }
+    }
+
+    function renderRiskReport(report, isOffline) {
+      const out = document.getElementById("risk-output");
+      const badge = document.getElementById("risk-engine-badge");
+      const lvl = report.risk_level || "low";
+      const score = typeof report.risk_score === "number" ? report.risk_score.toFixed(2) : "0.00";
+      const ml = report.ml_signal || {};
+      if (badge) {
+        if (isOffline) {
+          badge.textContent = "Offline heuristic preview (run crsi-ui for full BM25 + ML advisor)";
+        } else if (ml.available) {
+          badge.textContent = "Rules + " + (ml.engine || "ml") + " (" + (ml.train_size || 0) + " samples)";
+        } else {
+          badge.textContent = "Rule-based + BM25 advisor";
+        }
+      }
+      const reasons = (report.reasons || []).map((r) => "<li>" + escHtml(r) + "</li>").join("");
+      const recs = (report.recommendations || []).map((r) => "<li>" + escHtml(r) + "</li>").join("");
+      out.className = "risk-result show " + escHtml(lvl);
+      out.innerHTML =
+        '<div><span class="risk-pill ' + escHtml(lvl) + '">' + escHtml(lvl) + ' risk</span> ' +
+        '<strong>score ' + escHtml(score) + '</strong>' +
+        (ml.available && typeof ml.predicted_reject_prob === "number"
+          ? ' <span class="hint">· historical reject p=' + escHtml(ml.predicted_reject_prob.toFixed(2)) + " (" + escHtml(ml.engine) + ")</span>"
+          : "") +
+        "</div>" +
+        (reasons ? '<div style="margin-top:6px;"><strong>Why:</strong><ul class="risk-list">' + reasons + "</ul></div>" : "") +
+        (recs ? '<div style="margin-top:6px;"><strong>Recommended safeguards:</strong><ul class="risk-list">' + recs + "</ul></div>" : "");
+    }
+
+    function computeOfflineRiskPreview(target, rationale, problemId) {
+      const entries = (currentState && currentState.entries) || [];
+      const tLow = target.toLowerCase();
+      const rLow = rationale.toLowerCase();
+      let score = 0;
+      const reasons = [];
+      const recs = [];
+      if (/(firestore|storage)\.rules|\.sql|migrations\/|auth|middleware|eval_suite\//i.test(tLow)) {
+        score += 0.25;
+        reasons.push("Sensitive security/infrastructure path pattern detected: " + target);
+        recs.push("Run full security/evaluator checks before keeping changes.");
+      }
+      const rejMatches = entries.filter((e) => {
+        if (e.verdict !== "Rejected") return false;
+        const hay = ((e.target || "") + " " + (e.rationale || "") + " " + (e.problem_id || "")).toLowerCase();
+        return (problemId && (e.problem_id || "").toLowerCase() === problemId.toLowerCase()) ||
+          (tLow && (e.target || "").toLowerCase().includes(tLow)) ||
+          (rLow.length >= 6 && hay.includes(rLow.slice(0, 18)));
+      });
+      if (rejMatches.length) {
+        score += 0.45;
+        reasons.push("Matches " + rejMatches.length + " prior Rejected entry(ies) in loaded diary: " + rejMatches.slice(0, 3).map((e) => e.id).join(", "));
+        recs.push("Review the prior Rejected rationale before editing.");
+      }
+      if (!reasons.length) {
+        reasons.push("No sensitive-path flags or matching Rejected entries found in offline diary.");
+        recs.push("Proceed with standard snapshot + evaluate workflow.");
+      }
+      score = Math.min(1, score);
+      const level = score >= 0.65 ? "high" : (score >= 0.35 ? "medium" : "low");
+      return { risk_level: level, risk_score: score, reasons: reasons, recommendations: recs, ml_signal: { used: false } };
+    }
+
+    async function handleRiskCheck(ev) {
+      ev.preventDefault();
+      const target = (document.getElementById("risk-target").value || "").trim();
+      const rationale = (document.getElementById("risk-rationale").value || "").trim();
+      const problemId = (document.getElementById("risk-problem").value || "").trim();
+      if (!target && !rationale) {
+        showToast("Enter a target file or planned rationale to check risk.", "err");
+        return;
+      }
+      if (IS_OFFLINE_STATIC) {
+        renderRiskReport(computeOfflineRiskPreview(target, rationale, problemId), true);
+        return;
+      }
+      const btn = document.getElementById("btn-check-risk");
+      btn.disabled = true;
+      try {
+        const params = new URLSearchParams();
+        if (target) params.set("target", target);
+        if (rationale) params.set("rationale", rationale);
+        if (problemId) params.set("problem_id", problemId);
+        const resp = await fetch("/api/advise?" + params.toString());
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
+        renderRiskReport(data, false);
+      } catch (err) {
+        showToast("Risk check error: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -1172,6 +1322,7 @@
     }
 
     document.getElementById("btn-run-eval").addEventListener("click", handleRunEval);
+    document.getElementById("risk-form").addEventListener("submit", handleRiskCheck);
     document.getElementById("btn-copy-prompt").addEventListener("click", handleCopyPrompt);
     document.getElementById("btn-export-comm").addEventListener("click", handleExportCommunity);
     document.getElementById("btn-open-file").addEventListener("click", () => document.getElementById("file-picker").click());

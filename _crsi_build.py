@@ -34,8 +34,14 @@ def _metadata_text(proj: dict) -> str:
         f"Summary: {proj.get('description', '')}",
         f"Requires-Python: {proj.get('requires-python', '>=3.11')}",
         "License: MIT",
-        "",
     ]
+    for dep in proj.get("dependencies", []):
+        lines.append(f"Requires-Dist: {dep}")
+    for extra, deps in (proj.get("optional-dependencies") or {}).items():
+        lines.append(f"Provides-Extra: {extra}")
+        for dep in deps:
+            lines.append(f'Requires-Dist: {dep}; extra == "{extra}"')
+    lines.append("")
     return "\n".join(lines)
 
 

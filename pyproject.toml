@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "crsi-kit"
-version = "0.5.0"
+version = "0.6.0"
 description = "Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) for AI coding workflows, Google Workspace, and multi-stack projects."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,6 +21,9 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
 ]
+
+[project.optional-dependencies]
+ml = ["scikit-learn>=1.4"]
 
 [project.scripts]
 crsi-setup = "crsi_kit.setup_wizard:main"

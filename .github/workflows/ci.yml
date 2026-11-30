@@ -38,6 +38,9 @@ jobs:
       - name: Run automated readiness simulation
         run: python examples/readiness_sim/run_readiness_sim.py
 
+      - name: Run controlled SIM vs no-SIM A/B benchmark
+        run: python examples/sim_ab_benchmark/run_ab_benchmark.py
+
       - name: Run workflow evaluators
         run: |
           python examples/workspace_triage_eval/eval.py

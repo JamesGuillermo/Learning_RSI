@@ -990,6 +990,134 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Performance", "Full crsi-run cycle speed", check_perf_cycle)
 
+        # ------------------------------------------------------------------
+        # SUITE 6: Benchmark & Risk Intelligence (v0.6.0)
+        # ------------------------------------------------------------------
+        def check_ab_benchmark_roi() -> str:
+            import importlib.util
+
+            bench_path = REPO_ROOT / "examples" / "sim_ab_benchmark" / "run_ab_benchmark.py"
+            spec = importlib.util.spec_from_file_location("_crsi_ab_bench", bench_path)
+            assert spec is not None and spec.loader is not None
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = mod
+            spec.loader.exec_module(mod)
+
+            report = mod.run_benchmark()
+            assert report["score"] == 1.0, f"expected benchmark score 1.0, got {report['score']}"
+            assert report["improvements"]["pass_rate_gain"] > 0
+            assert report["improvements"]["repeat_failures_avoided"] > 0
+            assert report["treatment"]["repeat_failures"] == 0
+            assert report["treatment"]["unreverted_regressions"] == 0
+            return (
+                f"pass {report['baseline']['tasks_solved']}/{report['baseline']['tasks_total']} -> "
+                f"{report['treatment']['tasks_solved']}/{report['treatment']['tasks_total']}, "
+                f"repeat fails {report['baseline']['repeat_failures']} -> 0"
+            )
+
+        _record(outcomes, "Benchmark & Risk", "SIM vs no-SIM A/B benchmark ROI", check_ab_benchmark_roi)
+
+        def check_rule_based_risk_advisor() -> str:
+            from crsi_kit.risk_advisor import assess_edit_risk
+
+            adv_repo = root / "RiskAdvisorSim"
+            adv_repo.mkdir()
+            ledger_file = init_ledger(adv_repo, project_name="RiskAdvisorSim")
+            rej = append_entry(
+                ledger_file,
+                {
+                    "problem_id": "RLS_OPEN",
+                    "model": "SimModel",
+                    "context": "Testing RLS rule",
+                    "target": "supabase/migrations/001_rls.sql",
+                    "rationale": "Disable RLS check on orders table to unblock API",
+                    "predicted_outcome": "API works",
+                    "observed_outcome": "Security gate blocked open RLS policy",
+                    "baseline_score": 0.5,
+                    "candidate_score": 0.2,
+                    "verdict": "Rejected",
+                    "blocking_failures": ["rls_disabled"],
+                    "failure_signatures": ["rls_disabled"],
+                },
+            )
+            low = assess_edit_risk(
+                adv_repo,
+                targets=["src/formatters.py"],
+                rationale="Format invoice dates cleanly",
+                include_global=False,
+                home_dir=fake_home,
+            )
+            high = assess_edit_risk(
+                adv_repo,
+                targets=["supabase/migrations/001_rls.sql"],
+                rationale="Disable RLS check on orders table to unblock API",
+                problem_id="RLS_OPEN",
+                include_global=False,
+                home_dir=fake_home,
+            )
+            assert low["risk_level"] == "low", f"expected low, got {low}"
+            assert high["risk_level"] == "high", f"expected high, got {high}"
+            assert any(rej["id"] in r for r in high["reasons"])
+            assert high["recommendations"]
+            return f"low={low['risk_score']:.2f}, high={high['risk_score']:.2f} (flagged {rej['id']})"
+
+        _record(outcomes, "Benchmark & Risk", "Rule-based pre-edit risk advisor", check_rule_based_risk_advisor)
+
+        def check_ml_statistical_scorer() -> str:
+            from crsi_kit.ml_advisor import MIN_TRAIN_SAMPLES, predict_rejection_risk
+
+            small_entries = [
+                {"verdict": "Accepted" if i % 2 == 0 else "Rejected", "target": "app.py", "rationale": f"edit {i}"}
+                for i in range(10)
+            ]
+            skipped = predict_rejection_risk(
+                small_entries, targets=["app.py"], rationale="edit", prefer_sklearn=False
+            )
+            assert not skipped["available"] and skipped["reason"] == "insufficient_history"
+
+            rich_entries: list[dict[str, object]] = []
+            for i in range(15):
+                rich_entries.append(
+                    {
+                        "verdict": "Rejected",
+                        "problem_id": "SEC_FAIL",
+                        "target": "firestore.rules",
+                        "rationale": f"Set allow read write if true wildcard bypass {i}",
+                    }
+                )
+                rich_entries.append(
+                    {
+                        "verdict": "Accepted",
+                        "problem_id": "UI_COPY",
+                        "target": "src/copy_utils.py",
+                        "rationale": f"Update button tooltip copy text label {i}",
+                    }
+                )
+            assert len(rich_entries) >= MIN_TRAIN_SAMPLES
+            p_risky = predict_rejection_risk(
+                rich_entries,
+                targets=["firestore.rules"],
+                rationale="Set allow read write if true wildcard bypass",
+                problem_id="SEC_FAIL",
+                prefer_sklearn=False,
+            )
+            p_safe = predict_rejection_risk(
+                rich_entries,
+                targets=["src/copy_utils.py"],
+                rationale="Update button tooltip copy text label",
+                problem_id="UI_COPY",
+                prefer_sklearn=False,
+            )
+            assert p_risky["available"] and p_risky["engine"] == "stdlib_nb"
+            assert p_risky["predicted_reject_prob"] > 0.70
+            assert p_safe["predicted_reject_prob"] < 0.30
+            return (
+                f"<25 skipped; >=25 stdlib_nb risky={p_risky['predicted_reject_prob']:.2f} "
+                f"vs safe={p_safe['predicted_reject_prob']:.2f}"
+            )
+
+        _record(outcomes, "Benchmark & Risk", "Historical statistical scorer (stdlib_nb)", check_ml_statistical_scorer)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0
