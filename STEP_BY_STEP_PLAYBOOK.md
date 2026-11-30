@@ -152,7 +152,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |
 | **Check pre-edit risk before modifying files** | `crsi-sim advise --target <file...> --rationale "<plan>"` |
 | **Single-file safe cycle (fast pre-flight + cache)** | `crsi-run snapshot --target <f> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` → edit → `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` |
-| **Multi-file Git refactor (isolated sandbox)** | `crsi-run worktree start --eval-cmd "python eval_suite/eval.py"` → edit in worktree → `crsi-run worktree evaluate ...` *(auto-deletes worktree when done)* |
+| **Multi-file Git refactor (isolated workspace)** | `crsi-run worktree start --eval-cmd "python eval_suite/eval.py"` → edit in worktree → `crsi-run worktree evaluate ...` *(isolates workspace files, not an OS security sandbox; auto-deletes when done)* |
 | **Graduate a proven lesson into `AGENTS.md`** | `crsi-sim promote SIM-0018 --dry-run` (remove `--dry-run` to apply) |
 | **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
 | **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
@@ -168,7 +168,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 ## Quick FAQ
 
 - **Why did `.crsi_worktrees` show up or turn red in my editor?**  
-  `.crsi_worktrees/` is a temporary Git sandbox folder used during `crsi-run worktree`. As of `v0.7.0`, it is auto-removed when empty. If your editor still shows a red dot on it, simply close any old open editor tabs that pointed to files inside the deleted worktree.
+  `.crsi_worktrees/` is a temporary isolated Git workspace used during `crsi-run worktree` (workspace isolation only, not an OS security sandbox). It is auto-removed when empty. If your editor still shows a red dot on it, simply close any old open editor tabs that pointed to files inside the deleted worktree.
 - **Do I HAVE to type all these CLI commands myself?**  
   **No!** Just paste **Box 0** from `START_PROMPT.md` and let your AI assistant run them for you.
 - **What if I intentionally need to edit `eval_suite/eval.py`?**  

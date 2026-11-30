@@ -83,7 +83,7 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 | **`sim_ledger.json`** | Machine-readable Diary (committed to Git so all PCs share it) | Automatic |
 | **`AGENTS.md`** | Sticky notes on the wall so AI editors follow your rules | Automatic |
 | **`eval_suite/eval.py`** | The automatic safety quiz for your project | Automatic |
-| **`.crsi_worktrees/`** | Temporary scratch sandbox used during multi-file checks (auto-deleted when done — if your editor highlights it red, just close any open tabs pointing inside it!) | Never touch |
+| **`.crsi_worktrees/`** | Temporary isolated Git workspace used during multi-file checks (auto-deleted when done; isolates project files, not an OS security sandbox — if your editor highlights it red, close old tabs pointing inside it) | Never touch |
 | **`.crsi_index.sqlite` / `.crsi_events.jsonl`** | Disposable local search & live-UI caches (ignored by Git) | Never touch |
 
 ---

@@ -586,8 +586,38 @@ def _resolve_targets(project_root: Path, targets: list[str | Path]) -> list[Path
     return resolved
 
 
+def _ensure_storage_dir_safe(project_root: Path, dirname: str, label: str) -> Path:
+    """Validate that an internal storage directory (.crsi_backups / .crsi_worktrees) is not a symlink escaping root."""
+    root_real = project_root.resolve()
+    raw = root_real / dirname
+    if raw.is_symlink():
+        raise ValueError(f"Refusing to use symlinked {label}: {raw}")
+    if raw.exists() and not raw.is_dir():
+        raise ValueError(f"{label} path must be a directory, not a file: {raw}")
+    return _ensure_within_root(root_real, raw, label)
+
+
+def _fast_eval_regressed(
+    fast_res: EvalResult,
+    baseline_score: float | None,
+    baseline_exit_code: int | None,
+    baseline_blocking: list[str] | None = None,
+) -> bool:
+    """Return True if Tier 1 fast eval introduced a regression or triggered any mandatory blocking failure."""
+    _ = baseline_blocking  # Mandatory blocking failures ALWAYS block regardless of baseline.
+    if fast_res.blocking_failures:
+        return True
+    if baseline_score is None:
+        return fast_res.exit_code != 0 or fast_res.score < 1.0
+    if fast_res.score < float(baseline_score):
+        return True
+    if baseline_exit_code == 0 and fast_res.exit_code != 0:
+        return True
+    return False
+
+
 def _backup_targets(project_root: Path, targets: list[Path]) -> dict[str, str]:
-    backup_root = project_root / BACKUP_DIRNAME
+    backup_root = _ensure_storage_dir_safe(project_root, BACKUP_DIRNAME, "Backup directory")
     if backup_root.exists():
         shutil.rmtree(backup_root)
     backup_root.mkdir(parents=True, exist_ok=True)
@@ -607,7 +637,7 @@ def _validate_backup_map(
 ) -> list[tuple[str, Path, Path]]:
     """Pre-validate every backup source and restore destination before reading or writing."""
     root_real = project_root.resolve()
-    backup_root = (root_real / BACKUP_DIRNAME).resolve()
+    backup_root = _ensure_storage_dir_safe(root_real, BACKUP_DIRNAME, "Backup directory")
     validated: list[tuple[str, Path, Path]] = []
 
     for rel_path, backup_file in backup_map.items():
@@ -830,6 +860,16 @@ def snapshot_baseline(
     if clean_fast_cmd:
         evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
     manifest = _capture_manifest(root)
+    fast_baseline: EvalResult | None = None
+    if clean_fast_cmd:
+        fast_baseline, _ = _run_evaluator_with_cache(
+            root,
+            clean_fast_cmd,
+            timeout=int(fast_timeout),
+            manifest=manifest,
+            evaluator_hashes=evaluator_hashes,
+            use_cache=use_cache,
+        )
     baseline, baseline_cache_hit = _run_evaluator_with_cache(
         root,
         eval_cmd,
@@ -851,6 +891,10 @@ def snapshot_baseline(
         "baseline_score": baseline.score,
         "baseline_summary": baseline.summary,
         "baseline_exit_code": baseline.exit_code,
+        "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
+        "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
+        "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
+        "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
         "backups": backup_map,
         "evaluator_hashes": evaluator_hashes,
         "manifest": manifest,
@@ -949,13 +993,16 @@ def evaluate_and_select(
     effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
 
     evaluator_hashes = state.get("evaluator_hashes")
-    tampered_evaluators: list[str] = []
-    if not allow_eval_change and isinstance(evaluator_hashes, dict) and evaluator_hashes:
-        tampered_evaluators = _check_evaluator_integrity(
+    changed_evaluators: list[str] = []
+    if isinstance(evaluator_hashes, dict) and evaluator_hashes:
+        # Never exempt --target from evaluator integrity: editing an evaluator ALWAYS requires --allow-eval-change.
+        changed_evaluators = _check_evaluator_integrity(
             root,
             evaluator_hashes,
-            set(backup_map.keys()),
+            set(),
         )
+    tampered_evaluators = [] if allow_eval_change else changed_evaluators
+    eval_changed = bool(allow_eval_change and changed_evaluators)
 
     if tampered_evaluators:
         tamper_list = ", ".join(tampered_evaluators)
@@ -990,7 +1037,7 @@ def evaluate_and_select(
                 "verdict": "Rejected",
                 "notes": (
                     f"Auto-reverted to snapshot (evaluator integrity violation: {tamper_list}). "
-                    "Declare evaluator files in --target or pass --allow-eval-change if intentional."
+                    "Pass --allow-eval-change explicitly if updating evaluator scripts is intentional."
                 ),
                 "eval_duration_ms": 0,
                 "eval_exit_code": None,
@@ -1077,10 +1124,11 @@ def evaluate_and_select(
             use_cache=effective_cache,
         )
         fast_duration_ms = fast_res.duration_ms
-        fast_failed = (
-            fast_res.exit_code != 0
-            or fast_res.score < 1.0
-            or bool(fast_res.blocking_failures)
+        fast_failed = _fast_eval_regressed(
+            fast_res,
+            state.get("fast_baseline_score"),
+            state.get("fast_baseline_exit_code"),
+            state.get("fast_baseline_blocking_failures"),
         )
         if fast_failed:
             emit_event(
@@ -1274,6 +1322,8 @@ def evaluate_and_select(
         notes_parts.append(
             f"Warning: non-target files changed ({', '.join(unexpected_flat[:5])}) and were not in --target backup."
         )
+    if eval_changed:
+        notes_parts.append(f"[eval_changed=true: {', '.join(changed_evaluators)}]")
 
     entry = append_entry(
         ledger_path,
@@ -1325,6 +1375,7 @@ def evaluate_and_select(
     result = {
         "verdict": verdict,
         "gate": effective_gate,
+        "eval_changed": eval_changed,
         "reverted": reverted,
         "eval_tier": "full",
         "short_circuited": False,

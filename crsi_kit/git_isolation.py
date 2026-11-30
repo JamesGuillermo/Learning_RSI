@@ -20,6 +20,7 @@ from typing import Any
 
 from crsi_kit.events import emit_event
 from crsi_kit.loop_runner import (
+    BACKUP_DIRNAME,
     DEFAULT_FAST_TIMEOUT_SECONDS,
     DEFAULT_TIMEOUT_SECONDS,
     MANIFEST_SKIP_DIRS,
@@ -28,7 +29,9 @@ from crsi_kit.loop_runner import (
     _capture_manifest,
     _check_evaluator_integrity,
     _diff_manifest,
+    _ensure_storage_dir_safe,
     _ensure_within_root,
+    _fast_eval_regressed,
     _resolve_gate,
     run_evaluator,
 )
@@ -102,8 +105,8 @@ def _load_worktree_state(root: Path) -> dict[str, Any]:
 
 
 def _remove_worktree(root: Path, wt_path: Path) -> None:
-    wt_root = (root / WORKTREE_DIRNAME).resolve()
     try:
+        wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
         confined = _ensure_within_root(wt_root, wt_path, "Worktree path")
     except ValueError:
         return
@@ -211,7 +214,7 @@ def create_worktree_session(
 
     init_ledger(root)
     session_id = f"wt_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{secrets.token_hex(3)}"
-    wt_root = root / WORKTREE_DIRNAME
+    wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
     wt_root.mkdir(parents=True, exist_ok=True)
     wt_path = (wt_root / session_id).resolve()
 
@@ -245,6 +248,11 @@ def create_worktree_session(
 
         baseline_manifest = _capture_manifest(wt_path)
         main_manifest = _capture_manifest(root)
+        fast_baseline = (
+            run_evaluator(clean_fast_cmd, wt_path, timeout=int(fast_timeout))
+            if clean_fast_cmd
+            else None
+        )
         baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
     except Exception:
         _remove_worktree(root, wt_path)
@@ -262,6 +270,10 @@ def create_worktree_session(
         "baseline_score": baseline.score,
         "baseline_summary": baseline.summary,
         "baseline_exit_code": baseline.exit_code,
+        "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
+        "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
+        "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
+        "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
         "evaluator_hashes": evaluator_hashes,
         "baseline_manifest": baseline_manifest,
         "main_manifest": main_manifest,
@@ -308,11 +320,17 @@ def _promote_worktree_changes(
             raise ValueError(f"Refusing to promote symlink path from worktree: {rel}")
         src = _ensure_within_root(wt_real, raw_src, "Worktree source")
         dst = _ensure_within_root(root_real, raw_dst, "Main promote destination")
-        if not force_promote and rel in changes["modified"] and main_now.get(rel) != main_before.get(rel):
-            raise RuntimeError(
-                f"Conflict detected: '{rel}' was modified in main working tree while worktree session was active. "
-                "Resolve or pass --force-promote."
-            )
+        if not force_promote:
+            if rel in changes["created"] and (rel in main_now or dst.exists()):
+                raise RuntimeError(
+                    f"Conflict detected: '{rel}' was independently created in main working tree while worktree session was active. "
+                    "Resolve or pass --force-promote."
+                )
+            if rel in changes["modified"] and main_now.get(rel) != main_before.get(rel):
+                raise RuntimeError(
+                    f"Conflict detected: '{rel}' was modified in main working tree while worktree session was active. "
+                    "Resolve or pass --force-promote."
+                )
         to_copy.append((rel, src, dst))
 
     for rel in changes["deleted"]:
@@ -328,14 +346,59 @@ def _promote_worktree_changes(
             )
         to_delete.append((rel, dst))
 
+    # 2. Transactional promotion: preserve overwritten/deleted originals and roll back atomically on any failure
+    backup_root = _ensure_storage_dir_safe(root_real, BACKUP_DIRNAME, "Backup directory")
+    stage_dir = backup_root / f"_promote_rollback_{secrets.token_hex(4)}"
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    saved_originals: list[tuple[Path, Path]] = []
+    created_dests: list[Path] = []
     promoted: list[str] = []
-    for rel, src, dst in to_copy:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
-        promoted.append(rel)
-    for rel, dst in to_delete:
-        dst.unlink(missing_ok=True)
-        promoted.append(rel)
+
+    try:
+        idx = 0
+        for rel, _src, dst in to_copy:
+            if dst.exists():
+                bfile = stage_dir / f"{idx}_{dst.name}"
+                shutil.copy2(dst, bfile)
+                saved_originals.append((bfile, dst))
+                idx += 1
+        for rel, dst in to_delete:
+            if dst.exists():
+                bfile = stage_dir / f"{idx}_{dst.name}"
+                shutil.copy2(dst, bfile)
+                saved_originals.append((bfile, dst))
+                idx += 1
+
+        for rel, src, dst in to_copy:
+            existed_before = dst.exists()
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            if not existed_before:
+                created_dests.append(dst)
+            promoted.append(rel)
+        for rel, dst in to_delete:
+            dst.unlink(missing_ok=True)
+            promoted.append(rel)
+    except Exception:
+        for created_path in reversed(created_dests):
+            try:
+                created_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        for bfile, orig_dst in reversed(saved_originals):
+            try:
+                orig_dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(bfile, orig_dst)
+            except OSError:
+                pass
+        raise
+    finally:
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        try:
+            if backup_root.is_dir() and not any(backup_root.iterdir()):
+                backup_root.rmdir()
+        except OSError:
+            pass
     return promoted
 
 
@@ -362,7 +425,7 @@ def evaluate_worktree_session(
     """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
     root = Path(project_dir).resolve()
     state = _load_worktree_state(root)
-    wt_root = (root / WORKTREE_DIRNAME).resolve()
+    wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
     wt_path = _ensure_within_root(wt_root, Path(state["worktree_path"]), "Worktree path")
     if not wt_path.is_dir():
         raise FileNotFoundError(f"Worktree directory missing: {wt_path}")
@@ -456,7 +519,12 @@ def evaluate_worktree_session(
     if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
         eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
         fast_res = run_evaluator(fast_eval_cmd, wt_path, timeout=eff_fast_timeout)
-        if fast_res.exit_code != 0 or fast_res.score < 1.0 or fast_res.blocking_failures:
+        if _fast_eval_regressed(
+            fast_res,
+            state.get("fast_baseline_score"),
+            state.get("fast_baseline_exit_code"),
+            state.get("fast_baseline_blocking_failures"),
+        ):
             eval_tier = "fast"
             short_circuited = True
             candidate = fast_res

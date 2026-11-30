@@ -1561,7 +1561,7 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertEqual(allowed["verdict"], "Accepted")
             self.assertEqual(allowed["evaluator_tampered"], [])
 
-            # 6. Declaring eval_suite/eval.py in --target also permits editing it without false tamper block
+            # 6. v0.8.0 P0: Declaring eval_suite/eval.py in --target MUST NOT bypass integrity without allow_eval_change=True
             eval_script.write_text(
                 "import json\n"
                 "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
@@ -1570,19 +1570,41 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd)
             eval_script.write_text(
                 "import json\n"
-                "print(json.dumps({'score': 0.9, 'summary': 'improved eval'}))\n",
+                "print(json.dumps({'score': 0.9, 'summary': 'self-graded eval'}))\n",
                 encoding="utf-8",
             )
-            declared = evaluate_and_select(
+            blocked_declared = evaluate_and_select(
                 proj,
-                problem_id="EVAL_DECLARED",
+                problem_id="EVAL_DECLARED_BYPASS",
                 model="TestModel",
-                rationale="Edit declared evaluator target",
-                predicted_outcome="Score 0.9",
+                rationale="Attempt to edit evaluator via --target without explicit flag",
+                predicted_outcome="Must be blocked",
                 global_log=False,
             )
-            self.assertEqual(declared["verdict"], "Accepted")
-            self.assertEqual(declared["evaluator_tampered"], [])
+            self.assertEqual(blocked_declared["verdict"], "Rejected")
+            self.assertTrue(blocked_declared["reverted"])
+            self.assertIn("eval_suite/eval.py", blocked_declared["evaluator_tampered"])
+            self.assertIn("baseline 0.5", eval_script.read_text(encoding="utf-8"))
+
+            # Explicit allow_eval_change=True permits intentional evaluator update and flags eval_changed=True
+            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd)
+            eval_script.write_text(
+                "import json\n"
+                "print(json.dumps({'score': 0.9, 'summary': 'intentional improved eval'}))\n",
+                encoding="utf-8",
+            )
+            declared_allowed = evaluate_and_select(
+                proj,
+                problem_id="EVAL_DECLARED_ALLOWED",
+                model="TestModel",
+                rationale="Edit declared evaluator target with explicit approval",
+                predicted_outcome="Score 0.9",
+                allow_eval_change=True,
+                global_log=False,
+            )
+            self.assertEqual(declared_allowed["verdict"], "Accepted")
+            self.assertEqual(declared_allowed["evaluator_tampered"], [])
+            self.assertTrue(declared_allowed["eval_changed"])
 
     def test_v030_phase3_eval_parsing_blocking_failures_ci_and_manifest_hash(self) -> None:
         import os
@@ -3336,6 +3358,177 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertIn("Pick Your Path", (repo_root / "README.md").read_text(encoding="utf-8"))
             self.assertIn("Pick ONLY Your Path", (repo_root / "SIMPLE_GUIDE.md").read_text(encoding="utf-8"))
             self.assertIn("The Only 3 Things You Actually Do", (repo_root / "STEP_BY_STEP_PLAYBOOK.md").read_text(encoding="utf-8"))
+
+    def test_v080_phase1_safety_loop_hardening(self) -> None:
+        """v0.8.0 Phase 1 (P0): created-file conflict, transactional worktree rollback, fast-eval baseline, and symlinked storage root guard."""
+        import shutil
+        from unittest import mock
+
+        from crsi_kit.git_isolation import (
+            abort_worktree_session,
+            create_worktree_session,
+            evaluate_worktree_session,
+        )
+        from crsi_kit.loop_runner import _ensure_storage_dir_safe
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Fast evaluator baseline: pre-existing non-blocking failure does NOT false-reject non-regressing edit
+            fast_proj = root / "FastBaseProj"
+            fast_proj.mkdir()
+            (fast_proj / "app.py").write_text("VAL = 1\n", encoding="utf-8")
+            (fast_proj / "fast.py").write_text(
+                "import json, pathlib\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'BLOCK' in txt:\n"
+                "    print(json.dumps({'score': 0.67, 'summary': 'blocked', 'blocking_failures': ['secret_leak']}))\n"
+                "elif 'SYNTAX_BAD' in txt:\n"
+                "    print(json.dumps({'score': 0.33, 'summary': 'regressed'}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 0.67, 'summary': 'preexisting config warn'}))\n",
+                encoding="utf-8",
+            )
+            (fast_proj / "full.py").write_text(
+                "import json, pathlib\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "print(json.dumps({'score': 1.0 if 'VAL = 2' in txt else 0.5, 'summary': 'full'}))\n",
+                encoding="utf-8",
+            )
+            fast_cmd = f'"{sys.executable}" fast.py'
+            full_cmd = f'"{sys.executable}" full.py'
+
+            snap = snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            self.assertEqual(snap["fast_baseline_score"], 0.67)
+            (fast_proj / "app.py").write_text("VAL = 2\n", encoding="utf-8")
+            acc = evaluate_and_select(
+                fast_proj,
+                problem_id="FAST_PREEXISTING",
+                model="<your-model>",
+                rationale="Improve full score while fast pre-existing score stays 0.67",
+                predicted_outcome="Should reach Tier 2 and Accept",
+                global_log=False,
+            )
+            self.assertEqual(acc["verdict"], "Accepted")
+            self.assertFalse(acc["short_circuited"])
+
+            # Candidate introducing a new fast regression (0.67 -> 0.33) MUST still short-circuit!
+            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            (fast_proj / "app.py").write_text("VAL = 'SYNTAX_BAD'\n", encoding="utf-8")
+            rej_fast = evaluate_and_select(
+                fast_proj,
+                problem_id="FAST_NEW_REGRESS",
+                model="<your-model>",
+                rationale="Introduce new fast failure",
+                predicted_outcome="Should short-circuit",
+                global_log=False,
+            )
+            self.assertEqual(rej_fast["verdict"], "Rejected")
+            self.assertTrue(rej_fast["short_circuited"])
+
+            # Mandatory blocking_failures in fast eval ALWAYS short-circuit even at same score 0.67
+            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            (fast_proj / "app.py").write_text("VAL = 'BLOCK'\n", encoding="utf-8")
+            rej_blk = evaluate_and_select(
+                fast_proj,
+                problem_id="FAST_BLOCKER",
+                model="<your-model>",
+                rationale="Trigger mandatory security blocker at same score",
+                predicted_outcome="Should short-circuit on blocker",
+                global_log=False,
+            )
+            self.assertEqual(rej_blk["verdict"], "Rejected")
+            self.assertTrue(rej_blk["short_circuited"])
+            self.assertIn("secret_leak", rej_blk["blocking_failures"])
+
+            # 2. Symlinked storage root (.crsi_backups / .crsi_worktrees) rejected cleanly
+            sym_proj = root / "SymProj"
+            sym_proj.mkdir()
+            orig_is_symlink = Path.is_symlink
+
+            def _fake_is_symlink(self_path: Path) -> bool:
+                if self_path.name in (".crsi_backups", ".crsi_worktrees"):
+                    return True
+                return orig_is_symlink(self_path)
+
+            with mock.patch.object(Path, "is_symlink", _fake_is_symlink):
+                with self.assertRaises(ValueError):
+                    _ensure_storage_dir_safe(sym_proj, ".crsi_backups", "Backup directory")
+                with self.assertRaises(ValueError):
+                    _ensure_storage_dir_safe(sym_proj, ".crsi_worktrees", "Worktree storage directory")
+
+            # 3. Git worktree created-file conflict + transactional rollback on mid-promotion OSError
+            if shutil.which("git"):
+                wt_repo = root / "TxWorktreeRepo"
+                wt_repo.mkdir()
+                (wt_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+                (wt_repo / "b.py").write_text("B = 1\n", encoding="utf-8")
+                (wt_repo / "ev.py").write_text(
+                    "import json, pathlib\n"
+                    "a = pathlib.Path('a.py').read_text(encoding='utf-8')\n"
+                    "print(json.dumps({'score': 1.0 if 'A = 2' in a else 0.5}))\n",
+                    encoding="utf-8",
+                )
+                for gcmd in (
+                    ["git", "init"],
+                    ["git", "config", "user.email", "user@example.com"],
+                    ["git", "config", "user.name", "Test User"],
+                    ["git", "add", "."],
+                    ["git", "commit", "-m", "init"],
+                ):
+                    subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
+                ev_cmd = f'"{sys.executable}" ev.py'
+
+                # 3a. Created-file conflict: worktree creates new_file.py while main ALSO creates new_file.py
+                s1 = create_worktree_session(wt_repo, ev_cmd)
+                wt1 = Path(s1["worktree_path"])
+                (wt1 / "a.py").write_text("A = 2\n", encoding="utf-8")
+                (wt1 / "new_file.py").write_text("FROM_WORKTREE\n", encoding="utf-8")
+                (wt_repo / "new_file.py").write_text("FROM_MAIN\n", encoding="utf-8")
+                with self.assertRaises(RuntimeError) as ctx:
+                    evaluate_worktree_session(
+                        wt_repo,
+                        problem_id="WT_CREATED_CONFLICT",
+                        model="<your-model>",
+                        rationale="Create new_file.py concurrently",
+                        predicted_outcome="Conflict detected",
+                        global_log=False,
+                    )
+                self.assertIn("Conflict detected", str(ctx.exception))
+                self.assertEqual((wt_repo / "new_file.py").read_text(encoding="utf-8"), "FROM_MAIN\n")
+                self.assertEqual((wt_repo / "a.py").read_text(encoding="utf-8"), "A = 1\n")
+                abort_worktree_session(wt_repo)
+                (wt_repo / "new_file.py").unlink()
+
+                # 3b. Transactional rollback: failure copying b.py rolls back a.py AND newly created c.py!
+                s2 = create_worktree_session(wt_repo, ev_cmd)
+                wt2 = Path(s2["worktree_path"])
+                (wt2 / "a.py").write_text("A = 2\n", encoding="utf-8")
+                (wt2 / "b.py").write_text("B = 2\n", encoding="utf-8")
+                (wt2 / "c.py").write_text("C = 2\n", encoding="utf-8")
+
+                real_copy2 = shutil.copy2
+
+                def _fail_on_b_promote(src: Path, dst: Path, *args: object, **kwargs: object) -> object:
+                    if Path(dst).resolve() == (wt_repo / "b.py").resolve() and Path(src).resolve().parent == wt2.resolve():
+                        raise PermissionError("Simulated mid-promotion failure on b.py")
+                    return real_copy2(src, dst, *args, **kwargs)
+
+                with mock.patch("crsi_kit.git_isolation.shutil.copy2", side_effect=_fail_on_b_promote):
+                    with self.assertRaises(PermissionError):
+                        evaluate_worktree_session(
+                            wt_repo,
+                            problem_id="WT_TX_ROLLBACK",
+                            model="<your-model>",
+                            rationale="Simulate partial promotion error",
+                            predicted_outcome="Main rolled back cleanly",
+                            global_log=False,
+                        )
+                # Main workspace MUST be 100% restored: a.py=1, b.py=1, c.py absent!
+                self.assertEqual((wt_repo / "a.py").read_text(encoding="utf-8"), "A = 1\n")
+                self.assertEqual((wt_repo / "b.py").read_text(encoding="utf-8"), "B = 1\n")
+                self.assertFalse((wt_repo / "c.py").exists())
+                abort_worktree_session(wt_repo)
 
 
 if __name__ == "__main__":
