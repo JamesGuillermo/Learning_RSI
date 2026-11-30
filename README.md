@@ -121,7 +121,8 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 
 ```text
 ├── crsi_kit/
-│   ├── sim_store.py            # sim_ledger.json v1.2 + SIM_LEDGER.md + telemetry + duplicate guard + ~/.crsi/lessons.jsonl
+│   ├── sim_store.py            # sim_ledger.json v1.2, semantic dup guard, multi-device IDs/merge, log-check, promote, calibrate
+│   ├── harness_eval.py         # Agent harness evaluator (`AGENTS.md`/rules/prompts guardrails + optional --executor-cmd hook)
 │   ├── memory_index.py         # Disposable SQLite FTS5/BM25 local search index (.crsi_index.sqlite) + Python fallback
 │   ├── risk_advisor.py         # Explainable rule-based + BM25 pre-edit risk advisor (`crsi-sim advise`)
 │   ├── ml_advisor.py           # Optional `crsi-kit[ml]` scikit-learn scorer + pure-Python `stdlib_nb` fallback (25+ entries)
@@ -145,8 +146,9 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── drive_docs_slides/      # Markdown Docs & density-guarded Slides outline builder
 │   └── colab_notebooks/        # # %% Python -> .ipynb builder + local execution check
 ├── examples/
-│   ├── sim_ab_benchmark/       # Controlled 6-task SIM vs no-SIM A/B ROI benchmark
-│   ├── readiness_sim/          # 32-check automated end-to-end readiness simulator & perf benchmark
+│   ├── real_transfer_trial/    # Honest self-hosting trace & live cross-model transfer protocol/results
+│   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
+│   ├── readiness_sim/          # 34-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
 └── tests/                      # Unit tests & open-source privacy hygiene tests

@@ -41,6 +41,11 @@ jobs:
       - name: Run controlled SIM vs no-SIM A/B benchmark
         run: python examples/sim_ab_benchmark/run_ab_benchmark.py
 
+      - name: Run native self-eval fast gate and harness evaluator
+        run: |
+          python eval_suite/eval.py --fast-only
+          python -m crsi_kit.harness_eval --project-dir .
+
       - name: Run workflow evaluators
         run: |
           python examples/workspace_triage_eval/eval.py

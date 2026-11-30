@@ -680,6 +680,64 @@ def check_unlogged_changes(
     }
 
 
+def compute_dogfooding_coverage(
+    project_dir: str | Path = ".",
+    *,
+    ledger_name: str = "sim_ledger.json",
+    since_commit: str | None = None,
+) -> dict[str, Any]:
+    """Measure % of Git commits since sim_ledger.json was first tracked that updated the ledger."""
+    root = Path(project_dir).resolve()
+    git_bin = shutil.which("git")
+    if not git_bin:
+        return {"available": False, "reason": "git not on PATH"}
+
+    def _git(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [git_bin, *args],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        )
+
+    if _git(["rev-parse", "--verify", "HEAD"]).returncode != 0:
+        return {"available": False, "reason": "no git commits yet"}
+
+    anchor = since_commit
+    if not anchor:
+        first_proc = _git(["log", "--diff-filter=A", "--format=%H", "--", ledger_name])
+        lines = [ln.strip() for ln in first_proc.stdout.splitlines() if ln.strip()]
+        if not lines:
+            return {"available": False, "reason": f"{ledger_name} is not yet tracked in Git history"}
+        anchor = lines[-1]
+
+    all_commits_proc = _git(["log", "--format=%H", f"{anchor}^..HEAD"])
+    if all_commits_proc.returncode != 0:
+        # Anchor is root commit
+        all_commits_proc = _git(["log", "--format=%H", "HEAD"])
+    all_commits = [ln.strip() for ln in all_commits_proc.stdout.splitlines() if ln.strip()]
+
+    ledger_commits_proc = _git(["log", "--format=%H", f"{anchor}^..HEAD", "--", ledger_name])
+    if ledger_commits_proc.returncode != 0:
+        ledger_commits_proc = _git(["log", "--format=%H", "HEAD", "--", ledger_name])
+    ledger_commits = set(ln.strip() for ln in ledger_commits_proc.stdout.splitlines() if ln.strip())
+
+    covered = sum(1 for sha in all_commits if sha in ledger_commits)
+    total = len(all_commits)
+    pct = round((covered / total) * 100.0, 1) if total else 0.0
+    return {
+        "available": True,
+        "since_commit": anchor[:7],
+        "commits_total": total,
+        "commits_with_sim": covered,
+        "coverage_pct": pct,
+        "uncovered_commits": [sha[:7] for sha in all_commits if sha not in ledger_commits],
+    }
+
+
 def find_prior_attempts(
     ledger_path: str | Path,
     problem_id: str | None = None,
@@ -1030,6 +1088,7 @@ def _build_cli() -> argparse.ArgumentParser:
     p_lc = sub.add_parser("log-check", help="Check whether tracked code changes since HEAD have at least one new SIM entry")
     p_lc.add_argument("--strict", action="store_true", help="Exit 1 when code changed with 0 new SIM entries (or set CRSI_HOOK_STRICT=1)")
     p_lc.add_argument("--staged", action="store_true", help="Inspect only staged Git changes (used by pre-commit hook)")
+    p_lc.add_argument("--coverage", action="store_true", help="Report dogfooding commit coverage since sim_ledger.json was tracked")
     p_lc.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
     p_merge = sub.add_parser("merge", help="Merge another device's sim_ledger.json into this ledger by entry ID")
@@ -1039,6 +1098,9 @@ def _build_cli() -> argparse.ArgumentParser:
     p_prom.add_argument("sim_id", help="SIM entry ID to promote (e.g., SIM-0018)")
     p_prom.add_argument("--target", default=None, help="Target Markdown rule file (default: sibling AGENTS.md)")
     p_prom.add_argument("--dry-run", action="store_true", help="Preview diff without modifying target file")
+
+    p_cal = sub.add_parser("calibrate", help="Report empirical rejection rates per risk level across historical SIM entries")
+    p_cal.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
 
 
@@ -1121,6 +1183,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "log-check":
         ledger_path = Path(args.ledger).resolve()
+        if args.coverage:
+            cov = compute_dogfooding_coverage(ledger_path.parent, ledger_name=ledger_path.name)
+            print(json.dumps(cov, indent=2, ensure_ascii=False))
+            return 0
         report = check_unlogged_changes(
             ledger_path.parent,
             strict=args.strict,
@@ -1139,6 +1205,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "promote":
         summary = promote_lesson(args.ledger, args.sim_id, target_file=args.target, dry_run=args.dry_run)
         print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "calibrate":
+        from crsi_kit.risk_advisor import calibrate_risk_advisor
+
+        ledger_path = Path(args.ledger).resolve()
+        rep = calibrate_risk_advisor(ledger_path.parent, ledger_name=ledger_path.name)
+        if args.as_json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            print(f"Calibration ({rep['labeled_entries']} labeled entries, Brier={rep['brier_score']}):")
+            for lvl in ("low", "medium", "high"):
+                b = rep["buckets"][lvl]
+                rate = f"{b['observed_reject_rate']:.0%}" if b["observed_reject_rate"] is not None else "n/a"
+                print(f"  - {lvl:<6}: n={b['total']} (Accepted={b['accepted']}, Rejected={b['rejected']}, reject_rate={rate})")
+            for s in rep["suggestions"]:
+                print(f"  * {s}")
         return 0
     return 1
 

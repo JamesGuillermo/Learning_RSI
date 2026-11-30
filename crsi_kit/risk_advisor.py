@@ -280,3 +280,104 @@ def assess_edit_risk(
         "matched_acceptances": matched_acceptances,
         "ml_signal": ml_signal,
     }
+
+
+def _score_entry_from_prior(entry: dict[str, Any], prior_entries: list[dict[str, Any]]) -> tuple[float, str]:
+    """Causal pre-edit risk score for one entry using strictly prior history (zero future leakage)."""
+    targets = _normalize_target_list(str(entry.get("target") or ""))
+    rationale = str(entry.get("rationale") or "")
+    pid = str(entry.get("problem_id") or "").strip() or None
+    score = 0.0
+
+    # 1. Sensitive surface
+    if _detect_sensitive_surfaces(targets):
+        score += 0.20
+    # 2. Multi-file scope
+    if len(targets) >= 3:
+        score += 0.10
+    # 3. Prior target hotspot
+    if targets and prior_entries:
+        prior_same_target = [
+            e for e in prior_entries
+            if e.get("verdict") in ("Accepted", "Rejected")
+            and any(t in _normalize_target_list(str(e.get("target") or "")) for t in targets)
+        ]
+        if prior_same_target:
+            rej_ratio = sum(1 for e in prior_same_target if e.get("verdict") == "Rejected") / len(prior_same_target)
+            if rej_ratio >= 0.5:
+                score += 0.25
+            elif rej_ratio > 0:
+                score += 0.15
+    # 4. Prior unresolved rejection under same problem_id
+    if pid and prior_entries:
+        prior_pid_rej = [e for e in prior_entries if e.get("problem_id") == pid and e.get("verdict") == "Rejected"]
+        if prior_pid_rej:
+            score += 0.25
+
+    bounded = round(min(1.0, max(0.0, score)), 4)
+    return bounded, _risk_level_for(bounded)
+
+
+def calibrate_risk_advisor(
+    project_dir: str | Path = ".",
+    *,
+    ledger_name: str = "sim_ledger.json",
+) -> dict[str, Any]:
+    """Evaluate empirical Accepted vs Rejected rates per predicted risk level (causal replay)."""
+    root = Path(project_dir).resolve()
+    ledger_path = root / ledger_name
+    entries: list[dict[str, Any]] = []
+    if ledger_path.exists():
+        entries = load_ledger(ledger_path).get("entries") or []
+
+    labeled = [e for e in entries if e.get("verdict") in ("Accepted", "Rejected")]
+    buckets: dict[str, dict[str, Any]] = {
+        lvl: {"total": 0, "accepted": 0, "rejected": 0, "observed_reject_rate": None}
+        for lvl in ("low", "medium", "high")
+    }
+    brier_sum = 0.0
+
+    for idx, entry in enumerate(labeled):
+        prior = labeled[:idx]
+        pred_score, level = _score_entry_from_prior(entry, prior)
+        is_rej = 1.0 if entry.get("verdict") == "Rejected" else 0.0
+        brier_sum += (pred_score - is_rej) ** 2
+        b = buckets[level]
+        b["total"] += 1
+        if is_rej:
+            b["rejected"] += 1
+        else:
+            b["accepted"] += 1
+
+    for b in buckets.values():
+        if b["total"] > 0:
+            b["observed_reject_rate"] = round(b["rejected"] / b["total"], 4)
+
+    n = len(labeled)
+    brier = round(brier_sum / n, 4) if n else None
+    suggestions: list[str] = []
+    if n < 20:
+        suggestions.append(
+            f"Only {n} labeled entries available (need >= 20 for reliable weight tuning); keep default heuristic weights."
+        )
+    else:
+        low_rate = buckets["low"]["observed_reject_rate"]
+        high_rate = buckets["high"]["observed_reject_rate"]
+        if low_rate is not None and low_rate > 0.35 and buckets["low"]["total"] >= 5:
+            suggestions.append(
+                f"Low-risk bucket has {low_rate:.0%} empirical rejections; consider raising hotspot or sensitive-path weights."
+            )
+        if high_rate is not None and high_rate < 0.30 and buckets["high"]["total"] >= 5:
+            suggestions.append(
+                f"High-risk bucket has only {high_rate:.0%} empirical rejections; consider relaxing high-risk threshold."
+            )
+        if not suggestions:
+            suggestions.append("Observed rejection rates are consistent with current thresholds; keep default weights.")
+
+    return {
+        "ledger": str(ledger_path),
+        "labeled_entries": n,
+        "brier_score": brier,
+        "buckets": buckets,
+        "suggestions": suggestions,
+    }

@@ -3261,6 +3261,77 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertLess(bad_rep["score"], 1.0)
             self.assertTrue(any(bf.startswith("harness_guardrail_") for bf in bad_rep["blocking_failures"]))
 
+    def test_v070_phase5_risk_calibration_and_dogfooding_coverage(self) -> None:
+        """v0.7.0 Phase 5: causal risk advisor calibration and git dogfooding coverage audit."""
+        import shutil
+
+        from crsi_kit.risk_advisor import calibrate_risk_advisor
+        from crsi_kit.sim_store import compute_dogfooding_coverage
+
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertTrue((repo_root / "examples" / "real_transfer_trial" / "PROTOCOL.md").is_file())
+        self.assertTrue((repo_root / "examples" / "real_transfer_trial" / "RESULTS.md").is_file())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "CalProj"
+            proj.mkdir()
+            ledger = init_ledger(proj, project_name="CalProj", stacks=["python"])
+            for i in range(6):
+                append_entry(
+                    ledger,
+                    {
+                        "problem_id": f"SAFE_{i}",
+                        "model": "<your-model>",
+                        "context": "Safe edit",
+                        "target": f"src/util_{i}.py",
+                        "rationale": f"Tidy helper {i}",
+                        "predicted_outcome": "Pass",
+                        "observed_outcome": "Passed",
+                        "verdict": "Accepted",
+                    },
+                )
+            for i in range(4):
+                append_entry(
+                    ledger,
+                    {
+                        "problem_id": "SEC_HOTSPOT",
+                        "model": "<your-model>",
+                        "context": "Risky edit",
+                        "target": "firestore.rules",
+                        "rationale": f"Relax auth rule {i}",
+                        "predicted_outcome": "Unblocks",
+                        "observed_outcome": "Blocked",
+                        "verdict": "Rejected",
+                    },
+                )
+            cal = calibrate_risk_advisor(proj)
+            self.assertEqual(cal["labeled_entries"], 10)
+            self.assertIsNotNone(cal["brier_score"])
+            self.assertEqual(cal["buckets"]["low"]["accepted"], 6)
+            self.assertGreater(cal["buckets"]["high"]["rejected"] + cal["buckets"]["medium"]["rejected"], 0)
+            self.assertTrue(cal["suggestions"])
+
+            if shutil.which("git"):
+                for gcmd in (
+                    ["git", "init"],
+                    ["git", "config", "user.email", "user@example.com"],
+                    ["git", "config", "user.name", "Test User"],
+                    ["git", "add", "."],
+                    ["git", "commit", "-m", "commit 1 with ledger"],
+                ):
+                    subprocess.run(gcmd, cwd=proj, check=True, capture_output=True)
+                cov1 = compute_dogfooding_coverage(proj)
+                self.assertTrue(cov1["available"])
+                self.assertEqual(cov1["coverage_pct"], 100.0)
+
+                (proj / "extra.py").write_text("Z = 1\n", encoding="utf-8")
+                subprocess.run(["git", "add", "extra.py"], cwd=proj, check=True, capture_output=True)
+                subprocess.run(["git", "commit", "-m", "commit 2 without ledger"], cwd=proj, check=True, capture_output=True)
+                cov2 = compute_dogfooding_coverage(proj)
+                self.assertEqual(cov2["commits_total"], 2)
+                self.assertEqual(cov2["commits_with_sim"], 1)
+                self.assertEqual(cov2["coverage_pct"], 50.0)
+
 
 if __name__ == "__main__":
     unittest.main()
