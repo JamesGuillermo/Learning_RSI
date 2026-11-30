@@ -727,6 +727,139 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Edge Cases", "Hard blocking_failures security gate", check_edge_blocking_failures_gate)
 
+        def check_edge_tiered_validation() -> str:
+            tv_repo = root / "EdgeTiered"
+            tv_repo.mkdir()
+            app = tv_repo / "app.py"
+            app.write_text("S = 'BASE'\n", encoding="utf-8")
+            (tv_repo / "fast.py").write_text(
+                "import json, pathlib\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "print(json.dumps({'score': 0.0 if 'FAIL' in t else 1.0}))\n",
+                encoding="utf-8",
+            )
+            marker = tv_repo / "slow.marker"
+            (tv_repo / "slow.py").write_text(
+                "import json, pathlib\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'BASE' not in t: pathlib.Path('slow.marker').write_text('ran')\n"
+                "print(json.dumps({'score': 1.0 if 'GOOD' in t else 0.5}))\n",
+                encoding="utf-8",
+            )
+            f_cmd = f'"{sys.executable}" fast.py'
+            s_cmd = f'"{sys.executable}" slow.py'
+            res_short = run_cycle(
+                tv_repo,
+                ["app.py"],
+                s_cmd,
+                lambda: app.write_text("S = 'FAIL'\n", encoding="utf-8"),
+                problem_id="TIER_SIM",
+                model="M",
+                rationale="Trigger Tier 1 fail-fast",
+                predicted_outcome="Short-circuited",
+                fast_eval_cmd=f_cmd,
+                global_log=False,
+            )
+            assert res_short["verdict"] == "Rejected" and res_short["short_circuited"] and not marker.exists()
+            res_ok = run_cycle(
+                tv_repo,
+                ["app.py"],
+                s_cmd,
+                lambda: app.write_text("S = 'GOOD'\n", encoding="utf-8"),
+                problem_id="TIER_SIM_OK",
+                model="M",
+                rationale="Pass Tier 1 and Tier 2",
+                predicted_outcome="Accepted",
+                fast_eval_cmd=f_cmd,
+                global_log=False,
+            )
+            assert res_ok["verdict"] == "Accepted" and marker.exists()
+            return "Tier 1 fail skipped Tier 2 + auto-reverted; Tier 1 pass ran Tier 2"
+
+        _record(outcomes, "Edge Cases", "Tiered validation (--fast-eval-cmd short-circuit)", check_edge_tiered_validation)
+
+        def check_edge_eval_cache() -> str:
+            c_repo = root / "EdgeCache"
+            c_repo.mkdir()
+            app = c_repo / "app.py"
+            app.write_text("N = 1\n", encoding="utf-8")
+            cnt_file = root / "edge_cache_runs.txt"
+            cnt_file.write_text("0", encoding="utf-8")
+            (c_repo / "ev.py").write_text(
+                "import json, pathlib\n"
+                f"p = pathlib.Path({str(cnt_file)!r})\n"
+                "p.write_text(str(int(p.read_text()) + 1))\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "print(json.dumps({'score': 1.0 if 'N = 2' in t else 0.5}))\n",
+                encoding="utf-8",
+            )
+            ev_cmd = f'"{sys.executable}" ev.py'
+            s1 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True)
+            assert not s1["baseline_cache_hit"] and cnt_file.read_text() == "1"
+            abort_snapshot(c_repo)
+            s2 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True)
+            assert s2["baseline_cache_hit"] and cnt_file.read_text() == "1"
+            app.write_text("N = 2\n", encoding="utf-8")
+            r = evaluate_and_select(
+                c_repo,
+                problem_id="CACHE_SIM",
+                model="M",
+                rationale="1-byte edit invalidates cache",
+                predicted_outcome="Miss then accept",
+                global_log=False,
+            )
+            assert r["verdict"] == "Accepted" and not r["cache_hit"] and cnt_file.read_text() == "2"
+            return "cache hit skipped subprocess; 1-byte edit invalidated immediately"
+
+        _record(outcomes, "Edge Cases", "Content-hash eval cache & 1-byte invalidation", check_edge_eval_cache)
+
+        def check_edge_git_worktree() -> str:
+            if not shutil.which("git"):
+                return "git not on PATH (skipped)"
+            from crsi_kit.git_isolation import create_worktree_session, evaluate_worktree_session
+
+            wt_repo = root / "EdgeWorktree"
+            wt_repo.mkdir()
+            (wt_repo / "a.py").write_text("V = 1\n", encoding="utf-8")
+            (wt_repo / "ev.py").write_text(
+                "import json, pathlib\n"
+                "a = pathlib.Path('a.py').read_text(encoding='utf-8')\n"
+                "ok = ('V = 2' in a) and pathlib.Path('b.py').is_file()\n"
+                "print(json.dumps({'score': 1.0 if ok else (0.1 if 'BAD' in a else 0.5)}))\n",
+                encoding="utf-8",
+            )
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
+            ev_cmd = f'"{sys.executable}" ev.py'
+
+            s_bad = create_worktree_session(wt_repo, ev_cmd)
+            wt_bad = Path(s_bad["worktree_path"])
+            (wt_bad / "a.py").write_text("V = 'BAD'\n", encoding="utf-8")
+            (wt_bad / "junk.py").write_text("J = 1\n", encoding="utf-8")
+            r_bad = evaluate_worktree_session(
+                wt_repo, "WT_SIM_BAD", "M", "Broken multi-file edit", "Discard", global_log=False
+            )
+            assert r_bad["verdict"] == "Rejected" and not wt_bad.exists() and not (wt_repo / "junk.py").exists()
+
+            s_ok = create_worktree_session(wt_repo, ev_cmd)
+            wt_ok = Path(s_ok["worktree_path"])
+            (wt_ok / "a.py").write_text("V = 2\n", encoding="utf-8")
+            (wt_ok / "b.py").write_text("B = 2\n", encoding="utf-8")
+            r_ok = evaluate_worktree_session(
+                wt_repo, "WT_SIM_OK", "M", "Promote multi-file edit", "Promote", global_log=False
+            )
+            assert r_ok["verdict"] == "Accepted" and not wt_ok.exists()
+            assert (wt_repo / "a.py").read_text(encoding="utf-8") == "V = 2\n" and (wt_repo / "b.py").is_file()
+            return "rejected worktree discarded cleanly; accepted multi-file edit promoted"
+
+        _record(outcomes, "Edge Cases", "Git worktree multi-file isolation", check_edge_git_worktree)
+
         # ------------------------------------------------------------------
         # SUITE 4: Web Studio GUI (crsi-ui)
         # ------------------------------------------------------------------

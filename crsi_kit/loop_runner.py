@@ -19,6 +19,14 @@ import tempfile
 import time
 from typing import Any, Callable
 
+from crsi_kit.eval_cache import (
+    EVAL_CACHE_SIDE_FILES,
+    cache_stats,
+    clear_eval_cache,
+    compute_eval_cache_key,
+    get_cached_eval,
+    put_cached_eval,
+)
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
@@ -34,6 +42,7 @@ STATE_FILENAME = ".crsi_state.json"
 BACKUP_DIRNAME = ".crsi_backups"
 VALID_GATES = ("auto", "improve", "no-regress")
 DEFAULT_TIMEOUT_SECONDS = 300
+DEFAULT_FAST_TIMEOUT_SECONDS = 30
 MANIFEST_SKIP_DIRS = {
     ".git",
     "node_modules",
@@ -44,6 +53,7 @@ MANIFEST_SKIP_DIRS = {
     "dist",
     "build",
     BACKUP_DIRNAME,
+    ".crsi_worktrees",
     ".crsi_sync",
     ".crsi_local",
     ".pytest_cache",
@@ -55,8 +65,10 @@ MANIFEST_SKIP_DIRS = {
 }
 MANIFEST_SKIP_FILES = {
     STATE_FILENAME,
+    ".crsi_worktree_state.json",
     EVENTS_FILENAME,
     LEDGER_LOCK_FILENAME,
+    *EVAL_CACHE_SIDE_FILES,
     ".crsi_index.sqlite",
     ".crsi_index.sqlite-wal",
     ".crsi_index.sqlite-shm",
@@ -388,6 +400,52 @@ def run_evaluator(
     return parsed
 
 
+def _run_evaluator_with_cache(
+    project_root: Path,
+    eval_cmd: str,
+    timeout: int,
+    manifest: dict[str, Any],
+    evaluator_hashes: dict[str, str],
+    use_cache: bool,
+) -> tuple[EvalResult, bool]:
+    """Run eval_cmd or return a content-hashed cached EvalResult when use_cache=True."""
+    if not use_cache:
+        return run_evaluator(eval_cmd, project_root, timeout=timeout), False
+
+    cache_key = compute_eval_cache_key(eval_cmd, manifest, evaluator_hashes)
+    cached = get_cached_eval(project_root, cache_key)
+    if cached is not None:
+        return (
+            EvalResult(
+                score=float(cached["score"]),
+                exit_code=int(cached["exit_code"]),
+                summary=str(cached["summary"]),
+                stdout=str(cached.get("stdout", "")),
+                stderr=str(cached.get("stderr", "")),
+                blocking_failures=list(cached.get("blocking_failures") or []),
+                failure_signatures=list(cached.get("failure_signatures") or []),
+                duration_ms=0,
+            ),
+            True,
+        )
+
+    res = run_evaluator(eval_cmd, project_root, timeout=timeout)
+    put_cached_eval(
+        project_root,
+        cache_key,
+        eval_cmd=eval_cmd,
+        score=res.score,
+        exit_code=res.exit_code,
+        summary=res.summary,
+        stdout=res.stdout,
+        stderr=res.stderr,
+        blocking_failures=res.blocking_failures,
+        failure_signatures=res.failure_signatures,
+        duration_ms=res.duration_ms,
+    )
+    return res, False
+
+
 _EVAL_SCRIPT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".json"}
 
 
@@ -680,10 +738,12 @@ def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
         "created_at": state.get("created_at"),
         "targets": list(backups.keys()),
         "eval_cmd": state.get("eval_cmd"),
+        "fast_eval_cmd": state.get("fast_eval_cmd"),
         "baseline_score": state.get("baseline_score"),
         "baseline_exit_code": state.get("baseline_exit_code"),
         "baseline_summary": state.get("baseline_summary"),
         "timeout": state.get("timeout", DEFAULT_TIMEOUT_SECONDS),
+        "fast_timeout": state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS),
         "evaluator_hashes": state.get("evaluator_hashes") or {},
     }
 
@@ -717,6 +777,9 @@ def snapshot_baseline(
     problem_id: str | None = None,
     rationale: str | None = None,
     ledger_name: str = "sim_ledger.json",
+    fast_eval_cmd: str | None = None,
+    fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
+    use_cache: bool = False,
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
     root = Path(project_dir).resolve()
@@ -762,15 +825,29 @@ def snapshot_baseline(
             data={"problem_id": problem_id, "target": target_display},
         )
 
+    clean_fast_cmd = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
     evaluator_hashes = _capture_evaluator_hashes(root, eval_cmd)
-    baseline = run_evaluator(eval_cmd, root, timeout=timeout)
-    backup_map = _backup_targets(root, resolved_targets)
+    if clean_fast_cmd:
+        evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
     manifest = _capture_manifest(root)
+    baseline, baseline_cache_hit = _run_evaluator_with_cache(
+        root,
+        eval_cmd,
+        timeout=timeout,
+        manifest=manifest,
+        evaluator_hashes=evaluator_hashes,
+        use_cache=use_cache,
+    )
+    backup_map = _backup_targets(root, resolved_targets)
 
     state = {
         "created_at": _now_iso(),
         "eval_cmd": eval_cmd,
+        "fast_eval_cmd": clean_fast_cmd,
         "timeout": timeout,
+        "fast_timeout": int(fast_timeout),
+        "use_cache": bool(use_cache),
+        "baseline_cache_hit": baseline_cache_hit,
         "baseline_score": baseline.score,
         "baseline_summary": baseline.summary,
         "baseline_exit_code": baseline.exit_code,
@@ -814,6 +891,8 @@ def evaluate_and_select(
     auto_export: bool = False,
     home_dir: str | Path | None = None,
     allow_eval_change: bool = False,
+    fast_timeout: int | None = None,
+    use_cache: bool | None = None,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
@@ -844,6 +923,7 @@ def evaluate_and_select(
 
     diffs = compute_snapshot_diffs(root, backup_map)
     unexpected_changes: dict[str, list[str]] = {"modified": [], "created": [], "deleted": []}
+    after_manifest: dict[str, list[int | str]] | None = None
     if isinstance(state.get("manifest"), dict):
         after_manifest = _capture_manifest(root)
         unexpected_changes = _diff_manifest(
@@ -964,15 +1044,183 @@ def evaluate_and_select(
         return result
 
     effective_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
+    effective_cache = bool(state.get("use_cache", False)) if use_cache is None else bool(use_cache)
+    eval_manifest = after_manifest if after_manifest is not None else (_capture_manifest(root) if effective_cache else {})
+    eval_hashes_for_cache = evaluator_hashes if isinstance(evaluator_hashes, dict) else {}
+    if effective_cache and allow_eval_change:
+        eval_hashes_for_cache = _capture_evaluator_hashes(root, state["eval_cmd"])
+        if isinstance(state.get("fast_eval_cmd"), str) and state["fast_eval_cmd"].strip():
+            eval_hashes_for_cache.update(_capture_evaluator_hashes(root, state["fast_eval_cmd"]))
+
+    fast_eval_cmd = state.get("fast_eval_cmd")
+    fast_duration_ms: int | None = None
+    if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
+        eff_fast_timeout = (
+            fast_timeout
+            if fast_timeout is not None
+            else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
+        )
+        emit_event(
+            root,
+            "evaluate",
+            "fast_eval_started",
+            f"Running Tier 1 fast evaluator: {fast_eval_cmd}",
+            status="running",
+            data={"fast_eval_cmd": fast_eval_cmd, "problem_id": problem_id, "eval_tier": "fast"},
+        )
+        fast_res, fast_cache_hit = _run_evaluator_with_cache(
+            root,
+            fast_eval_cmd,
+            timeout=eff_fast_timeout,
+            manifest=eval_manifest,
+            evaluator_hashes=eval_hashes_for_cache,
+            use_cache=effective_cache,
+        )
+        fast_duration_ms = fast_res.duration_ms
+        fast_failed = (
+            fast_res.exit_code != 0
+            or fast_res.score < 1.0
+            or bool(fast_res.blocking_failures)
+        )
+        if fast_failed:
+            emit_event(
+                root,
+                "evaluate",
+                "eval_short_circuited",
+                f"Tier 1 fast eval failed ({fast_res.summary}); skipped full evaluator",
+                status="error",
+                data={
+                    "problem_id": problem_id,
+                    "eval_tier": "fast",
+                    "cache_hit": fast_cache_hit,
+                    "fast_score": fast_res.score,
+                    "exit_code": fast_res.exit_code,
+                    "blocking_failures": fast_res.blocking_failures,
+                    "summary": fast_res.summary,
+                },
+            )
+            _restore_targets(root, backup_map)
+            _cleanup_snapshot(root)
+            short_notes = [
+                f"Short-circuited at Tier 1 fast eval (skipped full eval; gate={effective_gate}). Auto-reverted to snapshot."
+            ]
+            if fast_res.blocking_failures:
+                short_notes.append(
+                    f"Blocked by critical failure(s): {', '.join(fast_res.blocking_failures)}."
+                )
+            unexpected_flat = (
+                unexpected_changes["modified"]
+                + unexpected_changes["created"]
+                + unexpected_changes["deleted"]
+            )
+            if unexpected_flat:
+                short_notes.append(
+                    f"Warning: non-target files changed ({', '.join(unexpected_flat[:5])}) and were not in --target backup."
+                )
+            entry = append_entry(
+                ledger_path,
+                {
+                    "problem_id": problem_id,
+                    "stack_tags": stack_tags or [],
+                    "model": model,
+                    "context": context,
+                    "target": target_display,
+                    "rationale": rationale,
+                    "predicted_outcome": predicted_outcome,
+                    "observed_outcome": f"[Tier 1 fast eval] {fast_res.summary}",
+                    "baseline_score": baseline_score,
+                    "candidate_score": fast_res.score,
+                    "verdict": "Rejected",
+                    "notes": " ".join(short_notes),
+                    "eval_duration_ms": fast_res.duration_ms,
+                    "eval_exit_code": fast_res.exit_code,
+                    "gate": effective_gate,
+                    "reverted": True,
+                    "files_changed": changed_count,
+                    "lines_added": total_lines_added,
+                    "lines_removed": total_lines_removed,
+                    "failure_signatures": fast_res.failure_signatures,
+                    "blocking_failures": fast_res.blocking_failures,
+                },
+            )
+            emit_event(
+                root,
+                "decision",
+                "rejected",
+                f"{entry['id']} Rejected at Tier 1 fast eval ({fast_res.summary}) for {problem_id}",
+                status="rejected",
+                data={
+                    "id": entry["id"],
+                    "problem_id": problem_id,
+                    "verdict": "Rejected",
+                    "reverted": True,
+                    "eval_tier": "fast",
+                    "short_circuited": True,
+                    "cache_hit": fast_cache_hit,
+                    "gate": effective_gate,
+                    "baseline_score": baseline_score,
+                    "candidate_score": fast_res.score,
+                    "score_delta": entry["score_delta"],
+                    "target": target_display,
+                    "rationale": rationale,
+                    "blocking_failures": fast_res.blocking_failures,
+                },
+            )
+            recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
+            short_result: dict[str, Any] = {
+                "verdict": "Rejected",
+                "gate": effective_gate,
+                "reverted": True,
+                "eval_tier": "fast",
+                "short_circuited": True,
+                "cache_hit": fast_cache_hit,
+                "fast_eval_duration_ms": fast_res.duration_ms,
+                "baseline_score": baseline_score,
+                "candidate_score": fast_res.score,
+                "score_delta": entry["score_delta"],
+                "unexpected_changes": unexpected_changes,
+                "evaluator_tampered": [],
+                "blocking_failures": fast_res.blocking_failures,
+                "global_lesson_recorded": recorded is not None,
+                "sim_entry": entry,
+            }
+            if auto_export:
+                from crsi_kit.workspace_sync import export_sync_bundle
+
+                short_result["sync_export"] = export_sync_bundle(ledger_path)
+            return short_result
+
+        emit_event(
+            root,
+            "evaluate",
+            "fast_eval_passed",
+            f"Tier 1 fast eval passed ({fast_res.summary}); proceeding to full evaluator",
+            status="ok",
+            data={
+                "problem_id": problem_id,
+                "eval_tier": "fast",
+                "cache_hit": fast_cache_hit,
+                "fast_score": fast_res.score,
+                "duration_ms": fast_res.duration_ms,
+            },
+        )
+
     emit_event(
         root,
         "evaluate",
         "eval_started",
         f"Running evaluator: {state['eval_cmd']}",
         status="running",
-        data={"eval_cmd": state["eval_cmd"], "problem_id": problem_id},
+        data={"eval_cmd": state["eval_cmd"], "problem_id": problem_id, "eval_tier": "full"},
     )
-    candidate = run_evaluator(state["eval_cmd"], root, timeout=effective_timeout)
+    candidate, cache_hit = _run_evaluator_with_cache(
+        root,
+        state["eval_cmd"],
+        timeout=effective_timeout,
+        manifest=eval_manifest,
+        evaluator_hashes=eval_hashes_for_cache,
+        use_cache=effective_cache,
+    )
 
     improved = (
         candidate.score >= baseline_score
@@ -1078,6 +1326,10 @@ def evaluate_and_select(
         "verdict": verdict,
         "gate": effective_gate,
         "reverted": reverted,
+        "eval_tier": "full",
+        "short_circuited": False,
+        "cache_hit": cache_hit,
+        "fast_eval_duration_ms": fast_duration_ms,
         "baseline_score": baseline_score,
         "candidate_score": candidate.score,
         "score_delta": entry["score_delta"],
@@ -1114,6 +1366,9 @@ def run_cycle(
     auto_export: bool = False,
     home_dir: str | Path | None = None,
     allow_eval_change: bool = False,
+    fast_eval_cmd: str | None = None,
+    fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
+    use_cache: bool = False,
 ) -> dict[str, Any]:
     """Execute a complete atomic CRSI cycle in Python."""
     snapshot_baseline(
@@ -1122,6 +1377,9 @@ def run_cycle(
         eval_cmd,
         replace=replace,
         timeout=timeout,
+        fast_eval_cmd=fast_eval_cmd,
+        fast_timeout=fast_timeout,
+        use_cache=use_cache,
     )
     try:
         edit_fn()
@@ -1149,6 +1407,8 @@ def run_cycle(
         auto_export=auto_export,
         home_dir=home_dir,
         allow_eval_change=allow_eval_change,
+        fast_timeout=fast_timeout,
+        use_cache=use_cache,
     )
 
 
@@ -1159,7 +1419,10 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_snap = sub.add_parser("snapshot", help="Backup targets and record baseline eval score")
     p_snap.add_argument("--target", nargs="+", required=True, help="Target harness file(s)")
-    p_snap.add_argument("--eval-cmd", required=True, help="Evaluator command")
+    p_snap.add_argument("--eval-cmd", required=True, help="Full evaluator command (Tier 2)")
+    p_snap.add_argument("--fast-eval-cmd", default=None, help="Optional fast Tier 1 pre-flight command (short-circuits full eval on failure)")
+    p_snap.add_argument("--fast-timeout", type=int, default=DEFAULT_FAST_TIMEOUT_SECONDS, help="Fast evaluator timeout in seconds")
+    p_snap.add_argument("--cache-eval", action="store_true", help="Enable opt-in content-hash evaluator result caching")
     p_snap.add_argument("--replace", action="store_true", help="Overwrite an existing active snapshot")
     p_snap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="Evaluator timeout in seconds")
     p_snap.add_argument("--problem-id", default=None, help="Optional problem_id for pre-edit SIM duplicate check")
@@ -1181,6 +1444,8 @@ def _build_cli() -> argparse.ArgumentParser:
     p_eval.add_argument("--force-duplicate", action="store_true")
     p_eval.add_argument("--stack-tags", nargs="*", default=None, help="Stack tags (e.g., typescript supabase)")
     p_eval.add_argument("--timeout", type=int, default=None, help="Override snapshot evaluator timeout in seconds")
+    p_eval.add_argument("--fast-timeout", type=int, default=None, help="Override fast evaluator timeout in seconds")
+    p_eval.add_argument("--cache-eval", action="store_true", default=None, help="Enable opt-in content-hash evaluator result caching")
     p_eval.add_argument("--no-global-log", action="store_true", help="Skip appending sanitized lesson to ~/.crsi/lessons.jsonl")
     p_eval.add_argument("--auto-export", action="store_true", help="Refresh .crsi_sync/ export bundle after logging")
     p_eval.add_argument(
@@ -1191,6 +1456,38 @@ def _build_cli() -> argparse.ArgumentParser:
 
     sub.add_parser("status", help="Show active snapshot status")
     sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
+
+    p_cache = sub.add_parser("cache", help="Inspect or clear the local content-hash eval cache")
+    p_cache.add_argument("action", choices=("status", "clear"), help="Cache action")
+
+    p_wt = sub.add_parser("worktree", help="Run isolated multi-file CRSI cycles in a detached Git worktree")
+    wt_sub = p_wt.add_subparsers(dest="wt_command", required=True)
+
+    p_wt_start = wt_sub.add_parser("start", help="Create isolated Git worktree and record baseline")
+    p_wt_start.add_argument("--eval-cmd", required=True, help="Full evaluator command")
+    p_wt_start.add_argument("--fast-eval-cmd", default=None, help="Optional Tier 1 fast pre-flight command")
+    p_wt_start.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS)
+    p_wt_start.add_argument("--fast-timeout", type=int, default=DEFAULT_FAST_TIMEOUT_SECONDS)
+    p_wt_start.add_argument("--replace", action="store_true", help="Replace an existing active worktree session")
+
+    wt_sub.add_parser("status", help="Show active Git worktree session status")
+    wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
+
+    p_wt_eval = wt_sub.add_parser("evaluate", help="Evaluate worktree edits, promote on Accepted or discard on Rejected")
+    p_wt_eval.add_argument("--problem-id", required=True)
+    p_wt_eval.add_argument("--model", required=True)
+    p_wt_eval.add_argument("--rationale", required=True)
+    p_wt_eval.add_argument("--predicted", required=True)
+    p_wt_eval.add_argument("--context", default="CRSI worktree cycle")
+    p_wt_eval.add_argument("--gate", choices=VALID_GATES, default="auto")
+    p_wt_eval.add_argument("--allow-tie", action="store_true")
+    p_wt_eval.add_argument("--force-duplicate", action="store_true")
+    p_wt_eval.add_argument("--stack-tags", nargs="*", default=None)
+    p_wt_eval.add_argument("--timeout", type=int, default=None)
+    p_wt_eval.add_argument("--fast-timeout", type=int, default=None)
+    p_wt_eval.add_argument("--no-global-log", action="store_true")
+    p_wt_eval.add_argument("--allow-eval-change", action="store_true")
+    p_wt_eval.add_argument("--force-promote", action="store_true", help="Overwrite files changed in main while worktree was active")
 
     p_base = sub.add_parser("baseline", help="Run evaluator only and log a Baseline entry")
     p_base.add_argument("--target", required=True, help="Target file label")
@@ -1215,6 +1512,9 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.timeout,
             problem_id=args.problem_id,
             rationale=args.rationale,
+            fast_eval_cmd=args.fast_eval_cmd,
+            fast_timeout=args.fast_timeout,
+            use_cache=args.cache_eval,
         )
         # Omit large manifest map from stdout for readability
         printable = {k: v for k, v in state.items() if k != "manifest"}
@@ -1238,6 +1538,8 @@ def main(argv: list[str] | None = None) -> int:
             global_log=not args.no_global_log,
             auto_export=args.auto_export,
             allow_eval_change=args.allow_eval_change,
+            fast_timeout=args.fast_timeout,
+            use_cache=args.cache_eval,
         )
         print(json.dumps(result, indent=2))
         return 0
@@ -1249,6 +1551,58 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "abort":
         print(json.dumps(abort_snapshot(root), indent=2))
         return 0
+
+    if args.command == "cache":
+        out = cache_stats(root) if args.action == "status" else clear_eval_cache(root)
+        print(json.dumps(out, indent=2))
+        return 0
+
+    if args.command == "worktree":
+        from crsi_kit.git_isolation import (
+            abort_worktree_session,
+            create_worktree_session,
+            evaluate_worktree_session,
+            get_worktree_status,
+        )
+
+        if args.wt_command == "start":
+            wt_state = create_worktree_session(
+                root,
+                args.eval_cmd,
+                fast_eval_cmd=args.fast_eval_cmd,
+                timeout=args.timeout,
+                fast_timeout=args.fast_timeout,
+                replace=args.replace,
+            )
+            printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
+            print(json.dumps(printable, indent=2))
+            return 0
+        if args.wt_command == "status":
+            print(json.dumps(get_worktree_status(root), indent=2))
+            return 0
+        if args.wt_command == "abort":
+            print(json.dumps(abort_worktree_session(root), indent=2))
+            return 0
+        if args.wt_command == "evaluate":
+            res = evaluate_worktree_session(
+                root,
+                problem_id=args.problem_id,
+                model=args.model,
+                rationale=args.rationale,
+                predicted_outcome=args.predicted,
+                context=args.context,
+                allow_tie=args.allow_tie,
+                force_duplicate=args.force_duplicate,
+                stack_tags=args.stack_tags,
+                gate=args.gate,
+                timeout=args.timeout,
+                fast_timeout=args.fast_timeout,
+                global_log=not args.no_global_log,
+                allow_eval_change=args.allow_eval_change,
+                force_promote=args.force_promote,
+            )
+            print(json.dumps(res, indent=2))
+            return 0
 
     if args.command == "baseline":
         init_ledger(root)

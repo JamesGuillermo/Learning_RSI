@@ -1,0 +1,551 @@
+"""Optional Git worktree isolation for safe multi-file CRSI refactors.
+
+Creates an isolated detached `git worktree` under `.crsi_worktrees/<session_id>`,
+mirrors uncommitted tracked changes, runs baseline and candidate evaluations
+inside the worktree, and either promotes verified multi-file changes cleanly
+back to the main working tree (with conflict checking) or discards the entire
+worktree without touching the main workspace.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+import difflib
+import json
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+from typing import Any
+
+from crsi_kit.events import emit_event
+from crsi_kit.loop_runner import (
+    DEFAULT_FAST_TIMEOUT_SECONDS,
+    DEFAULT_TIMEOUT_SECONDS,
+    MANIFEST_SKIP_DIRS,
+    MANIFEST_SKIP_FILES,
+    _capture_evaluator_hashes,
+    _capture_manifest,
+    _check_evaluator_integrity,
+    _diff_manifest,
+    _ensure_within_root,
+    _resolve_gate,
+    run_evaluator,
+)
+from crsi_kit.sim_store import (
+    append_entry,
+    atomic_write_text,
+    check_duplicate_rejection,
+    init_ledger,
+    record_global_lesson,
+)
+
+WORKTREE_DIRNAME = ".crsi_worktrees"
+WORKTREE_STATE_FILENAME = ".crsi_worktree_state.json"
+
+
+def _now_iso() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _run_git(
+    args: list[str],
+    cwd: Path,
+    input_bytes: bytes | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess[bytes]:
+    git_bin = shutil.which("git")
+    if not git_bin:
+        raise RuntimeError("git executable not found on PATH; worktree isolation requires Git.")
+    proc = subprocess.run(
+        [git_bin, *args],
+        cwd=str(cwd),
+        input=input_bytes,
+        capture_output=True,
+        timeout=60,
+    )
+    if check and proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip() or proc.stdout.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"git {' '.join(args)} failed (exit={proc.returncode}): {err}")
+    return proc
+
+
+def _require_git_project_root(project_dir: str | Path) -> tuple[Path, str]:
+    root = Path(project_dir).resolve()
+    top = _run_git(["rev-parse", "--show-toplevel"], root, check=False)
+    if top.returncode != 0:
+        raise RuntimeError(f"'{root}' is not inside a Git repository. Use standard `crsi-run snapshot` for non-Git folders.")
+    git_root = Path(top.stdout.decode("utf-8", errors="replace").strip()).resolve()
+    if git_root != root:
+        raise RuntimeError(
+            f"Worktree isolation requires project root to match Git root (project='{root}', git_root='{git_root}')."
+        )
+    head = _run_git(["rev-parse", "--verify", "HEAD"], root, check=False)
+    if head.returncode != 0:
+        raise RuntimeError("Git repository has no commits yet. Make an initial commit before starting a worktree session.")
+    return root, head.stdout.decode("utf-8", errors="replace").strip()
+
+
+def _load_worktree_state(root: Path) -> dict[str, Any]:
+    state_file = root / WORKTREE_STATE_FILENAME
+    if not state_file.exists():
+        raise FileNotFoundError(
+            f"No active worktree session found ({state_file}). Run 'crsi-run worktree start' first."
+        )
+    try:
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Malformed worktree state in {state_file}: {exc}") from exc
+    if not isinstance(state, dict) or not isinstance(state.get("worktree_path"), str) or not isinstance(state.get("eval_cmd"), str):
+        raise ValueError(f"Invalid worktree state in {state_file}")
+    return state
+
+
+def _remove_worktree(root: Path, wt_path: Path) -> None:
+    wt_root = (root / WORKTREE_DIRNAME).resolve()
+    try:
+        confined = _ensure_within_root(wt_root, wt_path, "Worktree path")
+    except ValueError:
+        return
+    if confined.exists():
+        _run_git(["worktree", "remove", "--force", str(confined)], root, check=False)
+        if confined.exists():
+            shutil.rmtree(confined, ignore_errors=True)
+    _run_git(["worktree", "prune"], root, check=False)
+
+
+def _cleanup_worktree_state(root: Path, wt_path: Path | None = None) -> None:
+    if wt_path is not None:
+        _remove_worktree(root, wt_path)
+    (root / WORKTREE_STATE_FILENAME).unlink(missing_ok=True)
+
+
+def _count_diff_lines(before_text: str, after_text: str) -> tuple[int, int]:
+    diff = list(
+        difflib.unified_diff(
+            before_text.splitlines(),
+            after_text.splitlines(),
+            lineterm="",
+            n=0,
+        )
+    )
+    added = sum(1 for ln in diff if ln.startswith("+") and not ln.startswith("+++"))
+    removed = sum(1 for ln in diff if ln.startswith("-") and not ln.startswith("---"))
+    return added, removed
+
+
+def get_worktree_status(project_dir: str | Path) -> dict[str, Any]:
+    """Return active Git worktree session status, or {'active': False}."""
+    root = Path(project_dir).resolve()
+    state_file = root / WORKTREE_STATE_FILENAME
+    if not state_file.exists():
+        return {"active": False, "state_file": str(state_file)}
+    try:
+        state = _load_worktree_state(root)
+    except ValueError as exc:
+        return {"active": True, "corrupt": True, "state_file": str(state_file), "error": str(exc)}
+    wt_path = Path(state["worktree_path"])
+    return {
+        "active": True,
+        "state_file": str(state_file),
+        "session_id": state.get("session_id"),
+        "worktree_path": str(wt_path),
+        "worktree_exists": wt_path.exists(),
+        "created_at": state.get("created_at"),
+        "head_sha": state.get("head_sha"),
+        "eval_cmd": state.get("eval_cmd"),
+        "fast_eval_cmd": state.get("fast_eval_cmd"),
+        "baseline_score": state.get("baseline_score"),
+        "baseline_summary": state.get("baseline_summary"),
+    }
+
+
+def abort_worktree_session(project_dir: str | Path) -> dict[str, Any]:
+    """Discard the isolated worktree without modifying the main working tree."""
+    root = Path(project_dir).resolve()
+    state_file = root / WORKTREE_STATE_FILENAME
+    if not state_file.exists():
+        return {"aborted": False, "message": "No active worktree session to abort."}
+    state = _load_worktree_state(root)
+    wt_path = Path(state["worktree_path"])
+    _cleanup_worktree_state(root, wt_path)
+    emit_event(
+        root,
+        "decision",
+        "worktree_aborted",
+        f"Discarded isolated worktree session {state.get('session_id', '')}",
+        status="aborted",
+        data={"session_id": state.get("session_id")},
+    )
+    return {"aborted": True, "session_id": state.get("session_id"), "worktree_removed": not wt_path.exists()}
+
+
+def create_worktree_session(
+    project_dir: str | Path,
+    eval_cmd: str,
+    *,
+    fast_eval_cmd: str | None = None,
+    timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
+    replace: bool = False,
+) -> dict[str, Any]:
+    """Create an isolated detached Git worktree and capture baseline evaluation inside it."""
+    root, head_sha = _require_git_project_root(project_dir)
+    state_file = root / WORKTREE_STATE_FILENAME
+    if state_file.exists():
+        if not replace:
+            raise RuntimeError(
+                "An active worktree session already exists. Run 'crsi-run worktree status', "
+                "'crsi-run worktree evaluate', or 'crsi-run worktree abort' first (or pass --replace)."
+            )
+        try:
+            old = _load_worktree_state(root)
+            _cleanup_worktree_state(root, Path(old["worktree_path"]))
+        except (ValueError, OSError):
+            state_file.unlink(missing_ok=True)
+
+    init_ledger(root)
+    session_id = f"wt_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{secrets.token_hex(3)}"
+    wt_root = root / WORKTREE_DIRNAME
+    wt_root.mkdir(parents=True, exist_ok=True)
+    wt_path = (wt_root / session_id).resolve()
+
+    _run_git(["worktree", "add", "--detach", str(wt_path), "HEAD"], root)
+    try:
+        # Mirror current uncommitted tracked changes from main working tree into worktree
+        diff_proc = _run_git(["diff", "--binary", "HEAD"], root)
+        if diff_proc.stdout:
+            _run_git(["apply", "--whitespace=nowarn"], wt_path, input_bytes=diff_proc.stdout)
+
+        # Also mirror untracked, non-gitignored workspace files so back-to-back cycles see newly created files
+        untracked_proc = _run_git(["ls-files", "--others", "--exclude-standard", "-z"], root, check=False)
+        if untracked_proc.returncode == 0 and untracked_proc.stdout:
+            for raw_rel in untracked_proc.stdout.split(b"\x00"):
+                rel = raw_rel.decode("utf-8", errors="replace").strip()
+                if not rel:
+                    continue
+                parts = Path(rel).parts
+                if (parts and parts[0] in MANIFEST_SKIP_DIRS) or (len(parts) == 1 and parts[0] in MANIFEST_SKIP_FILES):
+                    continue
+                src_u = root / rel
+                if src_u.is_file() and not src_u.is_symlink():
+                    dst_u = _ensure_within_root(wt_path, wt_path / rel, "Worktree untracked mirror")
+                    dst_u.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_u, dst_u)
+
+        clean_fast_cmd = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
+        evaluator_hashes = _capture_evaluator_hashes(wt_path, eval_cmd)
+        if clean_fast_cmd:
+            evaluator_hashes.update(_capture_evaluator_hashes(wt_path, clean_fast_cmd))
+
+        baseline_manifest = _capture_manifest(wt_path)
+        main_manifest = _capture_manifest(root)
+        baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
+    except Exception:
+        _remove_worktree(root, wt_path)
+        raise
+
+    state = {
+        "created_at": _now_iso(),
+        "session_id": session_id,
+        "worktree_path": str(wt_path),
+        "head_sha": head_sha,
+        "eval_cmd": eval_cmd,
+        "fast_eval_cmd": clean_fast_cmd,
+        "timeout": int(timeout),
+        "fast_timeout": int(fast_timeout),
+        "baseline_score": baseline.score,
+        "baseline_summary": baseline.summary,
+        "baseline_exit_code": baseline.exit_code,
+        "evaluator_hashes": evaluator_hashes,
+        "baseline_manifest": baseline_manifest,
+        "main_manifest": main_manifest,
+    }
+    atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+    emit_event(
+        root,
+        "snapshot",
+        "worktree_created",
+        f"Created isolated Git worktree {session_id}; baseline={baseline.score:.3f}",
+        status="ok",
+        data={
+            "session_id": session_id,
+            "worktree_path": str(wt_path),
+            "baseline_score": baseline.score,
+            "eval_cmd": eval_cmd,
+        },
+    )
+    return state
+
+
+def _promote_worktree_changes(
+    root: Path,
+    wt_path: Path,
+    changes: dict[str, list[str]],
+    main_before: dict[str, Any],
+    force_promote: bool = False,
+) -> list[str]:
+    """Pre-validate and copy accepted multi-file changes from worktree back to main working tree."""
+    root_real = root.resolve()
+    wt_real = wt_path.resolve()
+    main_now = _capture_manifest(root_real)
+
+    # 1. Pre-validate every path and check for concurrent edits in main working tree
+    to_copy: list[tuple[str, Path, Path]] = []
+    to_delete: list[tuple[str, Path]] = []
+
+    for rel in [*changes["created"], *changes["modified"]]:
+        if rel.startswith(".git/") or rel == ".git":
+            continue
+        raw_src = wt_real / rel
+        raw_dst = root_real / rel
+        if raw_src.is_symlink() or raw_dst.is_symlink():
+            raise ValueError(f"Refusing to promote symlink path from worktree: {rel}")
+        src = _ensure_within_root(wt_real, raw_src, "Worktree source")
+        dst = _ensure_within_root(root_real, raw_dst, "Main promote destination")
+        if not force_promote and rel in changes["modified"] and main_now.get(rel) != main_before.get(rel):
+            raise RuntimeError(
+                f"Conflict detected: '{rel}' was modified in main working tree while worktree session was active. "
+                "Resolve or pass --force-promote."
+            )
+        to_copy.append((rel, src, dst))
+
+    for rel in changes["deleted"]:
+        if rel.startswith(".git/") or rel == ".git":
+            continue
+        raw_dst = root_real / rel
+        if raw_dst.is_symlink():
+            raise ValueError(f"Refusing to delete symlink path in main working tree: {rel}")
+        dst = _ensure_within_root(root_real, raw_dst, "Main delete destination")
+        if not force_promote and main_now.get(rel) != main_before.get(rel):
+            raise RuntimeError(
+                f"Conflict detected: '{rel}' changed in main working tree before deletion. Resolve or pass --force-promote."
+            )
+        to_delete.append((rel, dst))
+
+    promoted: list[str] = []
+    for rel, src, dst in to_copy:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        promoted.append(rel)
+    for rel, dst in to_delete:
+        dst.unlink(missing_ok=True)
+        promoted.append(rel)
+    return promoted
+
+
+def evaluate_worktree_session(
+    project_dir: str | Path,
+    problem_id: str,
+    model: str,
+    rationale: str,
+    predicted_outcome: str,
+    *,
+    context: str = "CRSI worktree cycle",
+    allow_tie: bool = False,
+    force_duplicate: bool = False,
+    ledger_name: str = "sim_ledger.json",
+    stack_tags: list[str] | None = None,
+    gate: str = "auto",
+    timeout: int | None = None,
+    fast_timeout: int | None = None,
+    global_log: bool = True,
+    home_dir: str | Path | None = None,
+    allow_eval_change: bool = False,
+    force_promote: bool = False,
+) -> dict[str, Any]:
+    """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
+    root = Path(project_dir).resolve()
+    state = _load_worktree_state(root)
+    wt_root = (root / WORKTREE_DIRNAME).resolve()
+    wt_path = _ensure_within_root(wt_root, Path(state["worktree_path"]), "Worktree path")
+    if not wt_path.is_dir():
+        raise FileNotFoundError(f"Worktree directory missing: {wt_path}")
+
+    ledger_path = root / ledger_name
+    before_manifest: dict[str, Any] = state.get("baseline_manifest") or {}
+    after_manifest = _capture_manifest(wt_path)
+    changes = _diff_manifest(before_manifest, after_manifest, ignored_rels=set())
+    changed_files = sorted(set(changes["modified"] + changes["created"] + changes["deleted"]))
+    target_display = ", ".join(changed_files[:10]) if changed_files else "(no files changed)"
+
+    if not force_duplicate:
+        dupes = check_duplicate_rejection(ledger_path, problem_id, rationale, target_display)
+        if dupes:
+            _cleanup_worktree_state(root, wt_path)
+            ids = ", ".join(d["id"] for d in dupes)
+            raise RuntimeError(
+                f"Blocked by SIM guard: rationale overlaps prior Rejected attempt(s) [{ids}] "
+                f"for '{problem_id}'. Discarded worktree."
+            )
+
+    # Calculate diff line metrics between main baseline and worktree candidate
+    total_added = 0
+    total_removed = 0
+    for rel in changed_files:
+        before_file = root / rel
+        after_file = wt_path / rel
+        before_txt = before_file.read_text(encoding="utf-8", errors="replace") if before_file.is_file() else ""
+        after_txt = after_file.read_text(encoding="utf-8", errors="replace") if after_file.is_file() else ""
+        add_n, rem_n = _count_diff_lines(before_txt, after_txt)
+        total_added += add_n
+        total_removed += rem_n
+
+    baseline_score = float(state["baseline_score"])
+    baseline_exit_code = int(state.get("baseline_exit_code", 0))
+    effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
+
+    evaluator_hashes = state.get("evaluator_hashes")
+    tampered: list[str] = []
+    if not allow_eval_change and isinstance(evaluator_hashes, dict) and evaluator_hashes:
+        tampered = _check_evaluator_integrity(wt_path, evaluator_hashes, set())
+
+    if tampered:
+        tamper_list = ", ".join(tampered)
+        _cleanup_worktree_state(root, wt_path)
+        entry = append_entry(
+            ledger_path,
+            {
+                "problem_id": problem_id,
+                "stack_tags": stack_tags or [],
+                "model": model,
+                "context": context,
+                "target": target_display,
+                "rationale": rationale,
+                "predicted_outcome": predicted_outcome,
+                "observed_outcome": f"Evaluator integrity violation in worktree: {tamper_list}",
+                "baseline_score": baseline_score,
+                "candidate_score": 0.0,
+                "verdict": "Rejected",
+                "notes": f"Discarded worktree (evaluator tampered: {tamper_list}).",
+                "eval_duration_ms": 0,
+                "gate": effective_gate,
+                "reverted": True,
+                "files_changed": len(changed_files),
+                "lines_added": total_added,
+                "lines_removed": total_removed,
+                "failure_signatures": ["evaluator_tampered"],
+                "blocking_failures": ["evaluator_tampered"],
+            },
+        )
+        recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
+        return {
+            "verdict": "Rejected",
+            "gate": effective_gate,
+            "reverted": True,
+            "promoted_files": [],
+            "changed_files": changed_files,
+            "evaluator_tampered": tampered,
+            "blocking_failures": ["evaluator_tampered"],
+            "baseline_score": baseline_score,
+            "candidate_score": 0.0,
+            "score_delta": entry["score_delta"],
+            "global_lesson_recorded": recorded is not None,
+            "sim_entry": entry,
+        }
+
+    # Optional Tier 1 fast eval inside worktree
+    eval_tier = "full"
+    short_circuited = False
+    fast_eval_cmd = state.get("fast_eval_cmd")
+    if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
+        eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
+        fast_res = run_evaluator(fast_eval_cmd, wt_path, timeout=eff_fast_timeout)
+        if fast_res.exit_code != 0 or fast_res.score < 1.0 or fast_res.blocking_failures:
+            eval_tier = "fast"
+            short_circuited = True
+            candidate = fast_res
+        else:
+            eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
+            candidate = run_evaluator(state["eval_cmd"], wt_path, timeout=eff_timeout)
+    else:
+        eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
+        candidate = run_evaluator(state["eval_cmd"], wt_path, timeout=eff_timeout)
+
+    if short_circuited:
+        passed_gate = False
+    else:
+        improved = (
+            candidate.score >= baseline_score
+            if effective_gate == "no-regress"
+            else candidate.score > baseline_score
+        )
+        passed_gate = improved and candidate.exit_code == 0 and not candidate.blocking_failures
+
+    verdict = "Accepted" if passed_gate else "Rejected"
+    promoted_files: list[str] = []
+    if verdict == "Accepted":
+        promoted_files = _promote_worktree_changes(
+            root,
+            wt_path,
+            changes,
+            state.get("main_manifest") or {},
+            force_promote=force_promote,
+        )
+    _cleanup_worktree_state(root, wt_path)
+
+    reverted = verdict == "Rejected"
+    notes = (
+        f"Discarded isolated worktree (gate={effective_gate}, tier={eval_tier}); main workspace untouched."
+        if reverted
+        else f"Promoted {len(promoted_files)} file(s) from isolated worktree (gate={effective_gate})."
+    )
+    entry = append_entry(
+        ledger_path,
+        {
+            "problem_id": problem_id,
+            "stack_tags": stack_tags or [],
+            "model": model,
+            "context": context,
+            "target": target_display,
+            "rationale": rationale,
+            "predicted_outcome": predicted_outcome,
+            "observed_outcome": candidate.summary,
+            "baseline_score": baseline_score,
+            "candidate_score": candidate.score,
+            "verdict": verdict,
+            "notes": notes,
+            "eval_duration_ms": candidate.duration_ms,
+            "eval_exit_code": candidate.exit_code,
+            "gate": effective_gate,
+            "reverted": reverted,
+            "files_changed": len(changed_files),
+            "lines_added": total_added,
+            "lines_removed": total_removed,
+            "failure_signatures": candidate.failure_signatures,
+            "blocking_failures": candidate.blocking_failures,
+        },
+    )
+    emit_event(
+        root,
+        "decision",
+        verdict.lower(),
+        f"{entry['id']} {verdict} (worktree, {baseline_score:.3f} -> {candidate.score:.3f}) for {problem_id}",
+        status="accepted" if verdict == "Accepted" else "rejected",
+        data={
+            "id": entry["id"],
+            "problem_id": problem_id,
+            "verdict": verdict,
+            "reverted": reverted,
+            "eval_tier": eval_tier,
+            "short_circuited": short_circuited,
+            "promoted_files": promoted_files,
+        },
+    )
+    recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
+    return {
+        "verdict": verdict,
+        "gate": effective_gate,
+        "reverted": reverted,
+        "eval_tier": eval_tier,
+        "short_circuited": short_circuited,
+        "promoted_files": promoted_files,
+        "changed_files": changed_files,
+        "evaluator_tampered": [],
+        "blocking_failures": candidate.blocking_failures,
+        "baseline_score": baseline_score,
+        "candidate_score": candidate.score,
+        "score_delta": entry["score_delta"],
+        "global_lesson_recorded": recorded is not None,
+        "sim_entry": entry,
+    }

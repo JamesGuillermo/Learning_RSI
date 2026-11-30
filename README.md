@@ -11,7 +11,7 @@ Without memory across sessions, switching AI models or starting a new repository
 **crsi-kit** gives every project:
 1. **A Structured Diary (`sim_ledger.json` v1.2 + `SIM_LEDGER.md`), Local SQLite FTS5/BM25 Search & Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), cycle duration, diff size, and normalized `failure_signatures`, tagged by `problem_id` and `stack_tags`. Auto-indexes into a disposable local `.crsi_index.sqlite` cache (`crsi-sim search`), records sanitized stack lessons to `~/.crsi/lessons.jsonl`, and surfaces matching lessons across repos.
 2. **One-Command Context-Budgeted Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes. Use `--query "<task or error>"` for BM25-ranked memory retrieval and `--context-budget <tokens>` (or `--max-chars`) to fit cleanly into tight context windows while preserving urgent warnings.
-3. **Safe Snapshot, Anti-Tamper & Auto-Revert (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle evaluator tampering (pass `--allow-eval-change` or include the evaluator in `--target` when intentional), runs your test/eval command with forced `CI=true` and `--timeout`, enforces hard `blocking_failures` security gates even when aggregate scores improve, uses `--gate auto` (`no-regress` at a `1.0` baseline, strict `improve` otherwise), detects non-target file edits via SHA-256 manifests, and supports `crsi-run status` / `crsi-run abort`.
+3. **Safe Snapshot, Tiered Eval, Caching, Anti-Tamper & Optional Git Worktrees (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle tampering (`--allow-eval-change` when intentional), supports fail-fast Tier 1 pre-flight checks (`--fast-eval-cmd`), opt-in content-hash eval caching (`--cache-eval` + `crsi-run cache status/clear`), optional isolated multi-file Git worktrees (`crsi-run worktree start/status/evaluate/abort`), forced `CI=true` + `--timeout`, hard `blocking_failures` security gates, SHA-256 non-target edit detection, and `crsi-run status` / `crsi-run abort`.
 4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
 5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
 6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
@@ -51,7 +51,13 @@ crsi-ui                    # opens http://127.0.0.1:8765 in your browser (100% f
 Run a safe CRSI cycle on any target file:
 
 ```bash
-crsi-run snapshot --target src/auth.ts --eval-cmd "python eval_suite/eval.py" --problem-id "AUTH_GUARD" --rationale "Require session check before query"
+crsi-run snapshot \
+  --target src/auth.ts \
+  --fast-eval-cmd "python eval_suite/eval.py --fast-only" \
+  --eval-cmd "python eval_suite/eval.py" \
+  --cache-eval \
+  --problem-id "AUTH_GUARD" \
+  --rationale "Require session check before query"
 # Make ONE focused edit (use `crsi-run status` or `crsi-run abort` anytime)
 crsi-run evaluate \
   --problem-id "AUTH_GUARD" \
@@ -59,7 +65,9 @@ crsi-run evaluate \
   --stack-tags typescript supabase \
   --rationale "Require session check before query" \
   --predicted "All checks pass (1.000)"
-# Default `--gate auto` accepts non-regressing edits at 1.0 baseline and requires strict > otherwise (`--gate improve` for benchmarks).
+# For multi-file Git refactors, isolate everything in a detached worktree:
+#   crsi-run worktree start --eval-cmd "python eval_suite/eval.py"
+#   crsi-run worktree evaluate --problem-id "REFACTOR" --model "..." --rationale "..." --predicted "..."
 ```
 
 Open `START_PROMPT.md` in the initialized folder for copy-paste **Plan-First** prompts for Antigravity, VS Code, Cursor, or Gemini Web.
@@ -81,8 +89,10 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ├── crsi_kit/
 │   ├── sim_store.py            # sim_ledger.json v1.2 + SIM_LEDGER.md + telemetry + duplicate guard + ~/.crsi/lessons.jsonl
 │   ├── memory_index.py         # Disposable SQLite FTS5/BM25 local search index (.crsi_index.sqlite) + Python fallback
+│   ├── eval_cache.py           # Opt-in SHA-256 content-hash eval cache (.crsi_eval_cache.json) with 1-byte invalidation
+│   ├── git_isolation.py        # Optional detached git worktree isolation for multi-file refactors & conflict-safe promotion
 │   ├── events.py               # Sanitized live telemetry (.crsi_events.jsonl) & unified snapshot diff previews
-│   ├── loop_runner.py          # Snapshot -> Anti-Tamper -> Eval -> Gate -> Auto-Revert -> Telemetry Log
+│   ├── loop_runner.py          # Snapshot -> Tiered Eval -> Gate -> Auto-Revert / Worktree -> Telemetry Log
 │   ├── status.py               # crsi-status handoff briefing (--query, --context-budget) & offline CLI probe
 │   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search & token-protected safe actions
 │   ├── ui_assets/index.html    # Self-contained ComfyUI-inspired GUI & zero-install offline viewer

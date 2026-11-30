@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from crsi_kit.eval_cache import EVAL_CACHE_SIDE_FILES
 from crsi_kit.events import EVENTS_FILENAME, emit_event
 from crsi_kit.memory_index import INDEX_SIDE_FILES
 from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons
@@ -14,10 +15,13 @@ from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 GITIGNORE_ENTRIES = (
     ".crsi_state.json",
+    ".crsi_worktree_state.json",
     EVENTS_FILENAME,
     LEDGER_LOCK_FILENAME,
+    *EVAL_CACHE_SIDE_FILES,
     *INDEX_SIDE_FILES,
     ".crsi_backups/",
+    ".crsi_worktrees/",
     ".crsi_sync/",
     ".crsi_local/",
 )
@@ -344,7 +348,7 @@ def _run_behavioral_checks(
             )
 
 
-def run_checks() -> dict[str, object]:
+def run_checks(fast_only: bool = False) -> dict[str, object]:
     files = _iter_project_files()
     checks: list[tuple[str, bool, str]] = [_check_no_committed_secrets(files)]
     skipped: list[dict[str, str]] = []
@@ -367,7 +371,10 @@ def run_checks() -> dict[str, object]:
     if "convex" in DETECTED_STACKS:
         checks.append(("convex_dir_present", (PROJECT_ROOT / "convex").is_dir(), "convex/ directory present"))
 
-    _run_behavioral_checks(files, checks, skipped)
+    if fast_only:
+        skipped.append({"check": "behavioral_suite", "detail": "skipped in --fast-only mode"})
+    else:
+        _run_behavioral_checks(files, checks, skipped)
     checks.extend(custom_checks())
 
     passed = sum(1 for _, ok, _ in checks if ok)
@@ -376,20 +383,21 @@ def run_checks() -> dict[str, object]:
     failures = [{"check": name, "detail": msg} for name, ok, msg in checks if not ok]
     blocking_failures = [name for name, ok, _ in checks if not ok and name in BLOCKING_CHECKS]
     skip_suffix = f", {len(skipped)} skipped" if skipped else ""
+    tier_label = "fast " if fast_only else ""
     return {
         "score": score,
         "passed": passed,
         "total": total,
         "skipped": skipped,
         "stacks": DETECTED_STACKS,
-        "summary": f"{passed}/{total} stack checks passed{skip_suffix} (score={score:.3f})",
+        "summary": f"{passed}/{total} {tier_label}stack checks passed{skip_suffix} (score={score:.3f})",
         "failures": failures,
         "blocking_failures": blocking_failures,
     }
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_checks()))
+    print(json.dumps(run_checks(fast_only="--fast-only" in sys.argv[1:])))
 '''
 
 

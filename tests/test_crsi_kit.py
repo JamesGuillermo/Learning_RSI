@@ -2169,6 +2169,337 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=3)
 
+    def test_v050_phase1_tiered_validation_short_circuit_and_fast_only_eval(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "TieredProj"
+            proj.mkdir()
+            app = proj / "app.py"
+            app.write_text("STATE = 'BASE'\n", encoding="utf-8")
+
+            fast_eval = proj / "fast_check.py"
+            fast_eval.write_text(
+                "import json, pathlib\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'BROKEN' in t:\n"
+                "    print(json.dumps({'score': 0.0, 'summary': 'syntax fail', 'failures': [{'check': 'fast_syntax'}]}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 1.0, 'summary': 'fast ok', 'failures': []}))\n",
+                encoding="utf-8",
+            )
+            slow_eval = proj / "slow_check.py"
+            slow_marker = proj / "slow_ran.marker"
+            slow_eval.write_text(
+                "import json, pathlib\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if 'BASE' not in t:\n"
+                "    pathlib.Path('slow_ran.marker').write_text('ran', encoding='utf-8')\n"
+                "score = 1.0 if 'GOOD' in t else 0.5\n"
+                "print(json.dumps({'score': score, 'summary': f'slow={score}'}))\n",
+                encoding="utf-8",
+            )
+            fast_cmd = f'"{sys.executable}" fast_check.py'
+            slow_cmd = f'"{sys.executable}" slow_check.py'
+
+            # 1. Tier 1 failure short-circuits: slow_check.py is NEVER executed & target auto-reverts
+            st = snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd)
+            self.assertIn("fast_check.py", st["evaluator_hashes"])
+            self.assertIn("slow_check.py", st["evaluator_hashes"])
+            self.assertEqual(get_snapshot_status(proj)["fast_eval_cmd"], fast_cmd)
+
+            app.write_text("STATE = 'BROKEN'\n", encoding="utf-8")
+            short = evaluate_and_select(
+                proj,
+                problem_id="TIER1_FAIL",
+                model="TestModel",
+                rationale="Introduce syntax error caught in Tier 1",
+                predicted_outcome="Short-circuited before slow eval",
+                global_log=False,
+            )
+            self.assertEqual(short["verdict"], "Rejected")
+            self.assertTrue(short["reverted"])
+            self.assertEqual(short["eval_tier"], "fast")
+            self.assertTrue(short["short_circuited"])
+            self.assertFalse(slow_marker.exists(), "Tier 2 slow evaluator must be skipped when Tier 1 fails")
+            self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'BASE'\n")
+            self.assertIn("fast_syntax", short["sim_entry"]["failure_signatures"])
+
+            # 2. Tier 1 pass proceeds to Tier 2 and accepts valid improvement
+            ok = run_cycle(
+                proj,
+                ["app.py"],
+                slow_cmd,
+                lambda: app.write_text("STATE = 'GOOD'\n", encoding="utf-8"),
+                problem_id="TIER2_PASS",
+                model="TestModel",
+                rationale="Clean edit passes both Tier 1 and Tier 2",
+                predicted_outcome="Accepted at 1.0",
+                fast_eval_cmd=fast_cmd,
+                global_log=False,
+            )
+            self.assertEqual(ok["verdict"], "Accepted")
+            self.assertEqual(ok["eval_tier"], "full")
+            self.assertFalse(ok["short_circuited"])
+            self.assertTrue(slow_marker.exists())
+            self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'GOOD'\n")
+
+            # 3. Tampering with fast_check.py mid-cycle is blocked by evaluator integrity guard
+            snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd)
+            fast_eval.write_text("import json; print(json.dumps({'score': 1.0}))\n", encoding="utf-8")
+            tamper = evaluate_and_select(
+                proj,
+                problem_id="FAST_TAMPER",
+                model="TestModel",
+                rationale="Secretly tamper with Tier 1 evaluator",
+                predicted_outcome="Blocked by integrity guard",
+                global_log=False,
+            )
+            self.assertEqual(tamper["verdict"], "Rejected")
+            self.assertIn("fast_check.py", tamper["evaluator_tampered"])
+
+            # 4. Starter eval_suite/eval.py --fast-only skips behavioral unittest but catches syntax errors
+            py_proj = root / "FastOnlyPy"
+            (py_proj / "tests").mkdir(parents=True)
+            (py_proj / "mod.py").write_text("def ok(): return 1\n", encoding="utf-8")
+            (py_proj / "tests" / "test_mod.py").write_text(
+                "import unittest\nclass T(unittest.TestCase):\n    def test_fail(self): self.assertEqual(1, 2)\n",
+                encoding="utf-8",
+            )
+            bootstrap_project(py_proj, ide="minimal")
+            fast_only_res = subprocess.run(
+                [sys.executable, str(py_proj / "eval_suite" / "eval.py"), "--fast-only"],
+                cwd=py_proj,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            fast_payload = json.loads(fast_only_res.stdout.strip())
+            self.assertEqual(fast_payload["score"], 1.0)
+            self.assertTrue(any(s["check"] == "behavioral_suite" for s in fast_payload["skipped"]))
+
+            (py_proj / "mod.py").write_text("def broken(:\n", encoding="utf-8")
+            fast_bad_res = subprocess.run(
+                [sys.executable, str(py_proj / "eval_suite" / "eval.py"), "--fast-only"],
+                cwd=py_proj,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            fast_bad = json.loads(fast_bad_res.stdout.strip())
+            self.assertLess(fast_bad["score"], 1.0)
+            self.assertTrue(any(f["check"] == "python_syntax" for f in fast_bad["failures"]))
+
+    def test_v050_phase2_content_hash_eval_cache_hit_invalidation_and_cli(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+
+        from crsi_kit.eval_cache import EVAL_CACHE_FILENAME, cache_stats, put_cached_eval
+        from crsi_kit.loop_runner import main as run_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "CacheProj"
+            proj.mkdir()
+            bootstrap_project(proj, ide="minimal")
+            self.assertIn(EVAL_CACHE_FILENAME, (proj / ".gitignore").read_text(encoding="utf-8"))
+
+            app = proj / "app.py"
+            app.write_text("VAL = 1\n", encoding="utf-8")
+            # Store run counter outside project root so incrementing it doesn't mutate project manifest
+            counter_file = root / "eval_runs.count"
+            counter_file.write_text("0", encoding="utf-8")
+            ev = proj / "count_eval.py"
+            ev.write_text(
+                "import json, pathlib\n"
+                f"cf = pathlib.Path({str(counter_file)!r})\n"
+                "cf.write_text(str(int(cf.read_text(encoding='utf-8')) + 1), encoding='utf-8')\n"
+                "t = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "score = 1.0 if 'VAL = 2' in t else 0.5\n"
+                "print(json.dumps({'score': score, 'summary': f'score={score}'}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" count_eval.py'
+
+            # 1. First snapshot populates cache (runs=1, miss); abort & re-snapshot hits cache (runs STILL 1!)
+            s1 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            self.assertFalse(s1["baseline_cache_hit"])
+            self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 1)
+            abort_snapshot(proj)
+
+            s2 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            self.assertTrue(s2["baseline_cache_hit"])
+            self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 1)
+
+            # 2. 1-byte edit invalidates cache immediately (runs=2, miss), then re-eval on identical edit hits cache
+            app.write_text("VAL = 2\n", encoding="utf-8")
+            res1 = evaluate_and_select(
+                proj,
+                problem_id="CACHE_1",
+                model="TestModel",
+                rationale="Bump VAL to 2",
+                predicted_outcome="Score 1.0",
+                global_log=False,
+            )
+            self.assertEqual(res1["verdict"], "Accepted")
+            self.assertFalse(res1["cache_hit"])
+            self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 2)
+
+            # New snapshot on VAL = 2 hits cache (runs STILL 2!), no-op evaluate also hits cache (runs STILL 2!)
+            s3 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            self.assertTrue(s3["baseline_cache_hit"])
+            res2 = evaluate_and_select(
+                proj,
+                problem_id="CACHE_2",
+                model="TestModel",
+                rationale="Verify cached no-regress tie",
+                predicted_outcome="Cache hit at 1.0",
+                global_log=False,
+            )
+            self.assertEqual(res2["verdict"], "Accepted")
+            self.assertTrue(res2["cache_hit"])
+            self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 2)
+
+            # 3. Default (use_cache=False) always executes evaluator fresh
+            s4 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=False)
+            self.assertFalse(s4["baseline_cache_hit"])
+            self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 3)
+            abort_snapshot(proj)
+
+            # 4. Timeouts (exit_code=124) are never cached
+            self.assertFalse(
+                put_cached_eval(proj, "timeout_key", eval_cmd=eval_cmd, score=0.0, exit_code=124, summary="timeout")
+            )
+
+            # 5. CLI `crsi-run cache status` and `crsi-run cache clear`
+            stats_before = cache_stats(proj)
+            self.assertTrue(stats_before["exists"])
+            self.assertGreaterEqual(stats_before["entries"], 2)
+            self.assertGreaterEqual(stats_before["total_hits"], 3)
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = run_main(["--project-dir", str(proj), "cache", "status"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(buf.getvalue())["entries"], stats_before["entries"])
+
+            buf2 = io.StringIO()
+            with redirect_stdout(buf2):
+                rc2 = run_main(["--project-dir", str(proj), "cache", "clear"])
+            self.assertEqual(rc2, 0)
+            self.assertTrue(json.loads(buf2.getvalue())["cleared"])
+            self.assertFalse(cache_stats(proj)["exists"])
+
+    def test_v050_phase3_git_worktree_isolation_promote_reject_abort_and_conflict(self) -> None:
+        import shutil
+
+        from crsi_kit.git_isolation import (
+            abort_worktree_session,
+            create_worktree_session,
+            evaluate_worktree_session,
+            get_worktree_status,
+        )
+
+        if not shutil.which("git"):
+            self.skipTest("git not available on PATH")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Non-Git folder raises clear RuntimeError
+            non_git = root / "NotAGitRepo"
+            non_git.mkdir()
+            with self.assertRaises(RuntimeError):
+                create_worktree_session(non_git, f'"{sys.executable}" -c "print(1)"')
+
+            # 2. Initialize real temp Git repo with an initial commit
+            repo = root / "WorktreeRepo"
+            repo.mkdir()
+            (repo / "a.py").write_text("VAL = 1\n", encoding="utf-8")
+            (repo / "eval.py").write_text(
+                "import json, pathlib\n"
+                "a = pathlib.Path('a.py').read_text(encoding='utf-8')\n"
+                "has_helper = pathlib.Path('helper.py').is_file()\n"
+                "if 'VAL = 2' in a and has_helper:\n"
+                "    print(json.dumps({'score': 1.0, 'summary': 'multi-file ok'}))\n"
+                "elif 'BAD' in a:\n"
+                "    print(json.dumps({'score': 0.1, 'summary': 'broken refactor'}))\n"
+                "else:\n"
+                "    print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
+                encoding="utf-8",
+            )
+            for cmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Test User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "initial"],
+            ):
+                subprocess.run(cmd, cwd=repo, check=True, capture_output=True)
+
+            eval_cmd = f'"{sys.executable}" eval.py'
+
+            # 2a. Rejected multi-file edit inside worktree leaves main untouched
+            s_rej = create_worktree_session(repo, eval_cmd)
+            wt_rej = Path(s_rej["worktree_path"])
+            self.assertTrue(get_worktree_status(repo)["active"])
+            (wt_rej / "a.py").write_text("VAL = 'BAD'\n", encoding="utf-8")
+            (wt_rej / "stray_bad.py").write_text("X = 0\n", encoding="utf-8")
+            rej = evaluate_worktree_session(
+                repo,
+                problem_id="WT_REJ",
+                model="TestModel",
+                rationale="Broken multi-file edit",
+                predicted_outcome="Should reject and discard worktree",
+                global_log=False,
+            )
+            self.assertEqual(rej["verdict"], "Rejected")
+            self.assertTrue(rej["reverted"])
+            self.assertFalse(wt_rej.exists())
+            self.assertFalse((repo / "stray_bad.py").exists())
+            self.assertEqual((repo / "a.py").read_text(encoding="utf-8"), "VAL = 1\n")
+
+            # 2b. Accepted multi-file edit promotes BOTH modified and new files back to main
+            s_ok = create_worktree_session(repo, eval_cmd)
+            wt_ok = Path(s_ok["worktree_path"])
+            (wt_ok / "a.py").write_text("VAL = 2\n", encoding="utf-8")
+            (wt_ok / "helper.py").write_text("def help_fn(): return 42\n", encoding="utf-8")
+            ok = evaluate_worktree_session(
+                repo,
+                problem_id="WT_ACC",
+                model="TestModel",
+                rationale="Add helper.py and update a.py cleanly",
+                predicted_outcome="Multi-file score 1.0",
+                global_log=False,
+            )
+            self.assertEqual(ok["verdict"], "Accepted")
+            self.assertFalse(ok["reverted"])
+            self.assertFalse(wt_ok.exists())
+            self.assertEqual(sorted(ok["promoted_files"]), ["a.py", "helper.py"])
+            self.assertEqual((repo / "a.py").read_text(encoding="utf-8"), "VAL = 2\n")
+            self.assertTrue((repo / "helper.py").is_file())
+            self.assertEqual(ok["sim_entry"]["files_changed"], 2)
+
+            # 2c. Conflict detection refuses to overwrite concurrent main-tree edit + abort cleans up
+            s_conf = create_worktree_session(repo, eval_cmd)
+            wt_conf = Path(s_conf["worktree_path"])
+            (wt_conf / "a.py").write_text("VAL = 2\n# wt edit\n", encoding="utf-8")
+            (repo / "a.py").write_text("VAL = 2\n# concurrent main edit\n", encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                evaluate_worktree_session(
+                    repo,
+                    problem_id="WT_CONFLICT",
+                    model="TestModel",
+                    rationale="Edit overlapping with main",
+                    predicted_outcome="Conflict detected",
+                    global_log=False,
+                )
+            # Worktree still preserved on conflict until explicitly aborted
+            self.assertTrue(wt_conf.exists())
+            self.assertIn("concurrent main edit", (repo / "a.py").read_text(encoding="utf-8"))
+            ab = abort_worktree_session(repo)
+            self.assertTrue(ab["aborted"])
+            self.assertFalse(wt_conf.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
