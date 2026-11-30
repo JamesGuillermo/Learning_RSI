@@ -18,6 +18,7 @@ IGNORED_DIRS = {
     ".crsi_local",
     ".crsi_sync",
     ".crsi_backups",
+    "other_models_opinion_add_this_folder_to_git_ignore",
     "build",
     "dist",
 }
