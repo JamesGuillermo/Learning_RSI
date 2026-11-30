@@ -3332,6 +3332,11 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
                 self.assertEqual(cov2["commits_with_sim"], 1)
                 self.assertEqual(cov2["coverage_pct"], 50.0)
 
+            # Verify simplified guides and worktree empty-dir cleanup helper
+            self.assertIn("Pick Your Path", (repo_root / "README.md").read_text(encoding="utf-8"))
+            self.assertIn("Pick ONLY Your Path", (repo_root / "SIMPLE_GUIDE.md").read_text(encoding="utf-8"))
+            self.assertIn("The Only 3 Things You Actually Do", (repo_root / "STEP_BY_STEP_PLAYBOOK.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -112,6 +112,11 @@ def _remove_worktree(root: Path, wt_path: Path) -> None:
         if confined.exists():
             shutil.rmtree(confined, ignore_errors=True)
     _run_git(["worktree", "prune"], root, check=False)
+    try:
+        if wt_root.is_dir() and not any(wt_root.iterdir()):
+            wt_root.rmdir()
+    except OSError:
+        pass
 
 
 def _cleanup_worktree_state(root: Path, wt_path: Path | None = None) -> None:

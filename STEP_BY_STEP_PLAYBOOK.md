@@ -1,372 +1,177 @@
-# Complete Setup Guide, Step-by-Step Playbook & Project Workflow (`crsi-kit v0.6.0`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.7.0`)
 
-Welcome! Whether you are setting up a brand-new PC, adding `crsi-kit` to an existing repo, switching AI models mid-project, or running safe multi-file refactors — **this guide walks you through the entire system from start to finish.**
+> **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
+> You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
 
 ---
 
-## Part 0: Overall System Workflow (How Everything Fits Together)
+## Part 1: The Only 3 Things You Actually Do
 
-Every project using `crsi-kit` follows the same **6-stage lifecycle**, whether you run commands yourself or let Antigravity / VS Code / Cursor run them for you:
+### 1. One-Time PC Setup *(run once on each computer — Python 3.11+, zero dependencies)*
+```bash
+git clone https://github.com/JamesGuillermo/Learning_RSI.git
+cd Learning_RSI
+pip install -e . --no-deps --no-build-isolation
+crsi-setup --install-antigravity
+```
+*(No terminal or code editor at all? Jump straight to **[Work Type F: Non-Coder Mode](#work-type-f-zero-code--non-coder-mode-google-sheets--gemini-web-only)** below!)*
+
+### 2. One-Time Project Setup *(run once inside any project folder)*
+```bash
+crsi-init .
+```
+This creates 4 files in your project folder:
+- **`START_PROMPT.md`** — your copy-paste prompts (Box 0, Box 1, Box 2).
+- **`SIM_LEDGER.md` + `sim_ledger.json`** — your project Diary (versioned in Git so every chat, model, and PC shares it).
+- **`eval_suite/eval.py`** — your automatic safety check.
+- **`AGENTS.md` + IDE rules** — sticky notes so Antigravity, VS Code Copilot, and Cursor automatically follow CRSI + SIM.
+
+*(Optional: add `--hooks` to install a gentle warn-only Git pre-commit reminder whenever code changes without a Diary entry.)*
+
+### 3. Every New Chat or Model Switch *(Just Copy-Paste!)*
+1. **Start of chat:** Open `START_PROMPT.md` and paste **Box 0 (Orientation Ritual)** into your AI chat.
+   - The AI runs `crsi-status`, reads past `Rejected` mistakes, checks for unfinished backups, and summarizes in 5 bullets **without editing anything**.
+2. **Give your goal:** Explain what you want in plain English and ask for a **plan first** (Box 1).
+3. **Approve one step at a time:** Say *"Approved: Step 1 only."* The AI handles snapshots, edits, checks, auto-undo on failures, and Diary logging for you.
+4. **End of chat:** Paste **Box 2 (Session-End Checklist)** so your Diary (`sim_ledger.json` + `SIM_LEDGER.md`) is committed alongside your code.
+
+*(Want to watch the AI work visually? Run **`crsi-ui`** to open the free local dashboard at `http://127.0.0.1:8765`.)*
+
+---
+
+## Part 2: Overall System Workflow (Big Picture)
+
+Here is what happens every time you use `crsi-kit` — **the left side is what you do; the right side is what runs automatically**:
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 1: ONE-TIME PC SETUP (Python 3.11+, zero required dependencies)        │
-│   pip install -e . --no-deps --no-build-isolation                            │
-│   crsi-setup --install-antigravity    (+ optional: pip install -e ".[ml]")   │
-└────────────────────────────────────┬─────────────────────────────────────────┘
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 2: INITIALIZE ANY PROJECT (run once per repository)                    │
-│   crsi-init .   (detects stacks, creates SIM diary, eval_suite/eval.py,      │
-│                  START_PROMPT.md, IDE rules & merges safely into AGENTS.md)  │
-└────────────────────────────────────┬─────────────────────────────────────────┘
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 3: HANDOFF & MEMORY RETRIEVAL (every new chat or model switch)         │
-│   crsi-status --query "<current task or error>" --context-budget 500         │
-│   crsi-sim search "<error signature>" --include-global                       │
-│   -> Surfaces open Rejected pitfalls, pending snapshots & matching lessons   │
-└────────────────────────────────────┬─────────────────────────────────────────┘
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 4: PLAN FIRST & CHECK RISK (before touching any file!)                 │
-│   1. Agree on a plain-English plan (Stage 1 of START_PROMPT.md)              │
-│   2. crsi-sim advise --target <files> --rationale "<plan>" [--problem-id ID] │
-│      -> Scores low / medium / high risk using SIM history + BM25 + rules     │
-│         (+ optional statistical/ML calibration once ledger has 25+ entries)  │
-└────────────────────────────────────┬─────────────────────────────────────────┘
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 5: SAFE EDIT -> VERIFY -> KEEP OR AUTO-REVERT                          │
-│   • Single / Few Files:                                                      │
-│       crsi-run snapshot --target <f> [--fast-eval-cmd ...] [--cache-eval]    │
-│       --> Make ONE focused edit                                              │
-│       crsi-run evaluate --problem-id ID --model M --rationale "..." ...      │
-│   • Multi-File Git Refactor:                                                 │
-│       crsi-run worktree start --eval-cmd "python eval_suite/eval.py"         │
-│       --> Edit freely inside isolated .crsi_worktrees/<id>/                  │
-│       crsi-run worktree evaluate --problem-id ID --model M --rationale "..." │
-│   -> Hard security gate (`blocking_failures`) & evaluator anti-tamper guard  │
-│   -> Automatically logs v1.2 telemetry + updates local FTS5/BM25 index       │
-└────────────────────────────────────┬─────────────────────────────────────────┘
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ STAGE 6: VISUAL STUDIO, CLOUD SYNC & SHARING                                 │
-│   crsi-ui                        (live ComfyUI-style dashboard on localhost) │
-│   crsi-sync push --dry-run       (optional private Google Drive/Sheet sync)  │
-│   crsi-sync export-community     (anonymized lessons safe to share publicly) │
-└──────────────────────────────────────────────────────────────────────────────┘
+  WHAT YOU DO (4 Easy Steps)            WHAT CRSI-KIT DOES AUTOMATICALLY
+  ──────────────────────────            ────────────────────────────────
+  1. Paste Box 0 in a new chat   ───▶   crsi-status --query "<task>" --context-budget 800
+                                        • Reads SIM Diary + BM25 search + cross-project lessons
+                                        • Flags pending snapshots/worktrees & past Rejected traps
+
+  2. Describe goal & approve     ───▶   crsi-sim advise --target <files> --rationale "<plan>"
+     plain-English plan                 • Scores edit risk (low / medium / high) BEFORE edits
+                                        • Warns on sensitive paths, hotspots & past rejections
+
+  3. Say "Approve Step 1"        ───▶   crsi-run snapshot (1-2 files) OR crsi-run worktree (new/3+ files)
+                                        • Saves clean backup / isolated Git worktree
+                                        • Blocks repeated/paraphrased bad ideas & eval tampering
+                                        • Runs Tier 1 fast check + full check with hard security gates
+                                        • Keeps verified improvements OR auto-reverts regressions
+                                        • Logs Accepted & Rejected entries to sim_ledger.json v1.2
+
+  4. Paste Box 2 at session end  ───▶   crsi-sim log-check + git commit (code + sim_ledger.json)
+                                        • Optional: crsi-sim promote <SIM-id> graduates proven rules
+                                          into AGENTS.md so future models inherit them automatically
 ```
 
-### Quick Command Cheat Sheet (When to Use What)
-
-| Situation | Command |
-| :--- | :--- |
-| First time on a PC | `pip install -e . --no-deps --no-build-isolation` then `crsi-setup --install-antigravity` |
-| Adding CRSI to a project | `crsi-init .` (or `--ide antigravity` / `--ide vscode` / `--ide cursor` / `--ide minimal`) |
-| Starting a new chat / switching models | `crsi-status` or `crsi-status --query "<task>" --context-budget 500` |
-| Searching past errors across projects | `crsi-sim search "<keyword or error>" --include-global` |
-| Checking if a planned edit is risky | `crsi-sim advise --target <file> --rationale "<plan>"` |
-| Safe single-file edit cycle | `crsi-run snapshot ...` → edit → `crsi-run evaluate ...` (`crsi-run abort` to undo) |
-| Safe multi-file Git refactor | `crsi-run worktree start ...` → edit in worktree → `crsi-run worktree evaluate ...` |
-| Inspecting / clearing eval cache | `crsi-run cache status` / `crsi-run cache clear` |
-| Watching live pipeline & diffs in browser | `crsi-ui` (opens `http://127.0.0.1:8765`) |
-| Sharing anonymized lessons | `crsi-sync export-community` |
-
 ---
 
-## First: What Is That `M↓ WORKFLOW.md` File?
+## Part 3: Choose ONLY Your Type of Work
 
-If you see files with **`M↓`** next to them (like `M↓ WORKFLOW.md`, `M↓ README.md`, `M↓ SIMPLE_GUIDE.md`):
-- **`M↓` means "Markdown"** — a simple readable instruction page (headings and bullet points).
-- You do **not** run `.md` files like computer programs; you just **read** them.
-- Inside **`workflows/`**, each `WORKFLOW.md` is a recipe card for a specific stack:
-  - `workflows/sheets_appscript/WORKFLOW.md` → **Google Sheets + Apps Script**
-  - `workflows/fullstack_web/WORKFLOW.md` → **Web Apps** (TypeScript, Next.js, Firebase, Supabase, Convex, Vercel)
-  - `workflows/gmail_calendar/WORKFLOW.md` → **Gmail + Calendar**
-  - `workflows/drive_docs_slides/WORKFLOW.md` → **Google Drive + Docs + Slides**
-  - `workflows/colab_notebooks/WORKFLOW.md` → **Google Colab**
+Skip everything that doesn't match what you're building today!
 
----
-
-## Part 1: Complete Setup Guide (PC Setup → Project Setup → First Cycle)
-
-### Step A: One-Time PC Setup (Windows / macOS / Linux — Python 3.11+)
-
-1. Clone this repository and open a terminal inside it:
+### Work Type A: Google Sheets + Apps Script (`Code.gs`, Formulas, Trackers)
+1. Run `crsi-init .` in your project folder (auto-detects `apps_script`).
+2. Check `Code.gs` safely before touching your real Sheet:
    ```bash
-   git clone https://github.com/JamesGuillermo/Learning_RSI.git
-   cd Learning_RSI
+   python path/to/Learning_RSI/workflows/sheets_appscript/eval.py
    ```
-2. Install `crsi-kit` in editable mode (**100% zero external dependencies**):
-   ```bash
-   pip install -e . --no-deps --no-build-isolation
-   ```
-3. *(Optional)* Install the lightweight ML extra **only** if you want `scikit-learn` TF-IDF + LogisticRegression risk calibration on mature projects with 25+ ledger entries (without it, `crsi-kit` still works 100% using its built-in pure-Python `stdlib_nb` scorer):
-   ```bash
-   pip install -e ".[ml]"
-   ```
-4. *(Recommended for Antigravity users)* Install the global Antigravity skill & rule into `~/.gemini/config/`:
-   ```bash
-   crsi-setup --install-antigravity
-   ```
-5. *(Optional)* Verify everything is healthy on your machine:
-   ```bash
-   python -m unittest discover -s tests -v
-   python examples/readiness_sim/run_readiness_sim.py
-   python examples/sim_ab_benchmark/run_ab_benchmark.py
-   ```
+3. Paste Box 0 from `START_PROMPT.md` and ask your AI to improve `Code.gs` one tested step at a time.
+4. When verified, copy `Code.gs` into **Extensions → Apps Script** (or run `clasp push`).
 
----
-
-### Step B: Initialize Any Project Folder (`crsi-init`)
-
-Open a terminal inside **any** new or existing project folder and run:
-
-```bash
-crsi-init .                                # creates all IDE rules (merges safely into existing AGENTS.md)
-# Or pick only the IDE files you use:
-crsi-init . --ide antigravity --skip-local-rule-if-global
-crsi-init . --ide vscode                   # AGENTS.md + .github/copilot-instructions.md only
-crsi-init . --ide cursor                   # AGENTS.md + .cursor/rules/ only
-crsi-init . --ide minimal                  # ledger + eval_suite/eval.py + START_PROMPT.md + .gitignore only
-```
-
-What `crsi-init .` sets up for you:
-1. **`START_PROMPT.md`** → Copy-paste **Plan-First** prompt tailored to that repo's detected stacks and evaluator.
-2. **`sim_ledger.json` (v1.2) + `SIM_LEDGER.md`** → Your structured experiment diary (machine-readable + human-readable).
-3. **`eval_suite/eval.py`** → Starter hybrid evaluator (supports `--fast-only` for Tier 1 quick checks and full behavioral + security hygiene checks).
-4. **IDE Rule Files** → Sticky notes for Antigravity, VS Code Copilot, Cursor, and universal `AGENTS.md`.
-5. **`.gitignore` entries** → Automatically ignores temporary local caches (`.crsi_index.sqlite`, `.crsi_eval_cache.json`, `.crsi_worktrees/`, `.crsi_state.json`, `.crsi_events.jsonl`, `.crsi_local/`).
-
----
-
-### Step C: Day-to-Day Loop (Step-by-Step in Any Project)
-
-#### Step 1: Get Context When Starting a Chat or Switching AI Models
-Run `crsi-status` (or tell your AI to run it):
-```bash
-# Standard 1-page handoff briefing
-crsi-status
-
-# Task-focused BM25 retrieval compacted to fit a ~500-token prompt budget
-crsi-status --query "auth session rls" --context-budget 500
-
-# Direct BM25 search across local + cross-project memory (~/.crsi/lessons.jsonl)
-crsi-sim search "supabase_rls_guard" --include-global
-```
-This gives the AI recent history, open `Rejected` traps, any pending snapshot/worktree, matching lessons from your other local repos, and available local CLI tools.
-
-#### Step 2: Plan First (No Code Yet!) + Pre-Edit Risk Check
-1. Open `START_PROMPT.md`, paste **Box 1** (IDE) or **Box 2** (Gemini Web) into your AI chat, add your goal, and ask for a **plain-English plan first**.
-2. Before approving an edit to a sensitive or tricky file, check its risk score:
-   ```bash
-   crsi-sim advise \
-     --target supabase/migrations/001_rls.sql \
-     --problem-id "RLS_POLICY" \
-     --rationale "Restrict SELECT policy to auth.uid() = user_id"
-   ```
-   - Returns **`low`**, **`medium`**, or **`high`** risk with exact reasons, matched prior `SIM-xxxx` IDs, and recommended safeguards (e.g., *"Use `crsi-run worktree start`"* or *"Avoid repeating SIM-0003"*).
-   - You can also run this right inside the browser via **`crsi-ui`**!
-
-#### Step 3: Execute ONE Focused Change Safely
-
-##### Option 1 — Standard Single-File / Small Edit (`crsi-run snapshot` → `evaluate`)
-```bash
-# 1. Save backup + record baseline score (supports Tier 1 fail-fast & opt-in content-hash cache)
-crsi-run snapshot \
-  --target src/auth.ts \
-  --fast-eval-cmd "python eval_suite/eval.py --fast-only" \
-  --eval-cmd "python eval_suite/eval.py" \
-  --cache-eval \
-  --problem-id "AUTH_GUARD" \
-  --rationale "Require verified session before querying records"
-
-# 2. Make ONE focused edit to src/auth.ts
-#    (Check active backup anytime with `crsi-run status`, or cancel/restore with `crsi-run abort`)
-
-# 3. Evaluate, keep or auto-revert, and log to SIM v1.2
-crsi-run evaluate \
-  --problem-id "AUTH_GUARD" \
-  --model "<your-model>" \
-  --stack-tags typescript supabase \
-  --rationale "Require verified session before querying records" \
-  --predicted "All fast and full checks pass (1.000)"
-```
-
-What happens automatically behind the scenes during `evaluate`:
-- **Path confinement:** Blocks `../` traversal or symlink escapes outside your project root.
-- **Evaluator anti-tamper guard:** Verifies `eval_suite/eval.py` (and any local script in `--eval-cmd`) wasn't secretly altered mid-cycle (pass `--allow-eval-change` only when intentionally updating tests).
-- **Tiered validation (`--fast-eval-cmd`):** Runs the quick syntax/lint pre-flight first; if it fails, short-circuits immediately, skips the slow suite, and auto-reverts!
-- **Hard security gate (`blocking_failures`):** If an evaluator reports critical issues (leaked secrets, open `firestore.rules`, disabled RLS), the edit is force-**`Rejected`** and auto-reverted even if the numeric score went up.
-- **Non-target side-effect check:** Flags any unexpected edits to non-target files via SHA-256 manifest diffing.
-- **Telemetry & Cross-Project Memory:** Logs duration, exit code, lines added/removed, and `failure_signatures` to `sim_ledger.json`, refreshes `.crsi_index.sqlite`, and appends sanitized lessons to `~/.crsi/lessons.jsonl`.
-
-##### Option 2 — Multi-File Git Refactor (`crsi-run worktree`)
-When a refactor touches **3+ files** or adds/deletes files across folders in a Git repo, isolate the entire experiment in a detached Git worktree so your main working tree stays 100% untouched until tests pass:
-
-```bash
-# 1. Spawn an isolated worktree under .crsi_worktrees/<session-id>/ (mirrors current uncommitted edits too)
-crsi-run worktree start \
-  --fast-eval-cmd "python eval_suite/eval.py --fast-only" \
-  --eval-cmd "python eval_suite/eval.py"
-
-# 2. Make your multi-file edits inside the printed worktree path
-#    (Check status with `crsi-run worktree status`, or discard cleanly with `crsi-run worktree abort`)
-
-# 3. Grade inside the worktree:
-#    - Accepted -> conflict-checked promotion into your main repo + worktree removed!
-#    - Rejected -> worktree deleted with zero residue left in your main repo!
-crsi-run worktree evaluate \
-  --problem-id "MULTI_FILE_REFACTOR" \
-  --model "MyModel" \
-  --rationale "Split monolithic handler into auth + billing modules" \
-  --predicted "All tests pass cleanly (1.000)"
-```
-
-#### Step 4: Watch Live in CRSI Studio (`crsi-ui`)
-Launch the zero-dependency localhost dashboard anytime:
-```bash
-crsi-ui
-```
-- Streams live updates over SSE at `http://127.0.0.1:8765` (strictly localhost-only with CSRF token protection on POST actions).
-- Toggle **Simple Mode** vs **Under-the-Hood** and **Light Mode** vs **Dark ComfyUI**.
-- Click any of the **6 pipeline nodes** to inspect diffs and evaluator output, use live **BM25 search** on your Diary, run **Pre-Edit Risk Checks** directly in the UI, or click **Run Safety Check** / **Undo Pending Backup** / **Export Safe Lessons**.
-- **Offline Viewer:** Anyone can open `crsi_kit/ui_assets/index.html` directly in a browser and drag-and-drop `sim_ledger.json` or a Google Sheets CSV with zero installation and zero uploads.
-
----
-
-## Part 2: Choose Your Type of Work (Step-by-Step by Workflow)
-
-Find the type of work you're doing today and follow **only** that section!
-
----
-
-### Work Type A: Google Sheets + Apps Script (`Code.gs`, Formulas, Compliance Trackers)
-*Best for: tracking forms, auto-calculating columns, coloring rows, compliance logs.*
-
-1. **In your project folder:** Run `crsi-init .` (auto-detects `apps_script` if `appsscript.json` or `.gs` files exist).
-2. **Test your script BEFORE touching your real Google Sheet:**
-   - Check `workflows/sheets_appscript/Code.gs` for a safe starter template.
-   - Run the safety quiz (syntax + dangerous delete checks):
-     ```bash
-     python path/to/Learning_RSI/workflows/sheets_appscript/eval.py
-     ```
-3. **Make changes safely:**
-   - Always test on a **copy** of your Sheet first or check with `eval.py` + `crsi-run`.
-   - Ask Antigravity: *"Run `crsi-status`, check risk, propose 1 change to `Code.gs`, run `crsi-run` with `eval.py`, and log the result."*
-4. **Deploy when verified:** Copy-paste tested `Code.gs` into **Extensions → Apps Script**, or push with `clasp push`.
-
----
-
-### Work Type B: Full-Stack Web Apps (`TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`)
-*Best for: dashboards, appointment forms, compliance scanners, React/Next.js web apps.*
-
-1. **Initialize the repo:**
-   ```bash
-   crsi-init .
-   ```
-   Automatically detects stacks, package manager (`pnpm`/`yarn`/`bun`/`npm`), and test runners (`pytest`/`unittest`), and sets the best evaluator command.
-2. **Run the built-in Security & Guardrail Check:**
-   Catches leaked API keys, wide-open `firestore.rules`, client-side Supabase secret keys, or real personal emails accidentally left in code:
+### Work Type B: Full-Stack Web Apps (`TypeScript`, `Next.js`, `Firebase`, `Supabase`, `Convex`, `Vercel`)
+1. Run `crsi-init .` in your repo (auto-detects stacks, package manager, and test runner).
+2. Run the security guardrail check anytime (catches leaked keys, open `firestore.rules`, client-side Supabase secrets):
    ```bash
    python path/to/Learning_RSI/workflows/fullstack_web/eval_stack.py --project-dir .
    ```
-   *(Add `--run-tsc` to include TypeScript compiler checks!)*
-3. **Iterate safely with CRSI:**
-   - Use `crsi-sim advise` before editing `firestore.rules`, SQL migrations, or auth middleware.
-   - Use `crsi-run snapshot --fast-eval-cmd ... --cache-eval` for single-file fixes, or `crsi-run worktree` for multi-file refactors.
-   - Tag entries (`--stack-tags supabase typescript`) so sanitized lessons carry over to your next web app!
+3. Paste Box 0 from `START_PROMPT.md`. Let your AI run `crsi-sim advise` before touching auth/rules/SQL, and use `crsi-run worktree` for multi-file refactors.
 
----
+### Work Type C: Gmail + Google Calendar (Inbox & Schedule Cleanup)
+1. Edit `workflows/gmail_calendar/triage_rules.json` (keep `"auto_send": false` so AI creates **drafts only**).
+2. Verify with `python workflows/gmail_calendar/eval.py`.
+3. Paste the **Antigravity Daily Triage Prompt** from `workflows/gmail_calendar/WORKFLOW.md`.
 
-### Work Type C: Gmail + Google Calendar (Emails & Schedule Cleanup)
-*Best for: sorting messy inboxes, catching urgent client emails, finding overlapping meetings.*
-
-1. **Customize rules:** Edit `workflows/gmail_calendar/triage_rules.json` (keep `"auto_send": false` so AI **never** sends emails automatically).
-2. **Verify safety rules:**
-   ```bash
-   python workflows/gmail_calendar/eval.py
-   ```
-3. **Use inside Antigravity:** Paste the **Antigravity Daily Triage Prompt** from `workflows/gmail_calendar/WORKFLOW.md`. Antigravity creates **drafts only** and flags calendar overlaps before touching anything.
-
----
-
-### Work Type D: Google Drive + Docs + Slides (Reports, Notes, Presentations)
-*Best for: turning messy notes into neat Google Docs or clean Slide decks.*
-
-1. **Verify the density-guarded builder:**
-   ```bash
-   python workflows/drive_docs_slides/eval.py
-   ```
-2. **Build & upload:** Ask Antigravity to convert your notes using `workflows/drive_docs_slides/pipeline_builder.py`, verify with `eval.py`, and upload via `gdrive`.
-
----
+### Work Type D: Google Drive + Docs + Slides (Reports & Decks)
+1. Verify the slide-density builder: `python workflows/drive_docs_slides/eval.py`.
+2. Ask Antigravity to convert your notes via `workflows/drive_docs_slides/pipeline_builder.py`, check with `eval.py`, and upload via `gdrive`.
 
 ### Work Type E: Python + Google Colab (`.ipynb` Notebooks)
-*Best for: data cleanup, charts, CSV processing, or analysis notebooks.*
-
-1. Write normal Python with `# %% [markdown]` and `# %%` cell markers (see `workflows/colab_notebooks/starter_crsi_analysis.py`).
-2. **Test every cell locally BEFORE uploading to Colab:**
-   ```bash
-   python workflows/colab_notebooks/eval.py
-   ```
-3. **Build `.ipynb`:**
-   ```bash
-   python workflows/colab_notebooks/notebook_builder.py your_script.py --out your_notebook.ipynb
-   ```
-
----
+1. Write Python with `# %% [markdown]` and `# %%` cell markers (see `workflows/colab_notebooks/starter_crsi_analysis.py`).
+2. Test every cell locally in 1 second: `python workflows/colab_notebooks/eval.py`.
+3. Build `.ipynb`: `python workflows/colab_notebooks/notebook_builder.py your_script.py --out your_notebook.ipynb`.
 
 ### Work Type F: Zero-Code / Non-Coder Mode (Google Sheets + Gemini Web Only)
-*Best for: teammates or friends who don't use code editors, Python, or terminals.*
+*Best for teammates who never open a terminal or code editor.*
 
-Open `non_coder_pack/README_NON_CODERS.md` and follow its 3 steps:
+Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md)**:
 1. Import `non_coder_pack/SIM_Master_Ledger_Template.csv` into a Google Sheet named `SIM_Master_Ledger`.
 2. *(Optional)* Paste `non_coder_pack/Apps_Script_Starter.gs` into **Extensions → Apps Script** for a `SIM Diary` menu.
 3. Save `non_coder_pack/GEMINI_WEB_START_PROMPT.md` as a Gemini Gem (or paste into `gemini.google.com`).
-4. *(Bonus)* Open `crsi_kit/ui_assets/index.html` in any browser and drop your exported CSV to visualize progress offline!
+4. *(Bonus)* Open `crsi_kit/ui_assets/index.html` in any browser and drag-and-drop your exported CSV offline!
 
 ---
 
-## Part 3: Switching Accounts, Caching & Sharing Safely
+## Part 4: Using Multiple PCs & Sharing Safely
 
-### Switching Google Accounts (Personal vs. Work)
-Private Drive/Sheet IDs live in `~/.crsi/profiles.json` (never committed to Git):
-```bash
-crsi-setup --profile work --account work@example.com --folder-id <DRIVE_FOLDER_ID> --sheet-id <SHEET_ID> --doc-id <DOC_ID>
-crsi-setup --use-profile personal
-crsi-setup --use-profile work
-```
-
-### Managing the Local Eval Cache
-When using `--cache-eval`, unchanged snapshots reuse cached evaluator results (a 1-byte edit invalidates immediately):
-```bash
-crsi-run cache status
-crsi-run cache clear
-```
-
-### Cloud Sync & Sharing Anonymized Lessons
-```bash
-# Merge into a multi-project cloud CSV without overwriting other repos
-crsi-sync export --merge-csv path/to/SIM_Master_Ledger.csv
-
-# Preview or push to Google Drive (gracefully falls back to manual instructions if CLI/SSL fails)
-crsi-sync push --dry-run
-
-# Export anonymized lessons with emails, paths, Drive URLs, and project names stripped
-crsi-sync export-community
-```
+- **Moving to another PC (same project):**
+  1. `git pull` — `sim_ledger.json` and `SIM_LEDGER.md` travel automatically with your repository.
+  2. To avoid entry ID collisions when logging on two PCs offline before syncing, set `CRSI_ID_MODE=multi-device` (generates `SIM-<device>-<ts>-<rand4>` IDs) and combine ledgers anytime with:
+     ```bash
+     crsi-sim merge path/to/other_sim_ledger.json
+     ```
+- **Moving cross-project lessons (`~/.crsi/lessons.jsonl`) to a new PC:**
+  ```bash
+  # On PC 1:
+  crsi-sync lessons export --out global_lessons.jsonl
+  # On PC 2:
+  crsi-sync lessons import --in global_lessons.jsonl
+  ```
+- **Switching Google Accounts (Personal vs. Work):**
+  Private Drive/Sheet IDs live in `~/.crsi/profiles.json` (never committed to Git):
+  ```bash
+  crsi-setup --profile work --account work@example.com --folder-id <DRIVE_FOLDER_ID> --sheet-id <SHEET_ID> --doc-id <DOC_ID>
+  crsi-setup --use-profile work
+  ```
+- **Sharing lessons publicly with friends (zero PII):**
+  ```bash
+  crsi-sync export-community
+  ```
 
 ---
 
-## Part 4: Quick FAQ
+## Part 5: Optional Power-User Reference (`v0.7.0`)
 
-- **Do I HAVE to type `crsi-run` / `crsi-sim` commands myself?**  
-  **No!** Inside Antigravity, VS Code, or Cursor, just paste `START_PROMPT.md` and say *"Run `crsi-status` and `crsi-sim advise` first, show me your plan, then use `crsi-run` for each approved step."*
-- **What if I intentionally need to update `eval_suite/eval.py`?**  
-  Pass `--allow-eval-change` to `crsi-run evaluate` so the anti-tamper guard permits your intentional test edit.
-- **When does the optional ML risk scorer activate?**  
-  Only once a project ledger has **25+ labeled Accepted/Rejected entries** (with at least 3 of each). Below 25 entries, `crsi-sim advise` relies 100% on transparent deterministic rules + BM25 search.
-- **How do I prove `crsi-kit` is clean before pushing to GitHub?**  
-  Run `python -m unittest discover -s tests -v` (includes `tests/test_hygiene.py` privacy scan) and `python examples/readiness_sim/run_readiness_sim.py` (32/32 end-to-end checks).
+*You can ignore this table until you want extra speed, automation, or self-tuning!*
+
+| Need | Command |
+| :--- | :--- |
+| **Start of chat / model switch** | `crsi-status --query "<task>" --context-budget 800` |
+| **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |
+| **Check pre-edit risk before modifying files** | `crsi-sim advise --target <file...> --rationale "<plan>"` |
+| **Single-file safe cycle (fast pre-flight + cache)** | `crsi-run snapshot --target <f> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` → edit → `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` |
+| **Multi-file Git refactor (isolated sandbox)** | `crsi-run worktree start --eval-cmd "python eval_suite/eval.py"` → edit in worktree → `crsi-run worktree evaluate ...` *(auto-deletes worktree when done)* |
+| **Graduate a proven lesson into `AGENTS.md`** | `crsi-sim promote SIM-0018 --dry-run` (remove `--dry-run` to apply) |
+| **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
+| **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
+| **Install / remove pre-commit reminder hook** | `crsi-init . --hooks` *(warn-only)* · `crsi-init . --hooks-strict` · `crsi-init . --uninstall-hooks` |
+| **Upgrade an older v1.0/v1.1 ledger to v1.2** | `crsi-sim migrate` |
+| **Check risk advisor empirical calibration** | `crsi-sim calibrate` |
+| **Inspect / clear content-hash eval cache** | `crsi-run cache status` · `crsi-run cache clear` |
+| **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe) |
+| **Optional `scikit-learn` ML risk scorer (25+ entries)** | `pip install -e ".[ml]"` *(base install stays 100% zero-dep with pure-Python `stdlib_nb` fallback)* |
+
+---
+
+## Quick FAQ
+
+- **Why did `.crsi_worktrees` show up or turn red in my editor?**  
+  `.crsi_worktrees/` is a temporary Git sandbox folder used during `crsi-run worktree`. As of `v0.7.0`, it is auto-removed when empty. If your editor still shows a red dot on it, simply close any old open editor tabs that pointed to files inside the deleted worktree.
+- **Do I HAVE to type all these CLI commands myself?**  
+  **No!** Just paste **Box 0** from `START_PROMPT.md` and let your AI assistant run them for you.
+- **What if I intentionally need to edit `eval_suite/eval.py`?**  
+  Pass `--allow-eval-change` to `crsi-run evaluate` so the anti-tamper guard allows your planned test change.
+- **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, 50 unit tests, and 34 readiness simulation checks).

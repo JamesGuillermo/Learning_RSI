@@ -2,6 +2,15 @@
 
 An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system implementing **CRSI + SIM** (`arXiv:2611.18856v1`) for **Antigravity**, **VS Code**, **Cursor**, **Gemini Web App**, **Google Workspace**, and full-stack web projects.
 
+### Start Here — Pick Your Path (Don't Read Everything!)
+
+| Who You Are | Open This Only | What You Actually Do |
+| :--- | :--- | :--- |
+| **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
+| **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
+| **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.7.0` power-user tools. |
+
 ---
 
 ## Daily Use (10-Line Card)

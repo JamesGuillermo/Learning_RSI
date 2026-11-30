@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T20:01:43+08:00`
-- **Totals:** 31 entries (19 Accepted, 9 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T20:16:46+08:00`
+- **Totals:** 32 entries (20 Accepted, 9 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -39,6 +39,7 @@
 | SIM-0029 | `PHASE4_HARNESS_AND_PROMOTE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/harness_eval.py, crsi_kit/sim_store.py, tests/test_crsi_kit.py` | Add crsi_kit/harness_eval.py (harness optimization mode with blocking guardrail checks and optional executor hook) and crsi-sim promote (idempotent AGENTS.md Learned Rules graduation) | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0030 | `HARNESS_PROMOTE_LESSONS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `AGENTS.md` | Graduate proven Windows lock, signature verification, and self-hosting lessons into AGENTS.md Learned Rules | 2/2 self-eval (fast-only) checks passed (score=1.000) |
 | SIM-0031 | `PHASE5_CALIBRATION_AND_V070` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, README.md, crsi_kit/__init__.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/RESULTS.md, pyproject.toml, tests/test_crsi_kit.py` | Add causal crsi-sim calibrate, dogfooding coverage audit, real transfer trial protocol/results, CI self-eval+harness steps, and v0.7.0 bump | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0032 | `SIMPLIFY_GUIDES_AND_WORKTREE_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, tests/test_crsi_kit.py` | Auto-remove empty .crsi_worktrees folder after session cleanup and simplify README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK into calm Pick-Your-Path guides for non-technical and daily users | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
