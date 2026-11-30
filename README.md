@@ -4,6 +4,22 @@ An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system im
 
 ---
 
+## Daily Use (10-Line Card)
+
+```bash
+pip install -e . --no-deps --no-build-isolation        # 1. One-time PC setup (Python 3.11+)
+crsi-init .                                            # 2. One-time per project (ledger, eval, START_PROMPT.md)
+crsi-status --query "<task>" --context-budget 800      # 3. Start of EVERY new chat or model switch
+crsi-sim advise --target <file> --rationale "<plan>"   # 4. Pre-edit risk check before modifying code
+crsi-run snapshot --target <file> --eval-cmd "<cmd>"   # 5a. 1-2 existing files -> make 1 edit -> crsi-run evaluate ...
+crsi-run worktree start --eval-cmd "<cmd>"             # 5b. New or 3+ files -> edit in worktree -> crsi-run worktree evaluate ...
+crsi-ui                                                # 6. Optional live dashboard (http://127.0.0.1:8765)
+git add sim_ledger.json SIM_LEDGER.md <changed files>  # 7. Commit SIM memory alongside code
+```
+> Copy **Box 0** from `START_PROMPT.md` at the start of any new chat or model switch so the AI orients itself before touching files. Full reference: [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md).
+
+---
+
 ## Why Use This?
 
 Without memory across sessions, switching AI models or starting a new repository makes AI assistants forget *why* rules exist and repeat the same broken edits.
@@ -17,11 +33,12 @@ Without memory across sessions, switching AI models or starting a new repository
 6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, BM25 memory search, an interactive Pre-Edit Risk Advisor (`/api/advise`), token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
 7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Optional `crsi-kit[ml]` & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in calibrated historical probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a built-in pure-Python Naive Bayes fallback (`stdlib_nb`) — keeping core `crsi-kit` 100% zero-dependency.
 
-### Reproducible `SIM vs no-SIM` Benchmark (`examples/sim_ab_benchmark/run_ab_benchmark.py`)
+### Mechanism Simulation / Regression Benchmark (`examples/sim_ab_benchmark/run_ab_benchmark.py`)
 
-Run `python examples/sim_ab_benchmark/run_ab_benchmark.py` (offline, < 3 seconds, 6 paired multi-session tasks):
+Run `python examples/sim_ab_benchmark/run_ab_benchmark.py` (offline, < 3 seconds, 6 paired tasks).  
+*Note: Uses scripted deterministic agents to verify CRSI+SIM loop mechanics (duplicate blocking, auto-revert, blocking gates, tiered eval) — it is a mechanism regression test, not an empirical measurement of live LLM behavior.*
 
-| Metric | `no-SIM` (Stateless Handoffs) | `CRSI+SIM` |
+| Metric | `no-SIM` (Scripted Stateless) | `CRSI+SIM` (Scripted w/ Loop) |
 | :--- | :---: | :---: |
 | **Tasks Solved** | 1 / 6 (16.7%) | **6 / 6 (100.0%)** |
 | **Repeated Failed Approaches** | 11 | **0** |
@@ -78,7 +95,7 @@ crsi-run snapshot \
 # Make ONE focused edit (use `crsi-run status` or `crsi-run abort` anytime)
 crsi-run evaluate \
   --problem-id "AUTH_GUARD" \
-  --model "Gemini 4 Hydrogen (High)" \
+  --model "<your-model>" \
   --stack-tags typescript supabase \
   --rationale "Require session check before query" \
   --predicted "All checks pass (1.000)"

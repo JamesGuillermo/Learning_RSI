@@ -99,6 +99,6 @@ crsi-sync export-community
 
 ## 5. Your 3-Step "Try It Today" Checklist
 
-1. **See the proof in 3 seconds:** Run `python examples/sim_ab_benchmark/run_ab_benchmark.py` (compares `no-SIM` vs `CRSI+SIM` offline: solved tasks `1/6 -> 6/6`, repeat failures `11 -> 0`).
+1. **See the mechanism simulation in 3 seconds:** Run `python examples/sim_ab_benchmark/run_ab_benchmark.py` (scripted offline simulation verifying how the duplicate guard and auto-revert stop repeat failures `11 -> 0`).
 2. **Pick ONE of your existing project folders** and run `crsi-init .` inside it, then open `START_PROMPT.md` or launch `crsi-ui`.
 3. **Want detailed instructions for every workflow?** Open [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) for the complete end-to-end guide!

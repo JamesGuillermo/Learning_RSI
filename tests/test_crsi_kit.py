@@ -2925,6 +2925,80 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             )
             self.assertNotIn("backfilled", normal)
 
+    def test_v070_phase1_status_worktree_next_action_and_ritual_start_prompt(self) -> None:
+        """v0.7.0 Phase 1: worktree-aware crsi-status next actions, ritual START_PROMPT, failure_signatures sanitization, and field trial log."""
+        from crsi_kit.status import build_status, render_markdown
+
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertTrue((repo_root / "templates" / "FIELD_TRIAL_LOG.md").is_file())
+        readme_text = (repo_root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Daily Use (10-Line Card)", readme_text)
+        self.assertIn("scripted", readme_text.lower())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp) / "home"
+            fake_home.mkdir()
+
+            # 1. Missing ledger -> recommends crsi-init
+            empty = Path(tmp) / "EmptyProj"
+            empty.mkdir()
+            st_empty = build_status(empty, home_dir=fake_home, probe=False)
+            self.assertTrue(any("crsi-init" in a for a in st_empty["next_actions"]))
+
+            # 2. Initialized project (0 entries) -> recommends crsi-run baseline + ritual START_PROMPT.md
+            proj = Path(tmp) / "ReadyProj"
+            proj.mkdir()
+            (proj / "app.py").write_text("X = 1\n", encoding="utf-8")
+            bootstrap_project(proj, ide="all")
+            prompt_text = (proj / "START_PROMPT.md").read_text(encoding="utf-8")
+            self.assertIn("Orientation Ritual", prompt_text)
+            self.assertIn("Session-End Checklist", prompt_text)
+            self.assertIn("<your-model>", prompt_text)
+
+            st_nobase = build_status(proj, home_dir=fake_home, probe=False)
+            self.assertTrue(any("crsi-run baseline" in a for a in st_nobase["next_actions"]))
+
+            # 3. Clean state with >= 1 Accepted entry -> recommends plan + crsi-sim advise + snapshot/worktree
+            rec = append_entry(
+                proj / "sim_ledger.json",
+                {
+                    "problem_id": "CLEAN_INIT",
+                    "model": "<your-model>",
+                    "context": "Init",
+                    "target": "app.py",
+                    "rationale": "Initial baseline",
+                    "predicted_outcome": "1.0",
+                    "observed_outcome": "1.0",
+                    "verdict": "Accepted",
+                    "failure_signatures": ["ImportError in " + "C:" + "\\Us" + "ers\\AliceDev\\secret\\app.py"],
+                },
+            )
+            self.assertNotIn("AliceDev", rec["failure_signatures"][0])
+            self.assertIn("[USER_HOME]", rec["failure_signatures"][0])
+
+            st_clean = build_status(proj, home_dir=fake_home, probe=False)
+            self.assertTrue(any("crsi-sim advise" in a for a in st_clean["next_actions"]))
+
+            # 4. Active worktree state -> surfaced in warnings, next_actions, and rendered Markdown
+            (proj / ".crsi_worktree_state.json").write_text(
+                json.dumps(
+                    {
+                        "session_id": "wt_test_123",
+                        "created_at": "2026-11-30T10:00:00+00:00",
+                        "worktree_path": str(proj / ".crsi_worktrees" / "wt_test_123"),
+                        "eval_cmd": "python eval_suite/eval.py",
+                        "baseline_score": 1.0,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            st_wt = build_status(proj, home_dir=fake_home, probe=False)
+            self.assertTrue(st_wt["worktree"]["active"])
+            self.assertTrue(any("PENDING WORKTREE" in w for w in st_wt["warnings"]))
+            self.assertTrue(any("crsi-run worktree evaluate" in a for a in st_wt["next_actions"]))
+            md_wt = render_markdown(st_wt)
+            self.assertIn("wt_test_123", md_wt)
+
 
 if __name__ == "__main__":
     unittest.main()

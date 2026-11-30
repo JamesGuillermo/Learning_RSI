@@ -19,6 +19,7 @@ import sys
 from typing import Any, Callable
 
 from crsi_kit.events import emit_event
+from crsi_kit.git_isolation import get_worktree_status
 from crsi_kit.loop_runner import get_snapshot_status
 from crsi_kit.memory_index import search_memories
 from crsi_kit.sim_store import query_global_lessons
@@ -242,18 +243,38 @@ def build_status(
         )
         next_actions.insert(0, "Finish the pending cycle: `crsi-run evaluate ...` to keep/revert, or `crsi-run abort` to restore.")
 
+    worktree = get_worktree_status(root)
+    if worktree.get("corrupt"):
+        warnings.append(f"CORRUPT WORKTREE STATE in .crsi_worktree_state.json: {worktree.get('error', 'invalid JSON')}")
+        next_actions.insert(0, "Inspect or replace corrupt worktree state with `crsi-run worktree abort`.")
+    elif worktree.get("active"):
+        warnings.append(
+            f"PENDING WORKTREE session `{worktree.get('session_id')}` at `{worktree.get('worktree_path')}` — resolve before starting new work."
+        )
+        next_actions.insert(
+            0,
+            "Finish the pending worktree: `crsi-run worktree evaluate ...` to promote/discard, or `crsi-run worktree abort`.",
+        )
+
     stacks = detect_stacks(root)
     eval_cmd = recommend_eval_command(root, stacks)
     eval_file_missing = eval_cmd.startswith("python eval_suite/eval.py") and not (root / "eval_suite" / "eval.py").exists()
     if eval_file_missing:
         next_actions.append("Recommended eval script eval_suite/eval.py is missing; run `crsi-init .` or pass your own --eval-cmd.")
 
+    if ledger.get("exists") and "error" not in ledger and int(ledger.get("total") or 0) == 0:
+        next_actions.append(
+            f'No baseline recorded yet — run `crsi-run baseline --target <file> --eval-cmd "{eval_cmd}" --model "<your-model>"`.'
+        )
+
     open_rejections = [pid for pid, group in (ledger.get("rejected_by_problem") or {}).items() if not group["resolved_later"]]
     if open_rejections:
         next_actions.append("Unresolved Rejected problems (check before proposing): " + ", ".join(open_rejections))
 
     if not next_actions:
-        next_actions.append("Pick one problem_id, state Target/Rationale/Predicted_Outcome, then `crsi-run snapshot`.")
+        next_actions.append(
+            'Clean state — plan first, run `crsi-sim advise --target <files> --rationale "<plan>"`, then `crsi-run snapshot` (1–2 files) or `crsi-run worktree start` (new/3+ files).'
+        )
 
     clean_query = str(query or "").strip()
     relevant_memories: list[dict[str, Any]] = []
@@ -273,6 +294,7 @@ def build_status(
         "git": git_info,
         "ledger": ledger,
         "snapshot": snapshot,
+        "worktree": worktree,
         "stacks": stacks,
         "recommended_eval_cmd": eval_cmd,
         "eval_file_missing": eval_file_missing,
@@ -346,6 +368,17 @@ def _render_sections(
         )
     elif not compact_header:
         lines.append("- **Snapshot:** none pending")
+
+    wt = status.get("worktree") or {}
+    if wt.get("corrupt"):
+        lines.append(f"- **Worktree:** ⚠️ CORRUPT ({_truncate(wt.get('error'), 80)})")
+    elif wt.get("active"):
+        lines.append(
+            f"- **Worktree:** ⚠️ ACTIVE `{wt.get('session_id')}` since `{wt.get('created_at')}` "
+            f"(baseline {wt.get('baseline_score')})"
+        )
+    elif not compact_header:
+        lines.append("- **Worktree:** none pending")
 
     if not compact_header:
         cloud = status["cloud"]

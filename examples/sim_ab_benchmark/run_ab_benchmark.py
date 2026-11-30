@@ -1,13 +1,9 @@
-"""Controlled offline A/B benchmark: CRSI+SIM vs stateless no-SIM across model handoffs.
+"""Controlled mechanism simulation / regression benchmark: CRSI+SIM vs stateless no-SIM.
 
-Runs 6 realistic multi-session repair & hardening tasks using real crsi_kit primitives
-(sim_store, memory_index, loop_runner snapshot/evaluate/auto-revert/blocking-gates/tiered-eval)
-and compares identical candidate proposal streams under two conditions:
-
-1. Baseline (no-SIM): Stateless fresh sessions with no SIM diary, no duplicate guard,
-   and no auto-revert safety net.
-2. Treatment (CRSI+SIM): Full CRSI+SIM workflow with duplicate rejection pre-check,
-   BM25 memory lookup, hard blocking_failures gates, Tier 1 fail-fast, and auto-revert.
+Note: Uses scripted deterministic proposal streams (not live LLM calls) to verify
+and regression-test CRSI+SIM loop mechanics (duplicate-rejection pre-check, BM25
+lookup, hard blocking_failures gates, Tier 1 fail-fast, and auto-revert). For real
+cross-model LLM transfer evidence, see `examples/real_transfer_trial/PROTOCOL.md`.
 
 Run anytime with:
     python examples/sim_ab_benchmark/run_ab_benchmark.py
@@ -643,7 +639,8 @@ def _print_report(report: dict[str, Any]) -> None:
     b = report["baseline"]
     t = report["treatment"]
     print("=" * 78)
-    print("CRSI+SIM vs NO-SIM CONTROLLED A/B BENCHMARK (6 Multi-Session Handoff Tasks)")
+    print("CRSI+SIM vs NO-SIM MECHANISM SIMULATION / REGRESSION BENCHMARK (Scripted Agents)")
+    print("Note: Verifies loop mechanics deterministically; not a real-LLM measurement.")
     print("=" * 78)
     print(f"{'Metric':<32} | {'no-SIM':>12} | {'CRSI+SIM':>12} | {'Impact':>12}")
     print("-" * 78)

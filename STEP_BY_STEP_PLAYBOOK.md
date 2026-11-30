@@ -188,7 +188,7 @@ crsi-run snapshot \
 # 3. Evaluate, keep or auto-revert, and log to SIM v1.2
 crsi-run evaluate \
   --problem-id "AUTH_GUARD" \
-  --model "Gemini 4 Hydrogen (High)" \
+  --model "<your-model>" \
   --stack-tags typescript supabase \
   --rationale "Require verified session before querying records" \
   --predicted "All fast and full checks pass (1.000)"

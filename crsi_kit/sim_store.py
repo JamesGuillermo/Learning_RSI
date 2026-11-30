@@ -404,8 +404,8 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             "files_changed": _coerce_optional_int(entry.get("files_changed")),
             "lines_added": _coerce_optional_int(entry.get("lines_added")),
             "lines_removed": _coerce_optional_int(entry.get("lines_removed")),
-            "failure_signatures": _normalize_str_list(entry.get("failure_signatures")),
-            "blocking_failures": _normalize_str_list(entry.get("blocking_failures")),
+            "failure_signatures": [sanitize_text(s) for s in _normalize_str_list(entry.get("failure_signatures"))],
+            "blocking_failures": [sanitize_text(s) for s in _normalize_str_list(entry.get("blocking_failures"))],
         }
         if entry.get("backfilled"):
             record["backfilled"] = True

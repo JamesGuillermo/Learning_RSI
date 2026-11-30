@@ -45,12 +45,12 @@ def _render_rule_body(stacks: list[str], eval_cmd: str) -> str:
         f"- **Detected Stacks:** `{stack_line}`\n"
         f"- **Default Verification Command:** `{eval_cmd}`\n\n"
         "Before modifying any agent harness, prompt, rule, skill, `Code.gs`, or automation/application code:\n"
-        "0. On a new chat or model switch, run `crsi-status` (or `python -m crsi_kit.status`). If a pending snapshot exists, finish it (`crsi-run evaluate`) or undo it (`crsi-run abort`) — never overwrite it.\n"
-        "1. Read `sim_ledger.json` (and `SIM_LEDGER.md`) in this project first.\n"
+        "0. On a new chat or model switch, run `crsi-status --query \"<task>\" --context-budget 800` (or `python -m crsi_kit.status`). If a pending snapshot or worktree exists, finish it (`crsi-run evaluate` / `crsi-run worktree evaluate`) or undo it (`crsi-run abort` / `crsi-run worktree abort`) — never overwrite it.\n"
+        "1. Read `sim_ledger.json` (and `SIM_LEDGER.md`) in this project first, and run `crsi-sim advise --target <files> --rationale \"<plan>\"` before risky edits.\n"
         "2. Check for `Rejected` entries under the same `problem_id` or matching `stack_tags`; never repeat a rejected approach unless model/context changed and you explain why.\n"
         "3. State `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` before making 1 focused edit.\n"
-        f"4. Snapshot and evaluate empirically (`crsi-run snapshot --target <file> --eval-cmd \"{eval_cmd}\" --problem-id <ID> --rationale \"<why>\"` -> edit -> `crsi-run evaluate ...`).\n"
-        "5. Default `--gate auto` accepts non-regressing edits at a 1.0 baseline and requires strict improvement otherwise (`--gate improve` forces strict benchmark hill-climbing). Regressions auto-revert; log both `Accepted` and `Rejected` attempts to `sim_ledger.json`.\n"
+        f"4. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd \"{eval_cmd}\" --problem-id <ID> --rationale \"<why>\"` -> edit -> `crsi-run evaluate ...`. For new files or 3+ files: use `crsi-run worktree start --eval-cmd \"{eval_cmd}\"` -> edit -> `crsi-run worktree evaluate ...`.\n"
+        "5. Default `--gate auto` accepts non-regressing edits at a 1.0 baseline and requires strict improvement otherwise (`--gate improve` forces strict benchmark hill-climbing). Regressions auto-revert; log both `Accepted` and `Rejected` attempts to `sim_ledger.json` and commit the ledger with your code.\n"
     )
 
 
@@ -62,7 +62,20 @@ def _render_start_prompt(project_name: str, stacks: list[str], eval_cmd: str) ->
     stack_str = ", ".join(stacks) if stacks else "general"
     return f"""# Plan-First Start Prompts — {project_name}
 
-Copy-paste the prompt below whenever starting a new chat or switching AI models on this project.
+Copy-paste the prompts below whenever starting a new chat, switching AI models, or closing a session on this project.
+
+---
+
+## 0. New Chat / Model-Switch Orientation Ritual (Paste First!)
+
+```text
+Before doing anything on {project_name} ({stack_str}):
+1. Read `AGENTS.md` and `START_PROMPT.md`.
+2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
+3. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
+4. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, anything relevant to my task).
+Do NOT edit any files yet.
+```
 
 ---
 
@@ -76,19 +89,31 @@ Verification command: {eval_cmd}
 Operate in two stages using CRSI + Self-Improvement Memory (SIM):
 
 Stage 1 — Plan First (No Code Yet):
-1. Run `crsi-status` (or read `sim_ledger.json` / `SIM_LEDGER.md`) to check recent history, open `Rejected` approaches, any pending snapshot, and local tool notes for `{stack_str}`.
-2. Explain your proposed plan, edge cases, and limitations in plain steps so I can verify if it fits my needs. Do NOT write implementation code until I approve the plan.
+1. Run `crsi-status --query "<task>" --context-budget 800` (or read `sim_ledger.json` / `SIM_LEDGER.md`) to check recent history, open `Rejected` approaches, any pending snapshot/worktree, and local tool notes for `{stack_str}`.
+2. Run `crsi-sim advise --target <files> --rationale "<plan>"` on any risky or sensitive files.
+3. Explain your proposed plan, edge cases, and limitations in plain steps so I can verify if it fits my needs. Do NOT write implementation code until I approve the plan.
 
 Stage 2 — Build & Verify (After I Approve):
-1. Snapshot before editing (`crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`). List every file you will modify in `--target`.
+1. For 1–2 existing files: snapshot before editing (`crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`). For new files or 3+ files: use `crsi-run worktree start --eval-cmd "{eval_cmd}"`.
 2. Make ONE focused change at a time with `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome`.
 3. Never repeat an approach already marked `Rejected` under the same `Problem_ID` or stack unless context changed.
-4. Run `crsi-run evaluate` (default `--gate auto`: no regression at 1.0 baseline, strict improvement otherwise; `--gate improve` for benchmark tuning) to keep verified changes, auto-revert regressions, and log both Accepted and Rejected runs.
+4. Run `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` (or `crsi-run worktree evaluate ...`) to keep verified changes, auto-revert regressions, and log both Accepted and Rejected runs.
 ```
 
 ---
 
-## 2. Gemini Web App / Gem (No Terminal Needed)
+## 2. Session-End Checklist (Before Closing Chat)
+
+```text
+Before closing this session on {project_name}:
+1. Run `crsi-status` and confirm zero pending snapshots or worktrees.
+2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
+3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
+```
+
+---
+
+## 3. Gemini Web App / Gem (No Terminal Needed)
 
 ```text
 Before proposing code or formulas for {project_name} ({stack_str}):

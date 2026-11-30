@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T19:44:03+08:00`
-- **Totals:** 25 entries (13 Accepted, 9 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T19:47:51+08:00`
+- **Totals:** 26 entries (14 Accepted, 9 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -33,6 +33,7 @@
 | SIM-0023 | `API_SIGNATURE_MISUSE` | **Rejected** | - | - | Historical (v0.3-v0.6) | `tests/test_crsi_kit.py, examples/readiness_sim/run_readiness_sim.py` | Call init_ledger(project=...) and append_entry(**kwargs) from memory without checking function signatures | TypeError on init_ledger and append_entry during v0.6.0 Phase 4 verification |
 | SIM-0024 | `NO_DOGFOODING_V03_V06` | **Rejected** | - | - | Historical (v0.3-v0.6) | `crsi_kit` | Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run | Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hosting Rule |
 | SIM-0025 | `TRACK_ROOT_SIM_LEDGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, tests/test_hygiene.py` | Remove sim_ledger.json and SIM_LEDGER.md from .gitignore and hygiene ignore list so SIM memory travels via git pull while staying privacy-scanned | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0026 | `PHASE1_DAILY_READINESS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/init_project.py, crsi_kit/sim_store.py, crsi_kit/status.py, examples/sim_ab_benchmark/run_ab_benchmark.py, templates/FIELD_TRIAL_LOG.md, tests/test_crsi_kit.py` | Add worktree-aware crsi-status next actions, ritual-ready START_PROMPT Box 0, failure_signatures path sanitization, honest benchmark wording, 10-line README card, and FIELD_TRIAL_LOG template | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
