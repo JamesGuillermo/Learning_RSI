@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tempfile
 import time
 from typing import Any, Iterator
@@ -463,6 +465,113 @@ def migrate_ledger(ledger_path: str | Path) -> dict[str, Any]:
     }
 
 
+def check_unlogged_changes(
+    project_dir: str | Path = ".",
+    *,
+    strict: bool = False,
+    staged_only: bool = False,
+    ledger_name: str = "sim_ledger.json",
+) -> dict[str, Any]:
+    """Compare modified Git files since HEAD against new SIM ledger entries."""
+    root = Path(project_dir).resolve()
+    effective_strict = bool(strict or os.environ.get("CRSI_HOOK_STRICT", "").strip() == "1")
+    git_bin = shutil.which("git")
+    if not git_bin:
+        return {
+            "status": "ok",
+            "strict": effective_strict,
+            "changed_files": [],
+            "new_sim_entries": 0,
+            "message": "git not found on PATH; skipping log-check.",
+        }
+
+    def _git(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [git_bin, *args],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        )
+
+    top = _git(["rev-parse", "--show-toplevel"])
+    if top.returncode != 0:
+        return {
+            "status": "ok",
+            "strict": effective_strict,
+            "changed_files": [],
+            "new_sim_entries": 0,
+            "message": "Not inside a Git repository; skipping log-check.",
+        }
+
+    ledger_skip = {ledger_name, _markdown_path_for(Path(ledger_name)).name}
+    changed: set[str] = set()
+    staged_proc = _git(["diff", "--cached", "--name-only"])
+    if staged_proc.returncode == 0:
+        for line in staged_proc.stdout.splitlines():
+            rel = line.strip().replace("\\", "/")
+            if rel and rel not in ledger_skip:
+                changed.add(rel)
+    if not staged_only:
+        wt_proc = _git(["diff", "--name-only"])
+        if wt_proc.returncode == 0:
+            for line in wt_proc.stdout.splitlines():
+                rel = line.strip().replace("\\", "/")
+                if rel and rel not in ledger_skip:
+                    changed.add(rel)
+
+    changed_list = sorted(changed)
+    ledger_path = root / ledger_name
+    current_count = 0
+    if ledger_path.exists():
+        try:
+            current_count = len(load_ledger(ledger_path).get("entries") or [])
+        except (OSError, ValueError):
+            current_count = 0
+
+    head_count = 0
+    has_head = _git(["rev-parse", "--verify", "HEAD"]).returncode == 0
+    if has_head:
+        show = _git(["show", f"HEAD:{ledger_name}"])
+        if show.returncode == 0 and show.stdout.strip():
+            try:
+                head_data = json.loads(show.stdout)
+                head_count = len(head_data.get("entries") or [])
+            except json.JSONDecodeError:
+                head_count = 0
+
+    new_entries = max(0, current_count - head_count)
+    if not changed_list:
+        return {
+            "status": "ok",
+            "strict": effective_strict,
+            "changed_files": [],
+            "new_sim_entries": new_entries,
+            "message": "No non-ledger tracked code changes detected.",
+        }
+    if new_entries > 0:
+        return {
+            "status": "ok",
+            "strict": effective_strict,
+            "changed_files": changed_list,
+            "new_sim_entries": new_entries,
+            "message": f"OK: {len(changed_list)} file(s) changed with {new_entries} new SIM entry(ies) logged.",
+        }
+    status = "blocked" if effective_strict else "warn"
+    return {
+        "status": status,
+        "strict": effective_strict,
+        "changed_files": changed_list,
+        "new_sim_entries": 0,
+        "message": (
+            f"{status.upper()}: {len(changed_list)} file(s) changed since HEAD with 0 new SIM entries in {ledger_name}. "
+            "Route edits through `crsi-run` (or bypass trivial typo commits with `git commit --no-verify`)."
+        ),
+    }
+
+
 def find_prior_attempts(
     ledger_path: str | Path,
     problem_id: str | None = None,
@@ -647,6 +756,11 @@ def _build_cli() -> argparse.ArgumentParser:
 
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
     sub.add_parser("migrate", help="Upgrade sim_ledger.json to schema v1.2, regenerate SIM_LEDGER.md, and rebuild search index")
+
+    p_lc = sub.add_parser("log-check", help="Check whether tracked code changes since HEAD have at least one new SIM entry")
+    p_lc.add_argument("--strict", action="store_true", help="Exit 1 when code changed with 0 new SIM entries (or set CRSI_HOOK_STRICT=1)")
+    p_lc.add_argument("--staged", action="store_true", help="Inspect only staged Git changes (used by pre-commit hook)")
+    p_lc.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
 
 
@@ -727,6 +841,19 @@ def main(argv: list[str] | None = None) -> int:
         summary = migrate_ledger(args.ledger)
         print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
+    if args.command == "log-check":
+        ledger_path = Path(args.ledger).resolve()
+        report = check_unlogged_changes(
+            ledger_path.parent,
+            strict=args.strict,
+            staged_only=args.staged,
+            ledger_name=ledger_path.name,
+        )
+        if args.as_json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print(report["message"])
+        return 1 if report["status"] == "blocked" else 0
     return 1
 
 

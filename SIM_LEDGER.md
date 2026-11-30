@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T19:47:51+08:00`
-- **Totals:** 26 entries (14 Accepted, 9 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T19:51:09+08:00`
+- **Totals:** 27 entries (15 Accepted, 9 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -34,6 +34,7 @@
 | SIM-0024 | `NO_DOGFOODING_V03_V06` | **Rejected** | - | - | Historical (v0.3-v0.6) | `crsi_kit` | Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run | Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hosting Rule |
 | SIM-0025 | `TRACK_ROOT_SIM_LEDGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, tests/test_hygiene.py` | Remove sim_ledger.json and SIM_LEDGER.md from .gitignore and hygiene ignore list so SIM memory travels via git pull while staying privacy-scanned | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0026 | `PHASE1_DAILY_READINESS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/init_project.py, crsi_kit/sim_store.py, crsi_kit/status.py, examples/sim_ab_benchmark/run_ab_benchmark.py, templates/FIELD_TRIAL_LOG.md, tests/test_crsi_kit.py` | Add worktree-aware crsi-status next actions, ritual-ready START_PROMPT Box 0, failure_signatures path sanitization, honest benchmark wording, 10-line README card, and FIELD_TRIAL_LOG template | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0027 | `PHASE2_ENFORCEMENT_HOOK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/init_project.py, crsi_kit/sim_store.py, tests/test_crsi_kit.py` | Add crsi-sim log-check (warn/strict) and optional crsi-init --hooks/--hooks-strict/--uninstall-hooks with backup-safe custom hook preservation | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

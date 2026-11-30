@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+import shutil
+import stat
+import subprocess
 from typing import Any
 
 from crsi_kit.eval_cache import EVAL_CACHE_SIDE_FILES
@@ -28,6 +32,8 @@ GITIGNORE_ENTRIES = (
 VALID_IDES = ("all", "antigravity", "vscode", "cursor", "minimal")
 MANAGED_START = "<!-- crsi:start -->"
 MANAGED_END = "<!-- crsi:end -->"
+HOOK_START = "# --- crsi-sim-hook:start ---"
+HOOK_END = "# --- crsi-sim-hook:end ---"
 IDE_TARGET_KEYS: dict[str, tuple[str, ...]] = {
     "all": ("rule", "agents_md", "copilot_instructions", "cursor_rule", "start_prompt"),
     "antigravity": ("rule", "start_prompt"),
@@ -565,6 +571,95 @@ def bootstrap_project(
     return created
 
 
+def _resolve_pre_commit_hook_path(project_dir: Path) -> Path:
+    git_bin = shutil.which("git")
+    if not git_bin:
+        raise RuntimeError("git executable not found on PATH; cannot manage Git hooks.")
+    proc = subprocess.run(
+        [git_bin, "rev-parse", "--git-path", "hooks/pre-commit"],
+        cwd=str(project_dir),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"'{project_dir}' is not inside a Git repository.")
+    raw = proc.stdout.strip()
+    path = Path(raw)
+    return path if path.is_absolute() else (project_dir / path).resolve()
+
+
+def _render_hook_block(strict: bool = False) -> str:
+    strict_flag = " --strict" if strict else ""
+    return (
+        f"{HOOK_START}\n"
+        f"# CRSI + SIM pre-commit check (set CRSI_HOOK_STRICT=1 to block; bypass trivial typos with git commit --no-verify)\n"
+        f"if command -v crsi-sim >/dev/null 2>&1; then\n"
+        f"  crsi-sim log-check --staged{strict_flag} || exit 1\n"
+        f"elif command -v python >/dev/null 2>&1; then\n"
+        f"  python -m crsi_kit.sim_store log-check --staged{strict_flag} || exit 1\n"
+        f"fi\n"
+        f"{HOOK_END}\n"
+    )
+
+
+def install_git_hook(project_dir: str | Path, *, strict: bool = False) -> dict[str, Any]:
+    """Install or update a backup-safe CRSI pre-commit hook without clobbering existing hooks."""
+    root = Path(project_dir).resolve()
+    hook_path = _resolve_pre_commit_hook_path(root)
+    hook_path.parent.mkdir(parents=True, exist_ok=True)
+    block = _render_hook_block(strict=strict)
+    backup_path: Path | None = None
+
+    if hook_path.exists():
+        existing = hook_path.read_text(encoding="utf-8", errors="replace")
+        if HOOK_START in existing and HOOK_END in existing:
+            s_idx = existing.index(HOOK_START)
+            e_idx = existing.index(HOOK_END) + len(HOOK_END)
+            updated = existing[:s_idx].rstrip() + ("\n\n" if existing[:s_idx].strip() else "") + block + existing[e_idx:].lstrip("\n")
+        else:
+            backup_path = hook_path.with_name("pre-commit.crsi-backup")
+            if not backup_path.exists():
+                shutil.copy2(hook_path, backup_path)
+            updated = existing.rstrip() + "\n\n" + block
+    else:
+        updated = "#!/bin/sh\n\n" + block
+
+    hook_path.write_text(updated, encoding="utf-8", newline="\n")
+    try:
+        mode = hook_path.stat().st_mode
+        hook_path.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    except OSError:
+        pass
+    return {
+        "installed": True,
+        "strict": bool(strict),
+        "hook_path": str(hook_path),
+        "backup_path": str(backup_path) if backup_path else None,
+    }
+
+
+def uninstall_git_hook(project_dir: str | Path) -> dict[str, Any]:
+    """Remove only the managed CRSI block from .git/hooks/pre-commit, preserving any user hook."""
+    root = Path(project_dir).resolve()
+    hook_path = _resolve_pre_commit_hook_path(root)
+    if not hook_path.exists():
+        return {"removed": False, "hook_path": str(hook_path), "preserved_custom_hook": False}
+    existing = hook_path.read_text(encoding="utf-8", errors="replace")
+    if HOOK_START not in existing or HOOK_END not in existing:
+        return {"removed": False, "hook_path": str(hook_path), "preserved_custom_hook": True}
+    s_idx = existing.index(HOOK_START)
+    e_idx = existing.index(HOOK_END) + len(HOOK_END)
+    remaining = (existing[:s_idx].rstrip() + "\n" + existing[e_idx:].lstrip()).strip()
+    if not remaining or remaining == "#!/bin/sh":
+        hook_path.unlink(missing_ok=True)
+        return {"removed": True, "hook_path": str(hook_path), "preserved_custom_hook": False}
+    hook_path.write_text(remaining + "\n", encoding="utf-8", newline="\n")
+    return {"removed": True, "hook_path": str(hook_path), "preserved_custom_hook": True}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Bootstrap CRSI + SIM into any project folder.")
     parser.add_argument("target_dir", help="Target project directory path")
@@ -582,7 +677,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Skip .agents/rules/crsi-sim.md if the global Antigravity rule is installed",
     )
     parser.add_argument("--overwrite-templates", action="store_true", help="Overwrite rule/eval templates")
+    parser.add_argument("--hooks", action="store_true", help="Install optional CRSI pre-commit hook (warn-only by default)")
+    parser.add_argument("--hooks-strict", action="store_true", help="Install CRSI pre-commit hook in strict blocking mode")
+    parser.add_argument("--uninstall-hooks", action="store_true", help="Remove CRSI managed block from Git pre-commit hook")
     args = parser.parse_args(argv)
+
+    if args.uninstall_hooks:
+        print(json.dumps(uninstall_git_hook(args.target_dir), indent=2))
+        return 0
 
     result = bootstrap_project(
         args.target_dir,
@@ -592,6 +694,8 @@ def main(argv: list[str] | None = None) -> int:
         ide=args.ide,
         skip_local_rule_if_global=args.skip_local_rule_if_global,
     )
+    if args.hooks or args.hooks_strict:
+        result["git_hook"] = install_git_hook(args.target_dir, strict=args.hooks_strict)
     print(json.dumps(result, indent=2))
     return 0
 

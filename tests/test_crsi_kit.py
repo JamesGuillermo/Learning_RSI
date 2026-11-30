@@ -2999,6 +2999,81 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             md_wt = render_markdown(st_wt)
             self.assertIn("wt_test_123", md_wt)
 
+    def test_v070_phase2_log_check_and_pre_commit_hook(self) -> None:
+        """v0.7.0 Phase 2: crsi-sim log-check warn/strict enforcement and backup-safe pre-commit hook install/uninstall."""
+        import shutil
+
+        if not shutil.which("git"):
+            self.skipTest("git not available")
+
+        from crsi_kit.init_project import install_git_hook, uninstall_git_hook
+        from crsi_kit.sim_store import check_unlogged_changes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "HookRepo"
+            repo.mkdir()
+            (repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            ledger = init_ledger(repo, project_name="HookRepo", stacks=["python"])
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Test User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "initial"],
+            ):
+                subprocess.run(gcmd, cwd=repo, check=True, capture_output=True)
+
+            # 1. Clean repo -> ok
+            clean = check_unlogged_changes(repo)
+            self.assertEqual(clean["status"], "ok")
+
+            # 2. Modified code with 0 new SIM entries -> warn by default, blocked under strict=True
+            (repo / "app.py").write_text("X = 2\n", encoding="utf-8")
+            warn = check_unlogged_changes(repo, strict=False)
+            self.assertEqual(warn["status"], "warn")
+            self.assertIn("app.py", warn["changed_files"])
+            blocked = check_unlogged_changes(repo, strict=True)
+            self.assertEqual(blocked["status"], "blocked")
+
+            # 3. After logging a SIM entry -> ok even under strict=True
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "UPDATE_X",
+                    "model": "<your-model>",
+                    "context": "CRSI cycle",
+                    "target": "app.py",
+                    "rationale": "Increment X to 2",
+                    "predicted_outcome": "Passes",
+                    "observed_outcome": "Passed",
+                    "verdict": "Accepted",
+                },
+            )
+            ok_after = check_unlogged_changes(repo, strict=True)
+            self.assertEqual(ok_after["status"], "ok")
+            self.assertEqual(ok_after["new_sim_entries"], 1)
+
+            # 4. Pre-commit hook preserves pre-existing custom hook with backup + clean uninstall
+            custom_hook = repo / ".git" / "hooks" / "pre-commit"
+            custom_hook.parent.mkdir(parents=True, exist_ok=True)
+            custom_hook.write_text("#!/bin/sh\necho custom-hook\n", encoding="utf-8")
+
+            inst = install_git_hook(repo, strict=True)
+            self.assertTrue(inst["installed"])
+            self.assertTrue(inst["strict"])
+            self.assertIsNotNone(inst["backup_path"])
+            self.assertTrue(Path(inst["backup_path"]).is_file())
+            hook_text = custom_hook.read_text(encoding="utf-8")
+            self.assertIn("echo custom-hook", hook_text)
+            self.assertIn("crsi-sim log-check --staged --strict", hook_text)
+
+            uninst = uninstall_git_hook(repo)
+            self.assertTrue(uninst["removed"])
+            self.assertTrue(uninst["preserved_custom_hook"])
+            restored_text = custom_hook.read_text(encoding="utf-8")
+            self.assertIn("echo custom-hook", restored_text)
+            self.assertNotIn("crsi-sim log-check", restored_text)
+
 
 if __name__ == "__main__":
     unittest.main()
