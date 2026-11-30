@@ -285,7 +285,6 @@ def assess_edit_risk(
 def _score_entry_from_prior(entry: dict[str, Any], prior_entries: list[dict[str, Any]]) -> tuple[float, str]:
     """Causal pre-edit risk score for one entry using strictly prior history (zero future leakage)."""
     targets = _normalize_target_list(str(entry.get("target") or ""))
-    rationale = str(entry.get("rationale") or "")
     pid = str(entry.get("problem_id") or "").strip() or None
     score = 0.0
 

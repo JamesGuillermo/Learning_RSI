@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-11-30T21:16:46+08:00",
+  "updated_at": "2026-11-30T21:24:15+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1229,6 +1229,41 @@
       "files_changed": 8,
       "lines_added": 414,
       "lines_removed": 26,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0040",
+      "timestamp": "2026-11-30T21:24:15+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_RUFF_AND_CACHE_HYGIENE",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, crsi_kit/risk_advisor.py, tests/test_hygiene.py",
+      "rationale": "Remove unused local variable rationale in risk_advisor._score_entry_from_prior (ruff F841) and ignore .ruff_cache/ and .coverage in .gitignore and test_hygiene.py",
+      "predicted_outcome": "All 56 unit tests + ruff check pass (1.000) and CI hits 8/8 GREEN",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 37481,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 4,
+      "lines_removed": 1,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

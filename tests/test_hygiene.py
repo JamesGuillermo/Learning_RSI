@@ -22,6 +22,7 @@ IGNORED_DIRS = {
     "other_models_opinion_add_this_folder_to_git_ignore",
     "build",
     "dist",
+    ".ruff_cache",
 }
 
 IGNORED_ROOT_FILES = {
@@ -37,6 +38,7 @@ IGNORED_ROOT_FILES = {
     ".crsi_index.sqlite-wal",
     ".crsi_index.sqlite-shm",
     ".crsi_index.sqlite-journal",
+    ".coverage",
     ".env",
 }
 
