@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from datetime import datetime
+import difflib
 import json
 import os
 from pathlib import Path
@@ -795,6 +796,99 @@ def merge_ledgers(
     }
 
 
+LEARNED_RULES_START = "<!-- CRSI-LEARNED-RULES:START -->"
+LEARNED_RULES_END = "<!-- CRSI-LEARNED-RULES:END -->"
+
+
+def promote_lesson(
+    ledger_path: str | Path,
+    sim_id: str,
+    *,
+    target_file: str | Path | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Graduate a proven SIM entry into a managed Learned Rules bullet in AGENTS.md (idempotent)."""
+    lpath = Path(ledger_path).resolve()
+    data = load_ledger(lpath)
+    wanted_id = str(sim_id).strip()
+    match = next((e for e in (data.get("entries") or []) if str(e.get("id") or "").strip() == wanted_id), None)
+    if match is None:
+        raise KeyError(f"SIM entry '{wanted_id}' not found in {lpath}")
+
+    dest = Path(target_file).resolve() if target_file else (lpath.parent / "AGENTS.md")
+    verdict = str(match.get("verdict") or "Accepted")
+    pid = sanitize_text(str(match.get("problem_id") or "GENERAL"))
+    rationale = sanitize_text(str(match.get("rationale") or "")).replace("\n", " ").strip()
+    observed = sanitize_text(str(match.get("observed_outcome") or "")).replace("\n", " ").strip()
+    if len(observed) > 120:
+        observed = observed[:117] + "..."
+    if verdict == "Rejected":
+        bullet = f"- **[{wanted_id} · `{pid}`]** Avoid: {rationale} _(pitfall: {observed})_"
+    else:
+        bullet = f"- **[{wanted_id} · `{pid}`]** Do: {rationale} _(verified: {observed})_"
+
+    before = dest.read_text(encoding="utf-8", errors="replace") if dest.exists() else ""
+    id_marker = f"**[{wanted_id} "
+
+    if LEARNED_RULES_START in before and LEARNED_RULES_END in before:
+        s_idx = before.index(LEARNED_RULES_START) + len(LEARNED_RULES_START)
+        e_idx = before.index(LEARNED_RULES_END)
+        inner = before[s_idx:e_idx]
+        inner_lines = [
+            ln for ln in inner.splitlines()
+            if "_Use `crsi-sim promote" not in ln
+        ]
+        replaced = False
+        new_inner_lines: list[str] = []
+        for ln in inner_lines:
+            if id_marker in ln:
+                new_inner_lines.append(bullet)
+                replaced = True
+            else:
+                new_inner_lines.append(ln)
+        if not replaced:
+            if not any("## Learned Rules" in ln for ln in new_inner_lines):
+                new_inner_lines = ["", "## Learned Rules (Promoted from SIM)", "", *new_inner_lines]
+            # Trim trailing blank lines before appending bullet
+            while new_inner_lines and not new_inner_lines[-1].strip():
+                new_inner_lines.pop()
+            new_inner_lines.append(bullet)
+        body = "\n".join(new_inner_lines).strip("\n")
+        after = before[:s_idx] + "\n" + body + "\n" + before[e_idx:]
+        action = "updated" if replaced else "added"
+    else:
+        block = (
+            f"{LEARNED_RULES_START}\n"
+            "## Learned Rules (Promoted from SIM)\n\n"
+            f"{bullet}\n"
+            f"{LEARNED_RULES_END}\n"
+        )
+        after = (before.rstrip() + "\n\n" + block) if before.strip() else block
+        action = "added"
+
+    diff_text = "".join(
+        difflib.unified_diff(
+            before.splitlines(keepends=True),
+            after.splitlines(keepends=True),
+            fromfile=dest.name,
+            tofile=dest.name,
+        )
+    )
+    if not dry_run:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(dest, after)
+
+    return {
+        "sim_id": wanted_id,
+        "verdict": verdict,
+        "target_file": str(dest),
+        "action": action,
+        "dry_run": bool(dry_run),
+        "bullet": bullet,
+        "diff": diff_text,
+    }
+
+
 def global_lessons_path(home_dir: str | Path | None = None) -> Path:
     """Return path to the user-level anonymized cross-project lessons cache."""
     base = Path(home_dir).resolve() if home_dir else Path.home()
@@ -940,6 +1034,11 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_merge = sub.add_parser("merge", help="Merge another device's sim_ledger.json into this ledger by entry ID")
     p_merge.add_argument("other_ledger", help="Path to the second sim_ledger.json to merge")
+
+    p_prom = sub.add_parser("promote", help="Graduate a proven SIM entry into AGENTS.md Learned Rules")
+    p_prom.add_argument("sim_id", help="SIM entry ID to promote (e.g., SIM-0018)")
+    p_prom.add_argument("--target", default=None, help="Target Markdown rule file (default: sibling AGENTS.md)")
+    p_prom.add_argument("--dry-run", action="store_true", help="Preview diff without modifying target file")
     return parser
 
 
@@ -1035,6 +1134,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if report["status"] == "blocked" else 0
     if args.command == "merge":
         summary = merge_ledgers(args.ledger, args.other_ledger)
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0
+    if args.command == "promote":
+        summary = promote_lesson(args.ledger, args.sim_id, target_file=args.target, dry_run=args.dry_run)
         print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
     return 1

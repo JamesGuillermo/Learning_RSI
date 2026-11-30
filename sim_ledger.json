@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-11-30T19:54:51+08:00",
+  "updated_at": "2026-11-30T19:57:58+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -847,6 +847,76 @@
       "lines_removed": 8,
       "failure_signatures": [],
       "blocking_failures": []
+    },
+    {
+      "id": "SIM-0029",
+      "timestamp": "2026-11-30T19:57:37+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PHASE4_HARNESS_AND_PROMOTE",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/harness_eval.py, crsi_kit/sim_store.py, tests/test_crsi_kit.py",
+      "rationale": "Add crsi_kit/harness_eval.py (harness optimization mode with blocking guardrail checks and optional executor hook) and crsi-sim promote (idempotent AGENTS.md Learned Rules graduation)",
+      "predicted_outcome": "Tier 1 hygiene + all 49 unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 30056,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 332,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0030",
+      "timestamp": "2026-11-30T19:57:58+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "HARNESS_PROMOTE_LESSONS",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI cycle",
+      "target": "AGENTS.md",
+      "rationale": "Graduate proven Windows lock, signature verification, and self-hosting lessons into AGENTS.md Learned Rules",
+      "predicted_outcome": "Harness evaluator + hygiene pass (1.000) with 3 traceable rules promoted",
+      "observed_outcome": "2/2 self-eval (fast-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 544,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 3,
+      "lines_removed": 2,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
     }
   ],
   "stacks": []

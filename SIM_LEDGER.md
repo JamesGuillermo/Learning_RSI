@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T19:54:51+08:00`
-- **Totals:** 28 entries (16 Accepted, 9 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T19:57:58+08:00`
+- **Totals:** 30 entries (18 Accepted, 9 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -36,6 +36,8 @@
 | SIM-0026 | `PHASE1_DAILY_READINESS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/init_project.py, crsi_kit/sim_store.py, crsi_kit/status.py, examples/sim_ab_benchmark/run_ab_benchmark.py, templates/FIELD_TRIAL_LOG.md, tests/test_crsi_kit.py` | Add worktree-aware crsi-status next actions, ritual-ready START_PROMPT Box 0, failure_signatures path sanitization, honest benchmark wording, 10-line README card, and FIELD_TRIAL_LOG template | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0027 | `PHASE2_ENFORCEMENT_HOOK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/init_project.py, crsi_kit/sim_store.py, tests/test_crsi_kit.py` | Add crsi-sim log-check (warn/strict) and optional crsi-init --hooks/--hooks-strict/--uninstall-hooks with backup-safe custom hook preservation | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0028 | `PHASE3_SEMANTIC_AND_MULTIDEVICE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, examples/readiness_sim/run_readiness_sim.py, tests/test_crsi_kit.py` | Add semantic paraphrase duplicate guard, collision-free multi-device IDs, crsi-sim merge, sanitized env_context, portable crsi-sync lessons export/import, and expand readiness sim to 34 checks | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0029 | `PHASE4_HARNESS_AND_PROMOTE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/harness_eval.py, crsi_kit/sim_store.py, tests/test_crsi_kit.py` | Add crsi_kit/harness_eval.py (harness optimization mode with blocking guardrail checks and optional executor hook) and crsi-sim promote (idempotent AGENTS.md Learned Rules graduation) | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0030 | `HARNESS_PROMOTE_LESSONS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `AGENTS.md` | Graduate proven Windows lock, signature verification, and self-hosting lessons into AGENTS.md Learned Rules | 2/2 self-eval (fast-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

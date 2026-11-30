@@ -23,6 +23,7 @@ This repository develops `crsi-kit` **using `crsi-kit` itself**. Every code, tes
 
 <!-- CRSI-LEARNED-RULES:START -->
 ## Learned Rules (Promoted from SIM)
-
-_Use `crsi-sim promote <SIM-id>` to graduate proven lessons here._
+- **[SIM-0018 · `FILE_LOCK_DELETE_PENDING`]** Do: Retry transient PermissionError (DELETE_PENDING race) in file_lock acquire and unlock on Windows _(verified: Passed 24-thread Windows stress test and 3/3 windows-latest CI jobs)_
+- **[SIM-0023 · `API_SIGNATURE_MISUSE`]** Avoid: Call init_ledger(project=...) and append_entry(**kwargs) from memory without checking function signatures _(pitfall: TypeError on init_ledger and append_entry during v0.6.0 Phase 4 verification)_
+- **[SIM-0024 · `NO_DOGFOODING_V03_V06`]** Avoid: Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run _(pitfall: Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hostin...)_
 <!-- CRSI-LEARNED-RULES:END -->

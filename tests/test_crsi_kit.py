@@ -3189,6 +3189,78 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertEqual(imp2["imported"], 0)
             self.assertEqual(imp2["total"], 1)
 
+    def test_v070_phase4_harness_eval_and_sim_promote(self) -> None:
+        """v0.7.0 Phase 4: crsi-sim promote (dry-run, idempotent, preserves user prose) and harness_eval blocking guardrails."""
+        from crsi_kit.harness_eval import evaluate_harness
+        from crsi_kit.sim_store import promote_lesson
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "HarnessProj"
+            proj.mkdir()
+            bootstrap_project(proj, ide="all")
+            agents = proj / "AGENTS.md"
+            agents.write_text("# Custom User Note\nKeep my intro intact.\n\n" + agents.read_text(encoding="utf-8"), encoding="utf-8")
+
+            ledger = proj / "sim_ledger.json"
+            e_acc = append_entry(
+                ledger,
+                {
+                    "problem_id": "LOCK_RETRY",
+                    "model": "<your-model>",
+                    "context": "Windows lock fix",
+                    "target": "sim_store.py",
+                    "rationale": "Retry transient PermissionError in file_lock on Windows",
+                    "predicted_outcome": "Stress test passes",
+                    "observed_outcome": "24-thread test passed",
+                    "verdict": "Accepted",
+                },
+            )
+            e_rej = append_entry(
+                ledger,
+                {
+                    "problem_id": "OPEN_RULES",
+                    "model": "<your-model>",
+                    "context": "Firestore rules",
+                    "target": "firestore.rules",
+                    "rationale": "Avoid allow read write if true wildcard",
+                    "predicted_outcome": "Unblocks client",
+                    "observed_outcome": "Blocked by security gate",
+                    "verdict": "Rejected",
+                },
+            )
+
+            # 1. Dry-run previews diff without modifying AGENTS.md
+            before = agents.read_text(encoding="utf-8")
+            dry = promote_lesson(ledger, e_acc["id"], dry_run=True)
+            self.assertTrue(dry["dry_run"])
+            self.assertIn(e_acc["id"], dry["diff"])
+            self.assertEqual(agents.read_text(encoding="utf-8"), before)
+
+            # 2. Live promote preserves custom user intro + idempotent re-promote
+            res1 = promote_lesson(ledger, e_acc["id"])
+            res2 = promote_lesson(ledger, e_rej["id"])
+            res3 = promote_lesson(ledger, e_acc["id"])
+            self.assertEqual(res1["action"], "added")
+            self.assertEqual(res2["action"], "added")
+            self.assertEqual(res3["action"], "updated")
+            after = agents.read_text(encoding="utf-8")
+            self.assertIn("Keep my intro intact.", after)
+            self.assertEqual(after.count(f"**[{e_acc['id']} "), 1)
+            self.assertIn(f"**[{e_rej['id']} ", after)
+
+            # 3. Harness evaluator passes healthy harness + optional executor hook
+            ok_rep = evaluate_harness(proj, executor_cmd=f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"')
+            self.assertEqual(ok_rep["score"], 1.0)
+            self.assertEqual(ok_rep["blocking_failures"], [])
+
+            # 4. Removing required safety guardrail triggers blocking_failures (auto-revertable via crsi-run!)
+            (proj / "AGENTS.md").write_text("# Broken Harness\nNo rules here.\n", encoding="utf-8")
+            (proj / ".agents" / "rules" / "crsi-sim.md").write_text("# Broken Rule\n", encoding="utf-8")
+            (proj / ".github" / "copilot-instructions.md").write_text("# Broken Copilot\n", encoding="utf-8")
+            bad_rep = evaluate_harness(proj)
+            self.assertLess(bad_rep["score"], 1.0)
+            self.assertTrue(any(bf.startswith("harness_guardrail_") for bf in bad_rep["blocking_failures"]))
+
 
 if __name__ == "__main__":
     unittest.main()
