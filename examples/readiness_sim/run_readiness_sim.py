@@ -45,12 +45,12 @@ FAKE_FIREBASE_WEB_KEY = "AIza" + "SyD" + ("E" * 32)
 FAKE_SECRET_KEY = "sk-" + ("T" * 24)
 FAKE_WIN_HOME = "C:\\" + "Users\\SimPrivate\\proj"
 
-# Performance budgets (seconds). Shared Windows CI VMs get realistic process-spawn headroom.
-_CI_WIN_SCALE = 2.5 if (os.environ.get("CI") == "true" and os.name == "nt") else 1.0
-BUDGET_STATUS_S = 2.0 * _CI_WIN_SCALE
-BUDGET_INIT_S = 1.5 * _CI_WIN_SCALE
-BUDGET_EVAL_S = 1.0 * _CI_WIN_SCALE
-BUDGET_CYCLE_S = 1.5 * _CI_WIN_SCALE
+# Performance budgets (seconds). Shared CI runners get realistic cold-start headroom.
+_CI_SCALE = (2.5 if os.name == "nt" else 2.0) if os.environ.get("CI") == "true" else 1.0
+BUDGET_STATUS_S = 2.0 * _CI_SCALE
+BUDGET_INIT_S = 1.5 * _CI_SCALE
+BUDGET_EVAL_S = 1.0 * _CI_SCALE
+BUDGET_CYCLE_S = 1.5 * _CI_SCALE
 
 
 @dataclass
