@@ -60,3 +60,53 @@ jobs:
           crsi-status --help
           crsi-run --help
           crsi-ui --help
+
+  optional-ml:
+    name: ubuntu-latest / Optional ML (scikit-learn)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install crsi-kit with optional [ml] extra
+        run: python -m pip install -e ".[ml]"
+
+      - name: Verify scikit-learn ML advisor and holdout calibration
+        run: |
+          python -m unittest discover -s tests -k ml -v
+          python -c "from crsi_kit.ml_advisor import sklearn_available; assert sklearn_available(), 'scikit-learn must be active in [ml] job'"
+
+  lint-and-coverage:
+    name: ubuntu-latest / Lint (ruff) & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js (for JS/Apps Script syntax checks)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install crsi-kit (zero runtime deps) + CI-only lint/coverage tools
+        run: |
+          python -m pip install --no-deps --no-build-isolation -e .
+          python -m pip install ruff coverage
+
+      - name: Run ruff lint check
+        run: ruff check crsi_kit eval_suite tests
+
+      - name: Run unit tests with coverage report
+        run: |
+          coverage run -m unittest discover -s tests
+          coverage report -m --include="crsi_kit/*"

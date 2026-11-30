@@ -1391,6 +1391,15 @@ def main(argv: list[str] | None = None) -> int:
                 b = rep["buckets"][lvl]
                 rate = f"{b['observed_reject_rate']:.0%}" if b["observed_reject_rate"] is not None else "n/a"
                 print(f"  - {lvl:<6}: n={b['total']} (Accepted={b['accepted']}, Rejected={b['rejected']}, reject_rate={rate})")
+            ml_h = rep.get("ml_holdout") or {}
+            if ml_h.get("available"):
+                prec = f"{ml_h['precision']:.2f}" if ml_h.get("precision") is not None else "n/a"
+                rec = f"{ml_h['recall']:.2f}" if ml_h.get("recall") is not None else "n/a"
+                print(
+                    f"  - ml_holdout ({ml_h.get('engine')}, n={ml_h.get('holdout_size')}): "
+                    f"Brier={ml_h.get('brier_score')} (rule={ml_h.get('rule_baseline_brier')}), "
+                    f"precision={prec}, recall={rec}"
+                )
             for s in rep["suggestions"]:
                 print(f"  * {s}")
         return 0

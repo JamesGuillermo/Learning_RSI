@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T21:06:07+08:00`
-- **Totals:** 37 entries (23 Accepted, 11 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T21:12:12+08:00`
+- **Totals:** 38 entries (24 Accepted, 11 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -45,6 +45,7 @@
 | SIM-0035 | `V080_PHASE2_CACHE_INDEX_LOCK_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py` | Use verified search_memories(use_fts5=...) signature and TimeoutError fallback with [tool.crsi] default eval, 20MB streaming manifest hashing, SHA-256 atomic SQLite rebuild, and PID-aware unified ledger locking | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0036 | `V080_PHASE3_MEMORY_CORRECTNESS` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py` | Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export | 2/3 self-eval (unit-only) checks passed (score=0.667) |
 | SIM-0037 | `V080_PHASE3_MEMORY_CORRECTNESS_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, tests/test_crsi_kit.py` | Add polarity-aware duplicate guard (avoiding English preposition false-positives), explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0038 | `V080_PHASE4_ML_HOLDOUT_MODULAR_TESTS_CI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, crsi_kit/init_project.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_core_safety.py, tests/test_crsi_kit.py, tests/test_init_and_workflows.py` | Add temporal walk-forward ML holdout calibration and honest experimental labels, split monolithic test_crsi_kit.py into 6 modular test suites, clean up lint warnings, and add optional-ml and ruff+coverage CI jobs | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

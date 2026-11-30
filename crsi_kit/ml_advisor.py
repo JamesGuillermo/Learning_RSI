@@ -118,8 +118,10 @@ def _predict_stdlib_nb(
     ][:5]
     return {
         "available": True,
+        "experimental": True,
         "engine": "stdlib_nb",
         "predicted_reject_prob": round(prob, 4),
+        "historical_rejection_probability": round(prob, 4),
         "train_size": total_docs,
         "accepted_count": acc_docs,
         "rejected_count": rej_docs,
@@ -160,8 +162,10 @@ def _predict_sklearn(
     acc_docs = len(labels) - rej_docs
     return {
         "available": True,
+        "experimental": True,
         "engine": "sklearn_tfidf_lr",
         "predicted_reject_prob": round(prob, 4),
+        "historical_rejection_probability": round(prob, 4),
         "train_size": len(labels),
         "accepted_count": acc_docs,
         "rejected_count": rej_docs,
@@ -237,3 +241,101 @@ def predict_rejection_risk(
             pass
 
     return _predict_stdlib_nb(train_texts, labels, query_text)
+
+
+def evaluate_ml_holdout(
+    entries: list[dict[str, Any]],
+    *,
+    min_train_samples: int = MIN_TRAIN_SAMPLES,
+    prefer_sklearn: bool = True,
+    threshold: float = 0.5,
+) -> dict[str, Any]:
+    """Causal temporal walk-forward evaluation on held-out tail entries (zero future leakage)."""
+    labeled = [e for e in entries if e.get("verdict") in ("Accepted", "Rejected")]
+    n_total = len(labeled)
+    min_req = max(1, int(min_train_samples))
+    if n_total < min_req + 3:
+        return {
+            "available": False,
+            "experimental": True,
+            "reason": "insufficient_holdout_history",
+            "labeled_entries": n_total,
+            "min_required": min_req + 3,
+            "sklearn_installed": sklearn_available(),
+        }
+
+    split_idx = max(min_req, int(n_total * 0.7))
+    if n_total - split_idx < 3:
+        split_idx = n_total - 3
+
+    tp = fp = fn = tn = 0
+    brier_sum = 0.0
+    evaluated = 0
+    engine_used: str | None = None
+    holdout_rej = 0
+    holdout_acc = 0
+
+    for idx in range(split_idx, n_total):
+        prior = labeled[:idx]
+        cur = labeled[idx]
+        pred = predict_rejection_risk(
+            prior,
+            targets=str(cur.get("target", "")),
+            rationale=str(cur.get("rationale", "")),
+            problem_id=str(cur.get("problem_id", "")).strip() or None,
+            stack_tags=cur.get("stack_tags") or [],
+            min_samples=min_req,
+            prefer_sklearn=prefer_sklearn,
+        )
+        if not pred.get("available"):
+            continue
+        engine_used = str(pred.get("engine") or engine_used or "stdlib_nb")
+        prob = float(pred["historical_rejection_probability"])
+        actual = 1 if cur.get("verdict") == "Rejected" else 0
+        if actual == 1:
+            holdout_rej += 1
+        else:
+            holdout_acc += 1
+        predicted_pos = 1 if prob >= threshold else 0
+        if predicted_pos == 1 and actual == 1:
+            tp += 1
+        elif predicted_pos == 1 and actual == 0:
+            fp += 1
+        elif predicted_pos == 0 and actual == 1:
+            fn += 1
+        else:
+            tn += 1
+        brier_sum += (prob - float(actual)) ** 2
+        evaluated += 1
+
+    if evaluated == 0:
+        return {
+            "available": False,
+            "experimental": True,
+            "reason": "insufficient_class_balance_in_prefix",
+            "labeled_entries": n_total,
+            "train_prefix_size": split_idx,
+            "sklearn_installed": sklearn_available(),
+        }
+
+    precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else None
+    recall = round(tp / (tp + fn), 4) if (tp + fn) > 0 else None
+    brier = round(brier_sum / evaluated, 4)
+    return {
+        "available": True,
+        "experimental": True,
+        "engine": engine_used or "stdlib_nb",
+        "train_prefix_size": split_idx,
+        "holdout_size": evaluated,
+        "threshold": threshold,
+        "class_balance": {
+            "accepted": holdout_acc,
+            "rejected": holdout_rej,
+            "reject_rate": round(holdout_rej / evaluated, 4),
+        },
+        "precision": precision,
+        "recall": recall,
+        "brier_score": brier,
+        "confusion": {"tp": tp, "fp": fp, "fn": fn, "tn": tn},
+        "sklearn_installed": sklearn_available(),
+    }

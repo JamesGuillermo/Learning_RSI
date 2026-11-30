@@ -37,3 +37,11 @@ crsi-ui = "crsi_kit.ui_server:main"
 [tool.crsi]
 eval_cmd = "python eval_suite/eval.py"
 fast_eval_cmd = "python eval_suite/eval.py --fast-only"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]

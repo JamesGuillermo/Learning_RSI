@@ -241,8 +241,8 @@ def assess_edit_risk(
                 problem_id=clean_pid,
             )
             if ml_signal and ml_signal.get("available"):
-                ml_prob = float(ml_signal["predicted_reject_prob"])
-                # Blend conservatively (75% deterministic rules + 25% calibrated historical probability),
+                ml_prob = float(ml_signal.get("historical_rejection_probability", ml_signal["predicted_reject_prob"]))
+                # Blend conservatively (75% deterministic rules + 25% experimental historical probability),
                 # never reducing a hard duplicate-rejection warning below high risk.
                 blended = 0.75 * min(1.0, score) + 0.25 * ml_prob
                 if duplicate_ids:
@@ -250,8 +250,8 @@ def assess_edit_risk(
                 signals["ml_historical_prob"] = round(ml_prob, 4)
                 score = blended
                 reasons.append(
-                    f"Historical classifier ({ml_signal['engine']}, n={ml_signal['train_size']}) "
-                    f"estimates {ml_prob:.0%} rejection likelihood."
+                    f"Experimental historical rejection estimate ({ml_signal['engine']}, n={ml_signal['train_size']}): "
+                    f"{ml_prob:.0%} likelihood based on past ledger entries."
                 )
         except ImportError:
             ml_signal = None
@@ -374,10 +374,22 @@ def calibrate_risk_advisor(
         if not suggestions:
             suggestions.append("Observed rejection rates are consistent with current thresholds; keep default weights.")
 
+    ml_holdout: dict[str, Any] = {"available": False, "experimental": True}
+    try:
+        from crsi_kit.ml_advisor import evaluate_ml_holdout
+
+        ml_holdout = evaluate_ml_holdout(labeled)
+        if ml_holdout.get("available") and brier is not None:
+            ml_holdout["rule_baseline_brier"] = brier
+            ml_holdout["beats_rule_baseline"] = float(ml_holdout["brier_score"]) < float(brier)
+    except ImportError:
+        pass
+
     return {
         "ledger": str(ledger_path),
         "labeled_entries": n,
         "brier_score": brier,
         "buckets": buckets,
+        "ml_holdout": ml_holdout,
         "suggestions": suggestions,
     }

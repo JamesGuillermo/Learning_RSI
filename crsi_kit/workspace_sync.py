@@ -12,7 +12,7 @@ import subprocess
 from typing import Any, Callable
 
 from crsi_kit.profiles import get_active_profile
-from crsi_kit.sim_store import load_ledger, sanitize_text, save_ledger
+from crsi_kit.sim_store import load_ledger, sanitize_text
 
 CLOUD_CONFIG_FILENAME = "crsi_cloud_config.json"
 
@@ -196,8 +196,8 @@ def export_community_lessons(
             }
         )
 
-    accepted = [l for l in lessons if l["verdict"] == "Accepted"]
-    rejected = [l for l in lessons if l["verdict"] == "Rejected"]
+    accepted = [item for item in lessons if item["verdict"] == "Accepted"]
+    rejected = [item for item in lessons if item["verdict"] == "Rejected"]
     lines = [
         "# Community Stack Lessons (Sanitized — Review Before Public Sharing)",
         "",
