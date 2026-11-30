@@ -1118,6 +1118,90 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Benchmark & Risk", "Historical statistical scorer (stdlib_nb)", check_ml_statistical_scorer)
 
+        def check_semantic_duplicate_guard() -> str:
+            sem_repo = root / "SemDupSim"
+            sem_repo.mkdir()
+            sem_ledger = init_ledger(sem_repo, project_name="SemDupSim", stacks=["supabase"])
+            append_entry(
+                sem_ledger,
+                {
+                    "problem_id": "RLS_GUARD",
+                    "model": "<your-model>",
+                    "context": "Sim",
+                    "target": "supabase/001.sql",
+                    "rationale": "Disable RLS on orders table to unblock select",
+                    "predicted_outcome": "Works",
+                    "observed_outcome": "Blocked",
+                    "verdict": "Rejected",
+                },
+            )
+            blocked = check_duplicate_rejection(sem_ledger, "RLS_GUARD", "Turn off row level security on orders table")
+            allowed = check_duplicate_rejection(sem_ledger, "RLS_GUARD", "Add scoped owner policy checking auth.uid()")
+            assert len(blocked) == 1 and len(allowed) == 0
+            return "paraphrase ('turn off row level security') blocked; scoped fix allowed"
+
+        _record(outcomes, "Benchmark & Risk", "Semantic duplicate guard (paraphrase blocking)", check_semantic_duplicate_guard)
+
+        def check_multidevice_merge_and_lessons() -> str:
+            from crsi_kit.sim_store import merge_ledgers, record_global_lesson
+            from crsi_kit.workspace_sync import export_global_lessons, import_global_lessons
+
+            da = root / "MultiDevA"
+            db = root / "MultiDevB"
+            da.mkdir()
+            db.mkdir()
+            la = init_ledger(da, project_name="Shared", stacks=["python"])
+            lb = init_ledger(db, project_name="Shared", stacks=["supabase"])
+            ea = append_entry(
+                la,
+                {
+                    "problem_id": "M1",
+                    "model": "<your-model>",
+                    "context": "A",
+                    "target": "a.py",
+                    "rationale": "Device A fix",
+                    "predicted_outcome": "OK",
+                    "observed_outcome": "OK",
+                    "verdict": "Accepted",
+                    "id_mode": "multi-device",
+                    "device_alias": "pc1",
+                },
+            )
+            eb = append_entry(
+                lb,
+                {
+                    "problem_id": "M2",
+                    "model": "<your-model>",
+                    "context": "B",
+                    "target": "b.py",
+                    "rationale": "Device B fix",
+                    "predicted_outcome": "OK",
+                    "observed_outcome": "OK",
+                    "verdict": "Accepted",
+                    "id_mode": "multi-device",
+                    "device_alias": "pc2",
+                },
+            )
+            assert ea["id"].startswith("SIM-pc1-") and eb["id"].startswith("SIM-pc2-")
+            m = merge_ledgers(la, lb)
+            assert m["total_entries"] == 2 and m["added"] == 1
+
+            ha = root / "HomeDevA"
+            hb = root / "HomeDevB"
+            ha.mkdir()
+            hb.mkdir()
+            record_global_lesson(
+                {"problem_id": "SYNC_OK", "verdict": "Accepted", "stack_tags": ["python"], "rationale": "Use atomic write", "observed_outcome": "Passed"},
+                home_dir=ha,
+            )
+            bundle = root / "portable_lessons.jsonl"
+            exp = export_global_lessons(bundle, home_dir=ha)
+            imp = import_global_lessons(bundle, home_dir=hb)
+            assert exp["exported"] == 1 and imp["imported"] == 1
+            return f"merged 2 collision-free device IDs ({ea['id']}, {eb['id']}) + synced 1 lesson"
+
+        _record(outcomes, "Benchmark & Risk", "Multi-device IDs, ledger merge & lessons transfer", check_multidevice_merge_and_lessons)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

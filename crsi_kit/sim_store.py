@@ -9,8 +9,10 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any, Iterator
@@ -18,7 +20,87 @@ from typing import Any, Iterator
 SCHEMA_VERSION = "1.2"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
 GLOBAL_LESSONS_REL = Path(".crsi") / "lessons.jsonl"
+DEVICE_CONFIG_REL = Path(".crsi") / "device.json"
 LEDGER_LOCK_FILENAME = ".crsi_ledger.lock"
+
+_SEMANTIC_PHRASE_MAP: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(?:turn\s+off|switch\s+off|disable|disabled|remove|drop|bypass|skip|ignore)\b", re.IGNORECASE), " concept_disable "),
+    (re.compile(r"\b(?:row\s+level\s+security|row_level_security|rls)\b", re.IGNORECASE), " concept_rls "),
+    (re.compile(r"\b(?:allow\s+read\s*,?\s*write\s*:?\s*if\s+true|if\s+true|wildcard|unrestricted|allow\s+all|public\s+write)\b", re.IGNORECASE), " concept_open_wildcard "),
+    (re.compile(r"\b(?:hardcode|hardcoded|commit|embed|inline)\b", re.IGNORECASE), " concept_hardcode "),
+    (re.compile(r"\b(?:api\s+key|secret\s+key|service_role|private\s+key|access\s+token|secret)\b", re.IGNORECASE), " concept_secret "),
+    (re.compile(r"\b(?:broad|generic|catchall|catch-all)\b", re.IGNORECASE), " concept_broad "),
+]
+
+
+def _base36_encode(num: int) -> str:
+    alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+    if num <= 0:
+        return "0"
+    chars: list[str] = []
+    while num > 0:
+        num, rem = divmod(num, 36)
+        chars.append(alphabet[rem])
+    return "".join(reversed(chars))
+
+
+def _sanitize_device_alias(raw: str | None) -> str:
+    cleaned = re.sub(r"[^a-z0-9]", "", str(raw or "").lower())[:10]
+    return cleaned or "dev0"
+
+
+def get_device_alias(home_dir: str | Path | None = None, *, explicit_alias: str | None = None) -> str:
+    """Return a privacy-safe short device alias (never uses OS hostname or username)."""
+    if explicit_alias and explicit_alias.strip():
+        return _sanitize_device_alias(explicit_alias)
+    env_alias = os.environ.get("CRSI_DEVICE_ALIAS", "").strip()
+    if env_alias:
+        return _sanitize_device_alias(env_alias)
+    home = Path(home_dir).resolve() if home_dir else Path.home()
+    dev_file = home / DEVICE_CONFIG_REL
+    try:
+        if dev_file.exists():
+            data = json.loads(dev_file.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("device_alias"):
+                return _sanitize_device_alias(str(data["device_alias"]))
+        alias = "d" + secrets.token_hex(2)
+        dev_file.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(dev_file, json.dumps({"device_alias": alias}, indent=2) + "\n")
+        return alias
+    except (OSError, json.JSONDecodeError):
+        return "d" + secrets.token_hex(2)
+
+
+def build_env_context(
+    home_dir: str | Path | None = None,
+    *,
+    device_alias: str | None = None,
+) -> dict[str, str]:
+    """Return sanitized runtime metadata (OS, Python minor version, privacy-safe device alias)."""
+    plat = sys.platform.lower()
+    if plat.startswith("win"):
+        os_name = "windows"
+    elif plat == "darwin":
+        os_name = "darwin"
+    elif plat.startswith("linux"):
+        os_name = "linux"
+    else:
+        os_name = plat
+    return {
+        "os": os_name,
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}",
+        "device": get_device_alias(home_dir=home_dir, explicit_alias=device_alias),
+    }
+
+
+def generate_multidevice_id(
+    device_alias: str | None = None,
+    home_dir: str | Path | None = None,
+) -> str:
+    """Generate a collision-free multi-device SIM entry ID (`SIM-<dev>-<ts36>-<rand4>`)."""
+    alias = get_device_alias(home_dir=home_dir, explicit_alias=device_alias)
+    ts_ms = int(time.time() * 1000)
+    return f"SIM-{alias}-{_base36_encode(ts_ms)}-{secrets.token_hex(2)}"
 
 _SANITIZE_PATTERNS = [
     (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
@@ -139,6 +221,16 @@ def _tokenize(text: str) -> set[str]:
 
 def _tokenize_rationale(text: str) -> set[str]:
     tokens = _tokenize(text)
+    filtered = tokens - _DUP_STOPWORDS
+    return filtered or tokens
+
+
+def _semantic_concept_tokens(text: str) -> set[str]:
+    """Normalize common engineering paraphrases into canonical concept tokens."""
+    expanded = str(text or "")
+    for pattern, token in _SEMANTIC_PHRASE_MAP:
+        expanded = pattern.sub(token, expanded)
+    tokens = _tokenize(expanded)
     filtered = tokens - _DUP_STOPWORDS
     return filtered or tokens
 
@@ -373,6 +465,17 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
         while f"SIM-{next_num:04d}" in existing_ids:
             next_num += 1
 
+        id_mode = str(entry.get("id_mode") or data.get("id_mode") or os.environ.get("CRSI_ID_MODE") or "").strip().lower()
+        explicit_id = entry.get("id")
+        if explicit_id:
+            entry_id = str(explicit_id).strip()
+        elif id_mode == "multi-device":
+            entry_id = generate_multidevice_id(device_alias=entry.get("device_alias"))
+            while entry_id in existing_ids:
+                entry_id = generate_multidevice_id(device_alias=entry.get("device_alias"))
+        else:
+            entry_id = f"SIM-{next_num:04d}"
+
         base = entry.get("baseline_score")
         cand = entry.get("candidate_score")
         delta = entry.get("score_delta")
@@ -380,9 +483,12 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             delta = round(float(cand) - float(base), 6)
 
         stack_tags = _normalize_tags(entry.get("stack_tags") or data.get("stacks") or [])
+        env_ctx = entry.get("env_context")
+        if not isinstance(env_ctx, dict):
+            env_ctx = build_env_context(device_alias=entry.get("device_alias"))
 
         record = {
-            "id": entry.get("id") or f"SIM-{next_num:04d}",
+            "id": entry_id,
             "timestamp": entry.get("timestamp") or _now_iso(),
             "project": entry.get("project") or data.get("project", path.parent.name),
             "problem_id": str(entry["problem_id"]).strip(),
@@ -408,6 +514,7 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             "lines_removed": _coerce_optional_int(entry.get("lines_removed")),
             "failure_signatures": [sanitize_text(s) for s in _normalize_str_list(entry.get("failure_signatures"))],
             "blocking_failures": [sanitize_text(s) for s in _normalize_str_list(entry.get("blocking_failures"))],
+            "env_context": env_ctx,
         }
         if entry.get("backfilled"):
             record["backfilled"] = True
@@ -597,26 +704,95 @@ def check_duplicate_rejection(
     rationale: str,
     target: str = "",
     similarity_threshold: float = 0.6,
+    semantic_threshold: float = 0.55,
 ) -> list[dict[str, Any]]:
-    """Find prior Rejected entries under the same problem_id with overlapping rationale."""
+    """Find prior Rejected entries under the same problem_id via lexical + semantic concept overlap."""
     _ = target  # Retained for API compatibility; target path tokens must not inflate rationale similarity.
     rejected = find_prior_attempts(ledger_path, problem_id=problem_id, verdict="Rejected")
     if not rejected:
         return []
 
     candidate_tokens = _tokenize_rationale(rationale)
-    if not candidate_tokens:
+    candidate_concepts = _semantic_concept_tokens(rationale)
+    if not candidate_tokens and not candidate_concepts:
         return []
 
     matches: list[dict[str, Any]] = []
     for entry in rejected:
-        prior_tokens = _tokenize_rationale(str(entry.get("rationale", "")))
-        if not prior_tokens:
-            continue
-        overlap = len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)
-        if overlap >= similarity_threshold:
+        prior_text = str(entry.get("rationale", ""))
+        prior_tokens = _tokenize_rationale(prior_text)
+        lexical_sim = (
+            len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)
+            if candidate_tokens and prior_tokens
+            else 0.0
+        )
+        if lexical_sim >= similarity_threshold:
             matches.append(entry)
+            continue
+
+        prior_concepts = _semantic_concept_tokens(prior_text)
+        if candidate_concepts and prior_concepts:
+            shared = candidate_concepts & prior_concepts
+            semantic_sim = len(shared) / len(candidate_concepts | prior_concepts)
+            # Require at least 2 shared concepts/tokens so single-word coincidences never false-block
+            if len(shared) >= 2 and semantic_sim >= semantic_threshold:
+                matches.append(entry)
     return matches
+
+
+def merge_ledgers(
+    primary_ledger_path: str | Path,
+    other_ledger_path: str | Path,
+) -> dict[str, Any]:
+    """Union two SIM ledgers by entry ID (multi-device safe), sort chronologically, and rebuild index."""
+    primary = Path(primary_ledger_path).resolve()
+    other = Path(other_ledger_path).resolve()
+    other_data = load_ledger(other)
+
+    with file_lock(primary.with_name(LEDGER_LOCK_FILENAME)):
+        base_data = load_ledger(primary) if primary.exists() else _default_ledger(primary.parent.name)
+        by_id: dict[str, dict[str, Any]] = {}
+        for entry in base_data.get("entries") or []:
+            eid = str(entry.get("id") or "").strip()
+            if eid:
+                by_id[eid] = entry
+
+        added = 0
+        updated = 0
+        for entry in other_data.get("entries") or []:
+            eid = str(entry.get("id") or "").strip()
+            if not eid:
+                continue
+            if eid not in by_id:
+                by_id[eid] = entry
+                added += 1
+            elif str(entry.get("timestamp") or "") > str(by_id[eid].get("timestamp") or ""):
+                by_id[eid] = entry
+                updated += 1
+
+        merged_entries = sorted(
+            by_id.values(),
+            key=lambda item: (str(item.get("timestamp") or ""), str(item.get("id") or "")),
+        )
+        base_data["entries"] = merged_entries
+        base_data["stacks"] = _normalize_tags([*(base_data.get("stacks") or []), *(other_data.get("stacks") or [])])
+        base_data["schema_version"] = SCHEMA_VERSION
+        save_ledger(primary, base_data, sync_markdown=True)
+
+    try:
+        from crsi_kit.memory_index import rebuild_index
+
+        rebuild_index(primary.parent, ledger_name=primary.name)
+    except Exception:  # noqa: BLE001
+        pass
+
+    return {
+        "primary": str(primary),
+        "other": str(other),
+        "total_entries": len(merged_entries),
+        "added": added,
+        "updated": updated,
+    }
 
 
 def global_lessons_path(home_dir: str | Path | None = None) -> Path:
@@ -761,6 +937,9 @@ def _build_cli() -> argparse.ArgumentParser:
     p_lc.add_argument("--strict", action="store_true", help="Exit 1 when code changed with 0 new SIM entries (or set CRSI_HOOK_STRICT=1)")
     p_lc.add_argument("--staged", action="store_true", help="Inspect only staged Git changes (used by pre-commit hook)")
     p_lc.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_merge = sub.add_parser("merge", help="Merge another device's sim_ledger.json into this ledger by entry ID")
+    p_merge.add_argument("other_ledger", help="Path to the second sim_ledger.json to merge")
     return parser
 
 
@@ -854,6 +1033,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(report["message"])
         return 1 if report["status"] == "blocked" else 0
+    if args.command == "merge":
+        summary = merge_ledgers(args.ledger, args.other_ledger)
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0
     return 1
 
 

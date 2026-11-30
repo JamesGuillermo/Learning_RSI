@@ -3074,6 +3074,121 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertIn("echo custom-hook", restored_text)
             self.assertNotIn("crsi-sim log-check", restored_text)
 
+    def test_v070_phase3_semantic_duplicate_multidevice_merge_and_lessons_sync(self) -> None:
+        """v0.7.0 Phase 3: semantic paraphrase duplicate guard, multi-device IDs, ledger merge, env_context & lessons export/import."""
+        from crsi_kit.sim_store import merge_ledgers, record_global_lesson
+        from crsi_kit.workspace_sync import export_global_lessons, import_global_lessons
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1. Semantic paraphrase duplicate blocking (without false-blocking distinct fix)
+            sem_dir = Path(tmp) / "SemRepo"
+            sem_dir.mkdir()
+            sem_ledger = init_ledger(sem_dir, project_name="SemRepo", stacks=["supabase"])
+            append_entry(
+                sem_ledger,
+                {
+                    "problem_id": "RLS_POLICY",
+                    "model": "<your-model>",
+                    "context": "Test",
+                    "target": "supabase/migrations/001.sql",
+                    "rationale": "Disable RLS on orders table to stop 403",
+                    "predicted_outcome": "Works",
+                    "observed_outcome": "Security gate blocked",
+                    "verdict": "Rejected",
+                },
+            )
+            paraphrase_hits = check_duplicate_rejection(
+                sem_ledger,
+                "RLS_POLICY",
+                "Turn off row level security on orders table",
+            )
+            self.assertEqual(len(paraphrase_hits), 1)
+            distinct_hits = check_duplicate_rejection(
+                sem_ledger,
+                "RLS_POLICY",
+                "Add scoped auth.uid() owner policy for orders select",
+            )
+            self.assertEqual(distinct_hits, [])
+
+            # 2. Collision-free multi-device IDs + env_context + ledger merge
+            dev_a = Path(tmp) / "DevA"
+            dev_b = Path(tmp) / "DevB"
+            dev_a.mkdir()
+            dev_b.mkdir()
+            la = init_ledger(dev_a, project_name="SharedApp", stacks=["python"])
+            lb = init_ledger(dev_b, project_name="SharedApp", stacks=["supabase"])
+            ea = append_entry(
+                la,
+                {
+                    "problem_id": "P_A",
+                    "model": "<your-model>",
+                    "context": "Dev A",
+                    "target": "a.py",
+                    "rationale": "Fix from device A",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Passed",
+                    "verdict": "Accepted",
+                    "id_mode": "multi-device",
+                    "device_alias": "laptop1",
+                },
+            )
+            eb = append_entry(
+                lb,
+                {
+                    "problem_id": "P_B",
+                    "model": "<your-model>",
+                    "context": "Dev B",
+                    "target": "b.py",
+                    "rationale": "Fix from device B",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Passed",
+                    "verdict": "Accepted",
+                    "id_mode": "multi-device",
+                    "device_alias": "workpc2",
+                },
+            )
+            self.assertTrue(ea["id"].startswith("SIM-laptop1-"))
+            self.assertTrue(eb["id"].startswith("SIM-workpc2-"))
+            self.assertNotEqual(ea["id"], eb["id"])
+            self.assertIn("os", ea["env_context"])
+            self.assertEqual(ea["env_context"]["device"], "laptop1")
+
+            merged = merge_ledgers(la, lb)
+            self.assertEqual(merged["added"], 1)
+            self.assertEqual(merged["total_entries"], 2)
+            # Idempotent re-merge
+            merged2 = merge_ledgers(la, lb)
+            self.assertEqual(merged2["added"], 0)
+            self.assertEqual(merged2["total_entries"], 2)
+            data_after = load_ledger(la)
+            self.assertIn("supabase", data_after["stacks"])
+
+            # 3. Portable sanitized global lessons export/import roundtrip across homes
+            home_a = Path(tmp) / "homeA"
+            home_b = Path(tmp) / "homeB"
+            home_a.mkdir()
+            home_b.mkdir()
+            record_global_lesson(
+                {
+                    "problem_id": "PORTABLE_RLS",
+                    "verdict": "Rejected",
+                    "stack_tags": ["supabase"],
+                    "rationale": "Avoid disabling RLS (note from " + "user" + "@example.com)",
+                    "observed_outcome": "Blocked",
+                },
+                home_dir=home_a,
+            )
+            bundle = Path(tmp) / "global_lessons.jsonl"
+            exp = export_global_lessons(bundle, home_dir=home_a)
+            self.assertEqual(exp["exported"], 1)
+            imp1 = import_global_lessons(bundle, home_dir=home_b)
+            self.assertEqual(imp1["imported"], 1)
+            self.assertEqual(imp1["total"], 1)
+            # Idempotent second import
+            imp2 = import_global_lessons(bundle, home_dir=home_b)
+            self.assertEqual(imp2["imported"], 0)
+            self.assertEqual(imp2["total"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

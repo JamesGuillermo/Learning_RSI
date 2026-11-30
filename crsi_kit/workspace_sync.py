@@ -412,6 +412,116 @@ def push_sync_bundle(
     return result
 
 
+def _sanitize_lesson_record(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "timestamp": str(item.get("timestamp") or ""),
+        "problem_id": sanitize_text(str(item.get("problem_id") or "")),
+        "verdict": str(item.get("verdict") or ""),
+        "stack_tags": [str(t).strip().lower() for t in (item.get("stack_tags") or []) if str(t).strip()],
+        "rationale": sanitize_text(str(item.get("rationale") or "")),
+        "observed_outcome": sanitize_text(str(item.get("observed_outcome") or "")),
+        "score_delta": item.get("score_delta"),
+        "failure_signatures": [sanitize_text(str(s)) for s in (item.get("failure_signatures") or []) if str(s).strip()],
+    }
+
+
+def _lesson_dedup_key(item: dict[str, Any]) -> tuple[str, str, str, str]:
+    return (
+        str(item.get("problem_id") or "").strip().lower(),
+        str(item.get("verdict") or "").strip(),
+        str(item.get("rationale") or "").strip().lower(),
+        str(item.get("observed_outcome") or "").strip().lower(),
+    )
+
+
+def export_global_lessons(
+    out_path: str | Path,
+    *,
+    home_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Export sanitized ~/.crsi/lessons.jsonl to a portable JSONL bundle for another device."""
+    from crsi_kit.sim_store import GLOBAL_LESSONS_REL, atomic_write_text
+
+    home = Path(home_dir).resolve() if home_dir else Path.home()
+    src = home / GLOBAL_LESSONS_REL
+    dest = Path(out_path).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    seen: set[tuple[str, str, str, str]] = set()
+    cleaned_lines: list[str] = []
+    if src.exists():
+        for raw in src.read_text(encoding="utf-8", errors="ignore").splitlines():
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                rec = _sanitize_lesson_record(json.loads(raw))
+            except json.JSONDecodeError:
+                continue
+            key = _lesson_dedup_key(rec)
+            if key in seen or not rec["problem_id"]:
+                continue
+            seen.add(key)
+            cleaned_lines.append(json.dumps(rec, ensure_ascii=False))
+
+    atomic_write_text(dest, ("\n".join(cleaned_lines) + "\n") if cleaned_lines else "")
+    return {"exported": len(cleaned_lines), "out_path": str(dest)}
+
+
+def import_global_lessons(
+    in_path: str | Path,
+    *,
+    home_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Import and deduplicate a portable sanitized lessons JSONL bundle into ~/.crsi/lessons.jsonl."""
+    from crsi_kit.sim_store import GLOBAL_LESSONS_REL, atomic_write_text, file_lock
+
+    src = Path(in_path).resolve()
+    if not src.exists():
+        raise FileNotFoundError(f"Lessons bundle not found: {src}")
+    home = Path(home_dir).resolve() if home_dir else Path.home()
+    dest = home / GLOBAL_LESSONS_REL
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    with file_lock(dest.with_suffix(".lock")):
+        existing: list[dict[str, Any]] = []
+        seen: set[tuple[str, str, str, str]] = set()
+        if dest.exists():
+            for raw in dest.read_text(encoding="utf-8", errors="ignore").splitlines():
+                raw = raw.strip()
+                if not raw:
+                    continue
+                try:
+                    rec = _sanitize_lesson_record(json.loads(raw))
+                except json.JSONDecodeError:
+                    continue
+                key = _lesson_dedup_key(rec)
+                if key not in seen:
+                    seen.add(key)
+                    existing.append(rec)
+
+        imported = 0
+        for raw in src.read_text(encoding="utf-8", errors="ignore").splitlines():
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                rec = _sanitize_lesson_record(json.loads(raw))
+            except json.JSONDecodeError:
+                continue
+            key = _lesson_dedup_key(rec)
+            if key in seen or not rec["problem_id"]:
+                continue
+            seen.add(key)
+            existing.append(rec)
+            imported += 1
+
+        content = "\n".join(json.dumps(r, ensure_ascii=False) for r in existing) + ("\n" if existing else "")
+        atomic_write_text(dest, content)
+
+    return {"imported": imported, "total": len(existing), "dest_path": str(dest)}
+
+
 def _build_cli() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Export and manage CRSI cloud sync payloads.")
     parser.add_argument("--ledger", default="sim_ledger.json", help="Path to sim_ledger.json")
@@ -434,6 +544,13 @@ def _build_cli() -> argparse.ArgumentParser:
     p_push.add_argument("--merge-csv", default=None, help="Existing cloud CSV to merge by (Project, ID)")
     p_push.add_argument("--profile", default=None, help="Explicit ~/.crsi profile name")
     p_push.add_argument("--dry-run", action="store_true", help="Plan commands without uploading")
+
+    p_lessons = sub.add_parser("lessons", help="Export or import sanitized cross-project ~/.crsi/lessons.jsonl across devices")
+    l_sub = p_lessons.add_subparsers(dest="lessons_action", required=True)
+    p_lexp = l_sub.add_parser("export", help="Export sanitized global lessons to a portable JSONL file")
+    p_lexp.add_argument("--out", default=".crsi_sync/global_lessons.jsonl", help="Destination JSONL file path")
+    p_limp = l_sub.add_parser("import", help="Import and deduplicate global lessons from a portable JSONL file")
+    p_limp.add_argument("--in", dest="in_path", required=True, help="Source JSONL file path")
     return parser
 
 
@@ -467,6 +584,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps(res, indent=2))
         return 0
+    if args.command == "lessons":
+        if args.lessons_action == "export":
+            print(json.dumps(export_global_lessons(args.out), indent=2))
+            return 0
+        if args.lessons_action == "import":
+            print(json.dumps(import_global_lessons(args.in_path), indent=2))
+            return 0
     return 1
 
 
