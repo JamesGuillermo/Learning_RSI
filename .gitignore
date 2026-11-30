@@ -9,8 +9,6 @@ dist/
 .env
 .env.*
 crsi_cloud_config.json
-sim_ledger.json
-SIM_LEDGER.md
 .crsi_local/
 other_models_opinion_add_this_folder_to_git_ignore/
 

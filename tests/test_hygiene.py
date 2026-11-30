@@ -26,8 +26,6 @@ IGNORED_DIRS = {
 
 IGNORED_ROOT_FILES = {
     "crsi_cloud_config.json",
-    "sim_ledger.json",
-    "SIM_LEDGER.md",
     ".crsi_state.json",
     ".crsi_worktree_state.json",
     ".crsi_events.jsonl",

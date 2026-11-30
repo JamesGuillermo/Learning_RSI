@@ -2809,6 +2809,122 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
             self.assertIn("/api/advise", html)
             self.assertIn("handleRiskCheck", html)
 
+    def test_v070_phase0_self_eval_worktree_isolation(self) -> None:
+        """v0.7.0 Phase 0: native eval_suite/eval.py enforces PYTHONPATH worktree isolation."""
+        import shutil
+
+        repo_root = Path(__file__).resolve().parent.parent
+        self_eval_src = repo_root / "eval_suite" / "eval.py"
+        self.assertTrue(self_eval_src.is_file(), "eval_suite/eval.py must exist for self-hosting")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            wt_probe = Path(tmp) / "IsolatedWorktreeProbe"
+            (wt_probe / "eval_suite").mkdir(parents=True)
+            (wt_probe / "crsi_kit").mkdir(parents=True)
+            (wt_probe / "tests").mkdir(parents=True)
+            shutil.copy2(self_eval_src, wt_probe / "eval_suite" / "eval.py")
+            (wt_probe / "crsi_kit" / "__init__.py").write_text('__version__ = "9.9.9-worktree-probe"\n', encoding="utf-8")
+            (wt_probe / "tests" / "test_probe.py").write_text(
+                "import unittest\n"
+                "import crsi_kit\n"
+                "class Probe(unittest.TestCase):\n"
+                "    def test_imports_local_worktree(self):\n"
+                "        self.assertEqual(crsi_kit.__version__, '9.9.9-worktree-probe')\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(wt_probe / "eval_suite" / "eval.py"), "--skip-readiness"],
+                cwd=str(wt_probe),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, f"Worktree isolation probe failed:\n{proc.stdout}\n{proc.stderr}")
+            payload = json.loads(proc.stdout.strip().splitlines()[-1])
+            self.assertEqual(payload["score"], 1.0)
+            self.assertEqual(payload["blocking_failures"], [])
+
+    def test_v070_phase0_migrate_and_backfilled_flag(self) -> None:
+        """v0.7.0 Phase 0: crsi-sim migrate upgrades v1.0 -> v1.2 losslessly and preserves backfilled provenance."""
+        from crsi_kit.sim_store import migrate_ledger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "LegacyRepo"
+            root.mkdir()
+            ledger_path = root / "sim_ledger.json"
+            ledger_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "project": "LegacyRepo",
+                        "stacks": ["python"],
+                        "updated_at": "2026-01-01T00:00:00+00:00",
+                        "entries": [
+                            {
+                                "id": "SIM-0001",
+                                "timestamp": "2026-01-01T00:00:00+00:00",
+                                "project": "LegacyRepo",
+                                "problem_id": "OLD_BUG",
+                                "stack_tags": ["python"],
+                                "model": "<your-model>",
+                                "context": "Legacy run",
+                                "target": "app.py",
+                                "rationale": "Initial legacy fix",
+                                "predicted_outcome": "Works",
+                                "observed_outcome": "Passed",
+                                "baseline_score": 0.5,
+                                "candidate_score": 1.0,
+                                "score_delta": 0.5,
+                                "verdict": "Accepted",
+                                "synced_to_cloud": False,
+                                "notes": "",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            mig = migrate_ledger(ledger_path)
+            self.assertEqual(mig["from_version"], "1.0")
+            self.assertEqual(mig["to_version"], "1.2")
+            self.assertEqual(mig["entry_count"], 1)
+            self.assertEqual(mig["upgraded_entries"], 1)
+            loaded = load_ledger(ledger_path)
+            self.assertEqual(loaded["schema_version"], "1.2")
+            self.assertIn("failure_signatures", loaded["entries"][0])
+            self.assertTrue((root / "SIM_LEDGER.md").is_file())
+
+            bf = append_entry(
+                ledger_path,
+                {
+                    "problem_id": "BACKFILLED_FIX",
+                    "model": "<your-model>",
+                    "context": "Backfill",
+                    "target": "crsi_kit/sim_store.py",
+                    "rationale": "Backfilled lesson",
+                    "predicted_outcome": "Documented",
+                    "observed_outcome": "Verified",
+                    "verdict": "Accepted",
+                    "backfilled": True,
+                },
+            )
+            self.assertTrue(bf.get("backfilled"))
+            normal = append_entry(
+                ledger_path,
+                {
+                    "problem_id": "NORMAL_FIX",
+                    "model": "<your-model>",
+                    "context": "Normal",
+                    "target": "app.py",
+                    "rationale": "Regular fix",
+                    "predicted_outcome": "Works",
+                    "observed_outcome": "Passed",
+                    "verdict": "Accepted",
+                },
+            )
+            self.assertNotIn("backfilled", normal)
+
 
 if __name__ == "__main__":
     unittest.main()

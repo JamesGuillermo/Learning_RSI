@@ -1,0 +1,35 @@
+# Start Prompt (`Learning_RSI` / `crsi-kit`)
+
+## Box 0 — New Chat / Model-Switch Orientation (Paste First!)
+
+```text
+Before doing anything:
+1. Read `AGENTS.md` and `START_PROMPT.md`.
+2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
+3. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
+4. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, anything relevant to my task).
+Do NOT edit any files yet.
+```
+
+## Box 1 — Plan First & Execute via `crsi-run`
+
+```text
+My goal: <describe your goal>.
+Relevant files: <file1>, <file2>.
+
+Stage 1 — Plan First (No Code Yet):
+- Run `crsi-sim advise --target <files> --rationale "<plan>"` and share a plain-English plan. Wait for my approval.
+
+Stage 2 — Execute via CRSI + SIM:
+- For 1–2 existing files: `crsi-run snapshot --target <files> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` -> edit -> `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "..." --predicted "..."`.
+- For new files or 3+ files: `crsi-run worktree start --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` -> edit -> `crsi-run worktree evaluate ...`.
+```
+
+## Box 2 — Session End Checklist
+
+```text
+Before closing this chat:
+1. Run `crsi-status` and confirm zero pending snapshots or worktrees.
+2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
+3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
+```

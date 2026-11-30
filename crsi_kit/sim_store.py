@@ -407,11 +407,60 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             "failure_signatures": _normalize_str_list(entry.get("failure_signatures")),
             "blocking_failures": _normalize_str_list(entry.get("blocking_failures")),
         }
+        if entry.get("backfilled"):
+            record["backfilled"] = True
 
         data["schema_version"] = SCHEMA_VERSION
         entries.append(record)
         save_ledger(path, data, sync_markdown=True)
     return record
+
+
+def migrate_ledger(ledger_path: str | Path) -> dict[str, Any]:
+    """Upgrade a v1.0/v1.1 sim_ledger.json in place to current SCHEMA_VERSION (v1.2)."""
+    path = Path(ledger_path).resolve()
+    with file_lock(path.with_name(LEDGER_LOCK_FILENAME)):
+        data = load_ledger(path)
+        previous_version = str(data.get("schema_version") or "1.0")
+        entries = data.get("entries") or []
+        upgraded_entries = 0
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            changed = False
+            for key, default in (
+                ("eval_duration_ms", None),
+                ("eval_exit_code", None),
+                ("gate", None),
+                ("reverted", None),
+                ("files_changed", None),
+                ("lines_added", None),
+                ("lines_removed", None),
+                ("failure_signatures", []),
+                ("blocking_failures", []),
+            ):
+                if key not in entry:
+                    entry[key] = list(default) if isinstance(default, list) else default
+                    changed = True
+            if changed:
+                upgraded_entries += 1
+        data["schema_version"] = SCHEMA_VERSION
+        save_ledger(path, data, sync_markdown=True)
+
+    try:
+        from crsi_kit.memory_index import rebuild_index
+
+        rebuild_index(path.parent, ledger_name=path.name)
+    except Exception:  # noqa: BLE001
+        pass
+
+    return {
+        "ledger": str(path),
+        "from_version": previous_version,
+        "to_version": SCHEMA_VERSION,
+        "entry_count": len(entries),
+        "upgraded_entries": upgraded_entries,
+    }
 
 
 def find_prior_attempts(
@@ -597,6 +646,7 @@ def _build_cli() -> argparse.ArgumentParser:
     p_advise.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
+    sub.add_parser("migrate", help="Upgrade sim_ledger.json to schema v1.2, regenerate SIM_LEDGER.md, and rebuild search index")
     return parser
 
 
@@ -672,6 +722,10 @@ def main(argv: list[str] | None = None) -> int:
         data = load_ledger(args.ledger)
         save_ledger(args.ledger, data, sync_markdown=True)
         print(f"Rendered {_markdown_path_for(Path(args.ledger))}")
+        return 0
+    if args.command == "migrate":
+        summary = migrate_ledger(args.ledger)
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
     return 1
 
