@@ -3530,6 +3530,110 @@ class TestSimStoreAndLoopRunner(unittest.TestCase):
                 self.assertFalse((wt_repo / "c.py").exists())
                 abort_worktree_session(wt_repo)
 
+    def test_v080_phase2_cache_index_locking_and_tool_crsi(self) -> None:
+        """v0.8.0 Phase 2 (P1): [tool.crsi] default eval, runtime cache key, SHA-256 SQLite atomic rebuild + FTS parity, locked mark_synced & PID-aware stale lock."""
+        from concurrent.futures import ThreadPoolExecutor
+        import os
+
+        from crsi_kit.eval_cache import compute_eval_cache_key
+        from crsi_kit.loop_runner import MANIFEST_HASH_MAX_BYTES
+        from crsi_kit.memory_index import search_memories, sync_index
+        from crsi_kit.sim_store import file_lock
+
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertEqual(recommend_eval_command(repo_root), "python eval_suite/eval.py")
+        self.assertEqual(MANIFEST_HASH_MAX_BYTES, 20 * 1024 * 1024)
+
+        k1 = compute_eval_cache_key("pytest", {"a.py": [1, "abc"]}, extra_inputs={"env": "dev"})
+        k2 = compute_eval_cache_key("pytest", {"a.py": [1, "abc"]}, extra_inputs={"env": "prod"})
+        self.assertNotEqual(k1, k2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            idx_proj = root / "IdxProj"
+            idx_proj.mkdir()
+            ledger = init_ledger(idx_proj, project_name="IdxProj", stacks=["supabase"])
+            append_entry(
+                ledger,
+                {
+                    "problem_id": "RLS_ALPHA",
+                    "model": "<your-model>",
+                    "context": "test",
+                    "target": "001.sql",
+                    "rationale": "Fix alpha_token policy bug",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Passed",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = sync_index(idx_proj)
+            self.assertTrue(r1["rebuilt"])
+            orig_stat = ledger.stat()
+            raw = ledger.read_text(encoding="utf-8")
+            mutated = raw.replace("alpha_token", "omega_token")
+            self.assertEqual(len(mutated.encode("utf-8")), len(raw.encode("utf-8")))
+            ledger.write_text(mutated, encoding="utf-8")
+            os.utime(ledger, ns=(orig_stat.st_atime_ns, orig_stat.st_mtime_ns))
+
+            r2 = sync_index(idx_proj)
+            self.assertTrue(r2["rebuilt"], "Content hash must detect same-size same-mtime ledger edit")
+            fts_hits = search_memories(idx_proj, "omega_token", use_fts5=True)
+            py_hits = search_memories(idx_proj, "omega_token", use_fts5=False)
+            self.assertEqual(len(fts_hits), 1)
+            self.assertEqual(len(py_hits), 1)
+            self.assertEqual(fts_hits[0]["id"], py_hits[0]["id"])
+
+            def _worker(i: int) -> int:
+                if i % 2 == 0:
+                    sync_index(idx_proj, force=True)
+                return len(search_memories(idx_proj, "omega_token"))
+
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                counts = list(pool.map(_worker, range(12)))
+            self.assertTrue(all(c == 1 for c in counts))
+
+            conc_proj = root / "ConcLedger"
+            conc_proj.mkdir()
+            conc_ledger = init_ledger(conc_proj, project_name="ConcLedger")
+
+            def _ledger_worker(i: int) -> None:
+                if i % 3 == 0:
+                    mark_entries_synced(conc_ledger)
+                else:
+                    append_entry(
+                        conc_ledger,
+                        {
+                            "problem_id": f"P_{i}",
+                            "model": "<your-model>",
+                            "context": "concurrent",
+                            "target": "a.py",
+                            "rationale": f"edit {i}",
+                            "predicted_outcome": "ok",
+                            "observed_outcome": "ok",
+                            "verdict": "Accepted",
+                        },
+                    )
+
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                list(pool.map(_ledger_worker, range(12)))
+            final_entries = load_ledger(conc_ledger)["entries"]
+            self.assertEqual(len(final_entries), 8)
+
+            live_lock = root / "live.lock"
+            live_lock.write_text(f"pid={os.getpid()} time=2020-01-01T00:00:00+00:00\n", encoding="utf-8")
+            os.utime(live_lock, (1000, 1000))
+            with self.assertRaises(TimeoutError):
+                with file_lock(live_lock, timeout=0.15, stale_seconds=0.01):
+                    pass
+            live_lock.unlink(missing_ok=True)
+
+            dead_lock = root / "dead.lock"
+            dead_lock.write_text("pid=99999999 time=2020-01-01T00:00:00+00:00\n", encoding="utf-8")
+            os.utime(dead_lock, (1000, 1000))
+            with file_lock(dead_lock, timeout=1.0, stale_seconds=0.01):
+                self.assertTrue(dead_lock.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

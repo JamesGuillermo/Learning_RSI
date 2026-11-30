@@ -255,18 +255,22 @@ def build_playbook_markdown(data: dict[str, Any]) -> str:
 
 
 def mark_entries_synced(ledger_path: str | Path, entry_ids: list[str] | None = None) -> int:
-    """Mark specified (or all) SIM entries as synced_to_cloud=True."""
+    """Mark specified (or all) SIM entries as synced_to_cloud=True atomically under ledger lock."""
+    from crsi_kit.sim_store import mutate_ledger
+
     lpath = Path(ledger_path).resolve()
-    data = load_ledger(lpath)
-    count = 0
     id_set = set(entry_ids) if entry_ids is not None else None
-    for entry in data.get("entries", []):
-        if id_set is None or entry.get("id") in id_set:
-            if not entry.get("synced_to_cloud"):
-                entry["synced_to_cloud"] = True
-                count += 1
-    save_ledger(lpath, data, sync_markdown=True)
-    return count
+
+    def _mutate(data: dict[str, Any]) -> int:
+        count = 0
+        for entry in data.get("entries", []):
+            if id_set is None or entry.get("id") in id_set:
+                if not entry.get("synced_to_cloud"):
+                    entry["synced_to_cloud"] = True
+                    count += 1
+        return count
+
+    return int(mutate_ledger(lpath, _mutate, sync_markdown=True))
 
 
 def describe_cloud_source(

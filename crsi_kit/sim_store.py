@@ -359,13 +359,65 @@ def atomic_write_text(path: str | Path, content: str, encoding: str = "utf-8") -
     return target
 
 
+def _is_pid_alive(pid: int) -> bool:
+    """Best-effort cross-platform process liveness check for PID-aware stale-lock recovery."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+
+            SYNCHRONIZE = 0x00100000
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            handle = ctypes.windll.kernel32.OpenProcess(
+                SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
+                False,
+                int(pid),
+            )
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_ulong()
+                STILL_ACTIVE = 259
+                if ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                    return int(exit_code.value) == STILL_ACTIVE
+                return True
+            finally:
+                ctypes.windll.kernel32.CloseHandle(handle)
+        except Exception:  # noqa: BLE001
+            return False
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def _read_lock_pid(lpath: Path) -> int | None:
+    try:
+        text = lpath.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    match = re.search(r"\bpid=(\d+)\b", text)
+    if not match:
+        return None
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return None
+
+
 @contextmanager
 def file_lock(
     lock_path: str | Path,
     timeout: float = 5.0,
     stale_seconds: float = 30.0,
 ) -> Iterator[None]:
-    """Cross-platform exclusive lockfile with automatic stale-lock recovery."""
+    """Cross-platform exclusive lockfile with PID-aware stale-lock recovery."""
     lpath = Path(lock_path)
     lpath.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + max(0.05, float(timeout))
@@ -382,8 +434,6 @@ def file_lock(
                 fd = None
             break
         except PermissionError:
-            # On Windows NTFS, unlinking a lockfile briefly leaves it DELETE_PENDING,
-            # causing concurrent O_CREAT|O_EXCL opens to raise PermissionError instead of FileExistsError.
             if os.name == "nt" and nt_perm_retries < 25 and time.monotonic() < deadline:
                 nt_perm_retries += 1
                 time.sleep(0.01)
@@ -393,8 +443,10 @@ def file_lock(
             try:
                 age = time.time() - lpath.stat().st_mtime
                 if age >= stale_seconds:
-                    lpath.unlink(missing_ok=True)
-                    continue
+                    owner_pid = _read_lock_pid(lpath)
+                    if owner_pid is None or not _is_pid_alive(owner_pid):
+                        lpath.unlink(missing_ok=True)
+                        continue
             except OSError:
                 continue
             if time.monotonic() >= deadline:
@@ -414,6 +466,21 @@ def file_lock(
                 break
 
 
+def mutate_ledger(
+    ledger_path: str | Path,
+    mutator: Any,
+    *,
+    sync_markdown: bool = True,
+) -> Any:
+    """Execute a read-modify-write ledger mutation atomically under the shared ledger lock."""
+    path = Path(ledger_path).resolve()
+    with file_lock(path.with_name(LEDGER_LOCK_FILENAME)):
+        data = load_ledger(path) if path.exists() else _default_ledger(path.parent.name)
+        result = mutator(data)
+        save_ledger(path, data, sync_markdown=sync_markdown)
+    return result
+
+
 def save_ledger(ledger_path: str | Path, data: dict[str, Any], sync_markdown: bool = True) -> Path:
     """Atomically save sim_ledger.json and optionally regenerate sibling SIM_LEDGER.md."""
     path = Path(ledger_path)
@@ -431,19 +498,20 @@ def init_ledger(
     force: bool = False,
     stacks: list[str] | None = None,
 ) -> Path:
-    """Initialize sim_ledger.json and SIM_LEDGER.md inside project_dir."""
+    """Initialize sim_ledger.json and SIM_LEDGER.md inside project_dir (under shared ledger lock)."""
     root = Path(project_dir)
     root.mkdir(parents=True, exist_ok=True)
     ledger_path = root / "sim_ledger.json"
-    if ledger_path.exists() and not force:
-        data = load_ledger(ledger_path)
-        if stacks:
-            merged_stacks = _normalize_tags([*(data.get("stacks") or []), *stacks])
-            data["stacks"] = merged_stacks
-        save_ledger(ledger_path, data, sync_markdown=True)
-        return ledger_path
-    data = _default_ledger(project_name or root.resolve().name, stacks=stacks)
-    return save_ledger(ledger_path, data, sync_markdown=True)
+    with file_lock(ledger_path.with_name(LEDGER_LOCK_FILENAME)):
+        if ledger_path.exists() and not force:
+            data = load_ledger(ledger_path)
+            if stacks:
+                merged_stacks = _normalize_tags([*(data.get("stacks") or []), *stacks])
+                data["stacks"] = merged_stacks
+            save_ledger(ledger_path, data, sync_markdown=True)
+            return ledger_path
+        data = _default_ledger(project_name or root.resolve().name, stacks=stacks)
+        return save_ledger(ledger_path, data, sync_markdown=True)
 
 
 def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, Any]:

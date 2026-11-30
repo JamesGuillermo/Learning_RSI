@@ -4,7 +4,31 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import tomllib
 from typing import Any
+
+
+def load_project_eval_config(project_dir: str | Path) -> dict[str, str]:
+    """Read optional `[tool.crsi]` evaluator overrides from pyproject.toml."""
+    pyproject = Path(project_dir).resolve() / "pyproject.toml"
+    if not pyproject.is_file():
+        return {}
+    try:
+        parsed = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    tool = parsed.get("tool")
+    if not isinstance(tool, dict):
+        return {}
+    crsi_cfg = tool.get("crsi")
+    if not isinstance(crsi_cfg, dict):
+        return {}
+    out: dict[str, str] = {}
+    for key in ("eval_cmd", "fast_eval_cmd"):
+        val = crsi_cfg.get(key)
+        if isinstance(val, str) and val.strip():
+            out[key] = val.strip()
+    return out
 
 
 def _read_package_json(root: Path) -> dict[str, Any]:
@@ -106,8 +130,11 @@ def detect_stacks(project_dir: str | Path) -> list[str]:
 
 
 def recommend_eval_command(project_dir: str | Path, stacks: list[str] | None = None) -> str:
-    """Suggest the default evaluation command based on detected stacks and project scripts."""
+    """Suggest the default evaluation command based on [tool.crsi], detected stacks, and scripts."""
     root = Path(project_dir).resolve()
+    explicit = load_project_eval_config(root)
+    if explicit.get("eval_cmd"):
+        return explicit["eval_cmd"]
     detected = stacks if stacks is not None else detect_stacks(root)
     pkg = _read_package_json(root)
     scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}

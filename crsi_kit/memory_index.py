@@ -8,30 +8,37 @@ Falls back seamlessly to pure-Python Okapi BM25 if SQLite FTS5 is unavailable.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
+import secrets
 import sqlite3
+import time
 from typing import Any
 
 from crsi_kit.sim_store import (
     _load_global_lessons,
     _normalize_str_list,
     _normalize_tags,
+    file_lock,
     global_lessons_path,
     load_ledger,
     sanitize_text,
 )
 
 INDEX_FILENAME = ".crsi_index.sqlite"
+INDEX_LOCK_FILENAME = ".crsi_index.lock"
 INDEX_SIDE_FILES = (
     INDEX_FILENAME,
+    INDEX_LOCK_FILENAME,
     f"{INDEX_FILENAME}-wal",
     f"{INDEX_FILENAME}-shm",
     f"{INDEX_FILENAME}-journal",
 )
-INDEX_SCHEMA_VERSION = "1"
+INDEX_SCHEMA_VERSION = "2"
 
 # Field weights: problem_id, failure_signatures, stack_tags, target, rationale, observed_outcome, notes
 FIELD_WEIGHTS = (4.0, 3.5, 2.5, 2.0, 1.8, 1.5, 1.0)
@@ -83,12 +90,21 @@ def build_fts_query(query: str) -> str:
     return " OR ".join(parts)
 
 
-def _stat_signature(path: Path) -> tuple[bool, int, int]:
+def _content_signature(path: Path) -> tuple[bool, int, str]:
+    """Return a streaming SHA-256 content signature so same-size/same-mtime edits always reindex."""
     try:
-        st = path.stat()
-        return (True, int(st.st_size), int(st.st_mtime_ns))
+        h = hashlib.sha256()
+        size = 0
+        with path.open("rb") as fh:
+            while True:
+                chunk = fh.read(65536)
+                if not chunk:
+                    break
+                size += len(chunk)
+                h.update(chunk)
+        return (True, size, h.hexdigest())
     except OSError:
-        return (False, 0, 0)
+        return (False, 0, "")
 
 
 def _source_fingerprint(
@@ -98,12 +114,12 @@ def _source_fingerprint(
 ) -> str:
     sig: dict[str, Any] = {
         "schema": INDEX_SCHEMA_VERSION,
-        "ledger": list(_stat_signature(ledger_path)),
+        "ledger": list(_content_signature(ledger_path)),
         "include_global": bool(include_global),
     }
     if include_global:
         gpath = global_lessons_path(home_dir)
-        sig["global"] = list(_stat_signature(gpath))
+        sig["global"] = list(_content_signature(gpath))
     return json.dumps(sig, sort_keys=True)
 
 
@@ -304,6 +320,24 @@ def _populate_database(
     con.commit()
 
 
+def _read_existing_index_count(db_path: Path, expected_fingerprint: str) -> int | None:
+    if not db_path.exists():
+        return None
+    con: sqlite3.Connection | None = None
+    try:
+        con = sqlite3.connect(str(db_path), timeout=5.0)
+        row = con.execute("SELECT value FROM meta WHERE key = 'fingerprint'").fetchone()
+        cnt = con.execute("SELECT COUNT(*) FROM memories").fetchone()
+        if row and row[0] == expected_fingerprint:
+            return int(cnt[0]) if cnt else 0
+        return None
+    except sqlite3.DatabaseError:
+        return None
+    finally:
+        if con is not None:
+            con.close()
+
+
 def sync_index(
     project_dir: str | Path,
     ledger_name: str = "sim_ledger.json",
@@ -311,7 +345,7 @@ def sync_index(
     home_dir: str | Path | None = None,
     force: bool = False,
 ) -> dict[str, Any]:
-    """Ensure `.crsi_index.sqlite` is synchronized with canonical JSON sources."""
+    """Ensure `.crsi_index.sqlite` is synchronized with canonical JSON sources (locked + atomic swap)."""
     root = Path(project_dir).resolve()
     ledger_path = root / ledger_name
     db_path = index_path_for(root)
@@ -320,44 +354,65 @@ def sync_index(
     if not sqlite_supports_fts5():
         return {"path": str(db_path), "rebuilt": False, "engine": "python_bm25", "count": 0}
 
-    if db_path.exists() and not force:
-        con: sqlite3.Connection | None = None
-        try:
-            con = sqlite3.connect(str(db_path), timeout=5.0)
-            row = con.execute("SELECT value FROM meta WHERE key = 'fingerprint'").fetchone()
-            cnt = con.execute("SELECT COUNT(*) FROM memories").fetchone()
-            if row and row[0] == fingerprint:
+    if not force:
+        existing_count = _read_existing_index_count(db_path, fingerprint)
+        if existing_count is not None:
+            return {
+                "path": str(db_path),
+                "rebuilt": False,
+                "engine": "sqlite_fts5",
+                "count": existing_count,
+            }
+
+    lock_path = root / INDEX_LOCK_FILENAME
+    with file_lock(lock_path, timeout=10.0):
+        if not force:
+            existing_count = _read_existing_index_count(db_path, fingerprint)
+            if existing_count is not None:
                 return {
                     "path": str(db_path),
                     "rebuilt": False,
                     "engine": "sqlite_fts5",
-                    "count": int(cnt[0]) if cnt else 0,
+                    "count": existing_count,
                 }
-        except sqlite3.DatabaseError:
-            if con is not None:
+
+        records = _collect_memory_records(ledger_path, include_global=include_global, home_dir=home_dir)
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_db = db_path.with_name(f".crsi_index.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+        con: sqlite3.Connection | None = None
+        try:
+            con = sqlite3.connect(str(tmp_db), timeout=5.0)
+            _populate_database(con, records, fingerprint)
+            con.close()
+            con = None
+
+            for suffix in ("-wal", "-shm", "-journal"):
+                Path(f"{db_path}{suffix}").unlink(missing_ok=True)
+
+            replaced = False
+            last_err: OSError | None = None
+            for attempt in range(20):
+                try:
+                    os.replace(tmp_db, db_path)
+                    replaced = True
+                    break
+                except PermissionError as exc:
+                    last_err = exc
+                    time.sleep(min(0.05, 0.01 * (attempt + 1)))
+            if not replaced:
+                _unlink_index_files(db_path)
+                con = sqlite3.connect(str(db_path), timeout=5.0)
+                _populate_database(con, records, fingerprint)
                 con.close()
                 con = None
-            _unlink_index_files(db_path)
+                if last_err is not None and not db_path.exists():
+                    raise last_err
         finally:
             if con is not None:
                 con.close()
-
-    records = _collect_memory_records(ledger_path, include_global=include_global, home_dir=home_dir)
-    con = None
-    try:
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        con = sqlite3.connect(str(db_path), timeout=5.0)
-        _populate_database(con, records, fingerprint)
-    except sqlite3.DatabaseError:
-        if con is not None:
-            con.close()
-            con = None
-        _unlink_index_files(db_path)
-        con = sqlite3.connect(str(db_path), timeout=5.0)
-        _populate_database(con, records, fingerprint)
-    finally:
-        if con is not None:
-            con.close()
+            tmp_db.unlink(missing_ok=True)
+            for suffix in ("-wal", "-shm", "-journal"):
+                Path(f"{tmp_db}{suffix}").unlink(missing_ok=True)
 
     return {
         "path": str(db_path),
@@ -554,7 +609,7 @@ def search_memories(
             include_global=include_global,
             home_dir=home_dir,
         )
-    except (OSError, PermissionError, sqlite3.Error):
+    except (OSError, PermissionError, TimeoutError, sqlite3.Error):
         records = _collect_memory_records(ledger_path, include_global=include_global, home_dir=home_dir)
         return _python_bm25_search(
             records,

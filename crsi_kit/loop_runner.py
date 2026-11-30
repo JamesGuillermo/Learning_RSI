@@ -70,13 +70,14 @@ MANIFEST_SKIP_FILES = {
     LEDGER_LOCK_FILENAME,
     *EVAL_CACHE_SIDE_FILES,
     ".crsi_index.sqlite",
+    ".crsi_index.lock",
     ".crsi_index.sqlite-wal",
     ".crsi_index.sqlite-shm",
     ".crsi_index.sqlite-journal",
     "sim_ledger.json",
     "SIM_LEDGER.md",
 }
-MANIFEST_HASH_MAX_BYTES = 2 * 1024 * 1024  # 2 MB cap for SHA-256 manifest hashing
+MANIFEST_HASH_MAX_BYTES = 20 * 1024 * 1024  # 20 MB streaming SHA-256 cap for manifest hashing
 
 
 def _now_iso() -> str:

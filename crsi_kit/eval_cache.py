@@ -13,6 +13,7 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 from crsi_kit.sim_store import atomic_write_text, file_lock
@@ -20,7 +21,7 @@ from crsi_kit.sim_store import atomic_write_text, file_lock
 EVAL_CACHE_FILENAME = ".crsi_eval_cache.json"
 EVAL_CACHE_LOCK_FILENAME = ".crsi_eval_cache.lock"
 EVAL_CACHE_SIDE_FILES = (EVAL_CACHE_FILENAME, EVAL_CACHE_LOCK_FILENAME)
-EVAL_CACHE_SCHEMA_VERSION = "1"
+EVAL_CACHE_SCHEMA_VERSION = "2"
 EVAL_CACHE_MAX_ENTRIES = 200
 MAX_CACHED_OUTPUT_CHARS = 4096
 
@@ -37,13 +38,25 @@ def compute_eval_cache_key(
     eval_cmd: str,
     manifest: dict[str, Any],
     evaluator_hashes: dict[str, str] | None = None,
+    *,
+    extra_inputs: dict[str, Any] | None = None,
 ) -> str:
-    """Compute a deterministic SHA-256 key over command, workspace content hashes, and evaluator hashes."""
+    """Compute a deterministic SHA-256 key over command, runtime, workspace hashes, and evaluator hashes.
+
+    Contract: opt-in `--cache-eval` is intended strictly for deterministic local evaluators whose
+    outputs depend only on workspace files, evaluator scripts, Python runtime, and optional `extra_inputs`.
+    """
+    runtime_fp = {
+        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "platform": sys.platform,
+    }
     payload = {
         "schema": EVAL_CACHE_SCHEMA_VERSION,
         "eval_cmd": str(eval_cmd).strip(),
+        "runtime": runtime_fp,
         "manifest": sorted(manifest.items()),
         "evaluator_hashes": sorted((evaluator_hashes or {}).items()),
+        "extra_inputs": sorted((extra_inputs or {}).items()),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()

@@ -33,3 +33,7 @@ crsi-sim = "crsi_kit.sim_store:main"
 crsi-sync = "crsi_kit.workspace_sync:main"
 crsi-status = "crsi_kit.status:main"
 crsi-ui = "crsi_kit.ui_server:main"
+
+[tool.crsi]
+eval_cmd = "python eval_suite/eval.py"
+fast_eval_cmd = "python eval_suite/eval.py --fast-only"

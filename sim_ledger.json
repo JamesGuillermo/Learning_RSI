@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-11-30T20:48:15+08:00",
+  "updated_at": "2026-11-30T20:56:05+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1015,6 +1015,78 @@
       "files_changed": 5,
       "lines_added": 350,
       "lines_removed": 38,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0034",
+      "timestamp": "2026-11-30T20:52:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_PHASE2_CACHE_INDEX_LOCK",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py",
+      "rationale": "Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery",
+      "predicted_outcome": "Tier 1 hygiene + all 52 unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "2/3 self-eval (unit-only) checks passed (score=0.667)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.6667,
+      "score_delta": -0.3333,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 32840,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 10,
+      "lines_added": 353,
+      "lines_removed": 63,
+      "failure_signatures": [
+        "unit_tests: exit=1 (32.3s): Ran 52 tests in 31.958s |  | FAILED (errors=1)"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0035",
+      "timestamp": "2026-11-30T20:56:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_PHASE2_CACHE_INDEX_LOCK_V2",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py",
+      "rationale": "Use verified search_memories(use_fts5=...) signature and TimeoutError fallback with [tool.crsi] default eval, 20MB streaming manifest hashing, SHA-256 atomic SQLite rebuild, and PID-aware unified ledger locking",
+      "predicted_outcome": "Tier 1 hygiene + all 52 unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 10 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 39883,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 10,
+      "lines_added": 344,
+      "lines_removed": 66,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

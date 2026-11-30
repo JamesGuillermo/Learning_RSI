@@ -33,6 +33,7 @@ IGNORED_ROOT_FILES = {
     ".crsi_eval_cache.json",
     ".crsi_eval_cache.lock",
     ".crsi_index.sqlite",
+    ".crsi_index.lock",
     ".crsi_index.sqlite-wal",
     ".crsi_index.sqlite-shm",
     ".crsi_index.sqlite-journal",

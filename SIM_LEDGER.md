@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T20:48:15+08:00`
-- **Totals:** 33 entries (21 Accepted, 9 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T20:56:05+08:00`
+- **Totals:** 35 entries (22 Accepted, 10 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -41,6 +41,8 @@
 | SIM-0031 | `PHASE5_CALIBRATION_AND_V070` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, README.md, crsi_kit/__init__.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/RESULTS.md, pyproject.toml, tests/test_crsi_kit.py` | Add causal crsi-sim calibrate, dogfooding coverage audit, real transfer trial protocol/results, CI self-eval+harness steps, and v0.7.0 bump | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0032 | `SIMPLIFY_GUIDES_AND_WORKTREE_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, tests/test_crsi_kit.py` | Auto-remove empty .crsi_worktrees folder after session cleanup and simplify README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK into calm Pick-Your-Path guides for non-technical and daily users | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0033 | `V080_PHASE1_SAFETY_LOOP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_crsi_kit.py` | Close evaluator target self-modification bypass, add created-file conflict detection and transactional rollback to worktree promotion, record fast-eval baseline, and reject symlinked storage roots | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0034 | `V080_PHASE2_CACHE_INDEX_LOCK` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `.gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py` | Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery | 2/3 self-eval (unit-only) checks passed (score=0.667) |
+| SIM-0035 | `V080_PHASE2_CACHE_INDEX_LOCK_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/memory_index.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_crsi_kit.py, tests/test_hygiene.py` | Use verified search_memories(use_fts5=...) signature and TimeoutError fallback with [tool.crsi] default eval, 20MB streaming manifest hashing, SHA-256 atomic SQLite rebuild, and PID-aware unified ledger locking | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -53,3 +55,4 @@
 - **SIM-0021** (`WORKTREE_UNTRACKED_MIRROR` on `Historical (v0.3-v0.6)`): Mirror only tracked git diff HEAD into isolated worktrees skipping untracked non-ignored files — *Observed:* Back-to-back worktree cycles missed untracked files created in prior cycle before commit
 - **SIM-0023** (`API_SIGNATURE_MISUSE` on `Historical (v0.3-v0.6)`): Call init_ledger(project=...) and append_entry(**kwargs) from memory without checking function signatures — *Observed:* TypeError on init_ledger and append_entry during v0.6.0 Phase 4 verification
 - **SIM-0024** (`NO_DOGFOODING_V03_V06` on `Historical (v0.3-v0.6)`): Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run — *Observed:* Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hosting Rule
+- **SIM-0034** (`V080_PHASE2_CACHE_INDEX_LOCK` on `Gemini 4 Neon`): Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
