@@ -9,7 +9,7 @@ An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system im
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
-| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.7.0` power-user tools. |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.0` power-user tools. |
 
 ---
 
@@ -36,11 +36,11 @@ Without memory across sessions, switching AI models or starting a new repository
 **crsi-kit** gives every project:
 1. **A Structured Diary (`sim_ledger.json` v1.2 + `SIM_LEDGER.md`), Local SQLite FTS5/BM25 Search & Offline Cross-Project Memory:** Tracks what failed (`Rejected`), what worked (`Accepted`), cycle duration, diff size, and normalized `failure_signatures`, tagged by `problem_id` and `stack_tags`. Auto-indexes into a disposable local `.crsi_index.sqlite` cache (`crsi-sim search`), records sanitized stack lessons to `~/.crsi/lessons.jsonl`, and surfaces matching lessons across repos.
 2. **One-Command Context-Budgeted Handoff Briefing (`crsi-status`):** Gives any fresh chat window or switched AI model the canonical ledger, recent history, open `Rejected` ideas, pending snapshots, detected stacks, an offline local CLI probe, and machine notes. Use `--query "<task or error>"` for BM25-ranked memory retrieval and `--context-budget <tokens>` (or `--max-chars`) to fit cleanly into tight context windows while preserving urgent warnings.
-3. **Safe Snapshot, Tiered Eval, Caching, Anti-Tamper & Optional Git Worktrees (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle tampering (`--allow-eval-change` when intentional), supports fail-fast Tier 1 pre-flight checks (`--fast-eval-cmd`), opt-in content-hash eval caching (`--cache-eval` + `crsi-run cache status/clear`), optional isolated multi-file Git worktrees (`crsi-run worktree start/status/evaluate/abort`), forced `CI=true` + `--timeout`, hard `blocking_failures` security gates, SHA-256 non-target edit detection, and `crsi-run status` / `crsi-run abort`.
-4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), and `pytest`/`unittest`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
-5. **Private Per-Account Cloud Sync + Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports anonymized `COMMUNITY_LESSONS.md` for friends.
+3. **Safe Snapshot, Tiered Eval, Caching, Anti-Tamper & Isolated Git Workspaces (`crsi-run`):** Backs up declared target files (strictly confined inside the project root, rejecting `../` traversal and symlinks), hashes local evaluator scripts to block unauthorized mid-cycle tampering (requiring explicit `--allow-eval-change` even when an evaluator is in `--target`), supports fail-fast Tier 1 pre-flight checks (`--fast-eval-cmd`, comparing against fast baseline), opt-in content-hash eval caching (`--cache-eval` + `crsi-run cache status/clear`, runtime-fingerprinted), optional isolated Git workspaces (`crsi-run worktree start/status/evaluate/abort` with transactional promotion rollback — not an OS security sandbox), forced `CI=true` + `--timeout`, hard `blocking_failures` security gates, SHA-256 non-target edit detection, and `crsi-run status` / `crsi-run abort`.
+4. **Cross-IDE & Multi-Stack Scaffolding (`crsi-init`):** Auto-detects `TypeScript`, `JavaScript`, `Next.js`, `Vercel`, `Firebase`, `Supabase`, `Convex`, `Apps Script`, `Colab`, `Python`, package managers (`pnpm`/`yarn`/`bun`/`npm`), `pytest`/`unittest`, and optional `[tool.crsi]` overrides in `pyproject.toml`. Supports `--ide {all,antigravity,vscode,cursor,minimal}`, non-destructively merges into existing `AGENTS.md` / `.github/copilot-instructions.md`, and generates a hybrid behavioral + hygiene `eval_suite/eval.py`.
+5. **Private Per-Account Cloud Sync + Sanitized Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports sanitized `COMMUNITY_LESSONS.md` (`--redact`, `--dry-run`; always review before public sharing).
 6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, BM25 memory search, an interactive Pre-Edit Risk Advisor (`/api/advise`), token-protected 1-click safe actions, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
-7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Optional `crsi-kit[ml]` & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in calibrated historical probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a built-in pure-Python Naive Bayes fallback (`stdlib_nb`) — keeping core `crsi-kit` 100% zero-dependency.
+7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Experimental `crsi-kit[ml]` Holdout Calibration & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using polarity-aware duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in experimental historical rejection probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a pure-Python Naive Bayes fallback (`stdlib_nb`), validated via temporal walk-forward holdout in `crsi-sim calibrate` — keeping core `crsi-kit` 100% zero-dependency.
 
 ### Mechanism Simulation / Regression Benchmark (`examples/sim_ab_benchmark/run_ab_benchmark.py`)
 
@@ -146,7 +146,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── init_project.py         # Cross-IDE (--ide), safe AGENTS.md merge, hybrid behavioral eval_suite/eval.py
 │   ├── profiles.py             # Per-account cloud profiles in ~/.crsi/profiles.json
 │   ├── setup_wizard.py         # crsi-setup CLI for new PCs, global rules & CLI status
-│   └── workspace_sync.py       # Multi-repo CSV merge, resilient crsi-sync push & anonymized community export
+│   └── workspace_sync.py       # Multi-repo CSV merge, resilient crsi-sync push & sanitized community export
 ├── non_coder_pack/             # Zero-terminal Google Sheets + Gemini Web starter pack
 ├── workflows/
 │   ├── fullstack_web/          # Guardrail evaluator for TS/Next/Vercel/Firebase/Supabase/Convex
@@ -155,12 +155,12 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── drive_docs_slides/      # Markdown Docs & density-guarded Slides outline builder
 │   └── colab_notebooks/        # # %% Python -> .ipynb builder + local execution check
 ├── examples/
-│   ├── real_transfer_trial/    # Honest self-hosting trace & live cross-model transfer protocol/results
+│   ├── real_transfer_trial/    # Honest self-hosting trace, record_trial.py & live transfer protocol/results
 │   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
-│   ├── readiness_sim/          # 34-check automated end-to-end readiness simulator & perf benchmark
+│   ├── readiness_sim/          # 37-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
-└── tests/                      # Unit tests & open-source privacy hygiene tests
+└── tests/                      # 6 modular unit test suites + open-source privacy hygiene tests
 ```
 
 ---
@@ -185,7 +185,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 - **Evaluator Integrity & Hard Security Gates:** Local evaluator scripts referenced in `--eval-cmd` (and `eval_suite/eval.py`) are SHA-256 hashed at snapshot time and blocked before execution if modified unexpectedly. Critical security failures emitted in `"blocking_failures": [...]` (such as leaked secrets, open Firestore wildcard rules, or disabled Supabase RLS) force `Rejected` + auto-revert regardless of aggregate score.
 - **Atomic Persistence & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs.
 - **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default).
-- **Automated CI:** Every push and PR runs unit tests, open-source privacy hygiene checks, workflow evaluators, and the automated Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13** via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 37-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 

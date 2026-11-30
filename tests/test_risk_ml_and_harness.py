@@ -478,6 +478,62 @@ class TestRiskMlAndHarness(unittest.TestCase):
             self.assertIsNotNone(ml_h["precision"])
             self.assertIsNotNone(ml_h["recall"])
 
+    def test_v080_phase5_trial_recorder_metrics_and_summary(self) -> None:
+        """v0.8.0 Phase 5: record_trial.py records all 8 live-trial metrics and summarizes Arms A/B/C."""
+        repo_root = Path(__file__).resolve().parent.parent
+        script = repo_root / "examples" / "real_transfer_trial" / "record_trial.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "trial_runs.jsonl"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(script),
+                    "--log",
+                    str(log_path),
+                    "record",
+                    "--arm",
+                    "B",
+                    "--model",
+                    "ModelB",
+                    "--sim-used",
+                    "--arm-order",
+                    "B_first",
+                    "--tasks-solved",
+                    "4",
+                    "--tasks-total",
+                    "5",
+                    "--attempts",
+                    "4",
+                    "--input-tokens",
+                    "10000",
+                    "--output-tokens",
+                    "2500",
+                    "--validation-seconds",
+                    "32.5",
+                    "--repeat-rejections",
+                    "0",
+                    "--regressions",
+                    "0",
+                    "--cost-usd",
+                    "0.20",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            sum_proc = subprocess.run(
+                [sys.executable, str(script), "--log", str(log_path), "summary", "--json"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rep = json.loads(sum_proc.stdout)
+            self.assertEqual(rep["total_runs"], 1)
+            self.assertEqual(rep["arms"]["B"]["tasks_solved"], 4)
+            self.assertEqual(rep["arms"]["B"]["total_tokens"], 12500)
+            self.assertEqual(rep["arms"]["B"]["cost_per_verified_change_usd"], 0.05)
+            self.assertIn("Arm B", rep["markdown_table"])
+
 
 if __name__ == "__main__":
     unittest.main()

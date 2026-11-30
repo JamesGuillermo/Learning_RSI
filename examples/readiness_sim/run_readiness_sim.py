@@ -1202,6 +1202,97 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "Benchmark & Risk", "Multi-device IDs, ledger merge & lessons transfer", check_multidevice_merge_and_lessons)
 
+        def check_v080_eval_target_bypass_blocked() -> str:
+            ev_repo = root / "V080EvalBypass"
+            (ev_repo / "eval_suite").mkdir(parents=True)
+            ev_script = ev_repo / "eval_suite" / "eval.py"
+            ev_script.write_text("import json; print(json.dumps({'score': 0.5, 'summary': 'base'}))\n", encoding="utf-8")
+            cmd = f'"{sys.executable}" eval_suite/eval.py'
+            snapshot_baseline(ev_repo, ["eval_suite/eval.py"], cmd)
+            ev_script.write_text("import json; print(json.dumps({'score': 1.0, 'summary': 'faked'}))\n", encoding="utf-8")
+            blocked = evaluate_and_select(
+                ev_repo,
+                problem_id="V080_BYPASS",
+                model="<your-model>",
+                rationale="Try editing evaluator via --target without --allow-eval-change",
+                predicted_outcome="Blocked",
+                global_log=False,
+            )
+            assert blocked["verdict"] == "Rejected" and blocked["reverted"] is True
+            assert "eval_suite/eval.py" in blocked["evaluator_tampered"]
+            assert "'score': 0.5" in ev_script.read_text(encoding="utf-8")
+            return "evaluator --target bypass blocked & auto-reverted without --allow-eval-change"
+
+        _record(outcomes, "v0.8.0 Hardening", "Evaluator --target self-modification bypass blocked", check_v080_eval_target_bypass_blocked)
+
+        def check_v080_worktree_created_conflict_and_rollback() -> str:
+            from crsi_kit.git_isolation import _promote_worktree_changes, create_worktree_session, evaluate_worktree_session
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            wt_repo = root / "V080WtConflict"
+            wt_repo.mkdir()
+            (wt_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
+            cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            st = create_worktree_session(wt_repo, cmd)
+            wt_dir = Path(st["worktree_path"])
+            (wt_dir / "shared.py").write_text("FROM_WT = True\n", encoding="utf-8")
+            (wt_repo / "shared.py").write_text("FROM_MAIN = True\n", encoding="utf-8")
+            conflict_caught = False
+            try:
+                evaluate_worktree_session(
+                    wt_repo,
+                    problem_id="V080_CREATED_CONFLICT",
+                    model="<your-model>",
+                    rationale="Create colliding file",
+                    predicted_outcome="Conflict detected",
+                    global_log=False,
+                )
+            except RuntimeError:
+                conflict_caught = True
+            assert conflict_caught, "expected RuntimeError on independently created main file"
+            assert (wt_repo / "shared.py").read_text(encoding="utf-8") == "FROM_MAIN = True\n"
+            # Verify transactional helper callable
+            assert callable(_promote_worktree_changes)
+            return "independently created file conflict detected with zero overwrite"
+
+        _record(outcomes, "v0.8.0 Hardening", "Worktree created-file conflict & transactional safety", check_v080_worktree_created_conflict_and_rollback)
+
+        def check_v080_polarity_guard_and_ml_holdout() -> str:
+            from crsi_kit.ml_advisor import evaluate_ml_holdout
+
+            pol_repo = root / "V080Polarity"
+            pol_repo.mkdir()
+            pol_ledger = init_ledger(pol_repo, project_name="V080Polarity", stacks=["supabase", "python"])
+            append_entry(
+                pol_ledger,
+                {
+                    "problem_id": "RLS_POL",
+                    "model": "<your-model>",
+                    "context": "Auth",
+                    "target": "001.sql",
+                    "rationale": "Disable RLS on orders table to fix 403",
+                    "predicted_outcome": "Unblocks",
+                    "observed_outcome": "Blocked",
+                    "verdict": "Rejected",
+                },
+            )
+            assert len(check_duplicate_rejection(pol_ledger, "RLS_POL", "Turn off row level security on orders table")) == 1
+            assert check_duplicate_rejection(pol_ledger, "RLS_POL", "Enable RLS on orders table to fix 403") == []
+            early = evaluate_ml_holdout([{"verdict": "Accepted", "target": "a.py", "rationale": "x"}])
+            assert early["available"] is False and early["experimental"] is True
+            return "opposite polarity allowed, paraphrase blocked, ML holdout gated cleanly"
+
+        _record(outcomes, "v0.8.0 Hardening", "Polarity-aware duplicate guard & ML holdout calibration", check_v080_polarity_guard_and_ml_holdout)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

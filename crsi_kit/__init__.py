@@ -1,3 +1,3 @@
 """CRSI + SIM (Continual Recursive Self-Improvement with Self-Improvement Memory)."""
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
