@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.7.0`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.0`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -135,14 +135,15 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
   crsi-setup --profile work --account work@example.com --folder-id <DRIVE_FOLDER_ID> --sheet-id <SHEET_ID> --doc-id <DOC_ID>
   crsi-setup --use-profile work
   ```
-- **Sharing lessons publicly with friends (zero PII):**
+- **Sharing lessons publicly with friends (sanitized — always review before sharing):**
   ```bash
-  crsi-sync export-community
+  crsi-sync export-community --redact "ClientName" --dry-run   # preview first
+  crsi-sync export-community --redact "ClientName"             # write COMMUNITY_LESSONS.md
   ```
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.7.0`)
+## Part 5: Optional Power-User Reference (`v0.8.0`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
@@ -152,26 +153,28 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |
 | **Check pre-edit risk before modifying files** | `crsi-sim advise --target <file...> --rationale "<plan>"` |
 | **Single-file safe cycle (fast pre-flight + cache)** | `crsi-run snapshot --target <f> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` → edit → `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` |
-| **Multi-file Git refactor (isolated workspace)** | `crsi-run worktree start --eval-cmd "python eval_suite/eval.py"` → edit in worktree → `crsi-run worktree evaluate ...` *(isolates workspace files, not an OS security sandbox; auto-deletes when done)* |
-| **Graduate a proven lesson into `AGENTS.md`** | `crsi-sim promote SIM-0018 --dry-run` (remove `--dry-run` to apply) |
+| **Multi-file Git refactor (isolated workspace)** | `crsi-run worktree start --eval-cmd "python eval_suite/eval.py"` → edit in worktree → `crsi-run worktree evaluate ...` *(isolates workspace files, not an OS security sandbox; auto-cleans & prunes orphaned folders on Windows)* |
+| **Override default eval command per repo** | Add `[tool.crsi]` (`eval_cmd`, `fast_eval_cmd`) to `pyproject.toml` |
+| **Graduate a proven lesson into `AGENTS.md`** | `crsi-sim promote SIM-0018 --dry-run` (remove `--dry-run` to apply; rejects `Baseline` & strips Markdown/HTML injections) |
 | **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
 | **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
 | **Install / remove pre-commit reminder hook** | `crsi-init . --hooks` *(warn-only)* · `crsi-init . --hooks-strict` · `crsi-init . --uninstall-hooks` |
 | **Upgrade an older v1.0/v1.1 ledger to v1.2** | `crsi-sim migrate` |
-| **Check risk advisor empirical calibration** | `crsi-sim calibrate` |
+| **Check risk advisor & ML holdout calibration** | `crsi-sim calibrate` *(compares rule baseline vs experimental temporal ML holdout)* |
+| **Record live cross-model trial metrics** | `python examples/real_transfer_trial/record_trial.py record ...` · `... summary` |
 | **Inspect / clear content-hash eval cache** | `crsi-run cache status` · `crsi-run cache clear` |
 | **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe) |
-| **Optional `scikit-learn` ML risk scorer (25+ entries)** | `pip install -e ".[ml]"` *(base install stays 100% zero-dep with pure-Python `stdlib_nb` fallback)* |
+| **Optional `scikit-learn` ML risk scorer (25+ entries)** | `pip install -e ".[ml]"` *(experimental secondary blend; base install stays 100% zero-dep with pure-Python `stdlib_nb` fallback)* |
 
 ---
 
 ## Quick FAQ
 
 - **Why did `.crsi_worktrees` show up or turn red in my editor?**  
-  `.crsi_worktrees/` is a temporary isolated Git workspace used during `crsi-run worktree` (workspace isolation only, not an OS security sandbox). It is auto-removed when empty. If your editor still shows a red dot on it, simply close any old open editor tabs that pointed to files inside the deleted worktree.
+  `.crsi_worktrees/` is a temporary isolated Git workspace used during `crsi-run worktree` (workspace isolation only, not an OS security sandbox). It auto-retries cleanup on Windows/OneDrive locks and deletes itself when empty. If your editor still shows a red dot or stale Problems entry on a deleted worktree, simply close any old open editor tabs that pointed inside `.crsi_worktrees/`.
 - **Do I HAVE to type all these CLI commands myself?**  
   **No!** Just paste **Box 0** from `START_PROMPT.md` and let your AI assistant run them for you.
 - **What if I intentionally need to edit `eval_suite/eval.py`?**  
-  Pass `--allow-eval-change` to `crsi-run evaluate` so the anti-tamper guard allows your planned test change.
+  Pass `--allow-eval-change` to `crsi-run evaluate` (required even when the evaluator is listed in `--target`) so the anti-tamper guard allows your planned test change and logs `eval_changed=true`.
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, 50 unit tests, and 34 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, 56 modular unit tests, and 37 readiness simulation checks).

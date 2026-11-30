@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-11-30T21:24:15+08:00`
-- **Totals:** 40 entries (26 Accepted, 11 Rejected, 3 Baseline)
+- **Last Updated:** `2026-11-30T21:34:42+08:00`
+- **Totals:** 41 entries (27 Accepted, 11 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -48,6 +48,7 @@
 | SIM-0038 | `V080_PHASE4_ML_HOLDOUT_MODULAR_TESTS_CI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, crsi_kit/init_project.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, pyproject.toml, tests/test_core_safety.py, tests/test_crsi_kit.py, tests/test_init_and_workflows.py` | Add temporal walk-forward ML holdout calibration and honest experimental labels, split monolithic test_crsi_kit.py into 6 modular test suites, clean up lint warnings, and add optional-ml and ruff+coverage CI jobs | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0039 | `V080_PHASE5_TRIAL_RECORDER_37CHECK_SIM_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/RESULTS.md, examples/real_transfer_trial/record_trial.py, pyproject.toml, tests/test_risk_ml_and_harness.py` | Add record_trial.py 8-metric live transfer recorder, update PROTOCOL.md/RESULTS.md/README.md, expand readiness simulation to 37 checks covering v0.8.0 safety hardening, and bump version to 0.8.0 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0040 | `V080_RUFF_AND_CACHE_HYGIENE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/risk_advisor.py, tests/test_hygiene.py` | Remove unused local variable rationale in risk_advisor._score_entry_from_prior (ruff F841) and ignore .ruff_cache/ and .coverage in .gitignore and test_hygiene.py | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0041 | `V080_WINDOWS_WORKTREE_CLEANUP_PYREFLY_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, tests/test_ui_and_sync.py` | Add Windows/OneDrive retry rmtree and orphaned wt_* folder sweep in git_isolation._remove_worktree, fix Pyrefly server_address unpacking in test_ui_and_sync.py, and update SIMPLE_GUIDE.md and STEP_BY_STEP_PLAYBOOK.md to v0.8.0 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

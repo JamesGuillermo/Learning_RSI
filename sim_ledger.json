@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-11-30T21:24:15+08:00",
+  "updated_at": "2026-11-30T21:34:42+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1264,6 +1264,41 @@
       "files_changed": 3,
       "lines_added": 4,
       "lines_removed": 1,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0041",
+      "timestamp": "2026-11-30T21:34:42+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V080_WINDOWS_WORKTREE_CLEANUP_PYREFLY_DOCS",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, tests/test_ui_and_sync.py",
+      "rationale": "Add Windows/OneDrive retry rmtree and orphaned wt_* folder sweep in git_isolation._remove_worktree, fix Pyrefly server_address unpacking in test_ui_and_sync.py, and update SIMPLE_GUIDE.md and STEP_BY_STEP_PLAYBOOK.md to v0.8.0",
+      "predicted_outcome": "All 56 unit tests + ruff check pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 33522,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 81,
+      "lines_removed": 18,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

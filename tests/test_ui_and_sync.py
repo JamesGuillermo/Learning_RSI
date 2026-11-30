@@ -367,7 +367,8 @@ class TestUiAndSync(unittest.TestCase):
             target.write_text("V = 2\n", encoding="utf-8")
 
             server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
-            host, port = server.server_address
+            host = str(server.server_address[0])
+            port = int(server.server_port)
             self.assertEqual(host, "127.0.0.1")
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
@@ -498,7 +499,8 @@ class TestUiAndSync(unittest.TestCase):
             target.write_text("X = 999\n", encoding="utf-8")
 
             server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
-            host, port = server.server_address
+            host = str(server.server_address[0])
+            port = int(server.server_port)
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
 
@@ -618,7 +620,8 @@ class TestUiAndSync(unittest.TestCase):
             )
 
             server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
-            host, port = server.server_address
+            host = str(server.server_address[0])
+            port = int(server.server_port)
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:
@@ -680,7 +683,8 @@ class TestUiAndSync(unittest.TestCase):
             )
 
             server = create_server(root, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
-            host, port = server.server_address
+            host = str(server.server_address[0])
+            port = int(server.server_port)
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:

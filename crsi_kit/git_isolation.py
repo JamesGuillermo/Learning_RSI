@@ -12,10 +12,13 @@ from __future__ import annotations
 from datetime import datetime
 import difflib
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
+import stat
 import subprocess
+import time
 from typing import Any
 
 from crsi_kit.events import emit_event
@@ -104,6 +107,46 @@ def _load_worktree_state(root: Path) -> dict[str, Any]:
     return state
 
 
+def _rmtree_with_retry(target: Path, attempts: int = 8) -> None:
+    """Remove a directory tree with read-only clearing and transient Windows/OneDrive lock retries."""
+
+    def _clear_readonly(func: Any, path_str: str, _exc: Any) -> None:
+        try:
+            os.chmod(path_str, stat.S_IWRITE | stat.S_IREAD)
+            func(path_str)
+        except OSError:
+            pass
+
+    for attempt in range(attempts):
+        if not target.exists():
+            return
+        try:
+            shutil.rmtree(target, onerror=_clear_readonly)
+            if not target.exists():
+                return
+        except OSError:
+            pass
+        time.sleep(min(0.25, 0.03 * (attempt + 1)))
+    if target.exists():
+        shutil.rmtree(target, ignore_errors=True)
+
+
+def _registered_worktree_paths(root: Path) -> set[Path]:
+    proc = _run_git(["worktree", "list", "--porcelain"], root, check=False)
+    if proc.returncode != 0:
+        return set()
+    active: set[Path] = set()
+    for line in proc.stdout.decode("utf-8", errors="replace").splitlines():
+        if line.startswith("worktree "):
+            raw = line[len("worktree ") :].strip()
+            if raw:
+                try:
+                    active.add(Path(raw).resolve())
+                except OSError:
+                    pass
+    return active
+
+
 def _remove_worktree(root: Path, wt_path: Path) -> None:
     try:
         wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
@@ -113,8 +156,21 @@ def _remove_worktree(root: Path, wt_path: Path) -> None:
     if confined.exists():
         _run_git(["worktree", "remove", "--force", str(confined)], root, check=False)
         if confined.exists():
-            shutil.rmtree(confined, ignore_errors=True)
+            _rmtree_with_retry(confined)
     _run_git(["worktree", "prune"], root, check=False)
+
+    # Also sweep any orphaned wt_* folders left behind by transient Windows/OneDrive/IDE locks
+    if wt_root.is_dir():
+        active_paths = _registered_worktree_paths(root)
+        for child in list(wt_root.iterdir()):
+            if not child.is_dir() or not child.name.startswith("wt_"):
+                continue
+            try:
+                resolved_child = child.resolve()
+            except OSError:
+                continue
+            if resolved_child not in active_paths:
+                _rmtree_with_retry(resolved_child, attempts=4)
     try:
         if wt_root.is_dir() and not any(wt_root.iterdir()):
             wt_root.rmdir()
