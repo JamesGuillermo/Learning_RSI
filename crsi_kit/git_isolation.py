@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import difflib
+import io
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,8 @@ import secrets
 import shutil
 import stat
 import subprocess
+import tarfile
+import tempfile
 import time
 from typing import Any
 
@@ -49,6 +52,7 @@ from crsi_kit.sim_store import (
 
 WORKTREE_DIRNAME = ".crsi_worktrees"
 WORKTREE_STATE_FILENAME = ".crsi_worktree_state.json"
+WORKTREE_OWNER_FILENAME = ".crsi_worktree_owner.json"
 
 
 class RollbackIncompleteError(RuntimeError):
@@ -187,6 +191,71 @@ def _registered_worktree_paths(root: Path) -> set[Path] | None:
     return active
 
 
+def _write_worktree_owner_marker(wt_path: Path, session_id: str, repo_root: Path) -> None:
+    """Write a CRSI ownership marker inside a worktree directory so cleanup never deletes unowned folders."""
+    payload = {
+        "owner": "crsi-kit",
+        "session_id": session_id,
+        "repo_root": str(repo_root.resolve()),
+        "created_at": _now_iso(),
+    }
+    atomic_write_text(wt_path / WORKTREE_OWNER_FILENAME, json.dumps(payload, indent=2) + "\n")
+
+
+def _is_owned_worktree_dir(candidate: Path, expected_root: Path) -> bool:
+    """Return True only when candidate contains a valid non-symlink CRSI ownership marker for expected_root."""
+    marker = candidate / WORKTREE_OWNER_FILENAME
+    if _is_link_or_junction(marker) or not marker.is_file():
+        return False
+    try:
+        data = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(data, dict) or data.get("owner") != "crsi-kit":
+        return False
+    raw_repo = data.get("repo_root")
+    if not isinstance(raw_repo, str) or not raw_repo.strip():
+        return False
+    try:
+        return Path(raw_repo).resolve() == expected_root.resolve()
+    except OSError:
+        return False
+
+
+def _stage_head_tests_verification_dir(root: Path, wt_path: Path, head_sha: str) -> Path:
+    """Create a disposable verification workspace with candidate code + immutable HEAD eval_suite/ and tests/."""
+    stage_root = Path(tempfile.mkdtemp(prefix="crsi_head_verify_")).resolve()
+
+    def _ignore_fn(_cur_dir: str, names: list[str]) -> set[str]:
+        return {n for n in names if n in MANIFEST_SKIP_DIRS or n == WORKTREE_OWNER_FILENAME}
+
+    shutil.copytree(wt_path, stage_root, dirs_exist_ok=True, ignore=_ignore_fn, symlinks=False)
+
+    ls_proc = _run_git(["ls-tree", "--name-only", head_sha, "eval_suite", "tests"], root, check=False)
+    head_roots = [
+        ln.strip()
+        for ln in ls_proc.stdout.decode("utf-8", errors="replace").splitlines()
+        if ln.strip() in ("eval_suite", "tests")
+    ]
+    if head_roots:
+        for rel_dir in head_roots:
+            existing_dir = stage_root / rel_dir
+            if existing_dir.exists():
+                _rmtree_with_retry(existing_dir, attempts=4)
+        arch_proc = _run_git(["archive", "--format=tar", head_sha, "--", *head_roots], root, check=True)
+        with tarfile.open(fileobj=io.BytesIO(arch_proc.stdout), mode="r:") as tf:
+            for member in tf.getmembers():
+                if not member.isfile():
+                    continue
+                rel_member = Path(member.name)
+                dest = _ensure_within_root(stage_root, stage_root / rel_member, "HEAD archive member")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                extracted = tf.extractfile(member)
+                if extracted is not None:
+                    dest.write_bytes(extracted.read())
+    return stage_root
+
+
 def _remove_worktree(root: Path, wt_path: Path) -> None:
     try:
         wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
@@ -202,8 +271,8 @@ def _remove_worktree(root: Path, wt_path: Path) -> None:
             _rmtree_with_retry(confined)
     _run_git(["worktree", "prune"], root, check=False)
 
-    # Also sweep orphaned wt_* folders left behind by transient Windows/OneDrive/IDE locks,
-    # strictly skipping symlinks/junctions, out-of-root paths, and when Git worktree list fails.
+    # Also sweep orphaned CRSI-owned wt_* folders left behind by transient Windows/OneDrive/IDE locks,
+    # strictly skipping symlinks/junctions, unowned folders, out-of-root paths, and when Git worktree list fails.
     if wt_root.is_dir() and not _is_link_or_junction(wt_root):
         active_paths = _registered_worktree_paths(root)
         if active_paths is not None:
@@ -211,6 +280,8 @@ def _remove_worktree(root: Path, wt_path: Path) -> None:
                 if _is_link_or_junction(child):
                     continue
                 if not child.is_dir() or not child.name.startswith("wt_"):
+                    continue
+                if not _is_owned_worktree_dir(child, root):
                     continue
                 try:
                     resolved_child = child.resolve()
@@ -326,6 +397,7 @@ def create_worktree_session(
 
     _run_git(["worktree", "add", "--detach", str(wt_path), "HEAD"], root)
     try:
+        _write_worktree_owner_marker(wt_path, session_id, root)
         # Mirror current uncommitted tracked changes from main working tree into worktree
         diff_proc = _run_git(["diff", "--binary", "HEAD"], root)
         if diff_proc.stdout:
@@ -560,6 +632,7 @@ def evaluate_worktree_session(
     home_dir: str | Path | None = None,
     allow_eval_change: bool = False,
     force_promote: bool = False,
+    verify_against_head_tests: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
     root = Path(project_dir).resolve()
@@ -662,28 +735,38 @@ def evaluate_worktree_session(
             "sim_entry": entry,
         }
 
-    # Optional Tier 1 fast eval inside worktree
+    # Optional Tier 1 fast eval + full eval (either directly in worktree or overlaid with immutable HEAD tests)
     eval_tier = "full"
     short_circuited = False
     fast_eval_cmd = state.get("fast_eval_cmd")
-    if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
-        eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
-        fast_res = run_evaluator(fast_eval_cmd, wt_path, timeout=eff_fast_timeout)
-        if _fast_eval_regressed(
-            fast_res,
-            state.get("fast_baseline_score"),
-            state.get("fast_baseline_exit_code"),
-            state.get("fast_baseline_blocking_failures"),
-        ):
-            eval_tier = "fast"
-            short_circuited = True
-            candidate = fast_res
+    verify_dir: Path | None = None
+    eval_cwd = wt_path
+    try:
+        if verify_against_head_tests:
+            head_sha = str(state.get("head_sha") or "HEAD")
+            verify_dir = _stage_head_tests_verification_dir(root, wt_path, head_sha)
+            eval_cwd = verify_dir
+        if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
+            eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
+            fast_res = run_evaluator(fast_eval_cmd, eval_cwd, timeout=eff_fast_timeout)
+            if _fast_eval_regressed(
+                fast_res,
+                state.get("fast_baseline_score"),
+                state.get("fast_baseline_exit_code"),
+                state.get("fast_baseline_blocking_failures"),
+            ):
+                eval_tier = "fast"
+                short_circuited = True
+                candidate = fast_res
+            else:
+                eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
+                candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout)
         else:
             eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-            candidate = run_evaluator(state["eval_cmd"], wt_path, timeout=eff_timeout)
-    else:
-        eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-        candidate = run_evaluator(state["eval_cmd"], wt_path, timeout=eff_timeout)
+            candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout)
+    finally:
+        if verify_dir is not None:
+            _rmtree_with_retry(verify_dir, attempts=4)
 
     if short_circuited:
         passed_gate = False

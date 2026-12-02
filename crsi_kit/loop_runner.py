@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
@@ -66,6 +67,7 @@ MANIFEST_SKIP_DIRS = {
 MANIFEST_SKIP_FILES = {
     STATE_FILENAME,
     ".crsi_worktree_state.json",
+    ".crsi_worktree_owner.json",
     EVENTS_FILENAME,
     LEDGER_LOCK_FILENAME,
     *EVAL_CACHE_SIDE_FILES,
@@ -525,8 +527,114 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+_HELPER_IMPORT_DIRS = {"eval_suite", "scripts", "tools", "tests"}
+
+
+def _add_helper_dependency(root_real: Path, path: Path, out: list[Path]) -> None:
+    """Add a non-test local helper script to evaluator_hashes (test files stay in protected_test_hashes)."""
+    if _TEST_FILE_RE.match(path.name):
+        return
+    _add_confined_regular_file(root_real, path, out)
+
+
+def _discover_package_json_scripts(root_real: Path, tokens: list[str], out: list[Path]) -> None:
+    """Fingerprint local helper scripts referenced by the invoked package.json script."""
+    pkg_path = root_real / "package.json"
+    if not pkg_path.is_file() or pkg_path.is_symlink():
+        return
+    try:
+        data = json.loads(pkg_path.read_text(encoding="utf-8", errors="ignore"))
+    except (OSError, json.JSONDecodeError):
+        return
+    scripts = data.get("scripts")
+    if not isinstance(scripts, dict):
+        return
+
+    lowered = [t.strip().strip("\"'") for t in tokens if t.strip()]
+    script_names: list[str] = []
+    if "run" in lowered:
+        idx = lowered.index("run")
+        if idx + 1 < len(lowered):
+            script_names.append(lowered[idx + 1])
+    if "test" in lowered and "test" not in script_names:
+        script_names.append("test")
+    if not script_names and "test" in scripts:
+        script_names.append("test")
+
+    for name in script_names:
+        cmd_val = scripts.get(name)
+        if not isinstance(cmd_val, str):
+            continue
+        for tok in _tokenize_eval_cmd(cmd_val):
+            cleaned = tok.strip().strip("\"'")
+            if not cleaned or cleaned.startswith("-"):
+                continue
+            p = Path(cleaned)
+            if p.suffix.lower() in _EVAL_SCRIPT_EXTS:
+                joined = p if p.is_absolute() else (root_real / p)
+                _add_helper_dependency(root_real, joined, out)
+
+
+def _discover_makefile_scripts(root_real: Path, makefile_path: Path, out: list[Path]) -> None:
+    """Fingerprint local script paths referenced inside a Makefile."""
+    if not makefile_path.is_file() or makefile_path.is_symlink():
+        return
+    try:
+        text = makefile_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return
+    for raw_tok in re.findall(r"[A-Za-z0-9_./\\-]+\.(?:py|js|mjs|cjs|ts|sh|ps1|json)", text):
+        p = Path(raw_tok)
+        joined = p if p.is_absolute() else (root_real / p)
+        _add_helper_dependency(root_real, joined, out)
+
+
+def _discover_python_local_imports(root_real: Path, py_path: Path, out: list[Path]) -> None:
+    """Fingerprint local helper .py modules imported by an evaluator script (scoped to helper dirs)."""
+    if not py_path.is_file() or py_path.is_symlink() or py_path.suffix.lower() != ".py":
+        return
+    try:
+        tree = ast.parse(py_path.read_text(encoding="utf-8", errors="ignore"))
+    except (OSError, SyntaxError):
+        return
+
+    module_candidates: list[Path] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                parts = alias.name.split(".")
+                if parts and parts[0] in _HELPER_IMPORT_DIRS:
+                    module_candidates.append(root_real.joinpath(*parts).with_suffix(".py"))
+                    module_candidates.append(root_real.joinpath(*parts, "__init__.py"))
+                elif py_path.parent != root_real and parts:
+                    module_candidates.append(py_path.parent.joinpath(*parts).with_suffix(".py"))
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > 0:
+                base_dir = py_path.parent
+                for _ in range(node.level - 1):
+                    base_dir = base_dir.parent
+                parts = (node.module or "").split(".") if node.module else []
+                parts = [p for p in parts if p]
+                if parts:
+                    module_candidates.append(base_dir.joinpath(*parts).with_suffix(".py"))
+                    module_candidates.append(base_dir.joinpath(*parts, "__init__.py"))
+                for alias in node.names:
+                    if alias.name != "*":
+                        module_candidates.append(base_dir.joinpath(*parts, alias.name).with_suffix(".py"))
+            elif node.module:
+                parts = node.module.split(".")
+                if parts and parts[0] in _HELPER_IMPORT_DIRS:
+                    module_candidates.append(root_real.joinpath(*parts).with_suffix(".py"))
+                    module_candidates.append(root_real.joinpath(*parts, "__init__.py"))
+                elif py_path.parent != root_real and parts:
+                    module_candidates.append(py_path.parent.joinpath(*parts).with_suffix(".py"))
+
+    for cand in module_candidates:
+        _add_helper_dependency(root_real, cand, out)
+
+
 def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
-    """Identify local evaluator scripts and test-runner config dependencies inside project_root."""
+    """Identify local evaluator scripts, runner configs, and referenced helper scripts inside project_root."""
     root_real = project_root.resolve()
     candidates: list[Path] = []
 
@@ -555,6 +663,7 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
     if "node" in runners:
         for cfg in _NODE_CONFIG_FILES:
             _add_confined_regular_file(root_real, root_real / cfg, candidates)
+        _discover_package_json_scripts(root_real, tokens, candidates)
     if "pytest" in runners:
         for cfg in _PYTEST_CONFIG_FILES:
             _add_confined_regular_file(root_real, root_real / cfg, candidates)
@@ -566,7 +675,13 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
         _add_confined_regular_file(root_real, root_real / "pyproject.toml", candidates)
     if "make" in runners:
         for mk in _MAKE_FILES:
-            _add_confined_regular_file(root_real, root_real / mk, candidates)
+            mk_path = root_real / mk
+            _add_confined_regular_file(root_real, mk_path, candidates)
+            _discover_makefile_scripts(root_real, mk_path, candidates)
+
+    for py_script in list(candidates):
+        if py_script.suffix.lower() == ".py":
+            _discover_python_local_imports(root_real, py_script, candidates)
 
     return sorted(candidates)
 
@@ -1762,6 +1877,11 @@ def _build_cli() -> argparse.ArgumentParser:
     p_wt_eval.add_argument("--no-global-log", action="store_true")
     p_wt_eval.add_argument("--allow-eval-change", action="store_true")
     p_wt_eval.add_argument("--force-promote", action="store_true", help="Overwrite files changed in main while worktree was active")
+    p_wt_eval.add_argument(
+        "--verify-against-head-tests",
+        action="store_true",
+        help="Run verification against an immutable HEAD copy of eval_suite/ and tests/ overlaid onto candidate code",
+    )
 
     p_base = sub.add_parser("baseline", help="Run evaluator only and log a Baseline entry")
     p_base.add_argument("--target", required=True, help="Target file label")
@@ -1875,6 +1995,7 @@ def main(argv: list[str] | None = None) -> int:
                 global_log=not args.no_global_log,
                 allow_eval_change=args.allow_eval_change,
                 force_promote=args.force_promote,
+                verify_against_head_tests=args.verify_against_head_tests,
             )
             print(json.dumps(res, indent=2))
             return 0

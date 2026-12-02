@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T17:47:10+08:00",
+  "updated_at": "2026-12-02T18:11:12+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1404,6 +1404,78 @@
       "files_changed": 17,
       "lines_added": 405,
       "lines_removed": 31,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0045",
+      "timestamp": "2026-12-02T18:06:38+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V082_PHASE1_OWNER_DEPS_HEAD_VERIFY",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py",
+      "rationale": "Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification",
+      "predicted_outcome": "Tier 1 hygiene + all 60 modular unit tests pass (1.000) without needing --allow-eval-change and promote cleanly",
+      "observed_outcome": "2/3 self-eval (unit-only) checks passed (score=0.667)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.6667,
+      "score_delta": -0.3333,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 53339,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 380,
+      "lines_removed": 21,
+      "failure_signatures": [
+        "unit_tests: exit=1 (52.5s): Ran 59 tests in 52.162s |  | FAILED (failures=1)"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0046",
+      "timestamp": "2026-12-02T18:11:12+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V082_PHASE1_OWNER_DEPS_HEAD_VERIFY_V2",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py",
+      "rationale": "Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST non-test helper fingerprinting (keeping test files strictly in protected_test_hashes), and --verify-against-head-tests immutable verification",
+      "predicted_outcome": "Tier 1 hygiene + all 60 modular unit tests pass (1.000) without needing --allow-eval-change and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 56738,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 386,
+      "lines_removed": 21,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

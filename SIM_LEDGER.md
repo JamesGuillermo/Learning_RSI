@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-02T17:47:10+08:00`
-- **Totals:** 44 entries (30 Accepted, 11 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-02T18:11:12+08:00`
+- **Totals:** 46 entries (31 Accepted, 12 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -52,6 +52,8 @@
 | SIM-0042 | `V081_PHASE1_WORKTREE_SAFETY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, tests/test_worktree_and_cache.py, tests/test_core_safety.py` | Fix symlink/junction orphan sweep and skip sweep on git worktree list failure, add atomic temp-file promotion and RollbackIncompleteError preserving stage_dir on rollback failure | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0043 | `V081_PHASE2_EVAL_DEPS_AND_RECOVERY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, crsi_kit/ui_assets/index.html, tests/test_core_safety.py` | Expand evaluator integrity to runner configs and existing test files (allowing new TDD tests while blocking silent test weakening without --allow-eval-change), and add explicit snapshot recovery_summary with --cleanup-unexpected-created and UI warning | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0044 | `V081_PHASE3_CALIBRATION_LOCKS_TRIAL_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, .gitignore, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py` | Score rule baseline on identical ML holdout slice, unify ~/.crsi/lessons.jsonl lock path, fix 20MB cache docstring and deterministic contract, validate trial_runs metrics and ignore default log, enforce 70% CI coverage floor, expand readiness sim to 40 checks, and bump to v0.8.1 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0045 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification | 2/3 self-eval (unit-only) checks passed (score=0.667) |
+| SIM-0046 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST non-test helper fingerprinting (keeping test files strictly in protected_test_hashes), and --verify-against-head-tests immutable verification | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -66,3 +68,4 @@
 - **SIM-0024** (`NO_DOGFOODING_V03_V06` on `Historical (v0.3-v0.6)`): Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run — *Observed:* Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hosting Rule
 - **SIM-0034** (`V080_PHASE2_CACHE_INDEX_LOCK` on `Gemini 4 Neon`): Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
 - **SIM-0036** (`V080_PHASE3_MEMORY_CORRECTNESS` on `Gemini 4 Neon`): Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
+- **SIM-0045** (`V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` on `Gemini 4 Neon`): Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
