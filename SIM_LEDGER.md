@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-02T18:11:12+08:00`
-- **Totals:** 46 entries (31 Accepted, 12 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-02T18:18:26+08:00`
+- **Totals:** 47 entries (32 Accepted, 12 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -54,6 +54,7 @@
 | SIM-0044 | `V081_PHASE3_CALIBRATION_LOCKS_TRIAL_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, .gitignore, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py` | Score rule baseline on identical ML holdout slice, unify ~/.crsi/lessons.jsonl lock path, fix 20MB cache docstring and deterministic contract, validate trial_runs metrics and ignore default log, enforce 70% CI coverage floor, expand readiness sim to 40 checks, and bump to v0.8.1 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0045 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification | 2/3 self-eval (unit-only) checks passed (score=0.667) |
 | SIM-0046 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST non-test helper fingerprinting (keeping test files strictly in protected_test_hashes), and --verify-against-head-tests immutable verification | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0047 | `V082_PHASE2_ATOMIC_LESSONS_CACHE_CLI_DEFAULTS_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, examples/readiness_sim/run_readiness_sim.py` | Add atomic mutate_global_lessons helper, --cache-extra-input and [tool.crsi] cache_eval=false opt-out with Node runtime fingerprinting, optional --eval-cmd auto-defaults, 42-check readiness sim, 75% CI coverage ratchet, and v0.8.2 release | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

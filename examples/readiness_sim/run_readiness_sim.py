@@ -1399,6 +1399,65 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.1 Reliability", "Indirect existing-test tampering blocked & recovery summary", check_v081_indirect_test_weakening_blocked)
 
+        def check_v082_owned_only_worktree_sweep() -> str:
+            from crsi_kit.git_isolation import _remove_worktree, _write_worktree_owner_marker
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            o_repo = root / "V082OwnRepo"
+            o_repo.mkdir()
+            (o_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=o_repo, check=True, capture_output=True)
+            wroot = o_repo / ".crsi_worktrees"
+            wroot.mkdir()
+            unowned = wroot / "wt_user_keep"
+            unowned.mkdir()
+            (unowned / "u.txt").write_text("KEEP\n", encoding="utf-8")
+            owned = wroot / "wt_owned_old"
+            owned.mkdir()
+            _write_worktree_owner_marker(owned, "wt_owned_old", o_repo)
+            done_wt = wroot / "wt_done"
+            done_wt.mkdir()
+            _write_worktree_owner_marker(done_wt, "wt_done", o_repo)
+            _remove_worktree(o_repo, done_wt)
+            assert unowned.exists() and not owned.exists()
+            return "unowned wt_user_keep preserved while CRSI-owned orphan cleaned"
+
+        _record(outcomes, "v0.8.2 Deep Hardening", "Ownership-verified worktree orphan cleanup", check_v082_owned_only_worktree_sweep)
+
+        def check_v082_deep_helper_and_cache_opt_out() -> str:
+            from crsi_kit.loop_runner import _capture_evaluator_hashes
+
+            d_repo = root / "V082DeepDeps"
+            (d_repo / "scripts").mkdir(parents=True)
+            (d_repo / "eval_suite").mkdir(parents=True)
+            (d_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            (d_repo / "scripts" / "helper.py").write_text("def ok(): return 1.0\n", encoding="utf-8")
+            (d_repo / "eval_suite" / "eval.py").write_text(
+                "import json\nfrom scripts.helper import ok\nprint(json.dumps({'score': ok()}))\n",
+                encoding="utf-8",
+            )
+            py_posix = sys.executable.replace("\\", "/")
+            (d_repo / "pyproject.toml").write_text(
+                f'[tool.crsi]\neval_cmd = "\\"{py_posix}\\" eval_suite/eval.py"\ncache_eval = false\n',
+                encoding="utf-8",
+            )
+            hashes = _capture_evaluator_hashes(d_repo, f'"{sys.executable}" eval_suite/eval.py')
+            assert "scripts/helper.py" in hashes
+            st = snapshot_baseline(d_repo, ["app.py"], use_cache=True)
+            assert st["use_cache"] is False and "eval_suite/eval.py" in st["eval_cmd"]
+            abort_snapshot(d_repo)
+            return "imported helper fingerprinted + [tool.crsi] default eval & cache_eval=false honored"
+
+        _record(outcomes, "v0.8.2 Deep Hardening", "Deep evaluator helper graph, [tool.crsi] defaults & cache opt-out", check_v082_deep_helper_and_cache_opt_out)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 SCHEMA_VERSION = "1.2"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
@@ -1155,11 +1155,27 @@ def _load_global_lessons(home_dir: str | Path | None = None) -> list[dict[str, A
     return lessons
 
 
+def mutate_global_lessons(
+    mutator: Callable[[list[dict[str, Any]]], tuple[list[dict[str, Any]], Any]],
+    *,
+    home_dir: str | Path | None = None,
+) -> Any:
+    """Atomically lock, load, mutate, and replace ~/.crsi/lessons.jsonl under the unified lock."""
+    path = global_lessons_path(home_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with file_lock(global_lessons_lock_path(home_dir)):
+        existing = _load_global_lessons(home_dir)
+        updated, result = mutator(existing)
+        content = "\n".join(json.dumps(item, ensure_ascii=False) for item in updated) + ("\n" if updated else "")
+        atomic_write_text(path, content)
+        return result
+
+
 def record_global_lesson(
     entry: dict[str, Any],
     home_dir: str | Path | None = None,
 ) -> dict[str, Any] | None:
-    """Append an anonymized Accepted/Rejected lesson to ~/.crsi/lessons.jsonl (fail-safe on PermissionError)."""
+    """Atomically append a sanitized Accepted/Rejected lesson to ~/.crsi/lessons.jsonl (fail-safe on PermissionError)."""
     verdict = str(entry.get("verdict", ""))
     if verdict not in ("Accepted", "Rejected"):
         return None
@@ -1177,25 +1193,23 @@ def record_global_lesson(
         "failure_signatures": _normalize_str_list(entry.get("failure_signatures")),
     }
 
-    path = global_lessons_path(home_dir)
     dedupe_key = (lesson["problem_id"], lesson["verdict"], lesson["rationale"].lower())
+
+    def _append_if_new(existing: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        for item in existing:
+            item_key = (
+                str(item.get("problem_id", "")),
+                str(item.get("verdict", "")),
+                str(item.get("rationale", "")).lower(),
+            )
+            if item_key == dedupe_key:
+                return existing, item
+        return [*existing, lesson], lesson
+
     try:
-        with file_lock(global_lessons_lock_path(home_dir)):
-            existing = _load_global_lessons(home_dir)
-            for item in existing:
-                item_key = (
-                    str(item.get("problem_id", "")),
-                    str(item.get("verdict", "")),
-                    str(item.get("rationale", "")).lower(),
-                )
-                if item_key == dedupe_key:
-                    return item
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(lesson, ensure_ascii=False) + "\n")
+        return mutate_global_lessons(_append_if_new, home_dir=home_dir)
     except (OSError, PermissionError, TimeoutError):
         return None
-    return lesson
 
 
 def query_global_lessons(

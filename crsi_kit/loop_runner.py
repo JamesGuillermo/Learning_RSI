@@ -403,6 +403,64 @@ def run_evaluator(
     return parsed
 
 
+def _parse_cache_extra_inputs(raw_items: list[str] | None) -> dict[str, str]:
+    """Parse repeatable KEY=VALUE pairs passed via --cache-extra-input."""
+    parsed: dict[str, str] = {}
+    for raw in raw_items or []:
+        text = str(raw).strip()
+        if not text:
+            continue
+        if "=" not in text:
+            raise ValueError(f"Invalid --cache-extra-input '{raw}': expected KEY=VALUE format.")
+        key, val = text.split("=", 1)
+        clean_k = key.strip()
+        if not clean_k:
+            raise ValueError(f"Invalid --cache-extra-input '{raw}': key cannot be empty.")
+        parsed[clean_k] = val.strip()
+    return parsed
+
+
+def _build_cache_extra_inputs(eval_cmd: str, user_extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Combine user-declared cache inputs with runner runtime fingerprints (e.g., node --version)."""
+    merged: dict[str, Any] = dict(user_extra or {})
+    tokens = _tokenize_eval_cmd(eval_cmd)
+    if "node" in _detect_eval_runners(tokens) and "node_version" not in merged:
+        node_bin = shutil.which("node")
+        if node_bin:
+            try:
+                proc = subprocess.run(
+                    [node_bin, "--version"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=3,
+                )
+                if proc.returncode == 0 and proc.stdout.strip():
+                    merged["node_version"] = proc.stdout.strip().splitlines()[0]
+            except (OSError, subprocess.SubprocessError):
+                pass
+    return merged
+
+
+def _resolve_default_eval_commands(
+    project_root: Path,
+    eval_cmd: str | None,
+    fast_eval_cmd: str | None,
+) -> tuple[str, str | None]:
+    """Resolve optional --eval-cmd / --fast-eval-cmd from [tool.crsi] or stack recommendation."""
+    from crsi_kit.stack_detector import load_project_eval_config, recommend_eval_command
+
+    cfg = load_project_eval_config(project_root)
+    resolved_eval = str(eval_cmd).strip() if eval_cmd and str(eval_cmd).strip() else ""
+    if not resolved_eval:
+        resolved_eval = cfg.get("eval_cmd") or recommend_eval_command(project_root)
+    resolved_fast = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
+    if resolved_fast is None and not (eval_cmd and str(eval_cmd).strip()):
+        resolved_fast = cfg.get("fast_eval_cmd")
+    return resolved_eval, resolved_fast
+
+
 def _run_evaluator_with_cache(
     project_root: Path,
     eval_cmd: str,
@@ -410,12 +468,14 @@ def _run_evaluator_with_cache(
     manifest: dict[str, Any],
     evaluator_hashes: dict[str, str],
     use_cache: bool,
+    extra_inputs: dict[str, Any] | None = None,
 ) -> tuple[EvalResult, bool]:
     """Run eval_cmd or return a content-hashed cached EvalResult when use_cache=True."""
     if not use_cache:
         return run_evaluator(eval_cmd, project_root, timeout=timeout), False
 
-    cache_key = compute_eval_cache_key(eval_cmd, manifest, evaluator_hashes)
+    eff_extra = _build_cache_extra_inputs(eval_cmd, extra_inputs)
+    cache_key = compute_eval_cache_key(eval_cmd, manifest, evaluator_hashes, extra_inputs=eff_extra or None)
     cached = get_cached_eval(project_root, cache_key)
     if cached is not None:
         return (
@@ -1070,7 +1130,7 @@ def abort_snapshot(project_dir: str | Path) -> dict[str, Any]:
 def snapshot_baseline(
     project_dir: str | Path,
     targets: list[str | Path],
-    eval_cmd: str,
+    eval_cmd: str | None = None,
     replace: bool = False,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
     problem_id: str | None = None,
@@ -1079,9 +1139,15 @@ def snapshot_baseline(
     fast_eval_cmd: str | None = None,
     fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
     use_cache: bool = False,
+    cache_extra_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
+    from crsi_kit.stack_detector import is_eval_cache_allowed
+
     root = Path(project_dir).resolve()
+    resolved_eval_cmd, clean_fast_cmd = _resolve_default_eval_commands(root, eval_cmd, fast_eval_cmd)
+    effective_cache = bool(use_cache) and is_eval_cache_allowed(root)
+    extra_inputs_map = dict(cache_extra_inputs or {})
     state_file = root / STATE_FILENAME
     if state_file.exists() and not replace:
         try:
@@ -1124,9 +1190,8 @@ def snapshot_baseline(
             data={"problem_id": problem_id, "target": target_display},
         )
 
-    clean_fast_cmd = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
-    evaluator_hashes = _capture_evaluator_hashes(root, eval_cmd)
-    protected_test_hashes = _capture_protected_test_hashes(root, eval_cmd)
+    evaluator_hashes = _capture_evaluator_hashes(root, resolved_eval_cmd)
+    protected_test_hashes = _capture_protected_test_hashes(root, resolved_eval_cmd)
     if clean_fast_cmd:
         evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
         protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
@@ -1139,25 +1204,28 @@ def snapshot_baseline(
             timeout=int(fast_timeout),
             manifest=manifest,
             evaluator_hashes=evaluator_hashes,
-            use_cache=use_cache,
+            use_cache=effective_cache,
+            extra_inputs=extra_inputs_map,
         )
     baseline, baseline_cache_hit = _run_evaluator_with_cache(
         root,
-        eval_cmd,
+        resolved_eval_cmd,
         timeout=timeout,
         manifest=manifest,
         evaluator_hashes=evaluator_hashes,
-        use_cache=use_cache,
+        use_cache=effective_cache,
+        extra_inputs=extra_inputs_map,
     )
     backup_map = _backup_targets(root, resolved_targets)
 
     state = {
         "created_at": _now_iso(),
-        "eval_cmd": eval_cmd,
+        "eval_cmd": resolved_eval_cmd,
         "fast_eval_cmd": clean_fast_cmd,
         "timeout": timeout,
         "fast_timeout": int(fast_timeout),
-        "use_cache": bool(use_cache),
+        "use_cache": effective_cache,
+        "cache_extra_inputs": extra_inputs_map,
         "baseline_cache_hit": baseline_cache_hit,
         "baseline_score": baseline.score,
         "baseline_summary": baseline.summary,
@@ -1180,7 +1248,7 @@ def snapshot_baseline(
         status="ok",
         data={
             "targets": list(backup_map.keys()),
-            "eval_cmd": eval_cmd,
+            "eval_cmd": resolved_eval_cmd,
             "baseline_score": baseline.score,
             "baseline_exit_code": baseline.exit_code,
             "baseline_summary": baseline.summary,
@@ -1210,6 +1278,7 @@ def evaluate_and_select(
     fast_timeout: int | None = None,
     use_cache: bool | None = None,
     cleanup_unexpected_created: bool = False,
+    cache_extra_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
@@ -1395,8 +1464,14 @@ def evaluate_and_select(
             result["sync_export"] = export_sync_bundle(ledger_path)
         return result
 
+    from crsi_kit.stack_detector import is_eval_cache_allowed
+
     effective_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-    effective_cache = bool(state.get("use_cache", False)) if use_cache is None else bool(use_cache)
+    requested_cache = bool(state.get("use_cache", False)) if use_cache is None else bool(use_cache)
+    effective_cache = requested_cache and is_eval_cache_allowed(root)
+    merged_extra_inputs: dict[str, Any] = dict(state.get("cache_extra_inputs") or {})
+    if cache_extra_inputs:
+        merged_extra_inputs.update(cache_extra_inputs)
     eval_manifest = after_manifest if after_manifest is not None else (_capture_manifest(root) if effective_cache else {})
     eval_hashes_for_cache = evaluator_hashes if isinstance(evaluator_hashes, dict) else {}
     if effective_cache and allow_eval_change:
@@ -1427,6 +1502,7 @@ def evaluate_and_select(
             manifest=eval_manifest,
             evaluator_hashes=eval_hashes_for_cache,
             use_cache=effective_cache,
+            extra_inputs=merged_extra_inputs,
         )
         fast_duration_ms = fast_res.duration_ms
         fast_failed = _fast_eval_regressed(
@@ -1587,6 +1663,7 @@ def evaluate_and_select(
         manifest=eval_manifest,
         evaluator_hashes=eval_hashes_for_cache,
         use_cache=effective_cache,
+        extra_inputs=merged_extra_inputs,
     )
 
     improved = (
@@ -1803,10 +1880,20 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_snap = sub.add_parser("snapshot", help="Backup targets and record baseline eval score")
     p_snap.add_argument("--target", nargs="+", required=True, help="Target harness file(s)")
-    p_snap.add_argument("--eval-cmd", required=True, help="Full evaluator command (Tier 2)")
+    p_snap.add_argument(
+        "--eval-cmd",
+        default=None,
+        help="Full evaluator command (Tier 2; defaults to [tool.crsi] eval_cmd or stack recommendation)",
+    )
     p_snap.add_argument("--fast-eval-cmd", default=None, help="Optional fast Tier 1 pre-flight command (short-circuits full eval on failure)")
     p_snap.add_argument("--fast-timeout", type=int, default=DEFAULT_FAST_TIMEOUT_SECONDS, help="Fast evaluator timeout in seconds")
-    p_snap.add_argument("--cache-eval", action="store_true", help="Enable opt-in content-hash evaluator result caching")
+    p_snap.add_argument("--cache-eval", action="store_true", help="Enable opt-in content-hash caching (deterministic local evaluators only)")
+    p_snap.add_argument(
+        "--cache-extra-input",
+        action="append",
+        default=None,
+        help="Repeatable KEY=VALUE extra fingerprint input for --cache-eval (e.g. DB_SCHEMA=v3)",
+    )
     p_snap.add_argument("--replace", action="store_true", help="Overwrite an existing active snapshot")
     p_snap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="Evaluator timeout in seconds")
     p_snap.add_argument("--problem-id", default=None, help="Optional problem_id for pre-edit SIM duplicate check")
@@ -1829,7 +1916,13 @@ def _build_cli() -> argparse.ArgumentParser:
     p_eval.add_argument("--stack-tags", nargs="*", default=None, help="Stack tags (e.g., typescript supabase)")
     p_eval.add_argument("--timeout", type=int, default=None, help="Override snapshot evaluator timeout in seconds")
     p_eval.add_argument("--fast-timeout", type=int, default=None, help="Override fast evaluator timeout in seconds")
-    p_eval.add_argument("--cache-eval", action="store_true", default=None, help="Enable opt-in content-hash evaluator result caching")
+    p_eval.add_argument("--cache-eval", action="store_true", default=None, help="Enable opt-in content-hash caching (deterministic local evaluators only)")
+    p_eval.add_argument(
+        "--cache-extra-input",
+        action="append",
+        default=None,
+        help="Repeatable KEY=VALUE extra fingerprint input for --cache-eval",
+    )
     p_eval.add_argument("--no-global-log", action="store_true", help="Skip appending sanitized lesson to ~/.crsi/lessons.jsonl")
     p_eval.add_argument("--auto-export", action="store_true", help="Refresh .crsi_sync/ export bundle after logging")
     p_eval.add_argument(
@@ -1853,7 +1946,11 @@ def _build_cli() -> argparse.ArgumentParser:
     wt_sub = p_wt.add_subparsers(dest="wt_command", required=True)
 
     p_wt_start = wt_sub.add_parser("start", help="Create isolated Git worktree and record baseline")
-    p_wt_start.add_argument("--eval-cmd", required=True, help="Full evaluator command")
+    p_wt_start.add_argument(
+        "--eval-cmd",
+        default=None,
+        help="Full evaluator command (defaults to [tool.crsi] eval_cmd or stack recommendation)",
+    )
     p_wt_start.add_argument("--fast-eval-cmd", default=None, help="Optional Tier 1 fast pre-flight command")
     p_wt_start.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS)
     p_wt_start.add_argument("--fast-timeout", type=int, default=DEFAULT_FAST_TIMEOUT_SECONDS)
@@ -1909,6 +2006,7 @@ def main(argv: list[str] | None = None) -> int:
             fast_eval_cmd=args.fast_eval_cmd,
             fast_timeout=args.fast_timeout,
             use_cache=args.cache_eval,
+            cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
         )
         # Omit large manifest map from stdout for readability
         printable = {k: v for k, v in state.items() if k != "manifest"}
@@ -1935,6 +2033,7 @@ def main(argv: list[str] | None = None) -> int:
             fast_timeout=args.fast_timeout,
             use_cache=args.cache_eval,
             cleanup_unexpected_created=args.cleanup_unexpected_created,
+            cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
         )
         print(json.dumps(result, indent=2))
         return 0
@@ -1961,10 +2060,11 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         if args.wt_command == "start":
+            resolved_wt_eval, resolved_wt_fast = _resolve_default_eval_commands(root, args.eval_cmd, args.fast_eval_cmd)
             wt_state = create_worktree_session(
                 root,
-                args.eval_cmd,
-                fast_eval_cmd=args.fast_eval_cmd,
+                resolved_wt_eval,
+                fast_eval_cmd=resolved_wt_fast,
                 timeout=args.timeout,
                 fast_timeout=args.fast_timeout,
                 replace=args.replace,

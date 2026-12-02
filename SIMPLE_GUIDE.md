@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v0.8.1`)
+# Start Here: The Super Simple Guide (`crsi-kit v0.8.2`)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. You pick **one** path below, push 1 or 2 buttons, and let the AI handle the rest behind the scenes.
@@ -89,5 +89,5 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 ---
 
 ## Want More Detail?
-- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) + power-user `v0.8.1` tools → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
+- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) + power-user `v0.8.2` tools → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
 - **See the 3-second mechanism simulation:** `python examples/sim_ab_benchmark/run_ab_benchmark.py` (scripted offline check showing how the duplicate guard and auto-revert stop repeat failures `11 -> 0`).

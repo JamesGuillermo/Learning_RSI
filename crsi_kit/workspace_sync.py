@@ -507,51 +507,42 @@ def import_global_lessons(
     home_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Import and deduplicate a portable sanitized lessons JSONL bundle into ~/.crsi/lessons.jsonl."""
-    from crsi_kit.sim_store import atomic_write_text, file_lock, global_lessons_lock_path, global_lessons_path
+    from crsi_kit.sim_store import global_lessons_path, mutate_global_lessons
 
     src = Path(in_path).resolve()
     if not src.exists():
         raise FileNotFoundError(f"Lessons bundle not found: {src}")
-    dest = global_lessons_path(home_dir)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    incoming_raw: list[dict[str, Any]] = []
+    for raw in src.read_text(encoding="utf-8", errors="ignore").splitlines():
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            incoming_raw.append(_sanitize_lesson_record(json.loads(raw)))
+        except json.JSONDecodeError:
+            continue
 
-    with file_lock(global_lessons_lock_path(home_dir)):
-        existing: list[dict[str, Any]] = []
+    def _merge(existing_raw: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        merged: list[dict[str, Any]] = []
         seen: set[tuple[str, str, str, str]] = set()
-        if dest.exists():
-            for raw in dest.read_text(encoding="utf-8", errors="ignore").splitlines():
-                raw = raw.strip()
-                if not raw:
-                    continue
-                try:
-                    rec = _sanitize_lesson_record(json.loads(raw))
-                except json.JSONDecodeError:
-                    continue
-                key = _lesson_dedup_key(rec)
-                if key not in seen:
-                    seen.add(key)
-                    existing.append(rec)
+        for item in existing_raw:
+            rec = _sanitize_lesson_record(item)
+            key = _lesson_dedup_key(rec)
+            if key not in seen:
+                seen.add(key)
+                merged.append(rec)
 
         imported = 0
-        for raw in src.read_text(encoding="utf-8", errors="ignore").splitlines():
-            raw = raw.strip()
-            if not raw:
-                continue
-            try:
-                rec = _sanitize_lesson_record(json.loads(raw))
-            except json.JSONDecodeError:
-                continue
+        for rec in incoming_raw:
             key = _lesson_dedup_key(rec)
             if key in seen or not rec["problem_id"]:
                 continue
             seen.add(key)
-            existing.append(rec)
+            merged.append(rec)
             imported += 1
+        return merged, {"imported": imported, "total": len(merged), "dest_path": str(global_lessons_path(home_dir))}
 
-        content = "\n".join(json.dumps(r, ensure_ascii=False) for r in existing) + ("\n" if existing else "")
-        atomic_write_text(dest, content)
-
-    return {"imported": imported, "total": len(existing), "dest_path": str(dest)}
+    return mutate_global_lessons(_merge, home_dir=home_dir)
 
 
 def _build_cli() -> argparse.ArgumentParser:

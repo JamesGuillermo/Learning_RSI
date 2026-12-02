@@ -109,4 +109,4 @@ jobs:
       - name: Run unit tests with coverage report
         run: |
           coverage run -m unittest discover -s tests
-          coverage report -m --include="crsi_kit/*" --fail-under=70
+          coverage report -m --include="crsi_kit/*" --fail-under=75
