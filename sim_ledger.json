@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T18:18:26+08:00",
+  "updated_at": "2026-12-02T19:04:04+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1511,6 +1511,41 @@
       "files_changed": 12,
       "lines_added": 425,
       "lines_removed": 82,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0048",
+      "timestamp": "2026-12-02T19:04:04+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V083_PHASE1_OWNERSHIP_RECURSIVE_DEPS_HEAD_CLOSURE",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, tests/test_v083_security_closure.py",
+      "rationale": "Enforce CRSI ownership marker on every worktree deletion path with Py3.11 Windows reparse-point junction detection, make evaluator dependency discovery recursive across Python/JS/shell plus [tool.crsi.evaluator] protected_paths, and make --verify-against-head-tests overlay full dependency closure and fail closed",
+      "predicted_outcome": "Tier 1 hygiene + all 62 modular unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 79899,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 547,
+      "lines_removed": 43,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

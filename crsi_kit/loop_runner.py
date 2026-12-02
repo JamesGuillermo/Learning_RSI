@@ -693,8 +693,83 @@ def _discover_python_local_imports(root_real: Path, py_path: Path, out: list[Pat
         _add_helper_dependency(root_real, cand, out)
 
 
+_JS_IMPORT_RE = re.compile(
+    r"""(?:import\s+(?:[^'"]*?\s+from\s+)?|import\s*\(\s*|require\s*\(\s*)['"](\.\.?/[^'"]+)['"]""",
+    re.MULTILINE,
+)
+_SHELL_SCRIPT_REF_RE = re.compile(
+    r"""(?<![A-Za-z0-9_./\\-])([A-Za-z0-9_./\\-]+\.(?:py|js|mjs|cjs|ts|sh|ps1|json))(?![A-Za-z0-9_])"""
+)
+
+
+def _discover_js_local_imports(root_real: Path, js_path: Path, out: list[Path]) -> None:
+    """Fingerprint local relative JS/TS helper modules imported by a discovered JS/TS script."""
+    if not js_path.is_file() or js_path.is_symlink():
+        return
+    try:
+        text = js_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return
+    for match in _JS_IMPORT_RE.finditer(text):
+        rel_ref = match.group(1).strip()
+        if not rel_ref:
+            continue
+        base = js_path.parent / rel_ref
+        candidates_js: list[Path] = [base]
+        if not base.suffix:
+            for ext in (".js", ".mjs", ".cjs", ".ts", ".json"):
+                candidates_js.append(base.with_suffix(ext))
+            for idx_name in ("index.js", "index.mjs", "index.ts"):
+                candidates_js.append(base / idx_name)
+        for cand in candidates_js:
+            if cand.is_file() and not cand.is_symlink():
+                _add_helper_dependency(root_real, cand, out)
+                break
+
+
+def _discover_shell_script_refs(root_real: Path, sh_path: Path, out: list[Path]) -> None:
+    """Fingerprint local helper scripts referenced inside a shell or PowerShell script."""
+    if not sh_path.is_file() or sh_path.is_symlink():
+        return
+    try:
+        text = sh_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return
+    for match in _SHELL_SCRIPT_REF_RE.finditer(text):
+        raw_ref = match.group(1).strip()
+        if not raw_ref:
+            continue
+        p = Path(raw_ref)
+        for cand in (p if p.is_absolute() else (root_real / p), sh_path.parent / p):
+            if cand.is_file() and not cand.is_symlink():
+                _add_helper_dependency(root_real, cand, out)
+                break
+
+
+def _discover_declared_protected_paths(root_real: Path, out: list[Path]) -> None:
+    """Add explicit files/directories declared under `[tool.crsi.evaluator] protected_paths`."""
+    from crsi_kit.stack_detector import load_protected_evaluator_paths
+
+    for rel in load_protected_evaluator_paths(root_real):
+        raw = root_real / rel.rstrip("/")
+        if raw.is_symlink():
+            continue
+        try:
+            confined = _ensure_within_root(root_real, raw, "Protected evaluator path")
+        except ValueError:
+            continue
+        if confined.is_file():
+            _add_confined_regular_file(root_real, confined, out)
+        elif confined.is_dir():
+            for dirpath, dirnames, filenames in os.walk(confined):
+                dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
+                cur = Path(dirpath)
+                for fname in filenames:
+                    _add_confined_regular_file(root_real, cur / fname, out)
+
+
 def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
-    """Identify local evaluator scripts, runner configs, and referenced helper scripts inside project_root."""
+    """Recursively identify local evaluator scripts, runner configs, declared protected paths, and transitive helpers."""
     root_real = project_root.resolve()
     candidates: list[Path] = []
 
@@ -707,6 +782,8 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
                 p = cur / fname
                 if p.suffix.lower() in _EVAL_SCRIPT_EXTS:
                     _add_confined_regular_file(root_real, p, candidates)
+
+    _discover_declared_protected_paths(root_real, candidates)
 
     tokens = _tokenize_eval_cmd(eval_cmd)
     for raw_tok in tokens:
@@ -739,9 +816,22 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
             _add_confined_regular_file(root_real, mk_path, candidates)
             _discover_makefile_scripts(root_real, mk_path, candidates)
 
-    for py_script in list(candidates):
-        if py_script.suffix.lower() == ".py":
-            _discover_python_local_imports(root_real, py_script, candidates)
+    # Recursive BFS worklist with visited set to capture multi-hop transitive Python, JS/TS, and shell helpers
+    visited: set[Path] = set()
+    idx = 0
+    while idx < len(candidates):
+        cur = candidates[idx]
+        idx += 1
+        if cur in visited:
+            continue
+        visited.add(cur)
+        ext = cur.suffix.lower()
+        if ext == ".py":
+            _discover_python_local_imports(root_real, cur, candidates)
+        elif ext in {".js", ".mjs", ".cjs", ".ts"}:
+            _discover_js_local_imports(root_real, cur, candidates)
+        elif ext in {".sh", ".ps1"}:
+            _discover_shell_script_refs(root_real, cur, candidates)
 
     return sorted(candidates)
 

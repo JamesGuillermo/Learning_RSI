@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-02T18:18:26+08:00`
-- **Totals:** 47 entries (32 Accepted, 12 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-02T19:04:04+08:00`
+- **Totals:** 48 entries (33 Accepted, 12 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -55,6 +55,7 @@
 | SIM-0045 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` | **Rejected** | 1.000 -> 0.667 | -0.333 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification | 2/3 self-eval (unit-only) checks passed (score=0.667) |
 | SIM-0046 | `V082_PHASE1_OWNER_DEPS_HEAD_VERIFY_V2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v082_hardening.py` | Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST non-test helper fingerprinting (keeping test files strictly in protected_test_hashes), and --verify-against-head-tests immutable verification | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0047 | `V082_PHASE2_ATOMIC_LESSONS_CACHE_CLI_DEFAULTS_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, examples/readiness_sim/run_readiness_sim.py` | Add atomic mutate_global_lessons helper, --cache-extra-input and [tool.crsi] cache_eval=false opt-out with Node runtime fingerprinting, optional --eval-cmd auto-defaults, 42-check readiness sim, 75% CI coverage ratchet, and v0.8.2 release | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0048 | `V083_PHASE1_OWNERSHIP_RECURSIVE_DEPS_HEAD_CLOSURE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, tests/test_v083_security_closure.py` | Enforce CRSI ownership marker on every worktree deletion path with Py3.11 Windows reparse-point junction detection, make evaluator dependency discovery recursive across Python/JS/shell plus [tool.crsi.evaluator] protected_paths, and make --verify-against-head-tests overlay full dependency closure and fail closed | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -75,7 +75,7 @@ class RollbackIncompleteError(RuntimeError):
 
 
 def _is_link_or_junction(path: Path) -> bool:
-    """Return True for POSIX/Windows symlinks as well as Windows NTFS directory junctions."""
+    """Return True for POSIX/Windows symlinks as well as Windows NTFS directory junctions (Python 3.11+)."""
     try:
         if path.is_symlink():
             return True
@@ -86,6 +86,16 @@ def _is_link_or_junction(path: Path) -> bool:
         try:
             if is_junction():
                 return True
+        except OSError:
+            return True
+    if os.name == "nt":
+        try:
+            st = os.lstat(path)
+            attrs = int(getattr(st, "st_file_attributes", 0))
+            if attrs & int(getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+                return True
+        except FileNotFoundError:
+            return False
         except OSError:
             return True
     return False
@@ -202,8 +212,15 @@ def _write_worktree_owner_marker(wt_path: Path, session_id: str, repo_root: Path
     atomic_write_text(wt_path / WORKTREE_OWNER_FILENAME, json.dumps(payload, indent=2) + "\n")
 
 
-def _is_owned_worktree_dir(candidate: Path, expected_root: Path) -> bool:
-    """Return True only when candidate contains a valid non-symlink CRSI ownership marker for expected_root."""
+def _is_owned_worktree_dir(
+    candidate: Path,
+    expected_root: Path,
+    *,
+    expected_session_id: str | None = None,
+) -> bool:
+    """Return True only when candidate is a non-link directory with a valid CRSI owner marker for expected_root."""
+    if _is_link_or_junction(candidate) or not candidate.is_dir():
+        return False
     marker = candidate / WORKTREE_OWNER_FILENAME
     if _is_link_or_junction(marker) or not marker.is_file():
         return False
@@ -216,33 +233,111 @@ def _is_owned_worktree_dir(candidate: Path, expected_root: Path) -> bool:
     raw_repo = data.get("repo_root")
     if not isinstance(raw_repo, str) or not raw_repo.strip():
         return False
+    if expected_session_id is not None and str(data.get("session_id") or "") != str(expected_session_id):
+        return False
     try:
         return Path(raw_repo).resolve() == expected_root.resolve()
     except OSError:
         return False
 
 
-def _stage_head_tests_verification_dir(root: Path, wt_path: Path, head_sha: str) -> Path:
-    """Create a disposable verification workspace with candidate code + immutable HEAD eval_suite/ and tests/."""
+_HEAD_RUNNER_CONFIG_NAMES = {
+    "conftest.py",
+    "pytest.ini",
+    "pyproject.toml",
+    "setup.cfg",
+    "tox.ini",
+    "package.json",
+    "tsconfig.json",
+    "Makefile",
+    "makefile",
+    "GNUmakefile",
+    "vitest.config.ts",
+    "vitest.config.js",
+    "vitest.config.mjs",
+    "jest.config.js",
+    "jest.config.ts",
+    "jest.config.cjs",
+    "jest.config.mjs",
+    "jest.config.json",
+}
+
+
+def _stage_head_tests_verification_dir(
+    root: Path,
+    wt_path: Path,
+    head_sha: str,
+    *,
+    trusted_paths: set[str] | None = None,
+) -> Path:
+    """Create a disposable verification workspace with candidate code + immutable HEAD test/evaluator closure (fail-closed)."""
+    from crsi_kit.stack_detector import load_protected_evaluator_paths
+
     stage_root = Path(tempfile.mkdtemp(prefix="crsi_head_verify_")).resolve()
+    try:
+        def _ignore_fn(_cur_dir: str, names: list[str]) -> set[str]:
+            return {n for n in names if n in MANIFEST_SKIP_DIRS or n == WORKTREE_OWNER_FILENAME}
 
-    def _ignore_fn(_cur_dir: str, names: list[str]) -> set[str]:
-        return {n for n in names if n in MANIFEST_SKIP_DIRS or n == WORKTREE_OWNER_FILENAME}
+        shutil.copytree(wt_path, stage_root, dirs_exist_ok=True, ignore=_ignore_fn, symlinks=False)
 
-    shutil.copytree(wt_path, stage_root, dirs_exist_ok=True, ignore=_ignore_fn, symlinks=False)
+        ls_proc = _run_git(["ls-tree", "-r", "--name-only", head_sha], root, check=False)
+        if ls_proc.returncode != 0:
+            raise RuntimeError(
+                f"Cannot verify against immutable HEAD tests: failed to list tracked files at {head_sha}."
+            )
+        head_all = [
+            ln.strip().replace("\\", "/")
+            for ln in ls_proc.stdout.decode("utf-8", errors="replace").splitlines()
+            if ln.strip()
+        ]
 
-    ls_proc = _run_git(["ls-tree", "--name-only", head_sha, "eval_suite", "tests"], root, check=False)
-    head_roots = [
-        ln.strip()
-        for ln in ls_proc.stdout.decode("utf-8", errors="replace").splitlines()
-        if ln.strip() in ("eval_suite", "tests")
-    ]
-    if head_roots:
-        for rel_dir in head_roots:
-            existing_dir = stage_root / rel_dir
-            if existing_dir.exists():
-                _rmtree_with_retry(existing_dir, attempts=4)
-        arch_proc = _run_git(["archive", "--format=tar", head_sha, "--", *head_roots], root, check=True)
+        declared = [p.rstrip("/") for p in load_protected_evaluator_paths(root)]
+        exact_trusted = {p.replace("\\", "/").lstrip("./") for p in (trusted_paths or set()) if p}
+        dir_prefixes = {"eval_suite", "tests"}
+        for dp in declared:
+            if (root / dp).is_dir():
+                dir_prefixes.add(dp)
+            else:
+                exact_trusted.add(dp)
+
+        def _is_trusted_rel(rel: str) -> bool:
+            if rel in exact_trusted:
+                return True
+            parts = rel.split("/")
+            if parts[-1] in _HEAD_RUNNER_CONFIG_NAMES:
+                return True
+            for pref in dir_prefixes:
+                if rel == pref or rel.startswith(pref + "/"):
+                    return True
+            return False
+
+        matched_head_files = sorted(rel for rel in head_all if _is_trusted_rel(rel))
+        if not matched_head_files:
+            raise RuntimeError(
+                f"Cannot verify against immutable HEAD tests: no trusted evaluator/test files found in commit {head_sha}."
+            )
+
+        # Wipe any candidate-modified/created copies inside trusted directories or matching trusted paths first
+        for pref in dir_prefixes:
+            cand_dir = stage_root / pref
+            if cand_dir.is_dir() and not _is_link_or_junction(cand_dir):
+                _rmtree_with_retry(cand_dir, attempts=4)
+        for rel in exact_trusted:
+            cand_file = stage_root / rel
+            if cand_file.exists() and not _is_link_or_junction(cand_file):
+                if cand_file.is_dir():
+                    _rmtree_with_retry(cand_file, attempts=4)
+                else:
+                    cand_file.unlink(missing_ok=True)
+        for dirpath, dirnames, filenames in os.walk(stage_root):
+            dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
+            cur = Path(dirpath)
+            for fname in filenames:
+                if fname in _HEAD_RUNNER_CONFIG_NAMES:
+                    (cur / fname).unlink(missing_ok=True)
+
+        arch_proc = _run_git(["archive", "--format=tar", head_sha, "--", *matched_head_files], root, check=True)
+        extracted_count = 0
         with tarfile.open(fileobj=io.BytesIO(arch_proc.stdout), mode="r:") as tf:
             for member in tf.getmembers():
                 if not member.isfile():
@@ -253,22 +348,54 @@ def _stage_head_tests_verification_dir(root: Path, wt_path: Path, head_sha: str)
                 extracted = tf.extractfile(member)
                 if extracted is not None:
                     dest.write_bytes(extracted.read())
-    return stage_root
+                    extracted_count += 1
+        if extracted_count == 0:
+            raise RuntimeError(
+                f"Cannot verify against immutable HEAD tests: extracted 0 trusted files from commit {head_sha}."
+            )
+        return stage_root
+    except Exception:
+        _rmtree_with_retry(stage_root, attempts=4)
+        raise
 
 
-def _remove_worktree(root: Path, wt_path: Path) -> None:
+def _remove_worktree(
+    root: Path,
+    wt_path: Path,
+    *,
+    expected_session_id: str | None = None,
+    raise_on_unowned: bool = False,
+) -> None:
     try:
         wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
         wt_root_real = wt_root.resolve()
         if _is_link_or_junction(wt_path):
+            if raise_on_unowned:
+                raise ValueError(f"Refusing to remove symlink/junction worktree path: {wt_path}")
             return
         confined = _ensure_within_root(wt_root_real, wt_path, "Worktree path")
     except ValueError:
+        if raise_on_unowned:
+            raise
         return
-    if confined.exists() and not _is_link_or_junction(confined):
-        _run_git(["worktree", "remove", "--force", str(confined)], root, check=False)
-        if confined.exists() and not _is_link_or_junction(confined):
-            _rmtree_with_retry(confined)
+
+    if confined.exists():
+        is_direct_child = confined.parent == wt_root_real
+        is_owned = is_direct_child and _is_owned_worktree_dir(
+            confined,
+            root,
+            expected_session_id=expected_session_id,
+        )
+        if not is_owned:
+            if raise_on_unowned:
+                raise ValueError(
+                    f"Refusing to delete unowned worktree directory '{confined}': "
+                    f"missing or mismatched {WORKTREE_OWNER_FILENAME}."
+                )
+        else:
+            _run_git(["worktree", "remove", "--force", str(confined)], root, check=False)
+            if confined.exists() and not _is_link_or_junction(confined):
+                _rmtree_with_retry(confined)
     _run_git(["worktree", "prune"], root, check=False)
 
     # Also sweep orphaned CRSI-owned wt_* folders left behind by transient Windows/OneDrive/IDE locks,
@@ -299,9 +426,20 @@ def _remove_worktree(root: Path, wt_path: Path) -> None:
         pass
 
 
-def _cleanup_worktree_state(root: Path, wt_path: Path | None = None) -> None:
+def _cleanup_worktree_state(
+    root: Path,
+    wt_path: Path | None = None,
+    *,
+    expected_session_id: str | None = None,
+    raise_on_unowned: bool = False,
+) -> None:
     if wt_path is not None:
-        _remove_worktree(root, wt_path)
+        _remove_worktree(
+            root,
+            wt_path,
+            expected_session_id=expected_session_id,
+            raise_on_unowned=raise_on_unowned,
+        )
     (root / WORKTREE_STATE_FILENAME).unlink(missing_ok=True)
 
 
@@ -353,7 +491,12 @@ def abort_worktree_session(project_dir: str | Path) -> dict[str, Any]:
         return {"aborted": False, "message": "No active worktree session to abort."}
     state = _load_worktree_state(root)
     wt_path = Path(state["worktree_path"])
-    _cleanup_worktree_state(root, wt_path)
+    _cleanup_worktree_state(
+        root,
+        wt_path,
+        expected_session_id=state.get("session_id"),
+        raise_on_unowned=True,
+    )
     emit_event(
         root,
         "decision",
@@ -385,7 +528,12 @@ def create_worktree_session(
             )
         try:
             old = _load_worktree_state(root)
-            _cleanup_worktree_state(root, Path(old["worktree_path"]))
+            _cleanup_worktree_state(
+                root,
+                Path(old["worktree_path"]),
+                expected_session_id=old.get("session_id"),
+                raise_on_unowned=True,
+            )
         except (ValueError, OSError):
             state_file.unlink(missing_ok=True)
 
@@ -652,7 +800,7 @@ def evaluate_worktree_session(
     if not force_duplicate:
         dupes = check_duplicate_rejection(ledger_path, problem_id, rationale, target_display)
         if dupes:
-            _cleanup_worktree_state(root, wt_path)
+            _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"))
             ids = ", ".join(d["id"] for d in dupes)
             raise RuntimeError(
                 f"Blocked by SIM guard: rationale overlaps prior Rejected attempt(s) [{ids}] "
@@ -692,7 +840,7 @@ def evaluate_worktree_session(
             block_tags.append("evaluator_tampered")
         if tampered_tests:
             block_tags.append("test_tampered")
-        _cleanup_worktree_state(root, wt_path)
+        _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"))
         entry = append_entry(
             ledger_path,
             {
@@ -744,7 +892,17 @@ def evaluate_worktree_session(
     try:
         if verify_against_head_tests:
             head_sha = str(state.get("head_sha") or "HEAD")
-            verify_dir = _stage_head_tests_verification_dir(root, wt_path, head_sha)
+            trusted_closure: set[str] = set()
+            if isinstance(evaluator_hashes, dict):
+                trusted_closure.update(evaluator_hashes.keys())
+            if isinstance(protected_test_hashes, dict):
+                trusted_closure.update(protected_test_hashes.keys())
+            verify_dir = _stage_head_tests_verification_dir(
+                root,
+                wt_path,
+                head_sha,
+                trusted_paths=trusted_closure,
+            )
             eval_cwd = verify_dir
         if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
             eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
@@ -788,7 +946,7 @@ def evaluate_worktree_session(
             state.get("main_manifest") or {},
             force_promote=force_promote,
         )
-    _cleanup_worktree_state(root, wt_path)
+    _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"))
 
     reverted = verdict == "Rejected"
     notes = (

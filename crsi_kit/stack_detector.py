@@ -73,6 +73,36 @@ def is_eval_cache_allowed(project_dir: str | Path) -> bool:
     return True
 
 
+def load_protected_evaluator_paths(project_dir: str | Path) -> list[str]:
+    """Read optional `[tool.crsi.evaluator] protected_paths = [...]` declarations from pyproject.toml."""
+    pyproject = Path(project_dir).resolve() / "pyproject.toml"
+    if not pyproject.is_file():
+        return []
+    try:
+        parsed = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    tool = parsed.get("tool")
+    if not isinstance(tool, dict):
+        return []
+    crsi_cfg = tool.get("crsi")
+    if not isinstance(crsi_cfg, dict):
+        return []
+    eval_cfg = crsi_cfg.get("evaluator")
+    if not isinstance(eval_cfg, dict):
+        return []
+    raw = eval_cfg.get("protected_paths")
+    if not isinstance(raw, list):
+        return []
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, str) and item.strip():
+            norm = item.strip().replace("\\", "/").lstrip("./")
+            if norm and norm not in out:
+                out.append(norm)
+    return out
+
+
 def _read_package_json(root: Path) -> dict[str, Any]:
     pkg = root / "package.json"
     if not pkg.exists():
