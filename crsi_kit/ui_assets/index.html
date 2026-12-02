@@ -738,6 +738,20 @@
         }
       }
 
+      if (selectedStage === "decision" && data.recovery_summary && data.recovery_summary.manual_recovery_required) {
+        const rs = data.recovery_summary;
+        const unrestored = (rs.files_not_restored || []).concat(rs.unexpected_created_files || []);
+        parts.push(
+          '<div style="margin:8px 0;padding:10px;border-radius:8px;border:1px solid var(--red);background:rgba(239,68,68,0.08);">' +
+            '<strong>Manual recovery required:</strong> Target file(s) were restored (' +
+            escHtml((rs.files_restored || []).join(", ") || "none") +
+            '), but non-target side effects remain on disk: <code>' +
+            escHtml(unrestored.join(", ")) +
+            '</code>. Use <code>crsi-run worktree</code> for multi-file edits.' +
+          '</div>'
+        );
+      }
+
       if (mode === "builder") {
         if (data.stdout_preview) {
           parts.push('<div class="hint" style="margin:6px 0 4px;">Evaluator stdout</div><pre class="code-box">' + escHtml(data.stdout_preview) + "</pre>");

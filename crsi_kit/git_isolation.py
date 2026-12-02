@@ -30,6 +30,7 @@ from crsi_kit.loop_runner import (
     MANIFEST_SKIP_FILES,
     _capture_evaluator_hashes,
     _capture_manifest,
+    _capture_protected_test_hashes,
     _check_evaluator_integrity,
     _diff_manifest,
     _ensure_storage_dir_safe,
@@ -348,8 +349,10 @@ def create_worktree_session(
 
         clean_fast_cmd = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
         evaluator_hashes = _capture_evaluator_hashes(wt_path, eval_cmd)
+        protected_test_hashes = _capture_protected_test_hashes(wt_path, eval_cmd)
         if clean_fast_cmd:
             evaluator_hashes.update(_capture_evaluator_hashes(wt_path, clean_fast_cmd))
+            protected_test_hashes.update(_capture_protected_test_hashes(wt_path, clean_fast_cmd))
 
         baseline_manifest = _capture_manifest(wt_path)
         main_manifest = _capture_manifest(root)
@@ -380,6 +383,7 @@ def create_worktree_session(
         "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
         "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
         "evaluator_hashes": evaluator_hashes,
+        "protected_test_hashes": protected_test_hashes,
         "baseline_manifest": baseline_manifest,
         "main_manifest": main_manifest,
     }
@@ -599,12 +603,22 @@ def evaluate_worktree_session(
     effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
 
     evaluator_hashes = state.get("evaluator_hashes")
-    tampered: list[str] = []
+    protected_test_hashes = state.get("protected_test_hashes")
+    tampered_evals: list[str] = []
+    tampered_tests: list[str] = []
     if not allow_eval_change and isinstance(evaluator_hashes, dict) and evaluator_hashes:
-        tampered = _check_evaluator_integrity(wt_path, evaluator_hashes, set())
+        tampered_evals = _check_evaluator_integrity(wt_path, evaluator_hashes, set())
+    if not allow_eval_change and isinstance(protected_test_hashes, dict) and protected_test_hashes:
+        tampered_tests = _check_evaluator_integrity(wt_path, protected_test_hashes, set())
+    tampered = sorted(set(tampered_evals + tampered_tests))
 
     if tampered:
         tamper_list = ", ".join(tampered)
+        block_tags: list[str] = []
+        if tampered_evals:
+            block_tags.append("evaluator_tampered")
+        if tampered_tests:
+            block_tags.append("test_tampered")
         _cleanup_worktree_state(root, wt_path)
         entry = append_entry(
             ledger_path,
@@ -616,19 +630,19 @@ def evaluate_worktree_session(
                 "target": target_display,
                 "rationale": rationale,
                 "predicted_outcome": predicted_outcome,
-                "observed_outcome": f"Evaluator integrity violation in worktree: {tamper_list}",
+                "observed_outcome": f"Evaluator/test integrity violation in worktree: {tamper_list}",
                 "baseline_score": baseline_score,
                 "candidate_score": 0.0,
                 "verdict": "Rejected",
-                "notes": f"Discarded worktree (evaluator tampered: {tamper_list}).",
+                "notes": f"Discarded worktree (integrity tampered: {tamper_list}). Pass --allow-eval-change if intentional.",
                 "eval_duration_ms": 0,
                 "gate": effective_gate,
                 "reverted": True,
                 "files_changed": len(changed_files),
                 "lines_added": total_added,
                 "lines_removed": total_removed,
-                "failure_signatures": ["evaluator_tampered"],
-                "blocking_failures": ["evaluator_tampered"],
+                "failure_signatures": block_tags,
+                "blocking_failures": block_tags,
             },
         )
         recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
@@ -639,7 +653,8 @@ def evaluate_worktree_session(
             "promoted_files": [],
             "changed_files": changed_files,
             "evaluator_tampered": tampered,
-            "blocking_failures": ["evaluator_tampered"],
+            "test_tampered": tampered_tests,
+            "blocking_failures": block_tags,
             "baseline_score": baseline_score,
             "candidate_score": 0.0,
             "score_delta": entry["score_delta"],

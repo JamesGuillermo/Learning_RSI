@@ -31,6 +31,27 @@ def load_project_eval_config(project_dir: str | Path) -> dict[str, str]:
     return out
 
 
+def is_test_protection_enabled(project_dir: str | Path) -> bool:
+    """Return True unless `[tool.crsi] protect_tests = false` is explicitly configured."""
+    pyproject = Path(project_dir).resolve() / "pyproject.toml"
+    if not pyproject.is_file():
+        return True
+    try:
+        parsed = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return True
+    tool = parsed.get("tool")
+    if not isinstance(tool, dict):
+        return True
+    crsi_cfg = tool.get("crsi")
+    if not isinstance(crsi_cfg, dict):
+        return True
+    val = crsi_cfg.get("protect_tests")
+    if isinstance(val, bool):
+        return val
+    return True
+
+
 def _read_package_json(root: Path) -> dict[str, Any]:
     pkg = root / "package.json"
     if not pkg.exists():

@@ -448,6 +448,60 @@ def _run_evaluator_with_cache(
 
 
 _EVAL_SCRIPT_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".json"}
+_TEST_FILE_RE = re.compile(
+    r"^(?:test_.*\.py|.*_test\.py|.*\.(?:test|spec)\.(?:js|jsx|ts|tsx|mjs|cjs))$",
+    re.IGNORECASE,
+)
+_NODE_RUNNER_TOKENS = {"npm", "pnpm", "yarn", "bun", "npx", "jest", "vitest", "mocha"}
+_NODE_CONFIG_FILES = (
+    "package.json",
+    "tsconfig.json",
+    "vitest.config.ts",
+    "vitest.config.js",
+    "vitest.config.mjs",
+    "jest.config.js",
+    "jest.config.ts",
+    "jest.config.cjs",
+    "jest.config.mjs",
+    "jest.config.json",
+)
+_PYTEST_CONFIG_FILES = ("pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini")
+_MAKE_FILES = ("Makefile", "makefile", "GNUmakefile")
+
+
+def _tokenize_eval_cmd(eval_cmd: str) -> list[str]:
+    try:
+        return shlex.split(eval_cmd, posix=(os.name != "nt"))
+    except ValueError:
+        return eval_cmd.split()
+
+
+def _detect_eval_runners(tokens: list[str]) -> set[str]:
+    lowered = [Path(t.strip().strip("\"'")).name.lower() for t in tokens if t.strip()]
+    joined = " ".join(t.strip().strip("\"'").lower() for t in tokens)
+    runners: set[str] = set()
+    if any(tok in _NODE_RUNNER_TOKENS or tok.rstrip(".cmd").rstrip(".exe") in _NODE_RUNNER_TOKENS for tok in lowered):
+        runners.add("node")
+    if "pytest" in lowered or "pytest" in joined:
+        runners.add("pytest")
+    if "unittest" in lowered or "unittest" in joined:
+        runners.add("unittest")
+    if any(tok in ("make", "make.exe", "gmake") for tok in lowered):
+        runners.add("make")
+    if "eval_suite" in joined:
+        runners.add("eval_suite")
+    return runners
+
+
+def _add_confined_regular_file(root_real: Path, path: Path, out: list[Path]) -> None:
+    if path.is_symlink() or not path.is_file():
+        return
+    try:
+        confined = _ensure_within_root(root_real, path, "Evaluator dependency")
+    except ValueError:
+        return
+    if confined not in out:
+        out.append(confined)
 
 
 def _ensure_within_root(root: Path, candidate: Path, label: str = "Path") -> Path:
@@ -472,18 +526,21 @@ def _sha256_file(path: Path) -> str:
 
 
 def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
-    """Identify local evaluator/harness script files referenced by eval_cmd inside project_root."""
+    """Identify local evaluator scripts and test-runner config dependencies inside project_root."""
     root_real = project_root.resolve()
     candidates: list[Path] = []
-    default_eval = root_real / "eval_suite" / "eval.py"
-    if default_eval.is_file() and not default_eval.is_symlink():
-        candidates.append(default_eval.resolve())
 
-    try:
-        tokens = shlex.split(eval_cmd, posix=(os.name != "nt"))
-    except ValueError:
-        tokens = eval_cmd.split()
+    eval_suite_dir = root_real / "eval_suite"
+    if eval_suite_dir.is_dir() and not eval_suite_dir.is_symlink():
+        for dirpath, dirnames, filenames in os.walk(eval_suite_dir):
+            dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
+            cur = Path(dirpath)
+            for fname in filenames:
+                p = cur / fname
+                if p.suffix.lower() in _EVAL_SCRIPT_EXTS:
+                    _add_confined_regular_file(root_real, p, candidates)
 
+    tokens = _tokenize_eval_cmd(eval_cmd)
     for raw_tok in tokens:
         cleaned = raw_tok.strip().strip("\"'")
         if not cleaned or cleaned.startswith("-"):
@@ -492,15 +549,58 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
         if p.suffix.lower() not in _EVAL_SCRIPT_EXTS:
             continue
         joined = p if p.is_absolute() else (root_real / p)
-        if joined.is_symlink() or not joined.is_file():
-            continue
-        try:
-            confined = _ensure_within_root(root_real, joined, "Evaluator script")
-            if confined not in candidates:
-                candidates.append(confined)
-        except ValueError:
-            continue
+        _add_confined_regular_file(root_real, joined, candidates)
+
+    runners = _detect_eval_runners(tokens)
+    if "node" in runners:
+        for cfg in _NODE_CONFIG_FILES:
+            _add_confined_regular_file(root_real, root_real / cfg, candidates)
+    if "pytest" in runners:
+        for cfg in _PYTEST_CONFIG_FILES:
+            _add_confined_regular_file(root_real, root_real / cfg, candidates)
+        for dirpath, dirnames, filenames in os.walk(root_real):
+            dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
+            if "conftest.py" in filenames:
+                _add_confined_regular_file(root_real, Path(dirpath) / "conftest.py", candidates)
+    if "unittest" in runners:
+        _add_confined_regular_file(root_real, root_real / "pyproject.toml", candidates)
+    if "make" in runners:
+        for mk in _MAKE_FILES:
+            _add_confined_regular_file(root_real, root_real / mk, candidates)
+
     return sorted(candidates)
+
+
+def _discover_protected_test_files(project_root: Path, eval_cmd: str) -> list[Path]:
+    """Identify existing test files invoked by standard test runners (allows adding new tests, blocks editing/deleting existing ones)."""
+    from crsi_kit.stack_detector import is_test_protection_enabled
+
+    root_real = project_root.resolve()
+    if not is_test_protection_enabled(root_real):
+        return []
+    tokens = _tokenize_eval_cmd(eval_cmd)
+    runners = _detect_eval_runners(tokens)
+    if not runners:
+        return []
+
+    eval_files = set(_discover_evaluator_files(root_real, eval_cmd))
+    protected: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root_real):
+        dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
+        cur = Path(dirpath)
+        for fname in filenames:
+            if not _TEST_FILE_RE.match(fname):
+                continue
+            full = cur / fname
+            if full.is_symlink() or not full.is_file():
+                continue
+            try:
+                confined = _ensure_within_root(root_real, full, "Protected test file")
+            except ValueError:
+                continue
+            if confined not in eval_files and confined not in protected:
+                protected.append(confined)
+    return sorted(protected)
 
 
 def _capture_evaluator_hashes(project_root: Path, eval_cmd: str) -> dict[str, str]:
@@ -508,6 +608,59 @@ def _capture_evaluator_hashes(project_root: Path, eval_cmd: str) -> dict[str, st
     return {
         _relative_display(root_real, path): _sha256_file(path)
         for path in _discover_evaluator_files(root_real, eval_cmd)
+    }
+
+
+def _capture_protected_test_hashes(project_root: Path, eval_cmd: str) -> dict[str, str]:
+    root_real = project_root.resolve()
+    return {
+        _relative_display(root_real, path): _sha256_file(path)
+        for path in _discover_protected_test_files(root_real, eval_cmd)
+    }
+
+
+def _cleanup_unexpected_created_files(project_root: Path, created_rels: list[str]) -> list[str]:
+    """Safely delete newly created non-target regular files strictly inside project_root."""
+    root_real = project_root.resolve()
+    cleaned: list[str] = []
+    for rel in created_rels:
+        raw = root_real / rel
+        if raw.is_symlink() or not raw.is_file():
+            continue
+        try:
+            confined = _ensure_within_root(root_real, raw, "Unexpected created file")
+            confined.unlink(missing_ok=True)
+            cleaned.append(rel)
+        except (ValueError, OSError):
+            continue
+    return sorted(cleaned)
+
+
+def _build_recovery_summary(
+    restored_targets: list[str],
+    unexpected_changes: dict[str, list[str]],
+    *,
+    reverted: bool,
+    cleaned_created: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build explicit recovery report distinguishing restored targets from unrestored non-target side effects."""
+    cleaned_set = set(cleaned_created or [])
+    files_restored = sorted(restored_targets) if reverted else []
+    files_not_restored = (
+        sorted(set(unexpected_changes.get("modified", []) + unexpected_changes.get("deleted", [])))
+        if reverted
+        else []
+    )
+    remaining_created = sorted(
+        rel for rel in unexpected_changes.get("created", []) if rel not in cleaned_set
+    )
+    manual_required = bool(reverted and (files_not_restored or remaining_created))
+    return {
+        "files_restored": files_restored,
+        "files_not_restored": files_not_restored,
+        "unexpected_created_files": remaining_created,
+        "cleaned_created_files": sorted(cleaned_set),
+        "manual_recovery_required": manual_required,
     }
 
 
@@ -858,8 +1011,10 @@ def snapshot_baseline(
 
     clean_fast_cmd = str(fast_eval_cmd).strip() if fast_eval_cmd and str(fast_eval_cmd).strip() else None
     evaluator_hashes = _capture_evaluator_hashes(root, eval_cmd)
+    protected_test_hashes = _capture_protected_test_hashes(root, eval_cmd)
     if clean_fast_cmd:
         evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
+        protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
     manifest = _capture_manifest(root)
     fast_baseline: EvalResult | None = None
     if clean_fast_cmd:
@@ -898,6 +1053,7 @@ def snapshot_baseline(
         "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
         "backups": backup_map,
         "evaluator_hashes": evaluator_hashes,
+        "protected_test_hashes": protected_test_hashes,
         "manifest": manifest,
     }
     atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
@@ -938,6 +1094,7 @@ def evaluate_and_select(
     allow_eval_change: bool = False,
     fast_timeout: int | None = None,
     use_cache: bool | None = None,
+    cleanup_unexpected_created: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
@@ -994,7 +1151,9 @@ def evaluate_and_select(
     effective_gate = _resolve_gate(gate, allow_tie, baseline_score, baseline_exit_code)
 
     evaluator_hashes = state.get("evaluator_hashes")
+    protected_test_hashes = state.get("protected_test_hashes")
     changed_evaluators: list[str] = []
+    changed_tests: list[str] = []
     if isinstance(evaluator_hashes, dict) and evaluator_hashes:
         # Never exempt --target from evaluator integrity: editing an evaluator ALWAYS requires --allow-eval-change.
         changed_evaluators = _check_evaluator_integrity(
@@ -1002,12 +1161,26 @@ def evaluate_and_select(
             evaluator_hashes,
             set(),
         )
+    if isinstance(protected_test_hashes, dict) and protected_test_hashes:
+        changed_tests = _check_evaluator_integrity(
+            root,
+            protected_test_hashes,
+            set(),
+        )
     tampered_evaluators = [] if allow_eval_change else changed_evaluators
-    eval_changed = bool(allow_eval_change and changed_evaluators)
+    tampered_tests = [] if allow_eval_change else changed_tests
+    tampered_all = sorted(set(tampered_evaluators + tampered_tests))
+    eval_changed = bool(allow_eval_change and (changed_evaluators or changed_tests))
 
-    if tampered_evaluators:
-        tamper_list = ", ".join(tampered_evaluators)
-        tamper_summary = f"Evaluator integrity violation: unauthorized modification to {tamper_list}"
+    if tampered_all:
+        tamper_list = ", ".join(tampered_all)
+        block_tags: list[str] = []
+        if tampered_evaluators:
+            block_tags.append("evaluator_tampered")
+        if tampered_tests:
+            block_tags.append("test_tampered")
+        violation_label = "Evaluator/test integrity violation" if tampered_tests else "Evaluator integrity violation"
+        tamper_summary = f"{violation_label}: unauthorized modification to {tamper_list}"
         emit_event(
             root,
             "evaluate",
@@ -1016,12 +1189,24 @@ def evaluate_and_select(
             status="error",
             data={
                 "problem_id": problem_id,
-                "tampered_files": tampered_evaluators,
+                "tampered_files": tampered_all,
+                "test_tampered": tampered_tests,
                 "gate": effective_gate,
             },
         )
-        _restore_targets(root, backup_map)
+        restored_files = _restore_targets(root, backup_map)
+        cleaned_created = (
+            _cleanup_unexpected_created_files(root, unexpected_changes["created"])
+            if cleanup_unexpected_created
+            else []
+        )
         _cleanup_snapshot(root)
+        recovery_summary = _build_recovery_summary(
+            restored_files,
+            unexpected_changes,
+            reverted=True,
+            cleaned_created=cleaned_created,
+        )
         entry = append_entry(
             ledger_path,
             {
@@ -1037,8 +1222,8 @@ def evaluate_and_select(
                 "candidate_score": 0.0,
                 "verdict": "Rejected",
                 "notes": (
-                    f"Auto-reverted to snapshot (evaluator integrity violation: {tamper_list}). "
-                    "Pass --allow-eval-change explicitly if updating evaluator scripts is intentional."
+                    f"Auto-reverted to snapshot ({violation_label.lower()}: {tamper_list}). "
+                    "Pass --allow-eval-change explicitly if updating evaluator scripts or existing tests is intentional."
                 ),
                 "eval_duration_ms": 0,
                 "eval_exit_code": None,
@@ -1047,15 +1232,15 @@ def evaluate_and_select(
                 "files_changed": changed_count,
                 "lines_added": total_lines_added,
                 "lines_removed": total_lines_removed,
-                "failure_signatures": ["evaluator_tampered"],
-                "blocking_failures": ["evaluator_tampered"],
+                "failure_signatures": block_tags,
+                "blocking_failures": block_tags,
             },
         )
         emit_event(
             root,
             "decision",
             "rejected",
-            f"{entry['id']} Rejected (evaluator tampered: {tamper_list}) for {problem_id}",
+            f"{entry['id']} Rejected (integrity tampered: {tamper_list}) for {problem_id}",
             status="rejected",
             data={
                 "id": entry["id"],
@@ -1068,7 +1253,9 @@ def evaluate_and_select(
                 "score_delta": entry["score_delta"],
                 "target": target_display,
                 "rationale": rationale,
-                "evaluator_tampered": tampered_evaluators,
+                "evaluator_tampered": tampered_all,
+                "test_tampered": tampered_tests,
+                "recovery_summary": recovery_summary,
             },
         )
         recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
@@ -1080,8 +1267,10 @@ def evaluate_and_select(
             "candidate_score": 0.0,
             "score_delta": entry["score_delta"],
             "unexpected_changes": unexpected_changes,
-            "evaluator_tampered": tampered_evaluators,
-            "blocking_failures": ["evaluator_tampered"],
+            "recovery_summary": recovery_summary,
+            "evaluator_tampered": tampered_all,
+            "test_tampered": tampered_tests,
+            "blocking_failures": block_tags,
             "global_lesson_recorded": recorded is not None,
             "sim_entry": entry,
         }
@@ -1148,8 +1337,19 @@ def evaluate_and_select(
                     "summary": fast_res.summary,
                 },
             )
-            _restore_targets(root, backup_map)
+            restored_files = _restore_targets(root, backup_map)
+            cleaned_created = (
+                _cleanup_unexpected_created_files(root, unexpected_changes["created"])
+                if cleanup_unexpected_created
+                else []
+            )
             _cleanup_snapshot(root)
+            short_recovery = _build_recovery_summary(
+                restored_files,
+                unexpected_changes,
+                reverted=True,
+                cleaned_created=cleaned_created,
+            )
             short_notes = [
                 f"Short-circuited at Tier 1 fast eval (skipped full eval; gate={effective_gate}). Auto-reverted to snapshot."
             ]
@@ -1213,6 +1413,7 @@ def evaluate_and_select(
                     "target": target_display,
                     "rationale": rationale,
                     "blocking_failures": fast_res.blocking_failures,
+                    "recovery_summary": short_recovery,
                 },
             )
             recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
@@ -1228,7 +1429,9 @@ def evaluate_and_select(
                 "candidate_score": fast_res.score,
                 "score_delta": entry["score_delta"],
                 "unexpected_changes": unexpected_changes,
+                "recovery_summary": short_recovery,
                 "evaluator_tampered": [],
+                "test_tampered": [],
                 "blocking_failures": fast_res.blocking_failures,
                 "global_lesson_recorded": recorded is not None,
                 "sim_entry": entry,
@@ -1300,10 +1503,20 @@ def evaluate_and_select(
     )
 
     reverted = False
+    restored_files: list[str] = []
+    cleaned_created: list[str] = []
     if verdict == "Rejected":
-        _restore_targets(root, backup_map)
+        restored_files = _restore_targets(root, backup_map)
+        if cleanup_unexpected_created:
+            cleaned_created = _cleanup_unexpected_created_files(root, unexpected_changes["created"])
         reverted = True
     _cleanup_snapshot(root)
+    recovery_summary = _build_recovery_summary(
+        restored_files,
+        unexpected_changes,
+        reverted=reverted,
+        cleaned_created=cleaned_created,
+    )
 
     notes_parts = [
         f"Auto-reverted to snapshot (gate={effective_gate})."
@@ -1324,7 +1537,8 @@ def evaluate_and_select(
             f"Warning: non-target files changed ({', '.join(unexpected_flat[:5])}) and were not in --target backup."
         )
     if eval_changed:
-        notes_parts.append(f"[eval_changed=true: {', '.join(changed_evaluators)}]")
+        all_eval_changed = sorted(set(changed_evaluators + changed_tests))
+        notes_parts.append(f"[eval_changed=true: {', '.join(all_eval_changed)}]")
 
     entry = append_entry(
         ledger_path,
@@ -1370,6 +1584,7 @@ def evaluate_and_select(
             "target": target_display,
             "rationale": rationale,
             "blocking_failures": candidate.blocking_failures,
+            "recovery_summary": recovery_summary,
         },
     )
     recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
@@ -1386,7 +1601,9 @@ def evaluate_and_select(
         "candidate_score": candidate.score,
         "score_delta": entry["score_delta"],
         "unexpected_changes": unexpected_changes,
+        "recovery_summary": recovery_summary,
         "evaluator_tampered": [],
+        "test_tampered": [],
         "blocking_failures": candidate.blocking_failures,
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
@@ -1503,7 +1720,12 @@ def _build_cli() -> argparse.ArgumentParser:
     p_eval.add_argument(
         "--allow-eval-change",
         action="store_true",
-        help="Allow evaluator script modifications during this cycle (otherwise rejected as tampering)",
+        help="Allow evaluator script or existing test modifications during this cycle (otherwise rejected as tampering)",
+    )
+    p_eval.add_argument(
+        "--cleanup-unexpected-created",
+        action="store_true",
+        help="When rejected, automatically remove newly created regular files outside --target",
     )
 
     sub.add_parser("status", help="Show active snapshot status")
@@ -1592,6 +1814,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_eval_change=args.allow_eval_change,
             fast_timeout=args.fast_timeout,
             use_cache=args.cache_eval,
+            cleanup_unexpected_created=args.cleanup_unexpected_created,
         )
         print(json.dumps(result, indent=2))
         return 0

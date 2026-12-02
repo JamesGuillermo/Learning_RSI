@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T17:29:46+08:00",
+  "updated_at": "2026-12-02T17:36:57+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1334,6 +1334,41 @@
       "files_changed": 3,
       "lines_added": 242,
       "lines_removed": 33,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0043",
+      "timestamp": "2026-12-02T17:36:57+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V081_PHASE2_EVAL_DEPS_AND_RECOVERY",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, crsi_kit/ui_assets/index.html, tests/test_core_safety.py",
+      "rationale": "Expand evaluator integrity to runner configs and existing test files (allowing new TDD tests while blocking silent test weakening without --allow-eval-change), and add explicit snapshot recovery_summary with --cleanup-unexpected-created and UI warning",
+      "predicted_outcome": "Tier 1 hygiene + all 58 modular unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 44707,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 474,
+      "lines_removed": 44,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

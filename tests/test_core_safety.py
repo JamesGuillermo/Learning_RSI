@@ -823,6 +823,163 @@ class TestCoreSafety(unittest.TestCase):
                 self.assertFalse((wt_repo / "c.py").exists())
                 abort_worktree_session(wt_repo)
 
+    def test_v081_phase2_evaluator_dependency_protection_and_snapshot_recovery_summary(self) -> None:
+        """v0.8.1 Phase 2: runner config & existing-test protection (while allowing new TDD tests) + explicit recovery_summary."""
+        from crsi_kit.loop_runner import _capture_evaluator_hashes, _capture_protected_test_hashes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. unittest runner: weakening existing tests/test_calc.py is blocked; adding tests/test_extra.py is allowed!
+            u_proj = root / "UnittestProj"
+            (u_proj / "tests").mkdir(parents=True)
+            (u_proj / "calc.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+            test_file = u_proj / "tests" / "test_calc.py"
+            test_file.write_text(
+                "import unittest\nfrom calc import add\n\n"
+                "class T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n",
+                encoding="utf-8",
+            )
+            u_cmd = f'"{sys.executable}" -m unittest discover -s tests'
+            snap = snapshot_baseline(u_proj, ["calc.py"], u_cmd)
+            self.assertIn("tests/test_calc.py", snap["protected_test_hashes"])
+
+            # Candidate breaks calc.py AND tries to weaken existing test_calc.py -> blocked as test_tampered!
+            (u_proj / "calc.py").write_text("def add(a, b):\n    return 0\n", encoding="utf-8")
+            test_file.write_text(
+                "import unittest\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertTrue(True)\n",
+                encoding="utf-8",
+            )
+            blocked = evaluate_and_select(
+                u_proj,
+                problem_id="WEAKEN_UNITTEST",
+                model="<your-model>",
+                rationale="Weaken test assertion to pass broken code",
+                predicted_outcome="Blocked",
+                global_log=False,
+            )
+            self.assertEqual(blocked["verdict"], "Rejected")
+            self.assertIn("tests/test_calc.py", blocked["test_tampered"])
+            self.assertIn("test_tampered", blocked["blocking_failures"])
+            self.assertEqual((u_proj / "calc.py").read_text(encoding="utf-8"), "def add(a, b):\n    return a + b\n")
+            # Restore weakened test for next sub-check
+            test_file.write_text(
+                "import unittest\nfrom calc import add\n\n"
+                "class T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n",
+                encoding="utf-8",
+            )
+
+            # Adding a BRAND-NEW test file passes cleanly without needing --allow-eval-change (TDD preserved!)
+            snapshot_baseline(u_proj, ["calc.py"], u_cmd)
+            (u_proj / "calc.py").write_text("def add(a, b):\n    return a + b\ndef mul(a, b):\n    return a * b\n", encoding="utf-8")
+            (u_proj / "tests" / "test_mul.py").write_text(
+                "import unittest\nfrom calc import mul\n\n"
+                "class TMul(unittest.TestCase):\n    def test_mul(self):\n        self.assertEqual(mul(2, 4), 8)\n",
+                encoding="utf-8",
+            )
+            tdd_ok = evaluate_and_select(
+                u_proj,
+                problem_id="TDD_ADD_TEST",
+                model="<your-model>",
+                rationale="Add mul() and brand-new test_mul.py",
+                predicted_outcome="Accepted without false tamper block",
+                global_log=False,
+            )
+            self.assertEqual(tdd_ok["verdict"], "Accepted")
+            self.assertEqual(tdd_ok["test_tampered"], [])
+
+            # Intentional update to existing test succeeds with allow_eval_change=True and logs eval_changed=True
+            snapshot_baseline(u_proj, ["tests/test_calc.py"], u_cmd)
+            test_file.write_text(
+                "import unittest\nfrom calc import add\n\n"
+                "class T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n        self.assertEqual(add(0, 0), 0)\n",
+                encoding="utf-8",
+            )
+            allowed = evaluate_and_select(
+                u_proj,
+                problem_id="STRENGTHEN_TEST",
+                model="<your-model>",
+                rationale="Add zero edge case assertion to existing test",
+                predicted_outcome="Accepted with --allow-eval-change",
+                allow_eval_change=True,
+                global_log=False,
+            )
+            self.assertEqual(allowed["verdict"], "Accepted")
+            self.assertTrue(allowed["eval_changed"])
+
+            # 2. pytest & npm test dependency discovery: conftest.py, pytest.ini, package.json, *.test.js all fingerprinted
+            poly = root / "PolyDeps"
+            (poly / "tests").mkdir(parents=True)
+            (poly / "pytest.ini").write_text("[pytest]\naddopts = -q\n", encoding="utf-8")
+            (poly / "tests" / "conftest.py").write_text("FIX = 1\n", encoding="utf-8")
+            (poly / "tests" / "test_api.py").write_text("def test_ok(): assert True\n", encoding="utf-8")
+            (poly / "package.json").write_text('{"scripts": {"test": "node app.test.js"}}\n', encoding="utf-8")
+            (poly / "app.test.js").write_text("console.log('ok');\n", encoding="utf-8")
+            (poly / "Makefile").write_text("test:\n\techo ok\n", encoding="utf-8")
+
+            py_ev = _capture_evaluator_hashes(poly, "pytest -q")
+            py_tests = _capture_protected_test_hashes(poly, "pytest -q")
+            self.assertIn("pytest.ini", py_ev)
+            self.assertIn("tests/conftest.py", py_ev)
+            self.assertIn("tests/test_api.py", py_tests)
+
+            npm_ev = _capture_evaluator_hashes(poly, "npm test")
+            npm_tests = _capture_protected_test_hashes(poly, "npm test")
+            self.assertIn("package.json", npm_ev)
+            self.assertIn("app.test.js", npm_tests)
+
+            mk_ev = _capture_evaluator_hashes(poly, "make test")
+            self.assertIn("Makefile", mk_ev)
+
+            # 3. Failed snapshot explicit recovery_summary & opt-in --cleanup-unexpected-created
+            rec_proj = root / "RecoveryProj"
+            rec_proj.mkdir()
+            (rec_proj / "app.py").write_text("VAL = 1\n", encoding="utf-8")
+            (rec_proj / "config.py").write_text("CFG = 'ORIG'\n", encoding="utf-8")
+            fail_eval = f'"{sys.executable}" -c "import json, pathlib; t=pathlib.Path(\'app.py\').read_text(); print(json.dumps({{\'score\': 1.0 if \'VAL = 1\' in t else 0.0}}))"'
+
+            snapshot_baseline(rec_proj, ["app.py"], fail_eval)
+            (rec_proj / "app.py").write_text("VAL = 999\n", encoding="utf-8")
+            (rec_proj / "config.py").write_text("CFG = 'MODIFIED_SIDE_EFFECT'\n", encoding="utf-8")
+            (rec_proj / "stray.py").write_text("STRAY = True\n", encoding="utf-8")
+
+            rej = evaluate_and_select(
+                rec_proj,
+                problem_id="SIDE_EFFECT_FAIL",
+                model="<your-model>",
+                rationale="Broken edit with non-target side effects",
+                predicted_outcome="Rejected with explicit recovery summary",
+                global_log=False,
+            )
+            self.assertEqual(rej["verdict"], "Rejected")
+            rs = rej["recovery_summary"]
+            self.assertEqual(rs["files_restored"], ["app.py"])
+            self.assertIn("config.py", rs["files_not_restored"])
+            self.assertIn("stray.py", rs["unexpected_created_files"])
+            self.assertTrue(rs["manual_recovery_required"])
+            self.assertTrue((rec_proj / "stray.py").exists())
+
+            # With cleanup_unexpected_created=True, newly created stray2.py is deleted automatically
+            (rec_proj / "stray.py").unlink()
+            (rec_proj / "config.py").write_text("CFG = 'ORIG'\n", encoding="utf-8")
+            snapshot_baseline(rec_proj, ["app.py"], fail_eval)
+            (rec_proj / "app.py").write_text("VAL = 888\n", encoding="utf-8")
+            (rec_proj / "stray2.py").write_text("STRAY2 = True\n", encoding="utf-8")
+            rej2 = evaluate_and_select(
+                rec_proj,
+                problem_id="SIDE_EFFECT_CLEANUP",
+                model="<your-model>",
+                rationale="Broken edit with auto-cleaned created file",
+                predicted_outcome="Rejected and stray2 cleaned",
+                cleanup_unexpected_created=True,
+                global_log=False,
+            )
+            rs2 = rej2["recovery_summary"]
+            self.assertIn("stray2.py", rs2["cleaned_created_files"])
+            self.assertEqual(rs2["unexpected_created_files"], [])
+            self.assertFalse(rs2["manual_recovery_required"])
+            self.assertFalse((rec_proj / "stray2.py").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
