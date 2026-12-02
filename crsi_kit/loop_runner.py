@@ -587,7 +587,17 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-_HELPER_IMPORT_DIRS = {"eval_suite", "scripts", "tools", "tests"}
+_HELPER_IMPORT_DIRS = {"eval_suite", "scripts", "tools", "tests", "test", "__tests__", "fixtures", "testing", "test_helpers"}
+_FIXTURE_EXTS = {".json", ".jsonl", ".yaml", ".yml", ".toml", ".csv", ".sql", ".txt", ".golden", ".snap"}
+
+
+def _is_trusted_helper_location(root_real: Path, path: Path) -> bool:
+    """Return True when `path` resides under a dedicated eval/test/scripts/tools/fixtures directory."""
+    try:
+        rel_parts = path.resolve().relative_to(root_real).parts
+    except ValueError:
+        return False
+    return bool(rel_parts) and rel_parts[0] in _HELPER_IMPORT_DIRS
 
 
 def _add_helper_dependency(root_real: Path, path: Path, out: list[Path]) -> None:
@@ -694,9 +704,11 @@ def _discover_python_local_imports(root_real: Path, py_path: Path, out: list[Pat
 
 
 _JS_IMPORT_RE = re.compile(
-    r"""(?:import\s+(?:[^'"]*?\s+from\s+)?|import\s*\(\s*|require\s*\(\s*)['"](\.\.?/[^'"]+)['"]""",
+    r"""(?:(?:import|export)\s+(?:[^'"]*?\s+from\s+)?|import\s*\(\s*|require\s*\(\s*)['"](\.\.?/[^'"]+)['"]""",
     re.MULTILINE,
 )
+_JS_STRING_LITERAL_RE = re.compile(r"""['"]([A-Za-z0-9_./\\-]+)['"]""")
+_JS_DYNAMIC_REQUIRE_RE = re.compile(r"""\b(?:require|import)\s*\(\s*(?!['"`])([^)\n]{1,60})\)""")
 _SHELL_SCRIPT_REF_RE = re.compile(
     r"""(?<![A-Za-z0-9_./\\-])([A-Za-z0-9_./\\-]+\.(?:py|js|mjs|cjs|ts|sh|ps1|json))(?![A-Za-z0-9_])"""
 )
@@ -744,6 +756,128 @@ def _discover_shell_script_refs(root_real: Path, sh_path: Path, out: list[Path])
             if cand.is_file() and not cand.is_symlink():
                 _add_helper_dependency(root_real, cand, out)
                 break
+
+
+def _discover_static_fixture_refs(root_real: Path, script_path: Path, out: list[Path]) -> None:
+    """Discover static string-literal fixture/data files referenced inside an evaluator or test script."""
+    if not script_path.is_file() or script_path.is_symlink():
+        return
+    ext = script_path.suffix.lower()
+    literals: list[str] = []
+    try:
+        text = script_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return
+
+    if ext == ".py":
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                val = node.value.strip()
+                if 1 < len(val) <= 200 and "\n" not in val:
+                    literals.append(val)
+    elif ext in {".js", ".mjs", ".cjs", ".ts"}:
+        for m in _JS_STRING_LITERAL_RE.finditer(text):
+            literals.append(m.group(1).strip())
+    else:
+        return
+
+    allowed_exts = _FIXTURE_EXTS | _EVAL_SCRIPT_EXTS
+    for raw in literals:
+        cleaned = raw.replace("\\", "/").strip()
+        if not cleaned or "://" in cleaned or cleaned.startswith("-"):
+            continue
+        p = Path(cleaned)
+        if p.suffix.lower() not in allowed_exts:
+            continue
+        for cand in (root_real / p, script_path.parent / p):
+            if not cand.is_file() or cand.is_symlink():
+                continue
+            if _is_trusted_helper_location(root_real, cand):
+                _add_helper_dependency(root_real, cand, out)
+                break
+
+
+def _detect_unresolved_dynamic_loads(root_real: Path, files: list[Path]) -> list[str]:
+    """Report non-literal dynamic imports (`importlib.import_module(var)`, `require(expr)`) for transparency."""
+    warnings: list[str] = []
+    for fpath in sorted(set(files)):
+        if not fpath.is_file() or fpath.is_symlink():
+            continue
+        rel = _relative_display(root_real, fpath)
+        ext = fpath.suffix.lower()
+        try:
+            text = fpath.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if ext == ".py":
+            try:
+                tree = ast.parse(text)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn_name = ""
+                if isinstance(node.func, ast.Name) and node.func.id == "__import__":
+                    fn_name = "__import__"
+                elif isinstance(node.func, ast.Attribute) and node.func.attr == "import_module":
+                    fn_name = "import_module"
+                if fn_name and (not node.args or not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str))):
+                    tag = f"{rel}:{fn_name}(<dynamic>)"
+                    if tag not in warnings:
+                        warnings.append(tag)
+        elif ext in {".js", ".mjs", ".cjs", ".ts"}:
+            for line in text.splitlines():
+                stripped = line.lstrip()
+                if stripped.startswith("//") or stripped.startswith("*"):
+                    continue
+                if _JS_DYNAMIC_REQUIRE_RE.search(stripped):
+                    tag = f"{rel}:dynamic_import"
+                    if tag not in warnings:
+                        warnings.append(tag)
+                    break
+    return sorted(warnings)
+
+
+def _expand_dependency_worklist(
+    root_real: Path,
+    seeds: list[Path],
+    out: list[Path],
+    *,
+    require_trusted_dir: bool = False,
+) -> None:
+    """Run BFS dependency discovery across Python, JS/TS, shell, and static fixtures starting from `seeds`."""
+    queue: list[Path] = list(seeds)
+    visited: set[Path] = set()
+    idx = 0
+    while idx < len(queue):
+        cur = queue[idx]
+        idx += 1
+        if cur in visited:
+            continue
+        visited.add(cur)
+        discovered: list[Path] = []
+        ext = cur.suffix.lower()
+        if ext == ".py":
+            _discover_python_local_imports(root_real, cur, discovered)
+            _discover_static_fixture_refs(root_real, cur, discovered)
+        elif ext in {".js", ".mjs", ".cjs", ".ts"}:
+            _discover_js_local_imports(root_real, cur, discovered)
+            _discover_static_fixture_refs(root_real, cur, discovered)
+        elif ext in {".sh", ".ps1"}:
+            _discover_shell_script_refs(root_real, cur, discovered)
+
+        for dep in discovered:
+            if require_trusted_dir and not _is_trusted_helper_location(root_real, dep):
+                continue
+            if dep not in out:
+                out.append(dep)
+            if dep not in visited:
+                queue.append(dep)
 
 
 def _discover_declared_protected_paths(root_real: Path, out: list[Path]) -> None:
@@ -816,28 +950,13 @@ def _discover_evaluator_files(project_root: Path, eval_cmd: str) -> list[Path]:
             _add_confined_regular_file(root_real, mk_path, candidates)
             _discover_makefile_scripts(root_real, mk_path, candidates)
 
-    # Recursive BFS worklist with visited set to capture multi-hop transitive Python, JS/TS, and shell helpers
-    visited: set[Path] = set()
-    idx = 0
-    while idx < len(candidates):
-        cur = candidates[idx]
-        idx += 1
-        if cur in visited:
-            continue
-        visited.add(cur)
-        ext = cur.suffix.lower()
-        if ext == ".py":
-            _discover_python_local_imports(root_real, cur, candidates)
-        elif ext in {".js", ".mjs", ".cjs", ".ts"}:
-            _discover_js_local_imports(root_real, cur, candidates)
-        elif ext in {".sh", ".ps1"}:
-            _discover_shell_script_refs(root_real, cur, candidates)
-
+    # Recursive BFS worklist with visited set to capture multi-hop transitive Python, JS/TS, shell & fixture helpers
+    _expand_dependency_worklist(root_real, list(candidates), candidates, require_trusted_dir=False)
     return sorted(candidates)
 
 
 def _discover_protected_test_files(project_root: Path, eval_cmd: str) -> list[Path]:
-    """Identify existing test files invoked by standard test runners (allows adding new tests, blocks editing/deleting existing ones)."""
+    """Identify existing test files AND transitive helpers/fixtures they import (while allowing new TDD tests)."""
     from crsi_kit.stack_detector import is_test_protection_enabled
 
     root_real = project_root.resolve()
@@ -849,7 +968,7 @@ def _discover_protected_test_files(project_root: Path, eval_cmd: str) -> list[Pa
         return []
 
     eval_files = set(_discover_evaluator_files(root_real, eval_cmd))
-    protected: list[Path] = []
+    test_roots: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root_real):
         dirnames[:] = [d for d in dirnames if d not in MANIFEST_SKIP_DIRS]
         cur = Path(dirpath)
@@ -863,8 +982,15 @@ def _discover_protected_test_files(project_root: Path, eval_cmd: str) -> list[Pa
                 confined = _ensure_within_root(root_real, full, "Protected test file")
             except ValueError:
                 continue
-            if confined not in eval_files and confined not in protected:
-                protected.append(confined)
+            if confined not in eval_files and confined not in test_roots:
+                test_roots.append(confined)
+
+    protected: list[Path] = list(test_roots)
+    test_helpers: list[Path] = []
+    _expand_dependency_worklist(root_real, test_roots, test_helpers, require_trusted_dir=True)
+    for helper in test_helpers:
+        if helper not in eval_files and helper not in protected:
+            protected.append(helper)
     return sorted(protected)
 
 
@@ -1379,6 +1505,8 @@ def snapshot_baseline(
     if clean_fast_cmd:
         evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
         protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
+    inspected_paths = [root / rel for rel in sorted(set(evaluator_hashes) | set(protected_test_hashes))]
+    unresolved_dynamic = _detect_unresolved_dynamic_loads(root, inspected_paths)
     manifest = _capture_manifest(root)
     fast_baseline: EvalResult | None = None
     if clean_fast_cmd:
@@ -1421,6 +1549,7 @@ def snapshot_baseline(
         "backups": backup_map,
         "evaluator_hashes": evaluator_hashes,
         "protected_test_hashes": protected_test_hashes,
+        "unresolved_dynamic_dependencies": unresolved_dynamic,
         "manifest": manifest,
     }
     atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")

@@ -137,6 +137,13 @@ def record_trial_run(
     norm_arm = str(arm).strip().upper()
     if norm_arm not in ("A", "B", "C"):
         raise ValueError(f"arm must be A, B, or C (got '{arm}')")
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError(f"model must be a non-empty string (got {model!r})")
+    if not isinstance(sim_used, bool):
+        raise ValueError(f"sim_used must be a boolean True or False (got {sim_used!r})")
+    if not isinstance(arm_order, str) or arm_order.strip() not in ("B_first", "C_first"):
+        raise ValueError(f"arm_order must be 'B_first' or 'C_first' (got {arm_order!r})")
+    norm_order = arm_order.strip()
     tasks_total_i = _require_non_neg_int("tasks_total", tasks_total, min_value=1)
     tasks_solved_i = _require_non_neg_int("tasks_solved", tasks_solved, min_value=0)
     if tasks_solved_i > tasks_total_i:
@@ -161,9 +168,9 @@ def record_trial_run(
     record: dict[str, Any] = {
         "timestamp": _now_iso(),
         "arm": norm_arm,
-        "model": str(model).strip(),
-        "sim_used": bool(sim_used),
-        "arm_order": str(arm_order).strip(),
+        "model": model.strip(),
+        "sim_used": sim_used,
+        "arm_order": norm_order,
         "tasks_solved": tasks_solved_i,
         "tasks_total": tasks_total_i,
         "success_rate": round(tasks_solved_i / tasks_total_i, 4),
@@ -191,8 +198,40 @@ def record_trial_run(
     return record
 
 
+def _validate_loaded_record(obj: dict[str, Any]) -> str | None:
+    """Return an error reason if a parsed JSON object violates the trial record schema, else None."""
+    arm = obj.get("arm")
+    if not isinstance(arm, str) or arm.strip().upper() not in ("A", "B", "C"):
+        return f"invalid arm {arm!r}"
+    model = obj.get("model")
+    if not isinstance(model, str) or not model.strip():
+        return f"invalid model {model!r}"
+    if "sim_used" in obj and not isinstance(obj["sim_used"], bool):
+        return f"sim_used must be bool, got {obj['sim_used']!r}"
+    if "arm_order" in obj and obj["arm_order"] not in ("B_first", "C_first"):
+        return f"invalid arm_order {obj['arm_order']!r}"
+    try:
+        total_i = _require_non_neg_int("tasks_total", obj.get("tasks_total"), min_value=1)
+        solved_i = _require_non_neg_int("tasks_solved", obj.get("tasks_solved"), min_value=0)
+        if solved_i > total_i:
+            return "tasks_solved > tasks_total"
+        for req_int in ("attempts",):
+            _require_non_neg_int(req_int, obj.get(req_int), min_value=0)
+        for opt_int in ("input_tokens", "output_tokens", "total_tokens", "repeat_rejections", "regressions"):
+            if opt_int in obj:
+                _require_non_neg_int(opt_int, obj[opt_int], min_value=0)
+        for opt_float in ("validation_seconds", "success_rate"):
+            if opt_float in obj:
+                _require_non_neg_float(opt_float, obj[opt_float])
+        if obj.get("estimated_cost_usd") is not None:
+            _require_non_neg_float("estimated_cost_usd", obj["estimated_cost_usd"])
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
 def load_trial_runs_with_diagnostics(log_path: str | Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Load valid JSONL trial records alongside any malformed lines (1-based line numbers)."""
+    """Load valid JSONL trial records alongside any malformed or schema-invalid lines (1-based line numbers)."""
     path = Path(log_path).resolve()
     if not path.exists():
         return [], []
@@ -209,6 +248,10 @@ def load_trial_runs_with_diagnostics(log_path: str | Path) -> tuple[list[dict[st
             continue
         if not isinstance(obj, dict):
             malformed.append({"line": line_no, "error": f"expected JSON object, got {type(obj).__name__}"})
+            continue
+        schema_err = _validate_loaded_record(obj)
+        if schema_err is not None:
+            malformed.append({"line": line_no, "error": f"SchemaError: {schema_err}"})
             continue
         records.append(obj)
     return records, malformed

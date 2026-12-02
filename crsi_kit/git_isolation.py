@@ -43,6 +43,7 @@ from crsi_kit.loop_runner import (
     _capture_manifest,
     _capture_protected_test_hashes,
     _check_evaluator_integrity,
+    _detect_unresolved_dynamic_loads,
     _diff_manifest,
     _ensure_storage_dir_safe,
     _ensure_within_root,
@@ -699,6 +700,8 @@ def create_worktree_session(
         if clean_fast_cmd:
             evaluator_hashes.update(_capture_evaluator_hashes(wt_path, clean_fast_cmd))
             protected_test_hashes.update(_capture_protected_test_hashes(wt_path, clean_fast_cmd))
+        inspected_wt = [wt_path / rel for rel in sorted(set(evaluator_hashes) | set(protected_test_hashes))]
+        unresolved_dynamic = _detect_unresolved_dynamic_loads(wt_path, inspected_wt)
 
         baseline_manifest = _capture_manifest(wt_path)
         main_manifest = _capture_manifest(root)
@@ -730,6 +733,7 @@ def create_worktree_session(
         "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
         "evaluator_hashes": evaluator_hashes,
         "protected_test_hashes": protected_test_hashes,
+        "unresolved_dynamic_dependencies": unresolved_dynamic,
         "baseline_manifest": baseline_manifest,
         "main_manifest": main_manifest,
     }
@@ -1149,6 +1153,7 @@ def evaluate_worktree_session(
         "promoted_files": promoted_files,
         "changed_files": changed_files,
         "evaluator_tampered": [],
+        "unresolved_dynamic_dependencies": list(state.get("unresolved_dynamic_dependencies") or []),
         "blocking_failures": candidate.blocking_failures,
         "baseline_score": baseline_score,
         "candidate_score": candidate.score,
