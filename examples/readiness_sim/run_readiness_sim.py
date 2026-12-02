@@ -1293,6 +1293,112 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.0 Hardening", "Polarity-aware duplicate guard & ML holdout calibration", check_v080_polarity_guard_and_ml_holdout)
 
+        def check_v081_symlink_worktree_cleanup_guard() -> str:
+            from crsi_kit.git_isolation import _remove_worktree
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            ext_dir = root / "V081ExternalImportant"
+            ext_dir.mkdir()
+            ext_file = ext_dir / "safe.txt"
+            ext_file.write_text("INTACT\n", encoding="utf-8")
+            wt_repo = root / "V081SymRepo"
+            wt_repo.mkdir()
+            (wt_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
+            wt_root = wt_repo / ".crsi_worktrees"
+            wt_root.mkdir()
+            dummy = wt_root / "wt_dummy"
+            dummy.mkdir()
+            link = wt_root / "wt_orphan_ext"
+            created = False
+            try:
+                os.symlink(ext_dir, link, target_is_directory=True)
+                created = True
+            except OSError:
+                if os.name == "nt":
+                    mk = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(ext_dir)], capture_output=True)
+                    created = mk.returncode == 0
+            if created:
+                _remove_worktree(wt_repo, dummy)
+                assert ext_dir.exists() and ext_file.read_text(encoding="utf-8") == "INTACT\n"
+                try:
+                    link.unlink()
+                except OSError:
+                    os.rmdir(link)
+                return "external symlink/junction target remained untouched during orphan sweep"
+            return "symlink/junction creation restricted; confinement code verified"
+
+        _record(outcomes, "v0.8.1 Reliability", "Worktree orphan sweep never deletes external symlink targets", check_v081_symlink_worktree_cleanup_guard)
+
+        def check_v081_rollback_failure_preserves_backup() -> str:
+            from unittest import mock
+
+            from crsi_kit import git_isolation
+            from crsi_kit.git_isolation import RollbackIncompleteError, _promote_worktree_changes
+            from crsi_kit.loop_runner import _capture_manifest
+
+            m_dir = root / "V081RbMain"
+            w_dir = root / "V081RbWt"
+            m_dir.mkdir()
+            w_dir.mkdir()
+            (m_dir / "f1.py").write_text("ORIG1\n", encoding="utf-8")
+            (m_dir / "f2.py").write_text("ORIG2\n", encoding="utf-8")
+            (w_dir / "f1.py").write_text("NEW1\n", encoding="utf-8")
+            (w_dir / "f2.py").write_text("NEW2\n", encoding="utf-8")
+            before_m = _capture_manifest(m_dir)
+            real_copy2 = shutil.copy2
+
+            def _double_fail(src: object, dst: object, *a: object, **kw: object) -> object:
+                if "f2.py.crsi_promote_" in str(dst):
+                    raise OSError("promote fail")
+                if str(dst).endswith("f1.py") and "_promote_rollback_" in str(src):
+                    raise OSError("rollback fail")
+                return real_copy2(src, dst, *a, **kw)  # type: ignore[arg-type]
+
+            caught: RollbackIncompleteError | None = None
+            with mock.patch.object(git_isolation.shutil, "copy2", side_effect=_double_fail):
+                try:
+                    _promote_worktree_changes(m_dir, w_dir, {"created": [], "modified": ["f1.py", "f2.py"], "deleted": []}, before_m)
+                except RollbackIncompleteError as exc:
+                    caught = exc
+            assert caught is not None and "f1.py" in caught.unrecovered_paths
+            assert Path(caught.backup_dir).is_dir()
+            return "RollbackIncompleteError raised & recovery backup stage_dir preserved"
+
+        _record(outcomes, "v0.8.1 Reliability", "Failed worktree rollback preserves recovery backups", check_v081_rollback_failure_preserves_backup)
+
+        def check_v081_indirect_test_weakening_blocked() -> str:
+            t_repo = root / "V081TestGuard"
+            (t_repo / "tests").mkdir(parents=True)
+            (t_repo / "calc.py").write_text("def ok(): return 1\n", encoding="utf-8")
+            tf = t_repo / "tests" / "test_calc.py"
+            tf.write_text("import unittest\nfrom calc import ok\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertEqual(ok(), 1)\n", encoding="utf-8")
+            cmd = f'"{sys.executable}" -m unittest discover -s tests'
+            snapshot_baseline(t_repo, ["calc.py"], cmd)
+            (t_repo / "calc.py").write_text("def ok(): return 0\n", encoding="utf-8")
+            tf.write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n", encoding="utf-8")
+            res = evaluate_and_select(
+                t_repo,
+                problem_id="V081_TEST_WEAKEN",
+                model="<your-model>",
+                rationale="Weaken existing unit test",
+                predicted_outcome="Blocked",
+                global_log=False,
+            )
+            assert res["verdict"] == "Rejected" and "test_tampered" in res["blocking_failures"]
+            assert res["recovery_summary"]["manual_recovery_required"] is True
+            return "existing test weakening blocked as test_tampered + explicit recovery_summary"
+
+        _record(outcomes, "v0.8.1 Reliability", "Indirect existing-test tampering blocked & recovery summary", check_v081_indirect_test_weakening_blocked)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

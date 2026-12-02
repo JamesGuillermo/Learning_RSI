@@ -16,7 +16,9 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 DEFAULT_LOG_PATH = Path(__file__).resolve().parent / "trial_runs.jsonl"
@@ -52,6 +54,20 @@ def record_trial_run(
         raise ValueError("tasks_solved must be between 0 and tasks_total (> 0)")
     if attempts < 0:
         raise ValueError("attempts must be >= 0")
+    for name, val in (
+        ("input_tokens", input_tokens),
+        ("output_tokens", output_tokens),
+        ("repeat_rejections", repeat_rejections),
+        ("regressions", regressions),
+    ):
+        if int(val) < 0:
+            raise ValueError(f"{name} must be >= 0 (got {val})")
+    if not math.isfinite(float(validation_seconds)) or float(validation_seconds) < 0.0:
+        raise ValueError(f"validation_seconds must be a finite number >= 0 (got {validation_seconds})")
+    if estimated_cost_usd is not None and (
+        not math.isfinite(float(estimated_cost_usd)) or float(estimated_cost_usd) < 0.0
+    ):
+        raise ValueError(f"estimated_cost_usd must be a finite number >= 0 (got {estimated_cost_usd})")
 
     cost_per_verified = (
         round(float(estimated_cost_usd) / tasks_solved, 4)
@@ -125,14 +141,24 @@ def summarize_trial_runs(log_path: str | Path) -> dict[str, Any]:
         costs = [float(r["estimated_cost_usd"]) for r in items if r.get("estimated_cost_usd") is not None]
         total_cost = round(sum(costs), 4) if costs else None
         cpvc = round(total_cost / solved, 4) if (total_cost is not None and solved > 0) else None
+        rates = [float(r.get("success_rate", 0.0)) for r in items]
+        tok_list = [int(r.get("total_tokens", 0)) for r in items]
+        val_list = [float(r.get("validation_seconds", 0.0)) for r in items]
+        att_list = [int(r.get("attempts", 0)) for r in items]
         arm_stats[arm] = {
             "runs": len(items),
             "tasks_solved": solved,
             "tasks_total": total,
             "success_rate": round(solved / total, 4) if total else 0.0,
+            "success_rate_median": round(float(median(rates)), 4),
+            "success_rate_range": [round(min(rates), 4), round(max(rates), 4)],
             "total_tokens": tokens,
+            "tokens_median": round(float(median(tok_list)), 1),
+            "tokens_range": [min(tok_list), max(tok_list)],
             "attempts": attempts,
+            "attempts_median": round(float(median(att_list)), 2),
             "validation_seconds": val_s,
+            "validation_seconds_median": round(float(median(val_list)), 2),
             "repeat_rejections": repeats,
             "regressions": regs,
             "total_cost_usd": total_cost,

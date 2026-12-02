@@ -1119,10 +1119,18 @@ def promote_lesson(
     }
 
 
+GLOBAL_LESSONS_LOCK_FILENAME = ".crsi_lessons.lock"
+
+
 def global_lessons_path(home_dir: str | Path | None = None) -> Path:
-    """Return path to the user-level anonymized cross-project lessons cache."""
+    """Return path to the user-level sanitized cross-project lessons cache."""
     base = Path(home_dir).resolve() if home_dir else Path.home()
     return base / GLOBAL_LESSONS_REL
+
+
+def global_lessons_lock_path(home_dir: str | Path | None = None) -> Path:
+    """Return the single canonical lock file path guarding ~/.crsi/lessons.jsonl."""
+    return global_lessons_path(home_dir).with_name(GLOBAL_LESSONS_LOCK_FILENAME)
 
 
 def _load_global_lessons(home_dir: str | Path | None = None) -> list[dict[str, Any]]:
@@ -1172,7 +1180,7 @@ def record_global_lesson(
     path = global_lessons_path(home_dir)
     dedupe_key = (lesson["problem_id"], lesson["verdict"], lesson["rationale"].lower())
     try:
-        with file_lock(path.with_name(".crsi_lessons.lock")):
+        with file_lock(global_lessons_lock_path(home_dir)):
             existing = _load_global_lessons(home_dir)
             for item in existing:
                 item_key = (

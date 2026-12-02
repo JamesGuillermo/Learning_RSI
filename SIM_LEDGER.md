@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-02T17:36:57+08:00`
-- **Totals:** 43 entries (29 Accepted, 11 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-02T17:47:10+08:00`
+- **Totals:** 44 entries (30 Accepted, 11 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -51,6 +51,7 @@
 | SIM-0041 | `V080_WINDOWS_WORKTREE_CLEANUP_PYREFLY_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/git_isolation.py, tests/test_ui_and_sync.py` | Add Windows/OneDrive retry rmtree and orphaned wt_* folder sweep in git_isolation._remove_worktree, fix Pyrefly server_address unpacking in test_ui_and_sync.py, and update SIMPLE_GUIDE.md and STEP_BY_STEP_PLAYBOOK.md to v0.8.0 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0042 | `V081_PHASE1_WORKTREE_SAFETY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, tests/test_worktree_and_cache.py, tests/test_core_safety.py` | Fix symlink/junction orphan sweep and skip sweep on git worktree list failure, add atomic temp-file promotion and RollbackIncompleteError preserving stage_dir on rollback failure | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0043 | `V081_PHASE2_EVAL_DEPS_AND_RECOVERY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, crsi_kit/ui_assets/index.html, tests/test_core_safety.py` | Expand evaluator integrity to runner configs and existing test files (allowing new TDD tests while blocking silent test weakening without --allow-eval-change), and add explicit snapshot recovery_summary with --cleanup-unexpected-created and UI warning | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0044 | `V081_PHASE3_CALIBRATION_LOCKS_TRIAL_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, .gitignore, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py` | Score rule baseline on identical ML holdout slice, unify ~/.crsi/lessons.jsonl lock path, fix 20MB cache docstring and deterministic contract, validate trial_runs metrics and ignore default log, enforce 70% CI coverage floor, expand readiness sim to 40 checks, and bump to v0.8.1 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

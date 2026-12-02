@@ -839,7 +839,7 @@ def _relative_display(project_root: Path, path: Path) -> str:
 
 
 def _capture_manifest(project_root: Path) -> dict[str, list[int | str]]:
-    """Capture a content-hashed manifest (size, sha256) for files <= 2 MB, else (size, mtime_ns)."""
+    """Capture a content-hashed manifest (size, sha256) for files <= 20 MB (MANIFEST_HASH_MAX_BYTES), else (size, mtime_ns)."""
     manifest: dict[str, list[int | str]] = {}
     root = project_root.resolve()
     for dirpath, dirnames, filenames in os.walk(root):

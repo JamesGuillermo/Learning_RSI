@@ -507,16 +507,15 @@ def import_global_lessons(
     home_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Import and deduplicate a portable sanitized lessons JSONL bundle into ~/.crsi/lessons.jsonl."""
-    from crsi_kit.sim_store import GLOBAL_LESSONS_REL, atomic_write_text, file_lock
+    from crsi_kit.sim_store import atomic_write_text, file_lock, global_lessons_lock_path, global_lessons_path
 
     src = Path(in_path).resolve()
     if not src.exists():
         raise FileNotFoundError(f"Lessons bundle not found: {src}")
-    home = Path(home_dir).resolve() if home_dir else Path.home()
-    dest = home / GLOBAL_LESSONS_REL
+    dest = global_lessons_path(home_dir)
     dest.parent.mkdir(parents=True, exist_ok=True)
 
-    with file_lock(dest.with_suffix(".lock")):
+    with file_lock(global_lessons_lock_path(home_dir)):
         existing: list[dict[str, Any]] = []
         seen: set[tuple[str, str, str, str]] = set()
         if dest.exists():

@@ -335,12 +335,15 @@ def calibrate_risk_advisor(
         for lvl in ("low", "medium", "high")
     }
     brier_sum = 0.0
+    entry_brier_errors: list[float] = []
 
     for idx, entry in enumerate(labeled):
         prior = labeled[:idx]
         pred_score, level = _score_entry_from_prior(entry, prior)
         is_rej = 1.0 if entry.get("verdict") == "Rejected" else 0.0
-        brier_sum += (pred_score - is_rej) ** 2
+        err_sq = (pred_score - is_rej) ** 2
+        brier_sum += err_sq
+        entry_brier_errors.append(err_sq)
         b = buckets[level]
         b["total"] += 1
         if is_rej:
@@ -378,9 +381,20 @@ def calibrate_risk_advisor(
         from crsi_kit.ml_advisor import evaluate_ml_holdout
 
         ml_holdout = evaluate_ml_holdout(labeled)
-        if ml_holdout.get("available") and brier is not None:
-            ml_holdout["rule_baseline_brier"] = brier
-            ml_holdout["beats_rule_baseline"] = float(ml_holdout["brier_score"]) < float(brier)
+        if ml_holdout.get("available"):
+            eval_idxs = [
+                int(i) for i in (ml_holdout.get("evaluated_indices") or [])
+                if 0 <= int(i) < len(entry_brier_errors)
+            ]
+            if eval_idxs:
+                rule_holdout_brier = round(
+                    sum(entry_brier_errors[i] for i in eval_idxs) / len(eval_idxs),
+                    4,
+                )
+                ml_holdout["rule_holdout_brier"] = rule_holdout_brier
+                ml_holdout["rule_baseline_brier"] = rule_holdout_brier
+                ml_holdout["full_ledger_rule_brier"] = brier
+                ml_holdout["beats_rule_baseline"] = float(ml_holdout["brier_score"]) < float(rule_holdout_brier)
     except ImportError:
         pass
 

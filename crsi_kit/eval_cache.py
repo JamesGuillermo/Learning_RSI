@@ -1,10 +1,13 @@
-"""Opt-in content-hash evaluator result cache for CRSI cycles.
+"""Opt-in content-hash evaluator result cache for deterministic local CRSI cycles.
 
-Cache keys hash the exact evaluator command, every tracked workspace file's
-SHA-256 content hash (from the workspace manifest), and evaluator script hashes.
-A 1-byte edit to any source, test, config, or evaluator file automatically
-produces a new key, preventing stale cache hits. Timed-out runs (exit_code=124)
-are never cached.
+Cache keys hash the exact evaluator command, Python version/platform, every tracked
+workspace file's SHA-256 content hash (<= 20 MB; larger files fall back to size + mtime_ns),
+evaluator script hashes, and optional `extra_inputs`.
+
+Contract: Only enable `--cache-eval` for deterministic local evaluators whose results depend
+solely on workspace files and the fingerprinted runtime. Do NOT enable `--cache-eval` for
+evaluators that query live external databases, APIs, or uncontrolled environment state.
+Timed-out runs (exit_code=124) are never cached.
 """
 
 from __future__ import annotations

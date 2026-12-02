@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T17:36:57+08:00",
+  "updated_at": "2026-12-02T17:47:10+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1369,6 +1369,41 @@
       "files_changed": 5,
       "lines_added": 474,
       "lines_removed": 44,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0044",
+      "timestamp": "2026-12-02T17:47:10+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V081_PHASE3_CALIBRATION_LOCKS_TRIAL_RELEASE",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".github/workflows/ci.yml, .gitignore, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, crsi_kit/ml_advisor.py, crsi_kit/risk_advisor.py",
+      "rationale": "Score rule baseline on identical ML holdout slice, unify ~/.crsi/lessons.jsonl lock path, fix 20MB cache docstring and deterministic contract, validate trial_runs metrics and ignore default log, enforce 70% CI coverage floor, expand readiness sim to 40 checks, and bump to v0.8.1",
+      "predicted_outcome": "Tier 1 hygiene + all 59 modular unit tests pass (1.000) and promote cleanly",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 17 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 50957,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 17,
+      "lines_added": 405,
+      "lines_removed": 31,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

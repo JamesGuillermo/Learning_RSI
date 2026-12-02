@@ -271,6 +271,7 @@ def evaluate_ml_holdout(
     tp = fp = fn = tn = 0
     brier_sum = 0.0
     evaluated = 0
+    evaluated_indices: list[int] = []
     engine_used: str | None = None
     holdout_rej = 0
     holdout_acc = 0
@@ -307,6 +308,7 @@ def evaluate_ml_holdout(
             tn += 1
         brier_sum += (prob - float(actual)) ** 2
         evaluated += 1
+        evaluated_indices.append(idx)
 
     if evaluated == 0:
         return {
@@ -327,6 +329,7 @@ def evaluate_ml_holdout(
         "engine": engine_used or "stdlib_nb",
         "train_prefix_size": split_idx,
         "holdout_size": evaluated,
+        "evaluated_indices": evaluated_indices,
         "threshold": threshold,
         "class_balance": {
             "accepted": holdout_acc,
