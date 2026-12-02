@@ -953,8 +953,8 @@ def _check_evaluator_integrity(
     return tampered
 
 
-def _load_snapshot_state(project_root: Path) -> dict[str, Any]:
-    """Load and validate .crsi_state.json before evaluating or aborting."""
+def _load_snapshot_state_raw(project_root: Path) -> dict[str, Any]:
+    """Parse and validate basic schema of .crsi_state.json without controller verification."""
     state_file = project_root.resolve() / STATE_FILENAME
     if not state_file.exists():
         raise FileNotFoundError(
@@ -979,6 +979,33 @@ def _load_snapshot_state(project_root: Path) -> dict[str, Any]:
     if isinstance(baseline, bool) or not isinstance(baseline, (int, float)):
         raise ValueError(f"Invalid snapshot state in {state_file}: invalid 'baseline_score'")
     return state
+
+
+def _load_snapshot_state(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load .crsi_state.json and verify it against the authoritative out-of-workspace controller record."""
+    from crsi_kit.controller_store import (
+        StateTamperedError,
+        has_active_controller_session,
+        verify_snapshot_controller_session,
+    )
+
+    root_real = project_root.resolve()
+    state_file = root_real / STATE_FILENAME
+    if not state_file.exists():
+        if has_active_controller_session(root_real, "snapshot", controller_dir=controller_dir):
+            raise StateTamperedError(
+                f"Workspace snapshot state ({state_file}) was deleted while an authoritative controller session is active. "
+                "Use `crsi-run abort --from-controller` to restore target files safely."
+            )
+        raise FileNotFoundError(
+            f"No active snapshot found ({state_file}). Run 'snapshot' before 'evaluate'."
+        )
+    raw = _load_snapshot_state_raw(root_real)
+    return verify_snapshot_controller_session(root_real, raw, controller_dir=controller_dir)
 
 
 def _resolve_targets(project_root: Path, targets: list[str | Path]) -> list[Path]:
@@ -1087,13 +1114,20 @@ def _restore_targets(project_root: Path, backup_map: dict[str, str]) -> list[str
     return restored
 
 
-def _cleanup_snapshot(project_root: Path) -> None:
+def _cleanup_snapshot(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> None:
+    from crsi_kit.controller_store import clear_snapshot_controller_session
+
     state_file = project_root / STATE_FILENAME
     backup_root = project_root / BACKUP_DIRNAME
     if state_file.exists():
         state_file.unlink()
     if backup_root.exists():
         shutil.rmtree(backup_root)
+    clear_snapshot_controller_session(project_root.resolve(), controller_dir=controller_dir)
 
 
 def _relative_display(project_root: Path, path: Path) -> str:
@@ -1165,14 +1199,32 @@ def _resolve_gate(
     return gate
 
 
-def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
+def get_snapshot_status(
+    project_dir: str | Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
     """Return the active snapshot summary, or {'active': False} when none is pending."""
+    from crsi_kit.controller_store import (
+        StateTamperedError,
+        has_active_controller_session,
+        verify_snapshot_controller_session,
+    )
+
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
     if not state_file.exists():
+        if has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
+            return {
+                "active": True,
+                "corrupt": True,
+                "tampered": True,
+                "state_file": str(state_file),
+                "error": "Workspace .crsi_state.json missing while authoritative controller session is active",
+            }
         return {"active": False, "state_file": str(state_file)}
     try:
-        state = _load_snapshot_state(root)
+        state = _load_snapshot_state_raw(root)
     except ValueError as exc:
         return {
             "active": True,
@@ -1180,10 +1232,19 @@ def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
             "state_file": str(state_file),
             "error": str(exc),
         }
+    tampered = False
+    tamper_error: str | None = None
+    if has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
+        try:
+            verify_snapshot_controller_session(root, state, controller_dir=controller_dir)
+        except StateTamperedError as exc:
+            tampered = True
+            tamper_error = str(exc)
     backups = state.get("backups") or {}
-    return {
+    out: dict[str, Any] = {
         "active": True,
         "state_file": str(state_file),
+        "controller_verified": has_active_controller_session(root, "snapshot", controller_dir=controller_dir) and not tampered,
         "created_at": state.get("created_at"),
         "targets": list(backups.keys()),
         "eval_cmd": state.get("eval_cmd"),
@@ -1195,17 +1256,44 @@ def get_snapshot_status(project_dir: str | Path) -> dict[str, Any]:
         "fast_timeout": state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS),
         "evaluator_hashes": state.get("evaluator_hashes") or {},
     }
+    if tampered:
+        out["tampered"] = True
+        out["error"] = tamper_error
+    return out
 
 
-def abort_snapshot(project_dir: str | Path) -> dict[str, Any]:
+def abort_snapshot(
+    project_dir: str | Path,
+    *,
+    controller_dir: str | Path | None = None,
+    from_controller: bool = False,
+) -> dict[str, Any]:
     """Restore backed-up target files and clear the active snapshot."""
+    from crsi_kit.controller_store import (
+        has_active_controller_session,
+        restore_snapshot_from_controller,
+    )
+
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
-    if not state_file.exists():
+    if from_controller:
+        restored = restore_snapshot_from_controller(root, controller_dir=controller_dir)
+        _cleanup_snapshot(root, controller_dir=controller_dir)
+        emit_event(
+            root,
+            "decision",
+            "aborted",
+            f"Recovered and restored {len(restored)} file(s) from authoritative controller backups",
+            status="aborted",
+            data={"restored": restored, "from_controller": True},
+        )
+        return {"aborted": True, "restored": restored, "from_controller": True}
+
+    if not state_file.exists() and not has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
         return {"aborted": False, "restored": [], "message": "No active snapshot to abort."}
-    state = _load_snapshot_state(root)
+    state = _load_snapshot_state(root, controller_dir=controller_dir)
     restored = _restore_targets(root, state["backups"])
-    _cleanup_snapshot(root)
+    _cleanup_snapshot(root, controller_dir=controller_dir)
     emit_event(
         root,
         "decision",
@@ -1230,8 +1318,13 @@ def snapshot_baseline(
     fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
     use_cache: bool = False,
     cache_extra_inputs: dict[str, Any] | None = None,
+    controller_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
+    from crsi_kit.controller_store import (
+        has_active_controller_session,
+        save_snapshot_controller_session,
+    )
     from crsi_kit.stack_detector import is_eval_cache_allowed
 
     root = Path(project_dir).resolve()
@@ -1239,12 +1332,13 @@ def snapshot_baseline(
     effective_cache = bool(use_cache) and is_eval_cache_allowed(root)
     extra_inputs_map = dict(cache_extra_inputs or {})
     state_file = root / STATE_FILENAME
-    if state_file.exists() and not replace:
+    has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
+    if (state_file.exists() or has_ctrl) and not replace:
         try:
-            existing = _load_snapshot_state(root)
+            existing = _load_snapshot_state_raw(root)
             existing_targets = ", ".join((existing.get("backups") or {}).keys()) or "<unknown>"
-        except ValueError:
-            existing_targets = "<corrupt>"
+        except (ValueError, FileNotFoundError):
+            existing_targets = "<corrupt/tampered>"
         raise RuntimeError(
             f"Active snapshot already exists for [{existing_targets}]. "
             "Run 'crsi-run status', 'crsi-run evaluate', or 'crsi-run abort' first "
@@ -1330,6 +1424,7 @@ def snapshot_baseline(
         "manifest": manifest,
     }
     atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+    save_snapshot_controller_session(root, state, resolved_targets, controller_dir=controller_dir)
     emit_event(
         root,
         "snapshot",
@@ -1369,10 +1464,11 @@ def evaluate_and_select(
     use_cache: bool | None = None,
     cleanup_unexpected_created: bool = False,
     cache_extra_inputs: dict[str, Any] | None = None,
+    controller_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
-    state = _load_snapshot_state(root)
+    state = _load_snapshot_state(root, controller_dir=controller_dir)
     ledger_path = root / ledger_name
     backup_map: dict[str, str] = state["backups"]
     _validate_backup_map(root, backup_map)
@@ -1382,7 +1478,7 @@ def evaluate_and_select(
         dupes = check_duplicate_rejection(ledger_path, problem_id, rationale, target_display)
         if dupes:
             _restore_targets(root, backup_map)
-            _cleanup_snapshot(root)
+            _cleanup_snapshot(root, controller_dir=controller_dir)
             ids = ", ".join(d["id"] for d in dupes)
             emit_event(
                 root,
@@ -1474,7 +1570,7 @@ def evaluate_and_select(
             if cleanup_unexpected_created
             else []
         )
-        _cleanup_snapshot(root)
+        _cleanup_snapshot(root, controller_dir=controller_dir)
         recovery_summary = _build_recovery_summary(
             restored_files,
             unexpected_changes,
@@ -1624,7 +1720,7 @@ def evaluate_and_select(
                 if cleanup_unexpected_created
                 else []
             )
-            _cleanup_snapshot(root)
+            _cleanup_snapshot(root, controller_dir=controller_dir)
             short_recovery = _build_recovery_summary(
                 restored_files,
                 unexpected_changes,
@@ -1792,7 +1888,7 @@ def evaluate_and_select(
         if cleanup_unexpected_created:
             cleaned_created = _cleanup_unexpected_created_files(root, unexpected_changes["created"])
         reverted = True
-    _cleanup_snapshot(root)
+    _cleanup_snapshot(root, controller_dir=controller_dir)
     recovery_summary = _build_recovery_summary(
         restored_files,
         unexpected_changes,
@@ -1920,6 +2016,7 @@ def run_cycle(
     fast_eval_cmd: str | None = None,
     fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
     use_cache: bool = False,
+    controller_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Execute a complete atomic CRSI cycle in Python."""
     snapshot_baseline(
@@ -1931,6 +2028,7 @@ def run_cycle(
         fast_eval_cmd=fast_eval_cmd,
         fast_timeout=fast_timeout,
         use_cache=use_cache,
+        controller_dir=controller_dir,
     )
     try:
         edit_fn()
@@ -1938,9 +2036,9 @@ def run_cycle(
         root = Path(project_dir).resolve()
         state_file = root / STATE_FILENAME
         if state_file.exists():
-            state = _load_snapshot_state(root)
+            state = _load_snapshot_state(root, controller_dir=controller_dir)
             _restore_targets(root, state["backups"])
-            _cleanup_snapshot(root)
+            _cleanup_snapshot(root, controller_dir=controller_dir)
         raise
     return evaluate_and_select(
         project_dir=project_dir,
@@ -1960,12 +2058,18 @@ def run_cycle(
         allow_eval_change=allow_eval_change,
         fast_timeout=fast_timeout,
         use_cache=use_cache,
+        controller_dir=controller_dir,
     )
 
 
 def _build_cli() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run CRSI Proposer->Evaluator->Selector cycles.")
     parser.add_argument("--project-dir", default=".", help="Project root containing sim_ledger.json")
+    parser.add_argument(
+        "--controller-dir",
+        default=None,
+        help="Out-of-workspace directory storing HMAC-verified controller session state (defaults to $CRSI_CONTROLLER_DIR or ~/.crsi)",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_snap = sub.add_parser("snapshot", help="Backup targets and record baseline eval score")
@@ -2027,7 +2131,12 @@ def _build_cli() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("status", help="Show active snapshot status")
-    sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
+    p_abort = sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
+    p_abort.add_argument(
+        "--from-controller",
+        action="store_true",
+        help="Restore target files directly from off-workspace controller backups (when .crsi_state.json or .crsi_backups/ was tampered)",
+    )
 
     p_cache = sub.add_parser("cache", help="Inspect or clear the local content-hash eval cache")
     p_cache.add_argument("action", choices=("status", "clear"), help="Cache action")
@@ -2047,7 +2156,12 @@ def _build_cli() -> argparse.ArgumentParser:
     p_wt_start.add_argument("--replace", action="store_true", help="Replace an existing active worktree session")
 
     wt_sub.add_parser("status", help="Show active Git worktree session status")
-    wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
+    p_wt_abort = wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
+    p_wt_abort.add_argument(
+        "--from-controller",
+        action="store_true",
+        help="Use authoritative off-workspace controller state when .crsi_worktree_state.json was tampered/deleted",
+    )
 
     p_wt_eval = wt_sub.add_parser("evaluate", help="Evaluate worktree edits, promote on Accepted or discard on Rejected")
     p_wt_eval.add_argument("--problem-id", required=True)
@@ -2083,6 +2197,7 @@ def _build_cli() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _build_cli().parse_args(argv)
     root = Path(args.project_dir).resolve()
+    ctrl_dir = args.controller_dir
 
     if args.command == "snapshot":
         state = snapshot_baseline(
@@ -2097,6 +2212,7 @@ def main(argv: list[str] | None = None) -> int:
             fast_timeout=args.fast_timeout,
             use_cache=args.cache_eval,
             cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
+            controller_dir=ctrl_dir,
         )
         # Omit large manifest map from stdout for readability
         printable = {k: v for k, v in state.items() if k != "manifest"}
@@ -2124,16 +2240,17 @@ def main(argv: list[str] | None = None) -> int:
             use_cache=args.cache_eval,
             cleanup_unexpected_created=args.cleanup_unexpected_created,
             cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
+            controller_dir=ctrl_dir,
         )
         print(json.dumps(result, indent=2))
         return 0
 
     if args.command == "status":
-        print(json.dumps(get_snapshot_status(root), indent=2))
+        print(json.dumps(get_snapshot_status(root, controller_dir=ctrl_dir), indent=2))
         return 0
 
     if args.command == "abort":
-        print(json.dumps(abort_snapshot(root), indent=2))
+        print(json.dumps(abort_snapshot(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
         return 0
 
     if args.command == "cache":
@@ -2158,15 +2275,16 @@ def main(argv: list[str] | None = None) -> int:
                 timeout=args.timeout,
                 fast_timeout=args.fast_timeout,
                 replace=args.replace,
+                controller_dir=ctrl_dir,
             )
             printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
             print(json.dumps(printable, indent=2))
             return 0
         if args.wt_command == "status":
-            print(json.dumps(get_worktree_status(root), indent=2))
+            print(json.dumps(get_worktree_status(root, controller_dir=ctrl_dir), indent=2))
             return 0
         if args.wt_command == "abort":
-            print(json.dumps(abort_worktree_session(root), indent=2))
+            print(json.dumps(abort_worktree_session(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
             return 0
         if args.wt_command == "evaluate":
             res = evaluate_worktree_session(
@@ -2186,6 +2304,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_eval_change=args.allow_eval_change,
                 force_promote=args.force_promote,
                 verify_against_head_tests=args.verify_against_head_tests,
+                controller_dir=ctrl_dir,
             )
             print(json.dumps(res, indent=2))
             return 0

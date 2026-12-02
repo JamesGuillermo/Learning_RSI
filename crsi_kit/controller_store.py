@@ -1,0 +1,408 @@
+"""Out-of-workspace HMAC-authenticated controller session store for CRSI safety state.
+
+Prevents a workspace-scoped coding agent from weakening `.crsi_state.json`,
+`.crsi_worktree_state.json`, or `.crsi_backups/` mid-cycle (e.g. clearing
+`evaluator_hashes`, lowering `baseline_score`, swapping `eval_cmd`, or deleting
+the workspace state file).
+
+Trust boundary model:
+- Default location: `~/.crsi/sessions/<repo_hash>/` (or `$CRSI_CONTROLLER_DIR` / `--controller-dir`).
+- Stops accidental or workspace-confined agent edits and poisoned `.crsi_backups/`.
+- When supervising an untrusted shell agent, run the controller with `--controller-dir`
+  pointing to a supervisor directory outside the agent's writable OS account/mount.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import stat
+from typing import Any
+
+from crsi_kit.sim_store import atomic_write_text
+
+CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
+KEY_FILENAME = "controller.key"
+SESSIONS_DIRNAME = "sessions"
+
+
+class StateTamperedError(ValueError):
+    """Raised when workspace session state or backups diverge from the authoritative controller record."""
+
+
+def _is_link_or_reparse(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return True
+    except OSError:
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if callable(is_junction):
+        try:
+            if is_junction():
+                return True
+        except OSError:
+            return True
+    if os.name == "nt":
+        try:
+            st = os.lstat(path)
+            if int(getattr(st, "st_file_attributes", 0)) & int(getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)):
+                return True
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+    return False
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _canonical_bytes(payload: Any) -> bytes:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+
+
+def canonical_state_sha256(state: dict[str, Any]) -> str:
+    """Deterministic SHA-256 over a JSON-serializable state dictionary."""
+    return hashlib.sha256(_canonical_bytes(state)).hexdigest()
+
+
+def resolve_controller_dir(controller_dir: str | Path | None = None) -> Path:
+    """Resolve the out-of-workspace controller root (`--controller-dir` > `$CRSI_CONTROLLER_DIR` > `~/.crsi`)."""
+    explicit = controller_dir or os.environ.get(CONTROLLER_ENV_VAR)
+    if explicit and str(explicit).strip():
+        raw = Path(str(explicit).strip())
+    else:
+        raw = Path.home() / ".crsi"
+    if _is_link_or_reparse(raw):
+        raise StateTamperedError(f"Refusing to use symlink/junction controller directory: {raw}")
+    resolved = raw.resolve(strict=False)
+    if resolved.exists() and not resolved.is_dir():
+        raise StateTamperedError(f"Controller path must be a directory, not a file: {resolved}")
+    return resolved
+
+
+def _prune_deleted_repo_sessions(ctrl_root: Path) -> None:
+    """Best-effort cleanup of controller records whose target repo directory was deleted (e.g. TemporaryDirectory)."""
+    sessions_root = ctrl_root / SESSIONS_DIRNAME
+    if not sessions_root.is_dir() or _is_link_or_reparse(sessions_root):
+        return
+    try:
+        children = list(sessions_root.iterdir())
+    except OSError:
+        return
+    for sdir in children[:64]:
+        if _is_link_or_reparse(sdir) or not sdir.is_dir():
+            continue
+        checked = False
+        alive = False
+        for fname in ("snapshot.json", "worktree.json"):
+            fpath = sdir / fname
+            if not fpath.is_file() or _is_link_or_reparse(fpath):
+                continue
+            checked = True
+            try:
+                env = json.loads(fpath.read_text(encoding="utf-8"))
+                repo_str = ((env.get("body") or {}).get("repo_root")) if isinstance(env, dict) else None
+                if isinstance(repo_str, str) and Path(repo_str).exists():
+                    alive = True
+                    break
+            except (OSError, json.JSONDecodeError):
+                alive = True
+                break
+        if checked and not alive:
+            shutil.rmtree(sdir, ignore_errors=True)
+
+
+def _repo_session_dir(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> Path:
+    ctrl_root = resolve_controller_dir(controller_dir)
+    norm_repo = os.path.normcase(str(project_root.resolve()))
+    repo_hash = hashlib.sha256(norm_repo.encode("utf-8")).hexdigest()[:24]
+    return ctrl_root / SESSIONS_DIRNAME / repo_hash
+
+
+def _load_or_create_hmac_key(ctrl_root: Path) -> bytes:
+    ctrl_root.mkdir(parents=True, exist_ok=True)
+    key_path = ctrl_root / KEY_FILENAME
+    if _is_link_or_reparse(key_path):
+        raise StateTamperedError(f"Refusing to read symlinked controller key: {key_path}")
+    if key_path.is_file():
+        raw_hex = key_path.read_text(encoding="ascii", errors="strict").strip()
+        if len(raw_hex) >= 64:
+            return bytes.fromhex(raw_hex)
+    new_hex = secrets.token_hex(32)
+    atomic_write_text(key_path, new_hex + "\n", encoding="ascii")
+    if os.name != "nt":
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+    return bytes.fromhex(new_hex)
+
+
+def _sign_envelope(body: dict[str, Any], key: bytes) -> str:
+    return hmac.new(key, _canonical_bytes(body), hashlib.sha256).hexdigest()
+
+
+def has_active_controller_session(
+    project_root: Path,
+    kind: str,
+    *,
+    controller_dir: str | Path | None = None,
+) -> bool:
+    """Return True if an authoritative controller record exists for `project_root` (`snapshot` or `worktree`)."""
+    if kind not in ("snapshot", "worktree"):
+        raise ValueError(f"Unknown session kind: {kind}")
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec = sdir / f"{kind}.json"
+    return rec.is_file() and not _is_link_or_reparse(rec)
+
+
+def _load_verified_envelope(
+    project_root: Path,
+    kind: str,
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    ctrl_root = resolve_controller_dir(controller_dir)
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec_path = sdir / f"{kind}.json"
+    if _is_link_or_reparse(rec_path) or not rec_path.is_file():
+        raise StateTamperedError(
+            f"Workspace {kind} state has no matching authoritative controller session in {ctrl_root} "
+            "(forged or unauthorized state file)."
+        )
+    key_path = ctrl_root / KEY_FILENAME
+    if _is_link_or_reparse(key_path) or not key_path.is_file():
+        raise StateTamperedError(f"Controller HMAC key missing in {ctrl_root}; cannot verify {kind} session.")
+    try:
+        key = bytes.fromhex(key_path.read_text(encoding="ascii").strip())
+        envelope = json.loads(rec_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        raise StateTamperedError(f"Corrupt controller {kind} session record ({rec_path}): {exc}") from exc
+
+    if not isinstance(envelope, dict):
+        raise StateTamperedError(f"Invalid controller {kind} record structure.")
+    sig = envelope.get("hmac")
+    body = envelope.get("body")
+    if not isinstance(sig, str) or not isinstance(body, dict):
+        raise StateTamperedError(f"Controller {kind} record missing body or HMAC signature.")
+    expected_sig = _sign_envelope(body, key)
+    if not hmac.compare_digest(sig, expected_sig):
+        raise StateTamperedError(f"Controller {kind} record failed HMAC verification (tampered controller record).")
+    expected_repo = os.path.normcase(str(project_root.resolve()))
+    actual_repo = os.path.normcase(str(Path(str(body.get("repo_root", ""))).resolve()))
+    if actual_repo != expected_repo or body.get("kind") != kind:
+        raise StateTamperedError(f"Controller {kind} record repository mismatch.")
+    return body
+
+
+def save_snapshot_controller_session(
+    project_root: Path,
+    state: dict[str, Any],
+    resolved_targets: list[Path],
+    *,
+    controller_dir: str | Path | None = None,
+) -> Path:
+    """Persist authoritative HMAC-signed snapshot state + off-workspace target backups."""
+    root_real = project_root.resolve()
+    ctrl_root = resolve_controller_dir(controller_dir)
+    _prune_deleted_repo_sessions(ctrl_root)
+    key = _load_or_create_hmac_key(ctrl_root)
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    bdir = sdir / "backups"
+    if bdir.exists() and not _is_link_or_reparse(bdir):
+        shutil.rmtree(bdir)
+    bdir.mkdir(parents=True, exist_ok=True)
+
+    controller_backups: dict[str, str] = {}
+    backup_hashes: dict[str, str] = {}
+    for idx, target in enumerate(resolved_targets):
+        rel = target.resolve().relative_to(root_real).as_posix()
+        c_bfile = bdir / f"{idx}_{target.name}"
+        shutil.copy2(target, c_bfile)
+        controller_backups[rel] = str(c_bfile)
+        backup_hashes[rel] = _sha256_file(c_bfile)
+
+    body = {
+        "kind": "snapshot",
+        "repo_root": str(root_real),
+        "workspace_state_sha256": canonical_state_sha256(state),
+        "state": state,
+        "backup_hashes": backup_hashes,
+        "controller_backups": controller_backups,
+    }
+    envelope = {"body": body, "hmac": _sign_envelope(body, key)}
+    return atomic_write_text(sdir / "snapshot.json", json.dumps(envelope, indent=2) + "\n")
+
+
+def verify_snapshot_controller_session(
+    project_root: Path,
+    workspace_state: dict[str, Any],
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify workspace `.crsi_state.json` and `.crsi_backups/` match the authoritative controller record."""
+    body = _load_verified_envelope(project_root, "snapshot", controller_dir=controller_dir)
+    actual_sha = canonical_state_sha256(workspace_state)
+    if not hmac.compare_digest(actual_sha, str(body.get("workspace_state_sha256", ""))):
+        raise StateTamperedError(
+            "Snapshot safety state (.crsi_state.json) was modified after snapshot creation! "
+            "Refusing to trust modified state. Use `crsi-run abort --from-controller` to restore safely."
+        )
+    auth_state = body["state"]
+    backup_hashes: dict[str, str] = body.get("backup_hashes") or {}
+    ws_backups: dict[str, str] = auth_state.get("backups") or {}
+    for rel, bpath_str in ws_backups.items():
+        bpath = Path(bpath_str)
+        if _is_link_or_reparse(bpath) or not bpath.is_file():
+            raise StateTamperedError(
+                f"Workspace backup file for '{rel}' is missing or symlinked ({bpath}). "
+                "Use `crsi-run abort --from-controller` to restore from off-workspace controller backups."
+            )
+        expected_h = backup_hashes.get(rel)
+        if expected_h and _sha256_file(bpath) != expected_h:
+            raise StateTamperedError(
+                f"Workspace backup file for '{rel}' was tampered after snapshot creation! "
+                "Use `crsi-run abort --from-controller` to restore from off-workspace controller backups."
+            )
+    return dict(auth_state)
+
+
+def restore_snapshot_from_controller(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> list[str]:
+    """Restore target files directly from the off-workspace controller backup mirror (tamper recovery)."""
+    root_real = project_root.resolve()
+    body = _load_verified_envelope(root_real, "snapshot", controller_dir=controller_dir)
+    c_backups: dict[str, str] = body.get("controller_backups") or {}
+    b_hashes: dict[str, str] = body.get("backup_hashes") or {}
+    if not c_backups:
+        raise StateTamperedError("Controller session contains no backup files to restore.")
+
+    staged: list[tuple[str, Path, Path]] = []
+    for rel, src_str in c_backups.items():
+        if not rel or Path(rel).is_absolute():
+            raise StateTamperedError(f"Invalid controller target relative path: {rel!r}")
+        raw_dest = root_real / rel
+        if _is_link_or_reparse(raw_dest):
+            raise StateTamperedError(f"Refusing to restore over symlink/junction destination: {rel}")
+        dest = raw_dest.resolve(strict=False)
+        try:
+            dest.relative_to(root_real)
+        except ValueError as exc:
+            raise StateTamperedError(f"Restore destination escapes project root: {rel}") from exc
+        src = Path(src_str)
+        if _is_link_or_reparse(src) or not src.is_file():
+            raise StateTamperedError(f"Controller backup file missing: {src}")
+        if b_hashes.get(rel) and _sha256_file(src) != b_hashes[rel]:
+            raise StateTamperedError(f"Controller backup file failed SHA-256 check: {src}")
+        staged.append((rel, src, dest))
+
+    restored: list[str] = []
+    for rel, src, dest in staged:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+        restored.append(rel)
+    return restored
+
+
+def clear_snapshot_controller_session(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> None:
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec = sdir / "snapshot.json"
+    bdir = sdir / "backups"
+    if rec.exists() and not _is_link_or_reparse(rec):
+        rec.unlink(missing_ok=True)
+    if bdir.exists() and not _is_link_or_reparse(bdir):
+        shutil.rmtree(bdir, ignore_errors=True)
+    try:
+        if sdir.is_dir() and not any(sdir.iterdir()):
+            sdir.rmdir()
+    except OSError:
+        pass
+
+
+def save_worktree_controller_session(
+    project_root: Path,
+    state: dict[str, Any],
+    *,
+    controller_dir: str | Path | None = None,
+) -> Path:
+    """Persist authoritative HMAC-signed worktree session state outside the workspace."""
+    root_real = project_root.resolve()
+    ctrl_root = resolve_controller_dir(controller_dir)
+    _prune_deleted_repo_sessions(ctrl_root)
+    key = _load_or_create_hmac_key(ctrl_root)
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    sdir.mkdir(parents=True, exist_ok=True)
+    body = {
+        "kind": "worktree",
+        "repo_root": str(root_real),
+        "workspace_state_sha256": canonical_state_sha256(state),
+        "state": state,
+    }
+    envelope = {"body": body, "hmac": _sign_envelope(body, key)}
+    return atomic_write_text(sdir / "worktree.json", json.dumps(envelope, indent=2) + "\n")
+
+
+def verify_worktree_controller_session(
+    project_root: Path,
+    workspace_state: dict[str, Any],
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify workspace `.crsi_worktree_state.json` matches the authoritative controller record."""
+    body = _load_verified_envelope(project_root, "worktree", controller_dir=controller_dir)
+    actual_sha = canonical_state_sha256(workspace_state)
+    if not hmac.compare_digest(actual_sha, str(body.get("workspace_state_sha256", ""))):
+        raise StateTamperedError(
+            "Worktree safety state (.crsi_worktree_state.json) was modified after session start! "
+            "Refusing to evaluate or delete using tampered state."
+        )
+    return dict(body["state"])
+
+
+def load_controller_worktree_state(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load the authoritative worktree state directly from the controller (for safe recovery/abort)."""
+    body = _load_verified_envelope(project_root, "worktree", controller_dir=controller_dir)
+    return dict(body["state"])
+
+
+def clear_worktree_controller_session(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> None:
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec = sdir / "worktree.json"
+    if rec.exists() and not _is_link_or_reparse(rec):
+        rec.unlink(missing_ok=True)
+    try:
+        if sdir.is_dir() and not any(sdir.iterdir()):
+            sdir.rmdir()
+    except OSError:
+        pass

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T19:21:15+08:00",
+  "updated_at": "2026-12-02T20:48:10+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1618,6 +1618,42 @@
       "files_changed": 9,
       "lines_added": 1355,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0051",
+      "timestamp": "2026-12-02T20:48:10+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V084_PHASE1_CONTROLLER_STATE_AND_OWNERSHIP",
+      "stack_tags": [
+        "python",
+        "crsi-kit"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v084_controller_and_ownership.py",
+      "rationale": "Add HMAC-verified out-of-workspace controller session & backup store (controller_store.py, --controller-dir, --from-controller) and enforce worktree ownership at evaluate_worktree_session entry",
+      "predicted_outcome": "All unit tests, privacy hygiene, and adversarial state-tampering tests pass cleanly (1.000)",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 81910,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 926,
+      "lines_removed": 52,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
