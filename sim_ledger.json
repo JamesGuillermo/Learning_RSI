@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T19:04:04+08:00",
+  "updated_at": "2026-12-02T19:11:07+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1546,6 +1546,42 @@
       "files_changed": 4,
       "lines_added": 547,
       "lines_removed": 43,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0049",
+      "timestamp": "2026-12-02T19:11:07+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V083_PHASE2_P2_HARDENING_AND_RELEASE",
+      "stack_tags": [
+        "python",
+        "crsi-kit"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, examples/real_transfer_trial/record_trial.py, pyproject.toml, tests/test_v083_p2_hardening.py",
+      "rationale": "Harden record_trial.py with strict int/float validation, locked atomic JSONL writes, and malformed-line diagnostics; add real multi-process global lessons stress test; expand readiness simulator to 45 checks; bump version and docs to v0.8.3",
+      "predicted_outcome": "All unit tests, hygiene checks, and 45-check readiness simulator pass cleanly (1.000)",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 65365,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 526,
+      "lines_removed": 56,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

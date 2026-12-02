@@ -9,7 +9,7 @@ An MIT-licensed, zero-dependency Python toolkit and multi-IDE workflow system im
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
-| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.2` power-user tools. |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.3` power-user tools. |
 
 ---
 
@@ -157,7 +157,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ├── examples/
 │   ├── real_transfer_trial/    # Honest self-hosting trace, record_trial.py & live transfer protocol/results
 │   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
-│   ├── readiness_sim/          # 42-check automated end-to-end readiness simulator & perf benchmark
+│   ├── readiness_sim/          # 45-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
 └── tests/                      # 6 modular unit test suites + open-source privacy hygiene tests
@@ -182,10 +182,10 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ## Safety Boundaries & Trust Model
 
 - **Target Auto-Revert Scope:** `crsi-run` automatically backs up and reverts files explicitly passed to `--target`. Changes to non-target files are flagged via SHA-256 manifest diffing (`unexpected_changes`) in the ledger and UI; use Git alongside `crsi-run` when refactoring across many untracked files.
-- **Evaluator Integrity & Hard Security Gates:** Local evaluator scripts referenced in `--eval-cmd` (and `eval_suite/eval.py`) are SHA-256 hashed at snapshot time and blocked before execution if modified unexpectedly. Critical security failures emitted in `"blocking_failures": [...]` (such as leaked secrets, open Firestore wildcard rules, or disabled Supabase RLS) force `Rejected` + auto-revert regardless of aggregate score.
+- **Evaluator Integrity & Hard Security Gates:** Local evaluator scripts referenced in `--eval-cmd` (including recursive multi-hop Python/JS/shell helpers, runner configs, `eval_suite/eval.py`, and optional `[tool.crsi.evaluator] protected_paths`) are SHA-256 hashed at snapshot time and blocked before execution if modified unexpectedly. `--verify-against-head-tests` overlays the full immutable `HEAD` verification closure and fails closed if missing. Critical security failures emitted in `"blocking_failures": [...]` (such as leaked secrets, open Firestore wildcard rules, or disabled Supabase RLS) force `Rejected` + auto-revert regardless of aggregate score.
 - **Atomic Persistence & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs.
 - **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default).
-- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 42-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 45-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 

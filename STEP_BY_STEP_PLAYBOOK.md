@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.2`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.3`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -143,7 +143,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.8.2`)
+## Part 5: Optional Power-User Reference (`v0.8.3`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
@@ -153,8 +153,8 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |
 | **Check pre-edit risk before modifying files** | `crsi-sim advise --target <file...> --rationale "<plan>"` |
 | **Single-file safe cycle (fast pre-flight + cache)** | `crsi-run snapshot --target <f> --cache-eval` *(auto-loads `[tool.crsi]` `eval_cmd` / `fast_eval_cmd`; pass `--cache-extra-input KEY=VALUE` for extra cache inputs)* → edit → `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` |
-| **Multi-file Git refactor (isolated workspace)** | `crsi-run worktree start` *(auto-loads `[tool.crsi]` defaults)* → edit in worktree → `crsi-run worktree evaluate ...` *(add `--verify-against-head-tests` to run against immutable `HEAD` tests; ownership-verified cleanup on Windows)* |
-| **Configure per-repo defaults & guardrails** | Add `[tool.crsi]` (`eval_cmd`, `fast_eval_cmd`, `protect_tests = true`, `cache_eval = false`) to `pyproject.toml` |
+| **Multi-file Git refactor (isolated workspace)** | `crsi-run worktree start` *(auto-loads `[tool.crsi]` defaults)* → edit in worktree → `crsi-run worktree evaluate ...` *(add `--verify-against-head-tests` for fail-closed immutable `HEAD` full-closure test verification; ownership-verified cleanup on every path)* |
+| **Configure per-repo defaults & guardrails** | Add `[tool.crsi]` (`eval_cmd`, `fast_eval_cmd`, `protect_tests = true`, `cache_eval = false`) and `[tool.crsi.evaluator]` (`protected_paths = ["fixtures/"]`) to `pyproject.toml` |
 | **Graduate a proven lesson into `AGENTS.md`** | `crsi-sim promote SIM-0018 --dry-run` (remove `--dry-run` to apply; rejects `Baseline` & strips Markdown/HTML injections) |
 | **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
 | **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
@@ -177,4 +177,4 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 - **What if I intentionally need to edit `eval_suite/eval.py` or existing test files?**  
   Pass `--allow-eval-change` to `crsi-run evaluate` / `crsi-run worktree evaluate` (required even when the evaluator is listed in `--target`; adding *new* test files is allowed automatically for TDD).
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 42 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 45 readiness simulation checks).

@@ -14,18 +14,105 @@ Zero-dependency CLI helper for logging Arms A / B / C runs with all 8 quantitati
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import math
+import os
 from pathlib import Path
 from statistics import median
-from typing import Any
+import tempfile
+import time
+from typing import Any, Iterator
+
+try:
+    from crsi_kit.sim_store import atomic_write_text as _atomic_write_text
+    from crsi_kit.sim_store import file_lock as _file_lock
+except ImportError:
+
+    def _atomic_write_text(path: str | Path, content: str, encoding: str = "utf-8") -> Path:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                dir=str(target.parent),
+                prefix=f".{target.name}.",
+                suffix=".tmp",
+                encoding=encoding,
+                delete=False,
+            ) as fh:
+                tmp_path = Path(fh.name)
+                fh.write(content)
+                fh.flush()
+            for attempt in range(20):
+                try:
+                    os.replace(tmp_path, target)
+                    tmp_path = None
+                    break
+                except PermissionError:
+                    time.sleep(min(0.05, 0.01 * (attempt + 1)))
+            if tmp_path is not None:
+                os.replace(tmp_path, target)
+                tmp_path = None
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+        return target
+
+    @contextmanager
+    def _file_lock(lock_path: str | Path, timeout_s: float = 15.0) -> Iterator[None]:
+        lp = Path(lock_path)
+        lp.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + timeout_s
+        fd: int | None = None
+        while True:
+            try:
+                fd = os.open(str(lp), os.O_CREAT | os.O_EXCL | os.O_RDWR)
+                os.write(fd, f"{os.getpid()}\n".encode("ascii"))
+                break
+            except (FileExistsError, PermissionError):
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"Timed out waiting for trial lock: {lp}")
+                time.sleep(0.02)
+        try:
+            yield
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+            for attempt in range(10):
+                try:
+                    lp.unlink(missing_ok=True)
+                    break
+                except PermissionError:
+                    time.sleep(0.02 * (attempt + 1))
 
 DEFAULT_LOG_PATH = Path(__file__).resolve().parent / "trial_runs.jsonl"
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _require_non_neg_int(name: str, value: Any, *, min_value: int = 0) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer >= {min_value} (got {value!r})")
+    if value < min_value:
+        raise ValueError(f"{name} must be >= {min_value} (got {value})")
+    return value
+
+
+def _require_non_neg_float(name: str, value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number >= 0 (got {value!r})")
+    val = float(value)
+    if not math.isfinite(val) or val < 0.0:
+        raise ValueError(f"{name} must be a finite number >= 0 (got {value!r})")
+    return val
 
 
 def record_trial_run(
@@ -46,32 +133,29 @@ def record_trial_run(
     arm_order: str = "B_first",
     notes: str = "",
 ) -> dict[str, Any]:
-    """Append one live trial arm record to a JSONL log and return the stored dict."""
+    """Atomically append one live trial arm record to a JSONL log and return the stored dict."""
     norm_arm = str(arm).strip().upper()
     if norm_arm not in ("A", "B", "C"):
         raise ValueError(f"arm must be A, B, or C (got '{arm}')")
-    if tasks_total <= 0 or tasks_solved < 0 or tasks_solved > tasks_total:
+    tasks_total_i = _require_non_neg_int("tasks_total", tasks_total, min_value=1)
+    tasks_solved_i = _require_non_neg_int("tasks_solved", tasks_solved, min_value=0)
+    if tasks_solved_i > tasks_total_i:
         raise ValueError("tasks_solved must be between 0 and tasks_total (> 0)")
-    if attempts < 0:
-        raise ValueError("attempts must be >= 0")
-    for name, val in (
-        ("input_tokens", input_tokens),
-        ("output_tokens", output_tokens),
-        ("repeat_rejections", repeat_rejections),
-        ("regressions", regressions),
-    ):
-        if int(val) < 0:
-            raise ValueError(f"{name} must be >= 0 (got {val})")
-    if not math.isfinite(float(validation_seconds)) or float(validation_seconds) < 0.0:
-        raise ValueError(f"validation_seconds must be a finite number >= 0 (got {validation_seconds})")
-    if estimated_cost_usd is not None and (
-        not math.isfinite(float(estimated_cost_usd)) or float(estimated_cost_usd) < 0.0
-    ):
-        raise ValueError(f"estimated_cost_usd must be a finite number >= 0 (got {estimated_cost_usd})")
+    attempts_i = _require_non_neg_int("attempts", attempts, min_value=0)
+    input_tokens_i = _require_non_neg_int("input_tokens", input_tokens, min_value=0)
+    output_tokens_i = _require_non_neg_int("output_tokens", output_tokens, min_value=0)
+    repeat_rejections_i = _require_non_neg_int("repeat_rejections", repeat_rejections, min_value=0)
+    regressions_i = _require_non_neg_int("regressions", regressions, min_value=0)
+    validation_seconds_f = _require_non_neg_float("validation_seconds", validation_seconds)
+    estimated_cost_f = (
+        _require_non_neg_float("estimated_cost_usd", estimated_cost_usd)
+        if estimated_cost_usd is not None
+        else None
+    )
 
     cost_per_verified = (
-        round(float(estimated_cost_usd) / tasks_solved, 4)
-        if (estimated_cost_usd is not None and tasks_solved > 0)
+        round(estimated_cost_f / tasks_solved_i, 4)
+        if (estimated_cost_f is not None and tasks_solved_i > 0)
         else None
     )
     record: dict[str, Any] = {
@@ -80,46 +164,74 @@ def record_trial_run(
         "model": str(model).strip(),
         "sim_used": bool(sim_used),
         "arm_order": str(arm_order).strip(),
-        "tasks_solved": int(tasks_solved),
-        "tasks_total": int(tasks_total),
-        "success_rate": round(tasks_solved / tasks_total, 4),
-        "input_tokens": int(input_tokens),
-        "output_tokens": int(output_tokens),
-        "total_tokens": int(input_tokens) + int(output_tokens),
-        "attempts": int(attempts),
-        "validation_seconds": round(float(validation_seconds), 2),
-        "repeat_rejections": int(repeat_rejections),
-        "regressions": int(regressions),
-        "estimated_cost_usd": round(float(estimated_cost_usd), 4) if estimated_cost_usd is not None else None,
+        "tasks_solved": tasks_solved_i,
+        "tasks_total": tasks_total_i,
+        "success_rate": round(tasks_solved_i / tasks_total_i, 4),
+        "input_tokens": input_tokens_i,
+        "output_tokens": output_tokens_i,
+        "total_tokens": input_tokens_i + output_tokens_i,
+        "attempts": attempts_i,
+        "validation_seconds": round(validation_seconds_f, 2),
+        "repeat_rejections": repeat_rejections_i,
+        "regressions": regressions_i,
+        "estimated_cost_usd": round(estimated_cost_f, 4) if estimated_cost_f is not None else None,
         "cost_per_verified_change_usd": cost_per_verified,
         "notes": str(notes).strip(),
     }
 
     dest = Path(log_path).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with dest.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    lock_path = dest.with_name(f".{dest.name}.lock")
+    line = json.dumps(record, ensure_ascii=False) + "\n"
+    with _file_lock(lock_path):
+        existing = dest.read_text(encoding="utf-8") if dest.exists() else ""
+        if existing and not existing.endswith("\n"):
+            existing += "\n"
+        _atomic_write_text(dest, existing + line)
     return record
 
 
-def load_trial_runs(log_path: str | Path) -> list[dict[str, Any]]:
+def load_trial_runs_with_diagnostics(log_path: str | Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load valid JSONL trial records alongside any malformed lines (1-based line numbers)."""
     path = Path(log_path).resolve()
     if not path.exists():
-        return []
+        return [], []
     records: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    malformed: list[dict[str, Any]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
         raw = line.strip()
         if not raw:
             continue
-        obj = json.loads(raw)
-        if isinstance(obj, dict):
-            records.append(obj)
+        try:
+            obj = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            malformed.append({"line": line_no, "error": f"JSONDecodeError: {exc.msg}"})
+            continue
+        if not isinstance(obj, dict):
+            malformed.append({"line": line_no, "error": f"expected JSON object, got {type(obj).__name__}"})
+            continue
+        records.append(obj)
+    return records, malformed
+
+
+def load_trial_runs(log_path: str | Path, *, strict: bool = False) -> list[dict[str, Any]]:
+    records, malformed = load_trial_runs_with_diagnostics(log_path)
+    if strict and malformed:
+        first = malformed[0]
+        raise ValueError(
+            f"Malformed JSONL in {Path(log_path).resolve()} at line {first['line']}: {first['error']}"
+        )
     return records
 
 
-def summarize_trial_runs(log_path: str | Path) -> dict[str, Any]:
+def summarize_trial_runs(log_path: str | Path, *, strict: bool = False) -> dict[str, Any]:
     """Aggregate recorded trial runs by arm (A / B / C) and render a Markdown comparison table."""
-    records = load_trial_runs(log_path)
+    records, malformed = load_trial_runs_with_diagnostics(log_path)
+    if strict and malformed:
+        first = malformed[0]
+        raise ValueError(
+            f"Malformed JSONL in {Path(log_path).resolve()} at line {first['line']}: {first['error']}"
+        )
     by_arm: dict[str, list[dict[str, Any]]] = {"A": [], "B": [], "C": []}
     for rec in records:
         arm = str(rec.get("arm", "")).upper()
@@ -180,9 +292,17 @@ def summarize_trial_runs(log_path: str | Path) -> dict[str, Any]:
             f"{st['total_tokens']:,} | {st['attempts']} | {st['validation_seconds']:.1f} | "
             f"{st['repeat_rejections']} | {st['regressions']} | {cpvc_str} |"
         )
+    if malformed:
+        line_nums = ", ".join(str(item["line"]) for item in malformed)
+        lines.append("")
+        lines.append(
+            f"> Warning: skipped {len(malformed)} malformed JSONL line(s) at line(s) {line_nums}."
+        )
     return {
         "log_path": str(Path(log_path).resolve()),
         "total_runs": len(records),
+        "malformed_count": len(malformed),
+        "malformed_lines": malformed,
         "arms": arm_stats,
         "markdown_table": "\n".join(lines),
     }
@@ -211,6 +331,7 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_sum = sub.add_parser("summary", help="Print Markdown summary table across Arms A / B / C")
     p_sum.add_argument("--json", action="store_true", dest="as_json")
+    p_sum.add_argument("--strict", action="store_true", help="Fail if any malformed JSONL line is encountered")
     return parser
 
 
@@ -237,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(rec, indent=2, ensure_ascii=False))
         return 0
     if args.command == "summary":
-        rep = summarize_trial_runs(args.log)
+        rep = summarize_trial_runs(args.log, strict=args.strict)
         if args.as_json:
             print(json.dumps(rep, indent=2, ensure_ascii=False))
         else:

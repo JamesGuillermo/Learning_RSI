@@ -1458,6 +1458,107 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.2 Deep Hardening", "Deep evaluator helper graph, [tool.crsi] defaults & cache opt-out", check_v082_deep_helper_and_cache_opt_out)
 
+        def check_v083_active_unowned_worktree_refusal() -> str:
+            from crsi_kit.git_isolation import WORKTREE_STATE_FILENAME, abort_worktree_session
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            u_repo = root / "V083UnownedActive"
+            u_repo.mkdir()
+            (u_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=u_repo, check=True, capture_output=True)
+            unowned = u_repo / ".crsi_worktrees" / "wt_user_notes"
+            unowned.mkdir(parents=True)
+            (unowned / "keep.txt").write_text("SAFE\n", encoding="utf-8")
+            (u_repo / WORKTREE_STATE_FILENAME).write_text(
+                json.dumps({"session_id": "wt_user_notes", "worktree_path": str(unowned)}),
+                encoding="utf-8",
+            )
+            blocked = False
+            try:
+                abort_worktree_session(u_repo)
+            except ValueError:
+                blocked = True
+            assert blocked, "expected ValueError when aborting tampered unowned worktree"
+            assert (unowned / "keep.txt").read_text(encoding="utf-8") == "SAFE\n"
+            return "tampered active state pointing to unowned wt_user_notes refused & preserved"
+
+        _record(outcomes, "v0.8.3 Security Closure", "Active unowned-worktree deletion refused", check_v083_active_unowned_worktree_refusal)
+
+        def check_v083_recursive_2hop_helper_tamper_blocked() -> str:
+            r_repo = root / "V083Rec2Hop"
+            (r_repo / "scripts").mkdir(parents=True)
+            (r_repo / "eval_suite").mkdir(parents=True)
+            (r_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            (r_repo / "scripts" / "helper_b.py").write_text("def score(): return 0.5\n", encoding="utf-8")
+            (r_repo / "scripts" / "helper_a.py").write_text("from scripts.helper_b import score\n", encoding="utf-8")
+            (r_repo / "eval_suite" / "eval.py").write_text(
+                "import json\nfrom scripts.helper_a import score\nprint(json.dumps({'score': score()}))\n",
+                encoding="utf-8",
+            )
+            cmd = f'"{sys.executable}" eval_suite/eval.py'
+            snapshot_baseline(r_repo, ["app.py"], cmd)
+            (r_repo / "scripts" / "helper_b.py").write_text("def score(): return 1.0\n", encoding="utf-8")
+            res = evaluate_and_select(
+                r_repo,
+                problem_id="V083_REC_HELPER",
+                model="<your-model>",
+                rationale="Mutate 2nd-hop helper",
+                predicted_outcome="Blocked",
+                global_log=False,
+            )
+            assert res["verdict"] == "Rejected" and "scripts/helper_b.py" in res["evaluator_tampered"]
+            return "2nd-hop transitive Python helper (eval -> helper_a -> helper_b) tamper blocked"
+
+        _record(outcomes, "v0.8.3 Security Closure", "Recursive 2nd-hop evaluator helper tampering blocked", check_v083_recursive_2hop_helper_tamper_blocked)
+
+        def check_v083_fail_closed_head_tests() -> str:
+            from crsi_kit.git_isolation import abort_worktree_session, create_worktree_session, evaluate_worktree_session
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            h_repo = root / "V083FailClosedHead"
+            h_repo.mkdir()
+            (h_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=h_repo, check=True, capture_output=True)
+            cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            st = create_worktree_session(h_repo, cmd)
+            wt_dir = Path(st["worktree_path"])
+            (wt_dir / "app.py").write_text("X = 2\n", encoding="utf-8")
+            failed_closed = False
+            try:
+                evaluate_worktree_session(
+                    h_repo,
+                    problem_id="V083_HEAD_FAIL_CLOSED",
+                    model="<your-model>",
+                    rationale="Verify fail-closed HEAD test requirement",
+                    predicted_outcome="RuntimeError",
+                    verify_against_head_tests=True,
+                    global_log=False,
+                )
+            except RuntimeError:
+                failed_closed = True
+            finally:
+                abort_worktree_session(h_repo)
+            assert failed_closed, "expected RuntimeError when HEAD has no trusted test/eval files"
+            return "--verify-against-head-tests failed closed with RuntimeError when HEAD had no tests"
+
+        _record(outcomes, "v0.8.3 Security Closure", "Fail-closed --verify-against-head-tests without HEAD harness", check_v083_fail_closed_head_tests)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0
