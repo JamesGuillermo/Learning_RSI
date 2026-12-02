@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-02T19:11:07+08:00`
-- **Totals:** 49 entries (34 Accepted, 12 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-02T19:21:15+08:00`
+- **Totals:** 50 entries (35 Accepted, 12 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -57,6 +57,7 @@
 | SIM-0047 | `V082_PHASE2_ATOMIC_LESSONS_CACHE_CLI_DEFAULTS_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/stack_detector.py, crsi_kit/workspace_sync.py, examples/readiness_sim/run_readiness_sim.py` | Add atomic mutate_global_lessons helper, --cache-extra-input and [tool.crsi] cache_eval=false opt-out with Node runtime fingerprinting, optional --eval-cmd auto-defaults, 42-check readiness sim, 75% CI coverage ratchet, and v0.8.2 release | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0048 | `V083_PHASE1_OWNERSHIP_RECURSIVE_DEPS_HEAD_CLOSURE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/stack_detector.py, tests/test_v083_security_closure.py` | Enforce CRSI ownership marker on every worktree deletion path with Py3.11 Windows reparse-point junction detection, make evaluator dependency discovery recursive across Python/JS/shell plus [tool.crsi.evaluator] protected_paths, and make --verify-against-head-tests overlay full dependency closure and fail closed | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0049 | `V083_PHASE2_P2_HARDENING_AND_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, examples/real_transfer_trial/record_trial.py, pyproject.toml, tests/test_v083_p2_hardening.py` | Harden record_trial.py with strict int/float validation, locked atomic JSONL writes, and malformed-line diagnostics; add real multi-process global lessons stress test; expand readiness simulator to 45 checks; bump version and docs to v0.8.3 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
+| SIM-0050 | `TRACKB_PLATOS_KEY_LATENT_BRIDGE_LAB` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, experiments/latent_bridge/README.md, experiments/latent_bridge/__init__.py, experiments/latent_bridge/colab_platos_key_experiment.py, experiments/latent_bridge/evaluate_transfer.py, experiments/latent_bridge/extract_states.py, experiments/latent_bridge/fit_procrustes.py, experiments/latent_bridge/transfer_states.py, tests/test_latent_bridge_math.py` | Add strictly isolated experiments/latent_bridge/ Plato's Key research lab (Orthogonal Procrustes + global scale W*=sR with NumPy/stdlib Jacobi SVD, PCA projection, A->B->C chaining, disjoint anchor/eval splits, 4-arm transfer evaluator, Colab T4 notebook script, and offline math tests) with zero core runtime dependencies | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

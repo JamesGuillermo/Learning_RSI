@@ -159,6 +159,8 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
 │   ├── readiness_sim/          # 45-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
+├── experiments/
+│   └── latent_bridge/          # Optional isolated Plato's Key Orthogonal Procrustes research lab + Colab T4 runner
 ├── templates/                  # Dual-model & /learn + /schedule Antigravity prompts
 └── tests/                      # 6 modular unit test suites + open-source privacy hygiene tests
 ```

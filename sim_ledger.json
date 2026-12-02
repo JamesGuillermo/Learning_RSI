@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T19:11:07+08:00",
+  "updated_at": "2026-12-02T19:21:15+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1582,6 +1582,42 @@
       "files_changed": 8,
       "lines_added": 526,
       "lines_removed": 56,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0050",
+      "timestamp": "2026-12-02T19:21:15+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "TRACKB_PLATOS_KEY_LATENT_BRIDGE_LAB",
+      "stack_tags": [
+        "python",
+        "research"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, experiments/latent_bridge/README.md, experiments/latent_bridge/__init__.py, experiments/latent_bridge/colab_platos_key_experiment.py, experiments/latent_bridge/evaluate_transfer.py, experiments/latent_bridge/extract_states.py, experiments/latent_bridge/fit_procrustes.py, experiments/latent_bridge/transfer_states.py, tests/test_latent_bridge_math.py",
+      "rationale": "Add strictly isolated experiments/latent_bridge/ Plato's Key research lab (Orthogonal Procrustes + global scale W*=sR with NumPy/stdlib Jacobi SVD, PCA projection, A->B->C chaining, disjoint anchor/eval splits, 4-arm transfer evaluator, Colab T4 notebook script, and offline math tests) with zero core runtime dependencies",
+      "predicted_outcome": "All unit tests, privacy hygiene, and offline Plato's Key math tests pass cleanly (1.000)",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 9 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 82043,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 9,
+      "lines_added": 1355,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
