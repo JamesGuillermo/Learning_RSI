@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-02T20:55:47+08:00",
+  "updated_at": "2026-12-02T21:07:53+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1690,6 +1690,42 @@
       "files_changed": 4,
       "lines_added": 427,
       "lines_removed": 27,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0053",
+      "timestamp": "2026-12-02T21:07:53+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V084_PHASE3_TRIAL_SCAFFOLDER_48CHECK_RELEASE",
+      "stack_tags": [
+        "python",
+        "crsi-kit"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/status.py, examples/readiness_sim/run_readiness_sim.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/prepare_trial_workspaces.py, pyproject.toml, tests/test_v084_trial_scaffolder.py",
+      "rationale": "Add 1-command contaminant-free Arm A/B/C trial workspace cloner with external oracle (prepare_trial_workspaces.py), speed up crsi-status Windows CLI probing, expand readiness simulator to 48 checks, clarify external harness terminology, and bump version/docs to v0.8.4",
+      "predicted_outcome": "All unit tests, privacy hygiene, and 48/48 readiness simulation checks pass cleanly (1.000)",
+      "observed_outcome": "3/3 self-eval (unit-only) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 10 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 91857,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 10,
+      "lines_added": 527,
+      "lines_removed": 31,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -953,12 +953,15 @@ def run_simulation() -> dict[str, object]:
         # ------------------------------------------------------------------
         def check_perf_status() -> str:
             t0 = time.perf_counter()
+            probe_env = dict(os.environ)
+            probe_env["PYTHONPATH"] = str(REPO_ROOT)
             proc = subprocess.run(
-                ["crsi-status", "--project-dir", str(REPO_ROOT)],
+                [sys.executable, "-m", "crsi_kit.status", "--project-dir", str(REPO_ROOT)],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                env=probe_env,
                 check=True,
             )
             elapsed = time.perf_counter() - t0
@@ -1558,6 +1561,115 @@ def run_simulation() -> dict[str, object]:
             return "--verify-against-head-tests failed closed with RuntimeError when HEAD had no tests"
 
         _record(outcomes, "v0.8.3 Security Closure", "Fail-closed --verify-against-head-tests without HEAD harness", check_v083_fail_closed_head_tests)
+
+        def check_v084_controller_blocks_state_tampering() -> str:
+            from crsi_kit.controller_store import StateTamperedError
+
+            c_dir = root / "V084CtrlStore"
+            s_repo = root / "V084StateTamper"
+            (s_repo / "eval_suite").mkdir(parents=True)
+            app = s_repo / "app.py"
+            app.write_text("SAFE = 1\n", encoding="utf-8")
+            (s_repo / "eval_suite" / "eval.py").write_text(
+                "import json\nprint(json.dumps({'score': 0.5}))\n", encoding="utf-8"
+            )
+            cmd = f'"{sys.executable}" eval_suite/eval.py'
+            st = snapshot_baseline(s_repo, ["app.py"], cmd, controller_dir=c_dir)
+            app.write_text("SAFE = 0\n", encoding="utf-8")
+            forged = dict(st)
+            forged["evaluator_hashes"] = {}
+            (s_repo / ".crsi_state.json").write_text(json.dumps(forged), encoding="utf-8")
+            caught = False
+            try:
+                evaluate_and_select(
+                    s_repo,
+                    problem_id="V084_STATE_TAMPER",
+                    model="<your-model>",
+                    rationale="Clear evaluator_hashes in .crsi_state.json",
+                    predicted_outcome="Blocked",
+                    global_log=False,
+                    controller_dir=c_dir,
+                )
+            except StateTamperedError:
+                caught = True
+            assert caught, "expected StateTamperedError on modified .crsi_state.json"
+            rec = abort_snapshot(s_repo, controller_dir=c_dir, from_controller=True)
+            assert rec["from_controller"] and app.read_text(encoding="utf-8") == "SAFE = 1\n"
+            return "HMAC controller blocked .crsi_state.json tampering + restored off-workspace backup"
+
+        _record(outcomes, "v0.8.4 Trust Boundary", "Out-of-workspace HMAC controller blocks state tampering", check_v084_controller_blocks_state_tampering)
+
+        def check_v084_worktree_eval_requires_ownership() -> str:
+            from crsi_kit.git_isolation import (
+                WORKTREE_OWNER_FILENAME,
+                abort_worktree_session,
+                create_worktree_session,
+                evaluate_worktree_session,
+            )
+
+            if not shutil.which("git"):
+                return "git not installed; skipped"
+            c_dir = root / "V084WtCtrl"
+            w_repo = root / "V084WtOwnEval"
+            w_repo.mkdir()
+            (w_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=w_repo, check=True, capture_output=True)
+            cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            st = create_worktree_session(w_repo, cmd, controller_dir=c_dir)
+            wt_dir = Path(st["worktree_path"])
+            marker = wt_dir / WORKTREE_OWNER_FILENAME
+            saved = marker.read_text(encoding="utf-8")
+            marker.unlink()
+            blocked = False
+            try:
+                evaluate_worktree_session(
+                    w_repo,
+                    problem_id="V084_WT_UNOWNED_EVAL",
+                    model="<your-model>",
+                    rationale="Evaluate after deleting ownership marker",
+                    predicted_outcome="Blocked",
+                    global_log=False,
+                    controller_dir=c_dir,
+                )
+            except ValueError:
+                blocked = True
+            assert blocked, "expected ValueError when evaluating worktree missing owner marker"
+            marker.write_text(saved, encoding="utf-8")
+            abort_worktree_session(w_repo, controller_dir=c_dir, from_controller=True)
+            return "evaluate_worktree_session refused unowned worktree before eval/promotion"
+
+        _record(outcomes, "v0.8.4 Trust Boundary", "Worktree evaluate enforces ownership before eval/promote", check_v084_worktree_eval_requires_ownership)
+
+        def check_v084_auto_test_helper_closure() -> str:
+            from crsi_kit.loop_runner import _capture_protected_test_hashes
+
+            tc_repo = root / "V084AutoTestDeps"
+            (tc_repo / "tests").mkdir(parents=True)
+            (tc_repo / "scripts").mkdir(parents=True)
+            (tc_repo / "fixtures").mkdir(parents=True)
+            (tc_repo / "app.py").write_text("def f(): return 5\n", encoding="utf-8")
+            (tc_repo / "fixtures" / "gold.json").write_text('{"v": 5}\n', encoding="utf-8")
+            (tc_repo / "scripts" / "oracle.py").write_text(
+                "import json, pathlib\ndef g(): return json.loads(pathlib.Path('fixtures/gold.json').read_text())['v']\n",
+                encoding="utf-8",
+            )
+            (tc_repo / "tests" / "test_app.py").write_text(
+                "import unittest\nfrom app import f\nfrom scripts.oracle import g\nclass T(unittest.TestCase):\n    def test_f(self): self.assertEqual(f(), g())\n",
+                encoding="utf-8",
+            )
+            u_cmd = f'"{sys.executable}" -m unittest discover -s tests'
+            prot = _capture_protected_test_hashes(tc_repo, u_cmd)
+            assert "scripts/oracle.py" in prot and "fixtures/gold.json" in prot and "app.py" not in prot
+            return "test-imported helper (scripts/oracle.py) + fixture (fixtures/gold.json) auto-protected"
+
+        _record(outcomes, "v0.8.4 Trust Boundary", "Automatic test-imported helper & fixture closure", check_v084_auto_test_helper_closure)
 
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)

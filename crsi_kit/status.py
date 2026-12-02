@@ -33,11 +33,11 @@ ENVIRONMENT_NOTES_REL = Path(".crsi") / "environment.md"
 LOCAL_ENVIRONMENT_NOTES_REL = Path(".crsi_local") / "environment.md"
 MAX_NOTE_LINES = 40
 
-# Tools whose `--version` is fast and offline.
-VERSION_PROBE_TOOLS = ("python", "node", "npm", "git", "pytest", "gh")
+# Tools whose `--version` is native/in-process, fast, and offline.
+VERSION_PROBE_TOOLS = ("python", "node", "git", "pytest", "gh")
 # Tools that are only located on PATH, never executed: plugin wrappers may download
-# binaries on first run, and heavy Node CLIs (tsc/clasp/firebase/supabase) are slow or hit network.
-LOCATE_ONLY_TOOLS = ("tsc", "clasp", "gdrive", "gsheets", "gdocs", "firebase", "supabase")
+# binaries on first run, and heavy Node JS wrappers (npm/tsc/clasp/firebase/supabase) are slow on Windows or hit network.
+LOCATE_ONLY_TOOLS = ("npm", "tsc", "clasp", "gdrive", "gsheets", "gdocs", "firebase", "supabase")
 DEFAULT_TOOLS = VERSION_PROBE_TOOLS + LOCATE_ONLY_TOOLS
 PROBE_TIMEOUT_SECONDS = 3
 
@@ -71,6 +71,22 @@ def probe_tools(
             return name, {"installed": False, "path": None, "version": None, "probed": False}
         if name not in VERSION_PROBE_TOOLS:
             return name, {"installed": True, "path": path, "version": None, "probed": False}
+        if version_runner is _default_version_runner:
+            if name == "python":
+                return name, {
+                    "installed": True,
+                    "path": path,
+                    "version": f"Python {sys.version.split()[0]}",
+                    "probed": True,
+                }
+            if name == "pytest":
+                try:
+                    import importlib.metadata
+
+                    pv = importlib.metadata.version("pytest")
+                    return name, {"installed": True, "path": path, "version": f"pytest {pv}", "probed": True}
+                except Exception:  # noqa: BLE001
+                    pass
         try:
             version = version_runner(path) or None
         except (OSError, subprocess.SubprocessError):
