@@ -498,6 +498,136 @@ class TestWorktreeAndCache(unittest.TestCase):
             with file_lock(dead_lock, timeout=1.0, stale_seconds=0.01):
                 self.assertTrue(dead_lock.exists())
 
+    def test_v081_phase1_symlink_worktree_cleanup_git_list_fail_and_rollback_recovery(self) -> None:
+        """v0.8.1 Phase 1: worktree orphan sweep skips symlinks/junctions & git-list errors; failed rollback preserves backups."""
+        import os
+        import shutil
+        from unittest import mock
+
+        from crsi_kit import git_isolation
+        from crsi_kit.git_isolation import (
+            RollbackIncompleteError,
+            _promote_worktree_changes,
+            _remove_worktree,
+        )
+        from crsi_kit.loop_runner import _capture_manifest
+
+        if not shutil.which("git"):
+            self.skipTest("git not installed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "ImportantExternalData"
+            outside.mkdir()
+            outside_file = outside / "keep_me.txt"
+            outside_file.write_text("DO_NOT_DELETE\n", encoding="utf-8")
+
+            repo = root / "SafeRepo"
+            repo.mkdir()
+            (repo / "a.py").write_text("A = 1\n", encoding="utf-8")
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Test User"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "init"],
+            ):
+                subprocess.run(gcmd, cwd=repo, check=True, capture_output=True)
+
+            wt_root = repo / ".crsi_worktrees"
+            wt_root.mkdir()
+            wt_target = wt_root / "wt_active_tmp"
+            wt_target.mkdir()
+            wt_link = wt_root / "wt_orphan_link"
+
+            link_created = False
+            try:
+                os.symlink(outside, wt_link, target_is_directory=True)
+                link_created = True
+            except OSError:
+                if os.name == "nt":
+                    mk = subprocess.run(
+                        ["cmd", "/c", "mklink", "/J", str(wt_link), str(outside)],
+                        capture_output=True,
+                        text=True,
+                    )
+                    link_created = mk.returncode == 0
+
+            # 1. Symlink or Windows NTFS junction pointing outside repo MUST NOT delete external directory
+            if link_created:
+                _remove_worktree(repo, wt_target)
+                self.assertTrue(outside.exists(), "External symlink/junction target directory must never be deleted")
+                self.assertEqual(outside_file.read_text(encoding="utf-8"), "DO_NOT_DELETE\n")
+                # Clean up link safely without touching target
+                if wt_link.exists() or wt_link.is_symlink():
+                    try:
+                        wt_link.unlink()
+                    except OSError:
+                        os.rmdir(wt_link)
+
+            # 2. If `git worktree list` fails, orphan sweeping MUST be skipped (do not delete wt_* folders)
+            wt_keep = wt_root / "wt_unregistered_keep"
+            wt_keep.mkdir(parents=True, exist_ok=True)
+            (wt_keep / "marker.txt").write_text("KEEP\n", encoding="utf-8")
+            wt_target2 = wt_root / "wt_done_tmp"
+            wt_target2.mkdir(exist_ok=True)
+
+            real_run_git = git_isolation._run_git
+
+            def _failing_worktree_list(args: list[str], cwd: Path, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+                if args[:2] == ["worktree", "list"]:
+                    return subprocess.CompletedProcess(args, 128, b"", b"fatal: worktree list failed")
+                return real_run_git(args, cwd, **kwargs)  # type: ignore[arg-type]
+
+            with mock.patch.object(git_isolation, "_run_git", side_effect=_failing_worktree_list):
+                _remove_worktree(repo, wt_target2)
+            self.assertTrue(wt_keep.exists(), "Orphan sweep must be skipped when git worktree list fails")
+            self.assertEqual((wt_keep / "marker.txt").read_text(encoding="utf-8"), "KEEP\n")
+
+            # 3. Promotion failure + rollback failure preserves stage_dir backup & raises RollbackIncompleteError
+            main_proj = root / "PromoMain"
+            wt_proj = root / "PromoWt"
+            main_proj.mkdir()
+            wt_proj.mkdir()
+            (main_proj / "first.py").write_text("ORIG_FIRST\n", encoding="utf-8")
+            (main_proj / "second.py").write_text("ORIG_SECOND\n", encoding="utf-8")
+            (wt_proj / "first.py").write_text("NEW_FIRST\n", encoding="utf-8")
+            (wt_proj / "second.py").write_text("NEW_SECOND\n", encoding="utf-8")
+            (wt_proj / "nested" / "brand_new.py").parent.mkdir(parents=True)
+            (wt_proj / "nested" / "brand_new.py").write_text("NEW_FILE\n", encoding="utf-8")
+
+            main_before = _capture_manifest(main_proj)
+            changes = {"created": ["nested/brand_new.py"], "modified": ["first.py", "second.py"], "deleted": []}
+
+            real_copy2 = shutil.copy2
+            copy_calls = {"count": 0}
+
+            def _double_fail_copy2(src: object, dst: object, *args: object, **kwargs: object) -> object:
+                copy_calls["count"] += 1
+                dst_str = str(dst)
+                # Fail promoting second.py (after saving originals + promoting nested/brand_new.py + first.py)
+                if "second.py.crsi_promote_" in dst_str:
+                    raise OSError("Simulated disk error during promotion")
+                # Also fail restoring first.py during rollback
+                if dst_str.endswith("first.py") and "_promote_rollback_" in str(src):
+                    raise OSError("Simulated permission error during rollback")
+                return real_copy2(src, dst, *args, **kwargs)  # type: ignore[arg-type]
+
+            with mock.patch.object(git_isolation.shutil, "copy2", side_effect=_double_fail_copy2):
+                with self.assertRaises(RollbackIncompleteError) as ctx:
+                    _promote_worktree_changes(main_proj, wt_proj, changes, main_before)
+
+            err = ctx.exception
+            self.assertIn("first.py", err.unrecovered_paths)
+            backup_dir = Path(err.backup_dir)
+            self.assertTrue(backup_dir.is_dir(), "Recovery stage_dir must be preserved when rollback fails")
+            preserved_backups = list(backup_dir.glob("*first.py"))
+            self.assertEqual(len(preserved_backups), 1)
+            self.assertEqual(preserved_backups[0].read_text(encoding="utf-8"), "ORIG_FIRST\n")
+            # Newly created file & empty dir created before the failure were cleaned up cleanly
+            self.assertFalse((main_proj / "nested" / "brand_new.py").exists())
+            self.assertFalse((main_proj / "nested").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -803,7 +803,7 @@ class TestCoreSafety(unittest.TestCase):
                 real_copy2 = shutil.copy2
 
                 def _fail_on_b_promote(src: Path, dst: Path, *args: object, **kwargs: object) -> object:
-                    if Path(dst).resolve() == (wt_repo / "b.py").resolve() and Path(src).resolve().parent == wt2.resolve():
+                    if Path(src).resolve() == (wt2 / "b.py").resolve() and Path(dst).resolve().parent == wt_repo.resolve():
                         raise PermissionError("Simulated mid-promotion failure on b.py")
                     return real_copy2(src, dst, *args, **kwargs)
 

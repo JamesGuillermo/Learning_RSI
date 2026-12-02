@@ -50,6 +50,42 @@ WORKTREE_DIRNAME = ".crsi_worktrees"
 WORKTREE_STATE_FILENAME = ".crsi_worktree_state.json"
 
 
+class RollbackIncompleteError(RuntimeError):
+    """Raised when worktree promotion fails AND one or more files could not be restored."""
+
+    def __init__(
+        self,
+        unrecovered_paths: list[str],
+        backup_dir: Path,
+        original_error: Exception,
+    ) -> None:
+        self.unrecovered_paths = list(unrecovered_paths)
+        self.backup_dir = str(backup_dir)
+        self.original_error = original_error
+        paths_display = ", ".join(self.unrecovered_paths)
+        super().__init__(
+            f"Worktree promotion failed ({original_error}) and rollback was incomplete for: {paths_display}. "
+            f"Recovery backups were preserved at: {self.backup_dir}"
+        )
+
+
+def _is_link_or_junction(path: Path) -> bool:
+    """Return True for POSIX/Windows symlinks as well as Windows NTFS directory junctions."""
+    try:
+        if path.is_symlink():
+            return True
+    except OSError:
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if callable(is_junction):
+        try:
+            if is_junction():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def _now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -109,6 +145,8 @@ def _load_worktree_state(root: Path) -> dict[str, Any]:
 
 def _rmtree_with_retry(target: Path, attempts: int = 8) -> None:
     """Remove a directory tree with read-only clearing and transient Windows/OneDrive lock retries."""
+    if _is_link_or_junction(target):
+        return
 
     def _clear_readonly(func: Any, path_str: str, _exc: Any) -> None:
         try:
@@ -131,10 +169,11 @@ def _rmtree_with_retry(target: Path, attempts: int = 8) -> None:
         shutil.rmtree(target, ignore_errors=True)
 
 
-def _registered_worktree_paths(root: Path) -> set[Path]:
+def _registered_worktree_paths(root: Path) -> set[Path] | None:
+    """Return resolved paths of Git-registered worktrees, or None if git worktree list fails."""
     proc = _run_git(["worktree", "list", "--porcelain"], root, check=False)
     if proc.returncode != 0:
-        return set()
+        return None
     active: set[Path] = set()
     for line in proc.stdout.decode("utf-8", errors="replace").splitlines():
         if line.startswith("worktree "):
@@ -150,27 +189,37 @@ def _registered_worktree_paths(root: Path) -> set[Path]:
 def _remove_worktree(root: Path, wt_path: Path) -> None:
     try:
         wt_root = _ensure_storage_dir_safe(root, WORKTREE_DIRNAME, "Worktree storage directory")
-        confined = _ensure_within_root(wt_root, wt_path, "Worktree path")
+        wt_root_real = wt_root.resolve()
+        if _is_link_or_junction(wt_path):
+            return
+        confined = _ensure_within_root(wt_root_real, wt_path, "Worktree path")
     except ValueError:
         return
-    if confined.exists():
+    if confined.exists() and not _is_link_or_junction(confined):
         _run_git(["worktree", "remove", "--force", str(confined)], root, check=False)
-        if confined.exists():
+        if confined.exists() and not _is_link_or_junction(confined):
             _rmtree_with_retry(confined)
     _run_git(["worktree", "prune"], root, check=False)
 
-    # Also sweep any orphaned wt_* folders left behind by transient Windows/OneDrive/IDE locks
-    if wt_root.is_dir():
+    # Also sweep orphaned wt_* folders left behind by transient Windows/OneDrive/IDE locks,
+    # strictly skipping symlinks/junctions, out-of-root paths, and when Git worktree list fails.
+    if wt_root.is_dir() and not _is_link_or_junction(wt_root):
         active_paths = _registered_worktree_paths(root)
-        for child in list(wt_root.iterdir()):
-            if not child.is_dir() or not child.name.startswith("wt_"):
-                continue
-            try:
-                resolved_child = child.resolve()
-            except OSError:
-                continue
-            if resolved_child not in active_paths:
-                _rmtree_with_retry(resolved_child, attempts=4)
+        if active_paths is not None:
+            for child in list(wt_root.iterdir()):
+                if _is_link_or_junction(child):
+                    continue
+                if not child.is_dir() or not child.name.startswith("wt_"):
+                    continue
+                try:
+                    resolved_child = child.resolve()
+                    resolved_child.relative_to(wt_root_real)
+                except (OSError, ValueError):
+                    continue
+                if resolved_child == wt_root_real:
+                    continue
+                if resolved_child not in active_paths:
+                    _rmtree_with_retry(child, attempts=4)
     try:
         if wt_root.is_dir() and not any(wt_root.iterdir()):
             wt_root.rmdir()
@@ -406,9 +455,21 @@ def _promote_worktree_changes(
     backup_root = _ensure_storage_dir_safe(root_real, BACKUP_DIRNAME, "Backup directory")
     stage_dir = backup_root / f"_promote_rollback_{secrets.token_hex(4)}"
     stage_dir.mkdir(parents=True, exist_ok=True)
-    saved_originals: list[tuple[Path, Path]] = []
-    created_dests: list[Path] = []
+    saved_originals: list[tuple[str, Path, Path]] = []
+    created_dests: list[tuple[str, Path]] = []
+    created_dirs: list[Path] = []
     promoted: list[str] = []
+    preserve_stage_dir = False
+
+    def _track_missing_parents(parent_dir: Path) -> None:
+        missing: list[Path] = []
+        cur = parent_dir
+        while cur != root_real and not cur.exists():
+            missing.append(cur)
+            cur = cur.parent
+        for d in reversed(missing):
+            if d not in created_dirs:
+                created_dirs.append(d)
 
     try:
         idx = 0
@@ -416,45 +477,63 @@ def _promote_worktree_changes(
             if dst.exists():
                 bfile = stage_dir / f"{idx}_{dst.name}"
                 shutil.copy2(dst, bfile)
-                saved_originals.append((bfile, dst))
+                saved_originals.append((rel, bfile, dst))
                 idx += 1
         for rel, dst in to_delete:
             if dst.exists():
                 bfile = stage_dir / f"{idx}_{dst.name}"
                 shutil.copy2(dst, bfile)
-                saved_originals.append((bfile, dst))
+                saved_originals.append((rel, bfile, dst))
                 idx += 1
 
         for rel, src, dst in to_copy:
             existed_before = dst.exists()
+            _track_missing_parents(dst.parent)
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
+            tmp_dst = dst.parent / f".{dst.name}.crsi_promote_{secrets.token_hex(4)}.tmp"
+            try:
+                shutil.copy2(src, tmp_dst)
+                os.replace(tmp_dst, dst)
+            except Exception:
+                tmp_dst.unlink(missing_ok=True)
+                raise
             if not existed_before:
-                created_dests.append(dst)
+                created_dests.append((rel, dst))
             promoted.append(rel)
         for rel, dst in to_delete:
             dst.unlink(missing_ok=True)
             promoted.append(rel)
-    except Exception:
-        for created_path in reversed(created_dests):
+    except Exception as orig_exc:
+        rollback_failures: list[str] = []
+        for rel, created_path in reversed(created_dests):
             try:
                 created_path.unlink(missing_ok=True)
             except OSError:
-                pass
-        for bfile, orig_dst in reversed(saved_originals):
+                rollback_failures.append(rel)
+        for rel, bfile, orig_dst in reversed(saved_originals):
             try:
                 orig_dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(bfile, orig_dst)
             except OSError:
+                rollback_failures.append(rel)
+        for new_dir in reversed(created_dirs):
+            try:
+                if new_dir.is_dir() and not any(new_dir.iterdir()):
+                    new_dir.rmdir()
+            except OSError:
                 pass
+        if rollback_failures:
+            preserve_stage_dir = True
+            raise RollbackIncompleteError(rollback_failures, stage_dir, orig_exc) from orig_exc
         raise
     finally:
-        shutil.rmtree(stage_dir, ignore_errors=True)
-        try:
-            if backup_root.is_dir() and not any(backup_root.iterdir()):
-                backup_root.rmdir()
-        except OSError:
-            pass
+        if not preserve_stage_dir:
+            shutil.rmtree(stage_dir, ignore_errors=True)
+            try:
+                if backup_root.is_dir() and not any(backup_root.iterdir()):
+                    backup_root.rmdir()
+            except OSError:
+                pass
     return promoted
 
 
