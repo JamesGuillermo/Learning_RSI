@@ -1188,7 +1188,93 @@ def _fast_eval_regressed(
     return False
 
 
-def _backup_targets(project_root: Path, targets: list[Path]) -> dict[str, str]:
+def _stage_target_backups(
+    project_root: Path,
+    targets: list[Path],
+    stage_dir: Path,
+) -> tuple[dict[str, Path], dict[str, str]]:
+    """Copy declared targets into an isolated staging dir before baseline eval and record SHA-256 hashes."""
+    staged_sources: dict[str, Path] = {}
+    pre_eval_hashes: dict[str, str] = {}
+    for idx, target in enumerate(targets):
+        rel = _relative_display(project_root, target)
+        staged_file = stage_dir / f"{idx}_{target.name}"
+        shutil.copy2(target, staged_file)
+        staged_sources[rel] = staged_file
+        pre_eval_hashes[rel] = _sha256_file(staged_file)
+    return staged_sources, pre_eval_hashes
+
+
+def _find_mutated_targets(
+    project_root: Path,
+    targets: list[Path],
+    expected_hashes: dict[str, str],
+) -> list[str]:
+    """Return declared target relative paths modified, deleted, or turned into symlinks/reparse points."""
+    from crsi_kit.controller_store import _is_link_or_reparse
+
+    root_real = project_root.resolve()
+    mutated: list[str] = []
+    for target in targets:
+        rel = _relative_display(root_real, target)
+        raw_path = root_real / rel
+        if _is_link_or_reparse(raw_path) or not raw_path.is_file():
+            mutated.append(rel)
+            continue
+        try:
+            if _sha256_file(raw_path) != expected_hashes[rel]:
+                mutated.append(rel)
+        except OSError:
+            mutated.append(rel)
+    return mutated
+
+
+def _restore_targets_from_stage(
+    project_root: Path,
+    staged_sources: dict[str, Path],
+    expected_hashes: dict[str, str],
+) -> list[str]:
+    """Restore any declared targets modified or deleted during baseline evaluation from pre-eval staged copies."""
+    from crsi_kit.controller_store import _is_link_or_reparse
+
+    root_real = project_root.resolve()
+    restored: list[str] = []
+    for rel, staged_src in staged_sources.items():
+        raw_dest = root_real / rel
+        dest = _ensure_within_root(root_real, raw_dest, "Restore destination")
+        needs_restore = False
+        if _is_link_or_reparse(raw_dest):
+            needs_restore = True
+            try:
+                raw_dest.unlink()
+            except OSError:
+                raw_dest.rmdir()
+        elif not dest.is_file():
+            needs_restore = True
+        else:
+            try:
+                if _sha256_file(dest) != expected_hashes[rel]:
+                    needs_restore = True
+            except OSError:
+                needs_restore = True
+        if needs_restore:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(staged_src, dest)
+            restored.append(rel)
+    return restored
+
+
+def _is_eval_timeout(result: EvalResult) -> bool:
+    """Return True if an EvalResult represents a timed-out evaluator invocation."""
+    return result.exit_code == 124 and "evaluator_timeout" in (result.failure_signatures or [])
+
+
+def _backup_targets(
+    project_root: Path,
+    targets: list[Path],
+    *,
+    staged_sources: dict[str, Path] | None = None,
+) -> dict[str, str]:
     backup_root = _ensure_storage_dir_safe(project_root, BACKUP_DIRNAME, "Backup directory")
     if backup_root.exists():
         shutil.rmtree(backup_root)
@@ -1197,8 +1283,9 @@ def _backup_targets(project_root: Path, targets: list[Path]) -> dict[str, str]:
     mapping: dict[str, str] = {}
     for idx, target in enumerate(targets):
         rel = _relative_display(project_root, target)
+        src_file = staged_sources[rel] if staged_sources is not None and rel in staged_sources else target
         backup_file = backup_root / f"{idx}_{target.name}"
-        shutil.copy2(target, backup_file)
+        shutil.copy2(src_file, backup_file)
         mapping[rel] = str(backup_file)
     return mapping
 
@@ -1500,60 +1587,100 @@ def snapshot_baseline(
             data={"problem_id": problem_id, "target": target_display},
         )
 
-    evaluator_hashes = _capture_evaluator_hashes(root, resolved_eval_cmd)
-    protected_test_hashes = _capture_protected_test_hashes(root, resolved_eval_cmd)
-    if clean_fast_cmd:
-        evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
-        protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
-    inspected_paths = [root / rel for rel in sorted(set(evaluator_hashes) | set(protected_test_hashes))]
-    unresolved_dynamic = _detect_unresolved_dynamic_loads(root, inspected_paths)
-    manifest = _capture_manifest(root)
-    fast_baseline: EvalResult | None = None
-    if clean_fast_cmd:
-        fast_baseline, _ = _run_evaluator_with_cache(
-            root,
-            clean_fast_cmd,
-            timeout=int(fast_timeout),
-            manifest=manifest,
-            evaluator_hashes=evaluator_hashes,
-            use_cache=effective_cache,
-            extra_inputs=extra_inputs_map,
-        )
-    baseline, baseline_cache_hit = _run_evaluator_with_cache(
-        root,
-        resolved_eval_cmd,
-        timeout=timeout,
-        manifest=manifest,
-        evaluator_hashes=evaluator_hashes,
-        use_cache=effective_cache,
-        extra_inputs=extra_inputs_map,
-    )
-    backup_map = _backup_targets(root, resolved_targets)
+    with tempfile.TemporaryDirectory(prefix="crsi_stage_") as stage_tmp:
+        stage_dir = Path(stage_tmp)
+        staged_sources, pre_eval_hashes = _stage_target_backups(root, resolved_targets, stage_dir)
 
-    state = {
-        "created_at": _now_iso(),
-        "eval_cmd": resolved_eval_cmd,
-        "fast_eval_cmd": clean_fast_cmd,
-        "timeout": timeout,
-        "fast_timeout": int(fast_timeout),
-        "use_cache": effective_cache,
-        "cache_extra_inputs": extra_inputs_map,
-        "baseline_cache_hit": baseline_cache_hit,
-        "baseline_score": baseline.score,
-        "baseline_summary": baseline.summary,
-        "baseline_exit_code": baseline.exit_code,
-        "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
-        "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
-        "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
-        "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
-        "backups": backup_map,
-        "evaluator_hashes": evaluator_hashes,
-        "protected_test_hashes": protected_test_hashes,
-        "unresolved_dynamic_dependencies": unresolved_dynamic,
-        "manifest": manifest,
-    }
-    atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
-    save_snapshot_controller_session(root, state, resolved_targets, controller_dir=controller_dir)
+        evaluator_hashes = _capture_evaluator_hashes(root, resolved_eval_cmd)
+        protected_test_hashes = _capture_protected_test_hashes(root, resolved_eval_cmd)
+        if clean_fast_cmd:
+            evaluator_hashes.update(_capture_evaluator_hashes(root, clean_fast_cmd))
+            protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
+        inspected_paths = [root / rel for rel in sorted(set(evaluator_hashes) | set(protected_test_hashes))]
+        unresolved_dynamic = _detect_unresolved_dynamic_loads(root, inspected_paths)
+        manifest = _capture_manifest(root)
+        fast_baseline: EvalResult | None = None
+        try:
+            if clean_fast_cmd:
+                fast_baseline, _ = _run_evaluator_with_cache(
+                    root,
+                    clean_fast_cmd,
+                    timeout=int(fast_timeout),
+                    manifest=manifest,
+                    evaluator_hashes=evaluator_hashes,
+                    use_cache=effective_cache,
+                    extra_inputs=extra_inputs_map,
+                )
+                mutated_fast = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
+                if mutated_fast:
+                    _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
+                    raise RuntimeError(
+                        "Fast baseline evaluator modified declared target file(s) during snapshot initialization "
+                        f"({', '.join(mutated_fast)}). Original target file(s) were restored; snapshot aborted."
+                    )
+                if _is_eval_timeout(fast_baseline):
+                    raise RuntimeError(
+                        f"Fast baseline evaluator timed out after {int(fast_timeout)}s; "
+                        "refusing to initialize snapshot with an invalid baseline."
+                    )
+            baseline, baseline_cache_hit = _run_evaluator_with_cache(
+                root,
+                resolved_eval_cmd,
+                timeout=timeout,
+                manifest=manifest,
+                evaluator_hashes=evaluator_hashes,
+                use_cache=effective_cache,
+                extra_inputs=extra_inputs_map,
+            )
+            mutated_full = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
+            if mutated_full:
+                _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
+                raise RuntimeError(
+                    "Baseline evaluator modified declared target file(s) during snapshot initialization "
+                    f"({', '.join(mutated_full)}). Original target file(s) were restored; snapshot aborted."
+                )
+            if _is_eval_timeout(baseline):
+                raise RuntimeError(
+                    f"Baseline evaluator timed out after {timeout}s; "
+                    "refusing to initialize snapshot with an invalid baseline."
+                )
+        except BaseException:
+            if _find_mutated_targets(root, resolved_targets, pre_eval_hashes):
+                _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
+            raise
+
+        backup_map = _backup_targets(root, resolved_targets, staged_sources=staged_sources)
+
+        state = {
+            "created_at": _now_iso(),
+            "eval_cmd": resolved_eval_cmd,
+            "fast_eval_cmd": clean_fast_cmd,
+            "timeout": timeout,
+            "fast_timeout": int(fast_timeout),
+            "use_cache": effective_cache,
+            "cache_extra_inputs": extra_inputs_map,
+            "baseline_cache_hit": baseline_cache_hit,
+            "baseline_score": baseline.score,
+            "baseline_summary": baseline.summary,
+            "baseline_exit_code": baseline.exit_code,
+            "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
+            "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
+            "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
+            "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
+            "backups": backup_map,
+            "evaluator_hashes": evaluator_hashes,
+            "protected_test_hashes": protected_test_hashes,
+            "unresolved_dynamic_dependencies": unresolved_dynamic,
+            "manifest": manifest,
+        }
+        atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+        save_snapshot_controller_session(
+            root,
+            state,
+            resolved_targets,
+            controller_dir=controller_dir,
+            backup_sources=staged_sources,
+        )
     emit_event(
         root,
         "snapshot",

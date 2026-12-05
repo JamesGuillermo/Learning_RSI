@@ -217,6 +217,7 @@ def save_snapshot_controller_session(
     resolved_targets: list[Path],
     *,
     controller_dir: str | Path | None = None,
+    backup_sources: dict[str, Path] | None = None,
 ) -> Path:
     """Persist authoritative HMAC-signed snapshot state + off-workspace target backups."""
     root_real = project_root.resolve()
@@ -233,8 +234,11 @@ def save_snapshot_controller_session(
     backup_hashes: dict[str, str] = {}
     for idx, target in enumerate(resolved_targets):
         rel = target.resolve().relative_to(root_real).as_posix()
+        src_file = backup_sources.get(rel, target) if backup_sources is not None else target
+        if _is_link_or_reparse(src_file) or not src_file.is_file():
+            raise StateTamperedError(f"Refusing to copy missing or symlinked snapshot backup source: {src_file}")
         c_bfile = bdir / f"{idx}_{target.name}"
-        shutil.copy2(target, c_bfile)
+        shutil.copy2(src_file, c_bfile)
         controller_backups[rel] = str(c_bfile)
         backup_hashes[rel] = _sha256_file(c_bfile)
 
