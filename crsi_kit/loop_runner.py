@@ -1327,19 +1327,28 @@ def _restore_targets(project_root: Path, backup_map: dict[str, str]) -> list[str
     return restored
 
 
+def _planned_backup_map(project_root: Path, targets: list[Path]) -> dict[str, str]:
+    """Compute and validate deterministic workspace backup paths before committing controller state."""
+    backup_root = _ensure_storage_dir_safe(project_root, BACKUP_DIRNAME, "Backup directory")
+    return {
+        _relative_display(project_root, target): str(backup_root / f"{idx}_{target.name}")
+        for idx, target in enumerate(targets)
+    }
+
+
 def _cleanup_snapshot(
     project_root: Path,
     *,
     controller_dir: str | Path | None = None,
 ) -> None:
-    from crsi_kit.controller_store import clear_snapshot_controller_session
+    from crsi_kit.controller_store import _is_link_or_reparse, clear_snapshot_controller_session
 
     state_file = project_root / STATE_FILENAME
     backup_root = project_root / BACKUP_DIRNAME
-    if state_file.exists():
-        state_file.unlink()
-    if backup_root.exists():
-        shutil.rmtree(backup_root)
+    if state_file.exists() and not _is_link_or_reparse(state_file):
+        state_file.unlink(missing_ok=True)
+    if backup_root.exists() and not _is_link_or_reparse(backup_root):
+        shutil.rmtree(backup_root, ignore_errors=True)
     clear_snapshot_controller_session(project_root.resolve(), controller_dir=controller_dir)
 
 
@@ -1426,12 +1435,15 @@ def get_snapshot_status(
 
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
+    has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
     if not state_file.exists():
-        if has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
+        if has_ctrl:
             return {
                 "active": True,
                 "corrupt": True,
                 "tampered": True,
+                "incomplete": True,
+                "controller_verified": False,
                 "state_file": str(state_file),
                 "error": "Workspace .crsi_state.json missing while authoritative controller session is active",
             }
@@ -1442,22 +1454,31 @@ def get_snapshot_status(
         return {
             "active": True,
             "corrupt": True,
+            "controller_verified": False,
             "state_file": str(state_file),
             "error": str(exc),
         }
     tampered = False
+    incomplete = False
     tamper_error: str | None = None
-    if has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
+    if has_ctrl:
         try:
             verify_snapshot_controller_session(root, state, controller_dir=controller_dir)
         except StateTamperedError as exc:
             tampered = True
             tamper_error = str(exc)
+    else:
+        tampered = True
+        incomplete = True
+        tamper_error = (
+            "Workspace .crsi_state.json exists without a matching authoritative controller session "
+            "(incomplete or unauthorized state file)."
+        )
     backups = state.get("backups") or {}
     out: dict[str, Any] = {
         "active": True,
         "state_file": str(state_file),
-        "controller_verified": has_active_controller_session(root, "snapshot", controller_dir=controller_dir) and not tampered,
+        "controller_verified": has_ctrl and not tampered,
         "created_at": state.get("created_at"),
         "targets": list(backups.keys()),
         "eval_cmd": state.get("eval_cmd"),
@@ -1471,6 +1492,8 @@ def get_snapshot_status(
     }
     if tampered:
         out["tampered"] = True
+        if incomplete:
+            out["incomplete"] = True
         out["error"] = tamper_error
     return out
 
@@ -1489,7 +1512,15 @@ def abort_snapshot(
 
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
+    has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
     if from_controller:
+        if not state_file.exists() and not has_ctrl:
+            return {
+                "aborted": False,
+                "restored": [],
+                "from_controller": True,
+                "message": "No active snapshot to abort.",
+            }
         restored = restore_snapshot_from_controller(root, controller_dir=controller_dir)
         _cleanup_snapshot(root, controller_dir=controller_dir)
         emit_event(
@@ -1502,7 +1533,7 @@ def abort_snapshot(
         )
         return {"aborted": True, "restored": restored, "from_controller": True}
 
-    if not state_file.exists() and not has_active_controller_session(root, "snapshot", controller_dir=controller_dir):
+    if not state_file.exists() and not has_ctrl:
         return {"aborted": False, "restored": [], "message": "No active snapshot to abort."}
     state = _load_snapshot_state(root, controller_dir=controller_dir)
     restored = _restore_targets(root, state["backups"])
@@ -1649,7 +1680,8 @@ def snapshot_baseline(
                 _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
             raise
 
-        backup_map = _backup_targets(root, resolved_targets, staged_sources=staged_sources)
+        had_prior_session = state_file.exists() or has_ctrl
+        backup_map = _planned_backup_map(root, resolved_targets)
 
         state = {
             "created_at": _now_iso(),
@@ -1673,7 +1705,8 @@ def snapshot_baseline(
             "unresolved_dynamic_dependencies": unresolved_dynamic,
             "manifest": manifest,
         }
-        atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+        # Crash-consistent commit order: persist authoritative controller session + off-workspace backups FIRST,
+        # then materialize workspace backups and .crsi_state.json so partial workspace failures can roll back cleanly.
         save_snapshot_controller_session(
             root,
             state,
@@ -1681,6 +1714,13 @@ def snapshot_baseline(
             controller_dir=controller_dir,
             backup_sources=staged_sources,
         )
+        try:
+            _backup_targets(root, resolved_targets, staged_sources=staged_sources)
+            atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+        except BaseException:
+            if not had_prior_session:
+                _cleanup_snapshot(root, controller_dir=controller_dir)
+            raise
     emit_event(
         root,
         "snapshot",

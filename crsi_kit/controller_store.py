@@ -211,6 +211,25 @@ def _load_verified_envelope(
     return body
 
 
+def _prune_snapshot_backup_dirs(sdir: Path, *, keep_dir: Path | None = None) -> None:
+    """Remove abandoned/unreferenced controller backup dirs inside `sdir` without touching `keep_dir` or links."""
+    if not sdir.is_dir() or _is_link_or_reparse(sdir):
+        return
+    keep_resolved = keep_dir.resolve(strict=False) if keep_dir is not None else None
+    try:
+        children = list(sdir.iterdir())
+    except OSError:
+        return
+    for child in children:
+        if _is_link_or_reparse(child) or not child.is_dir():
+            continue
+        if child.name != "backups" and not child.name.startswith("backups_"):
+            continue
+        if keep_resolved is not None and child.resolve(strict=False) == keep_resolved:
+            continue
+        shutil.rmtree(child, ignore_errors=True)
+
+
 def save_snapshot_controller_session(
     project_root: Path,
     state: dict[str, Any],
@@ -219,39 +238,52 @@ def save_snapshot_controller_session(
     controller_dir: str | Path | None = None,
     backup_sources: dict[str, Path] | None = None,
 ) -> Path:
-    """Persist authoritative HMAC-signed snapshot state + off-workspace target backups."""
+    """Persist authoritative HMAC-signed snapshot state + off-workspace target backups crash-consistently."""
     root_real = project_root.resolve()
     ctrl_root = resolve_controller_dir(controller_dir)
     _prune_deleted_repo_sessions(ctrl_root)
     key = _load_or_create_hmac_key(ctrl_root)
     sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
-    bdir = sdir / "backups"
-    if bdir.exists() and not _is_link_or_reparse(bdir):
-        shutil.rmtree(bdir)
+    sdir.mkdir(parents=True, exist_ok=True)
+    bdir = sdir / f"backups_{secrets.token_hex(6)}"
     bdir.mkdir(parents=True, exist_ok=True)
 
     controller_backups: dict[str, str] = {}
     backup_hashes: dict[str, str] = {}
-    for idx, target in enumerate(resolved_targets):
-        rel = target.resolve().relative_to(root_real).as_posix()
-        src_file = backup_sources.get(rel, target) if backup_sources is not None else target
-        if _is_link_or_reparse(src_file) or not src_file.is_file():
-            raise StateTamperedError(f"Refusing to copy missing or symlinked snapshot backup source: {src_file}")
-        c_bfile = bdir / f"{idx}_{target.name}"
-        shutil.copy2(src_file, c_bfile)
-        controller_backups[rel] = str(c_bfile)
-        backup_hashes[rel] = _sha256_file(c_bfile)
+    try:
+        for idx, target in enumerate(resolved_targets):
+            rel = target.resolve().relative_to(root_real).as_posix()
+            src_file = backup_sources.get(rel, target) if backup_sources is not None else target
+            if _is_link_or_reparse(src_file) or not src_file.is_file():
+                raise StateTamperedError(f"Refusing to copy missing or symlinked snapshot backup source: {src_file}")
+            c_bfile = bdir / f"{idx}_{target.name}"
+            shutil.copy2(src_file, c_bfile)
+            controller_backups[rel] = str(c_bfile)
+            backup_hashes[rel] = _sha256_file(c_bfile)
 
-    body = {
-        "kind": "snapshot",
-        "repo_root": str(root_real),
-        "workspace_state_sha256": canonical_state_sha256(state),
-        "state": state,
-        "backup_hashes": backup_hashes,
-        "controller_backups": controller_backups,
-    }
-    envelope = {"body": body, "hmac": _sign_envelope(body, key)}
-    return atomic_write_text(sdir / "snapshot.json", json.dumps(envelope, indent=2) + "\n")
+        body = {
+            "kind": "snapshot",
+            "repo_root": str(root_real),
+            "workspace_state_sha256": canonical_state_sha256(state),
+            "state": state,
+            "backup_hashes": backup_hashes,
+            "controller_backups": controller_backups,
+        }
+        envelope = {"body": body, "hmac": _sign_envelope(body, key)}
+        rec_path = atomic_write_text(sdir / "snapshot.json", json.dumps(envelope, indent=2) + "\n")
+    except BaseException:
+        if bdir.exists() and not _is_link_or_reparse(bdir):
+            shutil.rmtree(bdir, ignore_errors=True)
+        try:
+            if sdir.is_dir() and not any(sdir.iterdir()):
+                sdir.rmdir()
+        except OSError:
+            pass
+        raise
+
+    # Only after the new snapshot.json is atomically committed, prune any previous/abandoned backup dirs.
+    _prune_snapshot_backup_dirs(sdir, keep_dir=bdir)
+    return rec_path
 
 
 def verify_snapshot_controller_session(
@@ -334,11 +366,9 @@ def clear_snapshot_controller_session(
 ) -> None:
     sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
     rec = sdir / "snapshot.json"
-    bdir = sdir / "backups"
     if rec.exists() and not _is_link_or_reparse(rec):
         rec.unlink(missing_ok=True)
-    if bdir.exists() and not _is_link_or_reparse(bdir):
-        shutil.rmtree(bdir, ignore_errors=True)
+    _prune_snapshot_backup_dirs(sdir, keep_dir=None)
     try:
         if sdir.is_dir() and not any(sdir.iterdir()):
             sdir.rmdir()

@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-05T18:19:23+08:00`
-- **Totals:** 55 entries (40 Accepted, 12 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-05T18:43:31+08:00`
+- **Totals:** 57 entries (41 Accepted, 13 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -63,6 +63,8 @@
 | SIM-0053 | `V084_PHASE3_TRIAL_SCAFFOLDER_48CHECK_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/status.py, examples/readiness_sim/run_readiness_sim.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/prepare_trial_workspaces.py, pyproject.toml, tests/test_v084_trial_scaffolder.py` | Add 1-command contaminant-free Arm A/B/C trial workspace cloner with external oracle (prepare_trial_workspaces.py), speed up crsi-status Windows CLI probing, expand readiness simulator to 48 checks, clarify external harness terminology, and bump version/docs to v0.8.4 | 3/3 self-eval (unit-only) checks passed (score=1.000) |
 | SIM-0054 | `V085_PREP_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `claudeOpus5opinion.md` | Remove external review scratch file claudeOpus5opinion.md before starting v0.8.5 hardening | 2/2 self-eval (fast-only) checks passed (score=1.000) |
 | SIM-0055 | `V085_PHASE1_SNAPSHOT_ORDERING` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/loop_runner.py, tests/test_v085_phase1_snapshot_ordering.py` | Stage pre-eval target backups before baseline evaluators in snapshot_baseline, fail closed and restore targets on baseline mutation/timeout/interruption, and mirror controller backups from verified staged files | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0056 | `V085_PHASE2_CRASH_CONSISTENCY` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v085_phase2_crash_consistency.py` | Use per-session controller backup dirs with post-commit pruning, controller-first commit ordering with rollback in snapshot_baseline and create_worktree_session, incomplete-state status detection, and idempotent controller recovery | 3/4 self-eval (full) checks passed (score=0.750) |
+| SIM-0057 | `V085_PHASE2_CRASH_CONSISTENCY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v085_phase2_crash_consistency.py` | Preserve status.py compatibility by keeping corrupt strictly for malformed/missing JSON while flagging unverified workspace state tampered+incomplete, alongside per-session backup dirs, controller-first commit rollback, and idempotent recovery | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -78,3 +80,4 @@
 - **SIM-0034** (`V080_PHASE2_CACHE_INDEX_LOCK` on `Gemini 4 Neon`): Add [tool.crsi] default eval config, 20MB streaming manifest hashing and runtime cache key, SHA-256 locked atomic-swap SQLite rebuild, and unified locked ledger mutations with PID-aware stale lock recovery — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
 - **SIM-0036** (`V080_PHASE3_MEMORY_CORRECTNESS` on `Gemini 4 Neon`): Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
 - **SIM-0045** (`V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` on `Gemini 4 Neon`): Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
+- **SIM-0056** (`V085_PHASE2_CRASH_CONSISTENCY` on `Gemini 4 Neon`): Use per-session controller backup dirs with post-commit pruning, controller-first commit ordering with rollback in snapshot_baseline and create_worktree_session, incomplete-state status detection, and idempotent controller recovery — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)

@@ -527,6 +527,8 @@ def get_worktree_status(
                 "active": True,
                 "corrupt": True,
                 "tampered": True,
+                "incomplete": True,
+                "controller_verified": False,
                 "state_file": str(state_file),
                 "error": "Workspace .crsi_worktree_state.json missing while authoritative controller session is active",
             }
@@ -534,8 +536,15 @@ def get_worktree_status(
     try:
         state = _load_worktree_state_raw(root)
     except ValueError as exc:
-        return {"active": True, "corrupt": True, "state_file": str(state_file), "error": str(exc)}
+        return {
+            "active": True,
+            "corrupt": True,
+            "controller_verified": False,
+            "state_file": str(state_file),
+            "error": str(exc),
+        }
     tampered = False
+    incomplete = False
     tamper_error: str | None = None
     if has_ctrl:
         try:
@@ -543,6 +552,13 @@ def get_worktree_status(
         except StateTamperedError as exc:
             tampered = True
             tamper_error = str(exc)
+    else:
+        tampered = True
+        incomplete = True
+        tamper_error = (
+            "Workspace .crsi_worktree_state.json exists without a matching authoritative controller session "
+            "(incomplete or unauthorized state file)."
+        )
     wt_path = Path(state["worktree_path"])
     out: dict[str, Any] = {
         "active": True,
@@ -560,6 +576,8 @@ def get_worktree_status(
     }
     if tampered:
         out["tampered"] = True
+        if incomplete:
+            out["incomplete"] = True
         out["error"] = tamper_error
     return out
 
@@ -575,6 +593,12 @@ def abort_worktree_session(
     state_file = root / WORKTREE_STATE_FILENAME
     has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir)
     if from_controller:
+        if not state_file.exists() and not has_ctrl:
+            return {
+                "aborted": False,
+                "from_controller": True,
+                "message": "No active worktree session to abort.",
+            }
         state = load_controller_worktree_state(root, controller_dir=controller_dir)
         wt_path = Path(state["worktree_path"])
         _cleanup_worktree_state(
@@ -671,6 +695,7 @@ def create_worktree_session(
     wt_path = (wt_root / session_id).resolve()
 
     _run_git(["worktree", "add", "--detach", str(wt_path), "HEAD"], root)
+    ctrl_committed = False
     try:
         _write_worktree_owner_marker(wt_path, session_id, root)
         # Mirror current uncommitted tracked changes from main working tree into worktree
@@ -711,34 +736,51 @@ def create_worktree_session(
             else None
         )
         baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
-    except Exception:
-        _remove_worktree(root, wt_path)
-        raise
 
-    state = {
-        "created_at": _now_iso(),
-        "session_id": session_id,
-        "worktree_path": str(wt_path),
-        "head_sha": head_sha,
-        "eval_cmd": eval_cmd,
-        "fast_eval_cmd": clean_fast_cmd,
-        "timeout": int(timeout),
-        "fast_timeout": int(fast_timeout),
-        "baseline_score": baseline.score,
-        "baseline_summary": baseline.summary,
-        "baseline_exit_code": baseline.exit_code,
-        "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
-        "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
-        "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
-        "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
-        "evaluator_hashes": evaluator_hashes,
-        "protected_test_hashes": protected_test_hashes,
-        "unresolved_dynamic_dependencies": unresolved_dynamic,
-        "baseline_manifest": baseline_manifest,
-        "main_manifest": main_manifest,
-    }
-    atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
-    save_worktree_controller_session(root, state, controller_dir=controller_dir)
+        state = {
+            "created_at": _now_iso(),
+            "session_id": session_id,
+            "worktree_path": str(wt_path),
+            "head_sha": head_sha,
+            "eval_cmd": eval_cmd,
+            "fast_eval_cmd": clean_fast_cmd,
+            "timeout": int(timeout),
+            "fast_timeout": int(fast_timeout),
+            "baseline_score": baseline.score,
+            "baseline_summary": baseline.summary,
+            "baseline_exit_code": baseline.exit_code,
+            "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
+            "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
+            "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
+            "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
+            "evaluator_hashes": evaluator_hashes,
+            "protected_test_hashes": protected_test_hashes,
+            "unresolved_dynamic_dependencies": unresolved_dynamic,
+            "baseline_manifest": baseline_manifest,
+            "main_manifest": main_manifest,
+        }
+        # Crash-consistent commit order: persist authoritative HMAC controller record FIRST,
+        # then write workspace .crsi_worktree_state.json with full rollback on failure.
+        save_worktree_controller_session(root, state, controller_dir=controller_dir)
+        ctrl_committed = True
+        atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
+    except BaseException:
+        if ctrl_committed:
+            _cleanup_worktree_state(
+                root,
+                wt_path,
+                expected_session_id=session_id,
+                raise_on_unowned=False,
+                controller_dir=controller_dir,
+            )
+        else:
+            _remove_worktree(
+                root,
+                wt_path,
+                expected_session_id=session_id,
+                raise_on_unowned=False,
+            )
+        raise
     emit_event(
         root,
         "snapshot",
