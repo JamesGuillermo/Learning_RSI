@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-05T20:52:22+08:00",
+  "updated_at": "2026-12-05T21:14:39+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2051,6 +2051,43 @@
       "files_changed": 6,
       "lines_added": 166,
       "lines_removed": 15,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0063",
+      "timestamp": "2026-12-05T21:14:39+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_CI_RUFF_UNUSED_IMPORT",
+      "stack_tags": [
+        "python",
+        "lint",
+        "ci"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "v0.8.5 CI lint fix",
+      "target": "tests/test_v085_phase4_trial_controls.py",
+      "rationale": "Remove unused init_ledger import in tests/test_v085_phase4_trial_controls.py to fix CI ruff F401 error",
+      "predicted_outcome": "ruff check passes with 0 errors and 4/4 full self-eval checks pass",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_v085_phase4_trial_controls.py]",
+      "eval_duration_ms": 90118,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 0,
+      "lines_removed": 1,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

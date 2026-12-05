@@ -25,7 +25,6 @@ from crsi_kit.sim_store import (
     append_entry,
     get_device_alias,
     global_lessons_path,
-    init_ledger,
     promote_lesson,
     query_global_lessons,
     record_global_lesson,

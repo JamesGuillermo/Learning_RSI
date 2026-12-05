@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-05T20:52:22+08:00`
-- **Totals:** 62 entries (45 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-05T21:14:39+08:00`
+- **Totals:** 63 entries (46 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -70,6 +70,7 @@
 | SIM-0060 | `V085_PHASE4B_PILOT_RESULTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `examples/real_transfer_trial/RESULTS.md` | Record genuine isolated N=1 pilot_subagent trial results (PILOT-N1-20261205) in RESULTS.md Section 3 with nullable tokens/cost (not collected) while keeping Human-Run Section 2 honestly Pending | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0061 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK | 3/4 self-eval (full) checks passed (score=0.750) |
 | SIM-0062 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5, and update README/SIMPLE_GUIDE/STEP_BY_STEP_PLAYBOOK | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0063 | `V085_CI_RUFF_UNUSED_IMPORT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `tests/test_v085_phase4_trial_controls.py` | Remove unused init_ledger import in tests/test_v085_phase4_trial_controls.py to fix CI ruff F401 error | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
