@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-05T18:43:31+08:00`
-- **Totals:** 57 entries (41 Accepted, 13 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-05T19:01:17+08:00`
+- **Totals:** 58 entries (42 Accepted, 13 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -65,6 +65,7 @@
 | SIM-0055 | `V085_PHASE1_SNAPSHOT_ORDERING` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/loop_runner.py, tests/test_v085_phase1_snapshot_ordering.py` | Stage pre-eval target backups before baseline evaluators in snapshot_baseline, fail closed and restore targets on baseline mutation/timeout/interruption, and mirror controller backups from verified staged files | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0056 | `V085_PHASE2_CRASH_CONSISTENCY` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v085_phase2_crash_consistency.py` | Use per-session controller backup dirs with post-commit pruning, controller-first commit ordering with rollback in snapshot_baseline and create_worktree_session, incomplete-state status detection, and idempotent controller recovery | 3/4 self-eval (full) checks passed (score=0.750) |
 | SIM-0057 | `V085_PHASE2_CRASH_CONSISTENCY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, tests/test_v085_phase2_crash_consistency.py` | Preserve status.py compatibility by keeping corrupt strictly for malformed/missing JSON while flagging unverified workspace state tampered+incomplete, alongside per-session backup dirs, controller-first commit rollback, and idempotent recovery | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0058 | `V085_PHASE3_WEB_STUDIO_SECURITY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_server.py, examples/readiness_sim/run_readiness_sim.py, tests/test_ui_and_sync.py, tests/test_v085_phase3_web_studio_security.py` | Authenticate Web Studio GET read endpoints (/api/state, /api/search, /api/advise, /api/stream) and root HTML via bootstrap launch URL + separate HttpOnly SameSite=Strict session cookie and X-CRSI-Token header, enforce strict localhost Host/Origin/Sec-Fetch-Site and 127.0.0.1 bind guards, preserve POST CSRF token enforcement and zero-manual-token browser UX, and add full Phase 3 regression tests | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

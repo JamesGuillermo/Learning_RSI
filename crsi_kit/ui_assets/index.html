@@ -864,7 +864,10 @@
       const params = new URLSearchParams({ q: q, include_global: "1", limit: "25" });
       if (verdictFilter !== "ALL") params.set("verdict", verdictFilter);
       try {
-        const resp = await fetch("/api/search?" + params.toString());
+        const resp = await fetch("/api/search?" + params.toString(), {
+          headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ },
+          credentials: "same-origin"
+        });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const data = await resp.json();
         if (seq !== searchRequestSeq) return;
@@ -959,7 +962,10 @@
         if (target) params.set("target", target);
         if (rationale) params.set("rationale", rationale);
         if (problemId) params.set("problem_id", problemId);
-        const resp = await fetch("/api/advise?" + params.toString());
+        const resp = await fetch("/api/advise?" + params.toString(), {
+          headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ },
+          credentials: "same-origin"
+        });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
         renderRiskReport(data, false);
@@ -1137,7 +1143,8 @@
     async function postAction(path) {
       const resp = await fetch(path, {
         method: "POST",
-        headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ }
+        headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ },
+        credentials: "same-origin"
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
@@ -1371,7 +1378,9 @@
       });
       es.onerror = () => {
         pill.className = "pill warn";
-        pill.textContent = "● Reconnecting...";
+        pill.textContent = es.readyState === EventSource.CLOSED
+          ? "● Session Locked — Reopen crsi-ui URL"
+          : "● Reconnecting...";
       };
     }
 

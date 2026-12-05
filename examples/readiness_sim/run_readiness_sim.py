@@ -876,19 +876,37 @@ def run_simulation() -> dict[str, object]:
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:
+                # Unauthenticated read endpoints must return 401
                 conn = http.client.HTTPConnection(host, port, timeout=5)
                 try:
                     conn.request("GET", "/api/state")
+                    unauth_r = conn.getresponse()
+                    unauth_r.read()
+                    assert unauth_r.status == 401, f"expected 401 on unauth /api/state, got {unauth_r.status}"
+
+                    conn.request("GET", "/api/stream")
+                    unauth_s = conn.getresponse()
+                    unauth_s.read()
+                    assert unauth_s.status == 401, f"expected 401 on unauth /api/stream, got {unauth_s.status}"
+
+                    # Bootstrap HttpOnly SameSite=Strict session cookie via /?token=...
+                    conn.request("GET", f"/?token={server.session_token}")
+                    boot = conn.getresponse()
+                    boot.read()
+                    assert boot.status == 303, f"expected 303 bootstrap redirect, got {boot.status}"
+                    cookie_hdr = {"Cookie": (boot.getheader("Set-Cookie") or "").split(";", 1)[0]}
+
+                    conn.request("GET", "/api/state", headers=cookie_hdr)
                     resp = conn.getresponse()
                     state = json.loads(resp.read().decode("utf-8"))
                     assert resp.status == 200 and state["project_name"] == "MiniWebApp"
                 finally:
                     conn.close()
 
-                # Verify SSE live stream push
+                # Verify SSE live stream push (authenticated via HttpOnly session cookie)
                 sse = http.client.HTTPConnection(host, port, timeout=5)
                 try:
-                    sse.request("GET", "/api/stream")
+                    sse.request("GET", "/api/stream", headers=cookie_hdr)
                     stream = sse.getresponse()
                     assert stream.status == 200
                     while True:
@@ -906,13 +924,14 @@ def run_simulation() -> dict[str, object]:
                 finally:
                     sse.close()
 
-                # Verify CSRF token enforcement (403 without token, 200 with token)
-                for tok, expected in ((None, 403), (server.session_token, 200)):
+                # Verify CSRF token enforcement (403 without token or cookie-only, 200 with X-CRSI-Token)
+                for hdrs, expected in (
+                    ({"Content-Length": "0"}, 403),
+                    ({"Content-Length": "0", **cookie_hdr}, 403),
+                    ({"Content-Length": "0", "X-CRSI-Token": server.session_token}, 200),
+                ):
                     c = http.client.HTTPConnection(host, port, timeout=10)
                     try:
-                        hdrs = {"Content-Length": "0"}
-                        if tok:
-                            hdrs["X-CRSI-Token"] = tok
                         c.request("POST", "/api/actions/run-eval", body=b"", headers=hdrs)
                         r = c.getresponse()
                         r.read()
@@ -923,7 +942,7 @@ def run_simulation() -> dict[str, object]:
                 server.shutdown()
                 server.server_close()
                 thread.join(timeout=3)
-            return "127.0.0.1 bind, live SSE push, 403/200 token security verified"
+            return "127.0.0.1 bind, 401 read auth, HttpOnly cookie SSE push, 403/200 POST CSRF verified"
 
         _record(outcomes, "Web Studio GUI", "Local server + live SSE + token security", check_web_studio_live_and_security)
 

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-05T18:43:31+08:00",
+  "updated_at": "2026-12-05T19:01:17+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1868,6 +1868,39 @@
       "files_changed": 4,
       "lines_added": 664,
       "lines_removed": 66,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0058",
+      "timestamp": "2026-12-05T19:01:17+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_PHASE3_WEB_STUDIO_SECURITY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_server.py, examples/readiness_sim/run_readiness_sim.py, tests/test_ui_and_sync.py, tests/test_v085_phase3_web_studio_security.py",
+      "rationale": "Authenticate Web Studio GET read endpoints (/api/state, /api/search, /api/advise, /api/stream) and root HTML via bootstrap launch URL + separate HttpOnly SameSite=Strict session cookie and X-CRSI-Token header, enforce strict localhost Host/Origin/Sec-Fetch-Site and 127.0.0.1 bind guards, preserve POST CSRF token enforcement and zero-manual-token browser UX, and add full Phase 3 regression tests",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000) across all unit tests, 48 readiness checks, and Phase 3 security regression tests",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 83399,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 986,
+      "lines_removed": 45,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

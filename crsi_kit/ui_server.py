@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import html as html_lib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -34,7 +35,19 @@ from crsi_kit.workspace_sync import export_community_lessons
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 TOKEN_PLACEHOLDER = "__CRSI_SESSION_TOKEN__"
+SESSION_COOKIE_NAME = "crsi_session"
+MAX_POST_BODY_BYTES = 65536
 UI_ASSETS_DIR = Path(__file__).resolve().parent / "ui_assets"
+_HTML_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'"
+)
 
 _FALLBACK_HTML = f"""<!DOCTYPE html>
 <html lang="en">
@@ -219,6 +232,47 @@ def _load_index_html(session_token: str) -> bytes:
     return rendered.encode("utf-8")
 
 
+def _render_unlock_html(error_msg: str = "") -> bytes:
+    """Minimal static unlock form containing zero project metadata or session secrets."""
+    err_html = (
+        f'<p class="err" role="alert">{html_lib.escape(error_msg)}</p>'
+        if error_msg
+        else ""
+    )
+    page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRSI Studio — Session Required</title>
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 460px; margin: 64px auto; padding: 0 18px; color: #0f172a; background: #f8fafc; }}
+    .card {{ background: #fff; border: 1px solid #dbe3ef; border-radius: 14px; padding: 24px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); }}
+    h1 {{ margin: 0 0 8px; font-size: 1.2rem; }}
+    p {{ color: #475569; font-size: 0.9rem; line-height: 1.5; }}
+    .err {{ color: #b91c1c; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; }}
+    label {{ display: block; font-size: 0.82rem; font-weight: 600; margin: 14px 0 6px; }}
+    input {{ width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: ui-monospace, monospace; font-size: 0.86rem; }}
+    button {{ margin-top: 12px; width: 100%; padding: 9px 14px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>CRSI Studio — Authentication Required</h1>
+    <p>Open the launch URL printed by <code>crsi-ui</code> in your terminal, or paste the session token below to unlock this local session.</p>
+    {err_html}
+    <form method="POST" action="/auth">
+      <label for="token">Session Token</label>
+      <input id="token" name="token" type="password" autocomplete="off" required placeholder="Paste crsi-ui session token" />
+      <button type="submit">Unlock Studio</button>
+    </form>
+  </div>
+</body>
+</html>
+"""
+    return page.encode("utf-8")
+
+
 class CRSIStudioServer(ThreadingHTTPServer):
     """Localhost-only ThreadingHTTPServer carrying project state & SSE shutdown signal."""
 
@@ -233,9 +287,13 @@ class CRSIStudioServer(ThreadingHTTPServer):
         probe: bool = True,
         poll_interval: float = 0.5,
     ) -> None:
+        bind_host = str(server_address[0]).strip()
+        if bind_host != DEFAULT_HOST:
+            raise ValueError(f"CRSIStudioServer must bind strictly to {DEFAULT_HOST}, got {bind_host!r}")
         self.project_dir = Path(project_dir).resolve()
         self.home_dir = Path(home_dir).resolve() if home_dir else None
         self.session_token = secrets.token_urlsafe(24)
+        self.cookie_token = secrets.token_urlsafe(24)
         self.poll_interval = max(0.05, float(poll_interval))
         self.stop_event = threading.Event()
         self.cached_tools: dict[str, dict[str, Any]] = {}
@@ -244,6 +302,11 @@ class CRSIStudioServer(ThreadingHTTPServer):
         if probe:
             # Probe local CLIs once in the background so server startup is instantaneous
             threading.Thread(target=self._populate_tools, daemon=True).start()
+
+    @property
+    def launch_url(self) -> str:
+        """One-click localhost URL carrying the bootstrap session token."""
+        return f"http://{DEFAULT_HOST}:{self.server_port}/?token={self.session_token}"
 
     def _populate_tools(self) -> None:
         try:
@@ -269,26 +332,160 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
         # Suppress noisy per-request stderr logs
         return
 
-    def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+    def _send_bytes(
+        self,
+        status: int,
+        content_type: str,
+        body: bytes,
+        *,
+        extra_headers: list[tuple[str, str]] | None = None,
+        is_html: bool = False,
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        if is_html:
+            self.send_header("Content-Security-Policy", _HTML_CSP)
+        for header_name, header_val in extra_headers or []:
+            self.send_header(header_name, header_val)
         self.end_headers()
-        self.wfile.write(body)
+        if body:
+            self.wfile.write(body)
 
     def _send_json(self, status: int, payload: Any) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._send_bytes(status, "application/json; charset=utf-8", body)
 
+    def _send_session_redirect(self, location: str = "/") -> None:
+        cookie_hdr = f"{SESSION_COOKIE_NAME}={self.server.cookie_token}; HttpOnly; SameSite=Strict; Path=/"
+        self._send_bytes(
+            HTTPStatus.SEE_OTHER,
+            "text/plain; charset=utf-8",
+            b"",
+            extra_headers=[
+                ("Set-Cookie", cookie_hdr),
+                ("Location", location),
+            ],
+        )
+
+    def _allowed_hosts(self) -> set[str]:
+        port = int(self.server.server_port)
+        allowed = {f"{DEFAULT_HOST}:{port}", f"localhost:{port}"}
+        if port == 80:
+            allowed.update({DEFAULT_HOST, "localhost"})
+        return allowed
+
+    def _validate_host_and_origin(self, *, is_post: bool, is_api: bool) -> bool:
+        """Guard against DNS rebinding, cross-origin, and cross-port browser requests."""
+        raw_hosts = self.headers.get_all("Host") or []
+        if len(raw_hosts) != 1:
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Missing or duplicate Host header"})
+            return False
+        host_val = raw_hosts[0].strip().lower()
+        if host_val not in self._allowed_hosts():
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Forbidden Host header"})
+            return False
+
+        raw_origins = self.headers.get_all("Origin") or []
+        if len(raw_origins) > 1:
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Duplicate Origin header"})
+            return False
+        if len(raw_origins) == 1:
+            origin_val = raw_origins[0].strip().lower()
+            if origin_val != f"http://{host_val}":
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Forbidden Origin header"})
+                return False
+
+        raw_sfs = self.headers.get_all("Sec-Fetch-Site") or []
+        if len(raw_sfs) > 1:
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Duplicate Sec-Fetch-Site header"})
+            return False
+        if len(raw_sfs) == 1:
+            sfs = raw_sfs[0].strip().lower()
+            allowed_sfs = {"same-origin"} if is_post else {"same-origin", "none"}
+            if is_api or is_post:
+                if sfs not in allowed_sfs:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cross-site or cross-port API request forbidden"})
+                    return False
+            else:
+                # Allow standard top-level document navigations (e.g. clicking the launch URL from a web terminal)
+                # while blocking cross-site/same-site subresource, iframe, fetch, or EventSource requests.
+                mode = (self.headers.get("Sec-Fetch-Mode") or "").strip().lower()
+                dest = (self.headers.get("Sec-Fetch-Dest") or "").strip().lower()
+                is_top_nav = mode == "navigate" and dest == "document"
+                if sfs not in allowed_sfs and not is_top_nav:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cross-site request forbidden"})
+                    return False
+        return True
+
+    def _extract_cookie(self, name: str) -> str:
+        for header in self.headers.get_all("Cookie") or []:
+            for part in header.split(";"):
+                if "=" not in part:
+                    continue
+                key, val = part.split("=", 1)
+                if key.strip() == name:
+                    return val.strip().strip('"')
+        return ""
+
+    def _has_valid_header_token(self) -> bool:
+        provided = (self.headers.get("X-CRSI-Token") or "").strip()
+        return bool(provided) and hmac.compare_digest(provided, self.server.session_token)
+
+    def _has_valid_session_cookie(self) -> bool:
+        provided = self._extract_cookie(SESSION_COOKIE_NAME)
+        return bool(provided) and hmac.compare_digest(provided, self.server.cookie_token)
+
+    def _require_read_auth(self) -> bool:
+        if self._has_valid_header_token() or self._has_valid_session_cookie():
+            return True
+        self._send_json(
+            HTTPStatus.UNAUTHORIZED,
+            {"error": "Authentication required: provide a valid session cookie or X-CRSI-Token header"},
+        )
+        return False
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
+        is_api = path.startswith("/api/")
+
+        if not self._validate_host_and_origin(is_post=False, is_api=is_api):
+            return
 
         if path in ("/", "/index.html"):
-            html = _load_index_html(self.server.session_token)
-            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html)
+            qs = parse_qs(parsed.query or "")
+            if "token" in qs:
+                provided = (qs.get("token") or [""])[0].strip()
+                if provided and hmac.compare_digest(provided, self.server.session_token):
+                    self._send_session_redirect("/")
+                    return
+                self._send_bytes(
+                    HTTPStatus.FORBIDDEN,
+                    "text/html; charset=utf-8",
+                    _render_unlock_html("Invalid session token. Open the launch URL printed by crsi-ui."),
+                    is_html=True,
+                )
+                return
+
+            if not (self._has_valid_session_cookie() or self._has_valid_header_token()):
+                self._send_bytes(
+                    HTTPStatus.UNAUTHORIZED,
+                    "text/html; charset=utf-8",
+                    _render_unlock_html(),
+                    is_html=True,
+                )
+                return
+
+            html_bytes = _load_index_html(self.server.session_token)
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html_bytes, is_html=True)
+            return
+
+        if is_api and not self._require_read_auth():
             return
 
         if path == "/api/state":
@@ -367,22 +564,70 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {path}"})
 
     def _require_valid_token(self) -> bool:
-        provided = (self.headers.get("X-CRSI-Token") or "").strip()
-        if not provided or not hmac.compare_digest(provided, self.server.session_token):
+        if not self._has_valid_header_token():
             self._send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid or missing X-CRSI-Token header"})
             return False
         return True
 
+    def _extract_auth_post_token(self, body_bytes: bytes) -> str:
+        header_tok = (self.headers.get("X-CRSI-Token") or "").strip()
+        if header_tok:
+            return header_tok
+        content_type = (self.headers.get("Content-Type") or "").lower()
+        body_text = body_bytes.decode("utf-8", errors="replace")
+        if "application/json" in content_type:
+            try:
+                parsed = json.loads(body_text)
+                if isinstance(parsed, dict):
+                    return str(parsed.get("token") or "").strip()
+            except json.JSONDecodeError:
+                return ""
+            return ""
+        form = parse_qs(body_text)
+        return (form.get("token") or [""])[0].strip()
+
     def do_POST(self) -> None:  # noqa: N802
-        # Drain optional request body safely so keep-alive connections stay clean
-        content_len = int(self.headers.get("Content-Length") or 0)
-        if content_len > 0:
-            self.rfile.read(min(content_len, 65536))
+        # Drain optional request body safely with strict bounds so keep-alive connections stay clean
+        raw_len = (self.headers.get("Content-Length") or "0").strip()
+        try:
+            content_len = int(raw_len)
+        except ValueError:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+            return
+        if content_len < 0:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+            return
+        if content_len > MAX_POST_BODY_BYTES:
+            self._send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "Request body too large"})
+            return
+        body_bytes = self.rfile.read(content_len) if content_len > 0 else b""
+
+        path = urlparse(self.path).path
+        is_api = path.startswith("/api/")
+        if not self._validate_host_and_origin(is_post=True, is_api=is_api):
+            return
+
+        if path == "/auth":
+            submitted = self._extract_auth_post_token(body_bytes)
+            if submitted and hmac.compare_digest(submitted, self.server.session_token):
+                self._send_session_redirect("/")
+                return
+            accept = (self.headers.get("Accept") or "").lower()
+            ctype = (self.headers.get("Content-Type") or "").lower()
+            if "application/json" in accept or "application/json" in ctype:
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid session token"})
+            else:
+                self._send_bytes(
+                    HTTPStatus.FORBIDDEN,
+                    "text/html; charset=utf-8",
+                    _render_unlock_html("Invalid session token. Copy the token printed by crsi-ui."),
+                    is_html=True,
+                )
+            return
 
         if not self._require_valid_token():
             return
 
-        path = urlparse(self.path).path
         root = self.server.project_dir
 
         if path == "/api/actions/run-eval":
@@ -457,9 +702,12 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
     def _handle_sse(self) -> None:
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-cache, no-store")
         self.send_header("Connection", "keep-alive")
         self.send_header("X-Accel-Buffering", "no")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
 
         last_fp: tuple[Any, ...] | None = None
@@ -537,12 +785,11 @@ def main(argv: list[str] | None = None) -> int:
         port=args.port,
         probe=not args.no_probe,
     )
-    actual_port = server.server_address[1]
-    url = f"http://{DEFAULT_HOST}:{actual_port}/"
-    print(f"CRSI Studio running at {url} (project: {server.project_dir})")
-    print("Press Ctrl+C to stop.")
+    launch_url = server.launch_url
+    print(f"CRSI Studio running at {launch_url} (project: {server.project_dir})")
+    print("Open the URL above (includes your local session token). Press Ctrl+C to stop.")
     if not args.no_open:
-        webbrowser.open(url)
+        webbrowser.open(launch_url)
     try:
         server.serve_forever(poll_interval=0.25)
     except KeyboardInterrupt:

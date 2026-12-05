@@ -373,25 +373,45 @@ class TestUiAndSync(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
 
-            def _get(path: str) -> tuple[int, str, bytes]:
+            def _get(path: str, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], bytes]:
                 conn = http.client.HTTPConnection(host, port, timeout=3)
                 try:
-                    conn.request("GET", path)
+                    conn.request("GET", path, headers=headers or {})
                     resp = conn.getresponse()
-                    return resp.status, resp.getheader("Content-Type", ""), resp.read()
+                    hdrs = {k.lower(): v for k, v in resp.getheaders()}
+                    return resp.status, hdrs, resp.read()
                 finally:
                     conn.close()
 
             try:
-                # 1. GET / injects session token
-                status_code, _ct, body = _get("/")
+                # 0. Unauthenticated requests to /, /api/state, and /api/stream are rejected with 401
+                code_root_unauth, _hdrs, body_unauth = _get("/")
+                self.assertEqual(code_root_unauth, 401)
+                self.assertNotIn(server.session_token, body_unauth.decode("utf-8"))
+                code_state_unauth, _hdrs, _body = _get("/api/state")
+                self.assertEqual(code_state_unauth, 401)
+                code_stream_unauth, _hdrs, _body = _get("/api/stream")
+                self.assertEqual(code_stream_unauth, 401)
+
+                # 1. Bootstrap via /?token=... sets HttpOnly SameSite=Strict session cookie and redirects to /
+                code_boot, boot_hdrs, _body = _get(f"/?token={server.session_token}")
+                self.assertEqual(code_boot, 303)
+                self.assertEqual(boot_hdrs.get("location"), "/")
+                set_cookie = boot_hdrs.get("set-cookie", "")
+                self.assertIn("crsi_session=", set_cookie)
+                self.assertIn("HttpOnly", set_cookie)
+                self.assertIn("SameSite=Strict", set_cookie)
+                cookie_header = {"Cookie": set_cookie.split(";", 1)[0]}
+
+                # 1b. Authenticated GET / injects session token
+                status_code, _hdrs, body = _get("/", headers=cookie_header)
                 self.assertEqual(status_code, 200)
                 html = body.decode("utf-8")
                 self.assertIn(server.session_token, html)
                 self.assertNotIn(TOKEN_PLACEHOLDER, html)
 
-                # 2. GET /api/state includes live snapshot diff and pipeline nodes
-                status_code, _ct, body = _get("/api/state")
+                # 2. Authenticated GET /api/state includes live snapshot diff and pipeline nodes
+                status_code, _hdrs, body = _get("/api/state", headers=cookie_header)
                 self.assertEqual(status_code, 200)
                 state = json.loads(body.decode("utf-8"))
                 self.assertEqual(state["project_name"], "StudioProj")
@@ -400,10 +420,10 @@ class TestUiAndSync(unittest.TestCase):
                 self.assertIn("+V = 2", state["live_diffs"][0]["diff"])
                 self.assertEqual(state["pipeline"]["edit_diff"]["status"], "running")
 
-                # 3. GET /api/stream delivers initial frame + live push when new event arrives
+                # 3. Authenticated GET /api/stream (via HttpOnly cookie) delivers initial frame + live push
                 sse_conn = http.client.HTTPConnection(host, port, timeout=5)
                 try:
-                    sse_conn.request("GET", "/api/stream")
+                    sse_conn.request("GET", "/api/stream", headers=cookie_header)
                     stream = sse_conn.getresponse()
                     self.assertEqual(stream.status, 200)
                     self.assertIn("text/event-stream", stream.getheader("Content-Type", ""))
@@ -426,8 +446,8 @@ class TestUiAndSync(unittest.TestCase):
                 finally:
                     sse_conn.close()
 
-                # 4. Unknown endpoint returns JSON 404
-                status_code, _ct, _body = _get("/api/nope")
+                # 4. Authenticated unknown endpoint returns JSON 404
+                status_code, _hdrs, _body = _get("/api/nope", headers=cookie_header)
                 self.assertEqual(status_code, 404)
             finally:
                 server.shutdown()
@@ -629,6 +649,12 @@ class TestUiAndSync(unittest.TestCase):
                 try:
                     qs = urlencode({"q": "cors_wildcard_guard", "include_global": "1", "limit": "5"})
                     conn.request("GET", f"/api/search?{qs}")
+                    unauth_resp = conn.getresponse()
+                    unauth_resp.read()
+                    self.assertEqual(unauth_resp.status, 401)
+
+                    auth_hdrs = {"X-CRSI-Token": server.session_token}
+                    conn.request("GET", f"/api/search?{qs}", headers=auth_hdrs)
                     resp = conn.getresponse()
                     data = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(resp.status, 200)
@@ -637,7 +663,7 @@ class TestUiAndSync(unittest.TestCase):
                     self.assertEqual(data["results"][0]["engine"], "sqlite_fts5")
 
                     qs_g = urlencode({"q": "supabase_rls_guard", "include_global": "1", "limit": "5"})
-                    conn.request("GET", f"/api/search?{qs_g}")
+                    conn.request("GET", f"/api/search?{qs_g}", headers=auth_hdrs)
                     resp_g = conn.getresponse()
                     data_g = json.loads(resp_g.read().decode("utf-8"))
                     self.assertEqual(resp_g.status, 200)
@@ -688,10 +714,22 @@ class TestUiAndSync(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
             thread.start()
             try:
-                # 1. Missing params -> 400
+                auth_hdrs = {"X-CRSI-Token": server.session_token}
+
+                # 0. Unauthenticated /api/advise -> 401
                 conn = http.client.HTTPConnection(host, port, timeout=5)
                 try:
-                    conn.request("GET", "/api/advise")
+                    conn.request("GET", "/api/advise?target=firestore.rules")
+                    resp = conn.getresponse()
+                    resp.read()
+                    self.assertEqual(resp.status, 401)
+                finally:
+                    conn.close()
+
+                # 1. Missing params (authenticated) -> 400
+                conn = http.client.HTTPConnection(host, port, timeout=5)
+                try:
+                    conn.request("GET", "/api/advise", headers=auth_hdrs)
                     resp = conn.getresponse()
                     err_body = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(resp.status, 400)
@@ -703,7 +741,7 @@ class TestUiAndSync(unittest.TestCase):
                 conn = http.client.HTTPConnection(host, port, timeout=5)
                 try:
                     qs = urlencode({"target": "src/formatters.py", "rationale": "Tidy helper docstring", "local_only": "1"})
-                    conn.request("GET", f"/api/advise?{qs}")
+                    conn.request("GET", f"/api/advise?{qs}", headers=auth_hdrs)
                     resp = conn.getresponse()
                     low = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(resp.status, 200)
@@ -722,7 +760,7 @@ class TestUiAndSync(unittest.TestCase):
                             "local_only": "1",
                         }
                     )
-                    conn.request("GET", f"/api/advise?{qs}")
+                    conn.request("GET", f"/api/advise?{qs}", headers=auth_hdrs)
                     resp = conn.getresponse()
                     high = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(resp.status, 200)
