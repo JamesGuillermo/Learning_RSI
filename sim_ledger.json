@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-05T20:32:38+08:00",
+  "updated_at": "2026-12-05T20:52:22+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1975,6 +1975,82 @@
       "files_changed": 1,
       "lines_added": 21,
       "lines_removed": 2,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0061",
+      "timestamp": "2026-12-05T20:47:14+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_PHASE5_READINESS_SIM_AND_RELEASE",
+      "stack_tags": [
+        "python",
+        "crsi",
+        "release"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "v0.8.5 Phase 5 release prep",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml",
+      "rationale": "Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK",
+      "predicted_outcome": "4/4 self-eval (full) checks pass including 52/52 readiness_sim checks and privacy hygiene",
+      "observed_outcome": "3/4 self-eval (full) checks passed (score=0.750)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.75,
+      "score_delta": -0.25,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 92945,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 6,
+      "lines_added": 166,
+      "lines_removed": 15,
+      "failure_signatures": [
+        "readiness_sim: exit=1 (26.2s): VERDICT: NEEDS FIXES BEFORE ROLLOUT | --------------------------------------------------…"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0062",
+      "timestamp": "2026-12-05T20:52:22+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_PHASE5_READINESS_SIM_AND_RELEASE",
+      "stack_tags": [
+        "python",
+        "crsi",
+        "release"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "v0.8.5 Phase 5 release prep (resolves SIM-0061)",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml",
+      "rationale": "Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5, and update README/SIMPLE_GUIDE/STEP_BY_STEP_PLAYBOOK",
+      "predicted_outcome": "4/4 self-eval (full) checks pass with 52/52 readiness_sim checks green",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 92362,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 166,
+      "lines_removed": 15,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

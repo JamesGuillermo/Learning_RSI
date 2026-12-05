@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-05T20:32:38+08:00`
-- **Totals:** 60 entries (44 Accepted, 13 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-05T20:52:22+08:00`
+- **Totals:** 62 entries (45 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -68,6 +68,8 @@
 | SIM-0058 | `V085_PHASE3_WEB_STUDIO_SECURITY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_server.py, examples/readiness_sim/run_readiness_sim.py, tests/test_ui_and_sync.py, tests/test_v085_phase3_web_studio_security.py` | Authenticate Web Studio GET read endpoints (/api/state, /api/search, /api/advise, /api/stream) and root HTML via bootstrap launch URL + separate HttpOnly SameSite=Strict session cookie and X-CRSI-Token header, enforce strict localhost Host/Origin/Sec-Fetch-Site and 127.0.0.1 bind guards, preserve POST CSRF token enforcement and zero-manual-token browser UX, and add full Phase 3 regression tests | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0059 | `V085_PHASE4A_TRIAL_CONTROLS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/controller_store.py, crsi_kit/init_project.py, crsi_kit/profiles.py, crsi_kit/setup_wizard.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/RESULTS.md, examples/real_transfer_trial/prepare_trial_workspaces.py` | Add CRSI_HOME resolve_home_dir override across crsi_kit, harden prepare_trial_workspaces.py with per-arm isolated_homes and controller_state, fresh single-commit git init, WAL/SHM/sync/CRSI-LEARNED-RULES stripping, TRIAL_RUNBOOK.json, and verify-isolation, harden record_trial.py with nullable metrics, provenance, and render-results, update PROTOCOL.md and RESULTS.md, and add tests/test_v085_phase4_trial_controls.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0060 | `V085_PHASE4B_PILOT_RESULTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `examples/real_transfer_trial/RESULTS.md` | Record genuine isolated N=1 pilot_subagent trial results (PILOT-N1-20261205) in RESULTS.md Section 3 with nullable tokens/cost (not collected) while keeping Human-Run Section 2 honestly Pending | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0061 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK | 3/4 self-eval (full) checks passed (score=0.750) |
+| SIM-0062 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5, and update README/SIMPLE_GUIDE/STEP_BY_STEP_PLAYBOOK | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -84,3 +86,4 @@
 - **SIM-0036** (`V080_PHASE3_MEMORY_CORRECTNESS` on `Gemini 4 Neon`): Add polarity-aware duplicate rejection guard, explicit resolves_ids lifecycle across index/status, sanitized promote_lesson rejecting Baseline entries, and custom --redact + --dry-run on community export — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
 - **SIM-0045** (`V082_PHASE1_OWNER_DEPS_HEAD_VERIFY` on `Gemini 4 Neon`): Add .crsi_worktree_owner.json ownership verification for orphan cleanup, deep package.json/Makefile/AST evaluator helper fingerprinting, and --verify-against-head-tests immutable verification — *Observed:* 2/3 self-eval (unit-only) checks passed (score=0.667)
 - **SIM-0056** (`V085_PHASE2_CRASH_CONSISTENCY` on `Gemini 4 Neon`): Use per-session controller backup dirs with post-commit pruning, controller-first commit ordering with rollback in snapshot_baseline and create_worktree_session, incomplete-state status detection, and idempotent controller recovery — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)
+- **SIM-0061** (`V085_PHASE5_READINESS_SIM_AND_RELEASE` on `Gemini 4 Neon`): Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)

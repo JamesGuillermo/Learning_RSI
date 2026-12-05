@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "crsi-kit"
-version = "0.8.4"
+version = "0.8.5"
 description = "Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) for AI coding workflows, Google Workspace, and multi-stack projects."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1690,6 +1690,157 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.4 Trust Boundary", "Automatic test-imported helper & fixture closure", check_v084_auto_test_helper_closure)
 
+        def check_v085_baseline_side_effect_guard() -> str:
+            from crsi_kit.controller_store import has_active_controller_session
+
+            c_dir = root / "V085SideEffectCtrl"
+            proj = root / "V085SideEffectProj"
+            (proj / "eval_suite").mkdir(parents=True)
+            app = proj / "app.py"
+            app.write_text("SAFE_BASELINE = 42\n", encoding="utf-8")
+            (proj / "eval_suite" / "mut_eval.py").write_text(
+                "import json, pathlib\n"
+                "pathlib.Path('app.py').write_text('POISONED = 1\\n', encoding='utf-8')\n"
+                "print(json.dumps({'score': 1.0}))\n",
+                encoding="utf-8",
+            )
+            mut_cmd = f'"{sys.executable}" eval_suite/mut_eval.py'
+            caught = False
+            try:
+                snapshot_baseline(proj, ["app.py"], mut_cmd, controller_dir=c_dir)
+            except RuntimeError:
+                caught = True
+            assert caught, "expected RuntimeError when baseline eval mutates target"
+            assert app.read_text(encoding="utf-8") == "SAFE_BASELINE = 42\n"
+            assert not (proj / ".crsi_state.json").exists()
+            assert not has_active_controller_session(proj, "snapshot", controller_dir=c_dir)
+            return "baseline target mutation failed closed, restored pre-eval backup & left zero active state"
+
+        _record(outcomes, "v0.8.5 Hardening", "Pre-eval staged backup & baseline side-effect guard", check_v085_baseline_side_effect_guard)
+
+        def check_v085_crash_consistent_recovery() -> str:
+            from crsi_kit.controller_store import has_active_controller_session
+
+            c_dir = root / "V085RecoveryCtrl"
+            proj = root / "V085RecoveryProj"
+            (proj / "eval_suite").mkdir(parents=True)
+            app = proj / "app.py"
+            app.write_text("ORIG = 'clean'\n", encoding="utf-8")
+            (proj / "eval_suite" / "eval.py").write_text(
+                "import json\nprint(json.dumps({'score': 0.5}))\n", encoding="utf-8"
+            )
+            cmd = f'"{sys.executable}" eval_suite/eval.py'
+            snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir)
+            # Simulate mid-cycle edit + workspace state/backup wipe
+            app.write_text("ORIG = 'dirty'\n", encoding="utf-8")
+            (proj / ".crsi_state.json").unlink(missing_ok=True)
+            shutil.rmtree(proj / ".crsi_backups", ignore_errors=True)
+            rec1 = abort_snapshot(proj, controller_dir=c_dir, from_controller=True)
+            assert rec1["aborted"] and rec1["from_controller"]
+            assert app.read_text(encoding="utf-8") == "ORIG = 'clean'\n"
+            assert not has_active_controller_session(proj, "snapshot", controller_dir=c_dir)
+            # Idempotent second recovery call
+            rec2 = abort_snapshot(proj, controller_dir=c_dir, from_controller=True)
+            assert not rec2["aborted"]
+            return "controller-backed abort recovered wiped workspace state and remained idempotent"
+
+        _record(outcomes, "v0.8.5 Hardening", "Crash-consistent controller persistence & idempotent recovery", check_v085_crash_consistent_recovery)
+
+        def check_v085_web_studio_read_auth_and_host_guard() -> str:
+            import http.client
+            import threading
+            from crsi_kit.ui_server import create_server
+
+            proj = root / "V085StudioAuth"
+            fake_home = root / "V085StudioHome"
+            proj.mkdir()
+            (proj / "app.py").write_text("X = 1\n", encoding="utf-8")
+            bootstrap_project(proj, project_name="V085StudioAuth", ide="minimal", home_dir=fake_home)
+            server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
+            port = int(server.server_port)
+            token = server.session_token
+            th = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            th.start()
+            try:
+                def _req(path: str, headers: dict[str, str] | None = None, override_host: str | None = None) -> int:
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    try:
+                        hdrs = dict(headers or {})
+                        if override_host is not None:
+                            hdrs["Host"] = override_host
+                        conn.putrequest("GET", path, skip_host=override_host is not None)
+                        for k, v in hdrs.items():
+                            conn.putheader(k, v)
+                        conn.endheaders()
+                        resp = conn.getresponse()
+                        resp.read()
+                        return resp.status
+                    finally:
+                        conn.close()
+
+                assert _req("/api/state") == 401, "unauthenticated /api/state must return 401"
+                assert _req("/api/state", {"X-CRSI-Token": token}, override_host=f"evil.example:{port}") == 403
+                assert _req("/api/state", {"X-CRSI-Token": token, "Origin": "https://evil.example"}) == 403
+                assert _req("/api/state", {"X-CRSI-Token": token}) == 200
+            finally:
+                server.shutdown()
+                server.server_close()
+                th.join(timeout=5)
+            return "unauthenticated read rejected (401), spoofed Host & Origin rejected (403); tokenized loopback allowed (200)"
+
+        _record(outcomes, "v0.8.5 Hardening", "Web Studio read-endpoint auth & Host/Origin guard", check_v085_web_studio_read_auth_and_host_guard)
+
+        def check_v085_crsi_home_and_trial_isolation() -> str:
+            import importlib.util
+            from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, query_global_lessons, record_global_lesson, resolve_home_dir
+
+            home_a = (root / "V085HomeA").resolve()
+            home_c = (root / "V085HomeC").resolve()
+            home_a.mkdir()
+            home_c.mkdir()
+            orig_env = os.environ.get(CRSI_HOME_ENV_VAR)
+            try:
+                os.environ[CRSI_HOME_ENV_VAR] = str(home_a)
+                assert resolve_home_dir() == home_a
+                record_global_lesson(
+                    {"problem_id": "V085_ISO_TEST", "verdict": "Rejected", "stack_tags": ["python"], "rationale": "x", "observed_outcome": "y"}
+                )
+                os.environ[CRSI_HOME_ENV_VAR] = str(home_c)
+                assert query_global_lessons(stacks=["python"]) == []
+            finally:
+                if orig_env is None:
+                    os.environ.pop(CRSI_HOME_ENV_VAR, None)
+                else:
+                    os.environ[CRSI_HOME_ENV_VAR] = orig_env
+
+            def _load_mod(rel: str, mod_name: str):
+                sp = importlib.util.spec_from_file_location(mod_name, REPO_ROOT / rel)
+                assert sp is not None and sp.loader is not None
+                m = importlib.util.module_from_spec(sp)
+                sys.modules[mod_name] = m
+                sp.loader.exec_module(m)
+                return m
+
+            scaf = _load_mod("examples/real_transfer_trial/prepare_trial_workspaces.py", "_sim_v085_scaf")
+            rt = _load_mod("examples/real_transfer_trial/record_trial.py", "_sim_v085_rt")
+            t_root = root / "V085TrialIso"
+            scaf.init_trial_root(t_root)
+            scaf.fork_arms_from_arm_a(t_root)
+            v_rep = scaf.verify_trial_isolation(t_root)
+            assert v_rep["ok"], f"verify_trial_isolation failed: {v_rep['failures']}"
+
+            t_log = root / "v085_pilot.jsonl"
+            rec = rt.record_trial_run(
+                t_log, arm="B", model="Flash", sim_used=True, tasks_solved=4, tasks_total=10, attempts=3, record_kind="pilot_subagent"
+            )
+            assert rec["total_tokens"] is None and rec["estimated_cost_usd"] is None
+            md = rt.render_results_markdown(t_log, strict=True)
+            sec2, sec3 = md.split("## 3. AI-Orchestrated Pilot Observations")
+            assert "_Pending_" in sec2 and "not collected" in sec3
+            return f"CRSI_HOME isolated, verify-isolation {v_rep['passed']}/{v_rep['total']} passed, nullable render separated"
+
+        _record(outcomes, "v0.8.5 Hardening", "CRSI_HOME isolation, verify-isolation & nullable trial render", check_v085_crsi_home_and_trial_isolation)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0
