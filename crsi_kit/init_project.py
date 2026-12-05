@@ -13,7 +13,7 @@ from typing import Any
 from crsi_kit.eval_cache import EVAL_CACHE_SIDE_FILES
 from crsi_kit.events import EVENTS_FILENAME, emit_event
 from crsi_kit.memory_index import INDEX_SIDE_FILES
-from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons
+from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons, resolve_home_dir
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 GITIGNORE_ENTRIES = (
@@ -483,7 +483,7 @@ def _merge_managed_block(path: Path, body: str, overwrite: bool) -> str:
 
 
 def _has_global_antigravity_rule(home_dir: str | Path | None = None) -> bool:
-    base = Path(home_dir).resolve() if home_dir else Path.home()
+    base = resolve_home_dir(home_dir)
     rule_path = base / ".gemini" / "config" / "rules" / "crsi-sim-protocol.md"
     try:
         return rule_path.exists()

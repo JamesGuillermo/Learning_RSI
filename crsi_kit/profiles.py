@@ -7,11 +7,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from crsi_kit.sim_store import resolve_home_dir
+
 PROFILES_REL_PATH = Path(".crsi") / "profiles.json"
 
 
 def profiles_path(home_dir: str | Path | None = None) -> Path:
-    base = Path(home_dir).resolve() if home_dir else Path.home()
+    base = resolve_home_dir(home_dir)
     return base / PROFILES_REL_PATH
 
 

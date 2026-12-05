@@ -20,9 +20,20 @@ from typing import Any, Callable, Iterator
 
 SCHEMA_VERSION = "1.2"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
+CRSI_HOME_ENV_VAR = "CRSI_HOME"
 GLOBAL_LESSONS_REL = Path(".crsi") / "lessons.jsonl"
 DEVICE_CONFIG_REL = Path(".crsi") / "device.json"
 LEDGER_LOCK_FILENAME = ".crsi_ledger.lock"
+
+
+def resolve_home_dir(home_dir: str | Path | None = None) -> Path:
+    """Resolve the effective CRSI user home directory (`explicit home_dir > $CRSI_HOME > Path.home()`)."""
+    if home_dir is not None and str(home_dir).strip():
+        return Path(str(home_dir).strip()).expanduser().resolve()
+    env_home = os.environ.get(CRSI_HOME_ENV_VAR, "").strip()
+    if env_home:
+        return Path(env_home).expanduser().resolve()
+    return Path.home().resolve()
 
 _SEMANTIC_PHRASE_MAP: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:turn\s+off|switch\s+off|disable|disabled|remove|drop|bypass|skip|ignore)\b", re.IGNORECASE), " concept_disable "),
@@ -57,7 +68,7 @@ def get_device_alias(home_dir: str | Path | None = None, *, explicit_alias: str 
     env_alias = os.environ.get("CRSI_DEVICE_ALIAS", "").strip()
     if env_alias:
         return _sanitize_device_alias(env_alias)
-    home = Path(home_dir).resolve() if home_dir else Path.home()
+    home = resolve_home_dir(home_dir)
     dev_file = home / DEVICE_CONFIG_REL
     try:
         if dev_file.exists():
@@ -1124,7 +1135,7 @@ GLOBAL_LESSONS_LOCK_FILENAME = ".crsi_lessons.lock"
 
 def global_lessons_path(home_dir: str | Path | None = None) -> Path:
     """Return path to the user-level sanitized cross-project lessons cache."""
-    base = Path(home_dir).resolve() if home_dir else Path.home()
+    base = resolve_home_dir(home_dir)
     return base / GLOBAL_LESSONS_REL
 
 

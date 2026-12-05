@@ -473,10 +473,9 @@ def export_global_lessons(
     home_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Export sanitized ~/.crsi/lessons.jsonl to a portable JSONL bundle for another device."""
-    from crsi_kit.sim_store import GLOBAL_LESSONS_REL, atomic_write_text
+    from crsi_kit.sim_store import atomic_write_text, global_lessons_path
 
-    home = Path(home_dir).resolve() if home_dir else Path.home()
-    src = home / GLOBAL_LESSONS_REL
+    src = global_lessons_path(home_dir)
     dest = Path(out_path).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
 

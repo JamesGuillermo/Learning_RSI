@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from crsi_kit.profiles import get_active_profile, import_from_cloud_config, list_profiles, save_profile, use_profile
+from crsi_kit.sim_store import resolve_home_dir
 
 SKILL_CONTENT = """---
 name: crsi-sim-loop
@@ -69,9 +70,9 @@ When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.
 """
 
 
-def install_antigravity_global(home_dir: Path | None = None) -> dict[str, str]:
+def install_antigravity_global(home_dir: str | Path | None = None) -> dict[str, str]:
     """Install global Antigravity skill and rule under ~/.gemini/config/."""
-    base = (home_dir or Path.home()) / ".gemini" / "config"
+    base = resolve_home_dir(home_dir) / ".gemini" / "config"
     skill_path = base / "skills" / "crsi-sim-loop" / "SKILL.md"
     rule_path = base / "rules" / "crsi-sim-protocol.md"
     skill_path.parent.mkdir(parents=True, exist_ok=True)
@@ -81,8 +82,8 @@ def install_antigravity_global(home_dir: Path | None = None) -> dict[str, str]:
     return {"skill": str(skill_path), "rule": str(rule_path)}
 
 
-def get_status(home_dir: Path | None = None, probe: bool = False) -> dict[str, object]:
-    home = home_dir or Path.home()
+def get_status(home_dir: str | Path | None = None, probe: bool = False) -> dict[str, object]:
+    home = resolve_home_dir(home_dir)
     skill_path = home / ".gemini" / "config" / "skills" / "crsi-sim-loop" / "SKILL.md"
     rule_path = home / ".gemini" / "config" / "rules" / "crsi-sim-protocol.md"
     profile_dir = home / ".crsi"

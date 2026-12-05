@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-05T19:01:17+08:00",
+  "updated_at": "2026-12-05T20:32:38+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -1901,6 +1901,80 @@
       "files_changed": 5,
       "lines_added": 986,
       "lines_removed": 45,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0059",
+      "timestamp": "2026-12-05T20:11:36+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_PHASE4A_TRIAL_CONTROLS",
+      "stack_tags": [
+        "python",
+        "crsi",
+        "trials"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "v0.8.5 Phase 4A trial controls hardening",
+      "target": "crsi_kit/controller_store.py, crsi_kit/init_project.py, crsi_kit/profiles.py, crsi_kit/setup_wizard.py, crsi_kit/sim_store.py, crsi_kit/status.py, crsi_kit/workspace_sync.py, examples/real_transfer_trial/PROTOCOL.md, examples/real_transfer_trial/RESULTS.md, examples/real_transfer_trial/prepare_trial_workspaces.py",
+      "rationale": "Add CRSI_HOME resolve_home_dir override across crsi_kit, harden prepare_trial_workspaces.py with per-arm isolated_homes and controller_state, fresh single-commit git init, WAL/SHM/sync/CRSI-LEARNED-RULES stripping, TRIAL_RUNBOOK.json, and verify-isolation, harden record_trial.py with nullable metrics, provenance, and render-results, update PROTOCOL.md and RESULTS.md, and add tests/test_v085_phase4_trial_controls.py",
+      "predicted_outcome": "4/4 self-eval (full) checks pass with all Phase 4A trial control tests green",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 12 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 94546,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 12,
+      "lines_added": 1490,
+      "lines_removed": 141,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0060",
+      "timestamp": "2026-12-05T20:32:38+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V085_PHASE4B_PILOT_RESULTS",
+      "stack_tags": [
+        "python",
+        "crsi",
+        "trials"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "v0.8.5 Phase 4B pilot results logging",
+      "target": "examples/real_transfer_trial/RESULTS.md",
+      "rationale": "Record genuine isolated N=1 pilot_subagent trial results (PILOT-N1-20261205) in RESULTS.md Section 3 with nullable tokens/cost (not collected) while keeping Human-Run Section 2 honestly Pending",
+      "predicted_outcome": "4/4 self-eval (full) checks pass with privacy hygiene and Phase 4 docs tests green",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 98346,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 21,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

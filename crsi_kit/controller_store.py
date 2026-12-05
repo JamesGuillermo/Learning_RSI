@@ -24,7 +24,7 @@ import shutil
 import stat
 from typing import Any
 
-from crsi_kit.sim_store import atomic_write_text
+from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_write_text, resolve_home_dir
 
 CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
 KEY_FILENAME = "controller.key"
@@ -78,12 +78,19 @@ def canonical_state_sha256(state: dict[str, Any]) -> str:
 
 
 def resolve_controller_dir(controller_dir: str | Path | None = None) -> Path:
-    """Resolve the out-of-workspace controller root (`--controller-dir` > `$CRSI_CONTROLLER_DIR` > `~/.crsi`)."""
+    """Resolve the out-of-workspace controller root (`--controller-dir` > `$CRSI_CONTROLLER_DIR` > `$CRSI_HOME/.crsi` > `~/.crsi`)."""
     explicit = controller_dir or os.environ.get(CONTROLLER_ENV_VAR)
     if explicit and str(explicit).strip():
         raw = Path(str(explicit).strip())
     else:
-        raw = Path.home() / ".crsi"
+        env_home = os.environ.get(CRSI_HOME_ENV_VAR, "").strip()
+        if env_home:
+            raw_home = Path(env_home).expanduser()
+            if _is_link_or_reparse(raw_home):
+                raise StateTamperedError(f"Refusing to use symlink/junction CRSI_HOME directory: {raw_home}")
+            raw = raw_home / ".crsi"
+        else:
+            raw = resolve_home_dir() / ".crsi"
     if _is_link_or_reparse(raw):
         raise StateTamperedError(f"Refusing to use symlink/junction controller directory: {raw}")
     resolved = raw.resolve(strict=False)

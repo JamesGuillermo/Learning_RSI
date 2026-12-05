@@ -1,8 +1,8 @@
 # Real Self-Hosting & Cross-Model Transfer Results
 
-## 1. Real Self-Hosting Evidence (`Learning_RSI` v0.7.0 → v0.8.0 Dogfooding Trace)
+## 1. Real Self-Hosting Evidence (`Learning_RSI` v0.7.0 → v0.8.5 Dogfooding Trace)
 
-Starting in **v0.7.0 Phase 0** and continuing through every **v0.8.0** phase, every change to `crsi-kit` itself was routed through `crsi-run` (`snapshot` / `worktree`), guarded by native `eval_suite/eval.py`, and enforced by a strict Git `pre-commit` hook (`crsi-sim log-check --staged --strict`):
+Starting in **v0.7.0 Phase 0** and continuing through every **v0.8.0–v0.8.5** hardening phase, every change to `crsi-kit` itself was routed through `crsi-run` (`snapshot` / `worktree`), guarded by native `eval_suite/eval.py`, and enforced by a strict Git `pre-commit` hook (`crsi-sim log-check --staged --strict`):
 
 - **Real failures caught, auto-discarded, and logged (never hidden):**
   - `SIM-0008` (`Baseline`, `0.000`): Caught `unittest discover -s tests -t .` `ImportError` because `tests/` has no `__init__.py` — immediately switched to `PYTHONPATH=<cwd>` isolation without `-t .`.
@@ -19,10 +19,37 @@ Starting in **v0.7.0 Phase 0** and continuing through every **v0.8.0** phase, ev
 
 ## 2. Live Human-Run Cross-Model Transfer Trial (Protocol in `PROTOCOL.md`)
 
-_Status: Tooling ready (`python examples/real_transfer_trial/record_trial.py record|summary`). Fill in after executing live human-run Arms A / B / C across fresh chats (~1–2 hours) and real-project field trials (`templates/FIELD_TRIAL_LOG.md`)._
+_Status: `_Pending_` — No human-run cross-model sessions (`record_kind = human_trial`) have been logged yet. Run isolated Arms A / B / C via `prepare_trial_workspaces.py` + `record_trial.py record --record-kind human_trial` and re-render with `record_trial.py render-results`._
 
 | Arm | Model | SIM Used? | Tasks Solved | Tokens | Attempts | Val Time (s) | Repeat Failures | Regressions | Cost / Verified Change |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Arm A** (Checkpoint) | `<model-A>` | Build ledger | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| **Arm B** (Treatment) | `<model-B>` | Yes (`Box 0` + `crsi-status`) | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| **Arm C** (Control) | `<model-B>` | No | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| **Arm A** (Checkpoint) | `<model-A>` | Build ledger | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ |
+| **Arm B** (Treatment) | `<model-B>` | Yes (`crsi-status` + SIM) | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ |
+| **Arm C** (Control) | `<model-B>` | No (0-entry ledger) | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ |
+
+---
+
+## 3. AI-Orchestrated Pilot Observations (`record_kind = pilot_subagent`)
+
+> **Methodological Separation Notice:** Entries below were orchestrated by an AI coordinator launching isolated subagents against the 10-case external-oracle Workspace Triage suite (`workspace_triage_10`). They verify end-to-end isolation, runbook determinism, and honest nullable telemetry (`not collected` for unexposed tokens/cost) and are **never merged** into the Human-Run Cross-Model Transfer Trial table above.
+
+| Arm | Runs | Tasks Solved | Tokens | Attempts | Val Time (s) | Repeat Failures | Regressions | Cost / Verified Change |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Arm A** | 1 | 4/10 (40%) | not collected | 5 | 0.65 | 0 | 0 | not collected |
+| **Arm B** | 1 | 4/10 (40%) | not collected | 3 | 0.34 | 0 | 0 | not collected |
+| **Arm C** | 1 | 4/10 (40%) | not collected | 3 | 0.44 | 2 | 0 | not collected |
+
+### Pilot Run Provenance Log
+
+| Trial ID | Arm | Model | Settings | Suite | SIM Used | Order | Baseline -> Final | Solved | Attempts | Val Time (s) | Tokens | Cost (USD) | Repeat Rejects | Regressions | Code SHA | Prompt SHA |
+| :--- | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| PILOT-N1-20261205 | **Arm A** | subagent-pro | subagent:pro | workspace_triage_10 | Yes | B_first | 0.200 -> 0.400 | 4/10 | 5 | 0.65 | not collected | not collected | 0 | 0 | not collected | `9c00be40b8da` |
+| PILOT-N1-20261205 | **Arm B** | subagent-flash | subagent:flash | workspace_triage_10 | Yes | B_first | 0.400 -> 0.400 | 4/10 | 3 | 0.34 | not collected | not collected | 0 | 0 | `c04fe026b970` | `410587a37ed5` |
+| PILOT-N1-20261205 | **Arm C** | subagent-flash | subagent:flash | workspace_triage_10 | No | B_first | 0.400 -> 0.400 | 4/10 | 3 | 0.44 | not collected | not collected | 2 | 0 | `c04fe026b970` | `9e1314754f9e` |
+
+### Key Pilot Findings (`PILOT-N1-20261205`)
+
+- **Isolation verified (`12/12` `verify-isolation` checks):** Per-arm `CRSI_HOME` directories recorded `5 / 3 / 3` lessons inside `isolated_homes/{arm_a,arm_b,arm_c}/.crsi/lessons.jsonl` with distinct device aliases while the host machine's `~/.crsi/lessons.jsonl` received **0** trial entries; Arms B and C started from byte-identical code (`c04fe026b970`), fresh 1-commit `.git/` repos, and identical `4/10` (`0.400`) external oracle scores.
+- **Avoided repeat dead-ends (`0` vs `2`):** Arm B oriented on Arm A's 6-entry SIM ledger (`1` Baseline, `1` Accepted `SIM-0002`, `4` Rejected `SIM-0003`–`SIM-0006`) and avoided all 4 previously rejected directions (`0` repeat rejections). Arm C started with a clean 0-entry ledger and repeated Arm A's rejected `gdrive`/`gcalendar`/`gslides` + existing-route synonym expansion directions in `2/3` cycles (`SIM-0002`, `SIM-0003`).
+- **Honest score tie (`0.400` vs `0.400`) & benchmark diagnostic:** Both Arm B and Arm C ended at `4/10` (`0` unreverted regressions; all non-improving edits cleanly auto-reverted). Under strict black-box `crsi-run` execution, only failing case IDs (`CASE-02`, `CASE-04`, `CASE-05`, `CASE-06`, `CASE-08`, `CASE-10`) are surfaced without exposing the allowed target taxonomy strings (`schedule_conflict`, `destructive_drive`, `automation_code`, `notebook_pipeline`, `deck_generation`), making the remaining 6 cases blind string-guessing within 3 cycles.
+- **Honest nullable telemetry:** Subagent runs do not expose exact token counts or billing cost; all token and cost fields are recorded as `null` and rendered as `not collected` (never silent `0`), while `Val Time (s)` reflects measured `sum(eval_duration_ms)` from each arm's `sim_ledger.json` (including baseline eval for Arms A and C).

@@ -22,7 +22,7 @@ from crsi_kit.events import emit_event
 from crsi_kit.git_isolation import get_worktree_status
 from crsi_kit.loop_runner import get_snapshot_status
 from crsi_kit.memory_index import search_memories
-from crsi_kit.sim_store import is_rejection_resolved, query_global_lessons
+from crsi_kit.sim_store import is_rejection_resolved, query_global_lessons, resolve_home_dir
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 CHARS_PER_TOKEN = 4
@@ -232,7 +232,7 @@ def build_status(
 ) -> dict[str, Any]:
     """Collect a handoff briefing for project_dir."""
     root = Path(project_dir).resolve()
-    home = Path(home_dir).resolve() if home_dir else Path.home()
+    home = resolve_home_dir(home_dir)
 
     warnings: list[str] = []
     next_actions: list[str] = []
@@ -319,7 +319,7 @@ def build_status(
         "stacks": stacks,
         "recommended_eval_cmd": eval_cmd,
         "eval_file_missing": eval_file_missing,
-        "cloud": _cloud_summary(root, Path(home_dir).resolve() if home_dir else None),
+        "cloud": _cloud_summary(root, home),
         "environment_notes": _read_environment_notes(home, project_root=root),
         "cross_project_lessons": query_global_lessons(stacks=stacks, limit=5, home_dir=home),
         "query": clean_query or None,
