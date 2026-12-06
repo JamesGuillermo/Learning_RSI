@@ -1343,7 +1343,267 @@ def _build_cli() -> argparse.ArgumentParser:
     p_plan_clear.add_argument("--local", action="store_true", help="Clear only .crsi_local/active_plan.json")
     p_plan_clear.add_argument("--both", action="store_true", help="Clear both local and git-tracked plan pointers")
     p_plan_clear.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule = sub.add_parser("rule", help="Manage provenance-backed Conditional Rules (crsi_rules.jsonl)")
+    rule_sub = p_rule.add_subparsers(dest="rule_action", required=True)
+
+    p_rule_prop = rule_sub.add_parser("propose", help="Propose a new Conditional Rule backed by SIM-XXXX refs")
+    p_rule_prop.add_argument("--when", required=True, help="Trigger condition describing when the rule applies")
+    p_rule_prop.add_argument("--do", default="", dest="action_do", help="Recommended invariant or action")
+    p_rule_prop.add_argument("--avoid", default="", dest="action_avoid", help="Anti-pattern or failure mode to avoid")
+    p_rule_prop.add_argument("--because", required=True, help="Causal mechanism explaining why the rule holds")
+    p_rule_prop.add_argument(
+        "--exception",
+        action="append",
+        default=[],
+        dest="exceptions",
+        help="Explicit countercondition where rule does not apply (repeatable)",
+    )
+    p_rule_prop.add_argument(
+        "--source-ref",
+        action="extend",
+        nargs="+",
+        required=True,
+        dest="source_refs",
+        help="Verified SIM entry ID(s) in sim_ledger.json",
+    )
+    p_rule_prop.add_argument("--concept-tags", nargs="*", default=[], help="Abstract cross-domain concept tags")
+    p_rule_prop.add_argument("--stack-tags", nargs="*", default=[], help="Stack/platform tags")
+    p_rule_prop.add_argument("--path-patterns", nargs="*", default=[], help="Optional relative file path patterns")
+    p_rule_prop.add_argument("--proposed-by", default="", help="Proposer model/user/tool label")
+    p_rule_prop.add_argument("--supersedes", default=None, help="Optional prior rule_id replaced by this rule")
+    p_rule_prop.add_argument("--note", default="", dest="review_note", help="Optional note")
+    p_rule_prop.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_list = rule_sub.add_parser("list", help="List Conditional Rules in this project (or global store)")
+    p_rule_list.add_argument(
+        "--status",
+        default="all",
+        choices=("active", "candidate", "contested", "superseded", "archived", "all"),
+        help="Filter project rules by lifecycle status (default: all)",
+    )
+    p_rule_list.add_argument(
+        "--global",
+        action="store_true",
+        dest="include_global",
+        help="List sanitized global rules from $CRSI_HOME/.crsi/global_rules.jsonl",
+    )
+    p_rule_list.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_show = rule_sub.add_parser("show", help="Show a single Conditional Rule by rule_id")
+    p_rule_show.add_argument("rule_id", help="Rule identifier (e.g., RULE-0001)")
+    p_rule_show.add_argument("--history", action="store_true", help="Include full append-only event history")
+    p_rule_show.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_approve = rule_sub.add_parser("approve", help="Approve a candidate or contested rule into active status")
+    p_rule_approve.add_argument("rule_id", help="Rule identifier (e.g., RULE-0001)")
+    p_rule_approve.add_argument("--note", default="", dest="review_note", help="Reviewer rationale")
+    p_rule_approve.add_argument(
+        "--promote-global",
+        action="store_true",
+        help="Also export sanitized active rule to $CRSI_HOME/.crsi/global_rules.jsonl",
+    )
+    p_rule_approve.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_contest = rule_sub.add_parser("contest", help="Contest a rule with contradicting SIM-XXXX evidence")
+    p_rule_contest.add_argument("rule_id", help="Rule identifier (e.g., RULE-0001)")
+    p_rule_contest.add_argument(
+        "--source-ref",
+        action="extend",
+        nargs="+",
+        required=True,
+        dest="source_refs",
+        help="Contradicting SIM entry ID(s) in sim_ledger.json",
+    )
+    p_rule_contest.add_argument("--note", default="", dest="review_note", help="Explanation of countercondition")
+    p_rule_contest.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_super = rule_sub.add_parser("supersede", help="Supersede a rule with a replacement rule_id")
+    p_rule_super.add_argument("rule_id", help="Rule identifier being superseded")
+    p_rule_super.add_argument("--by", required=True, dest="by_rule_id", help="Replacement rule identifier")
+    p_rule_super.add_argument("--note", default="", dest="review_note", help="Reason for superseding")
+    p_rule_super.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_arch = rule_sub.add_parser("archive", help="Archive/retire a rule without erasing history")
+    p_rule_arch.add_argument("rule_id", help="Rule identifier to archive")
+    p_rule_arch.add_argument("--note", default="", dest="review_note", help="Deprecation/archival note")
+    p_rule_arch.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rule_val = rule_sub.add_parser("validate", help="Validate crsi_rules.jsonl integrity and SIM provenance")
+    p_rule_val.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
+
+
+def _handle_rule_cli(args: argparse.Namespace, ledger_path: Path) -> int:
+    from crsi_kit.rule_store import (
+        RuleJournalError,
+        approve_rule,
+        archive_rule,
+        contest_rule,
+        get_rule,
+        load_global_rules,
+        load_rules,
+        propose_rule,
+        supersede_rule,
+        validate_rule_journal,
+    )
+
+    project_dir = ledger_path.parent
+    ledger_name = ledger_path.name
+
+    def _fail(msg: str) -> int:
+        if args.as_json:
+            print(json.dumps({"error": msg}, indent=2, ensure_ascii=False))
+        else:
+            print(f"Rule error: {msg}", file=sys.stderr)
+        return 1
+
+    try:
+        if args.rule_action == "propose":
+            res = propose_rule(
+                project_dir,
+                when=args.when,
+                action_do=args.action_do,
+                action_avoid=args.action_avoid,
+                because=args.because,
+                source_refs=args.source_refs,
+                exceptions=args.exceptions,
+                stack_tags=args.stack_tags,
+                concept_tags=args.concept_tags,
+                path_patterns=args.path_patterns,
+                proposed_by=args.proposed_by,
+                supersedes=args.supersedes,
+                review_note=args.review_note,
+                ledger_name=ledger_name,
+            )
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                tag = "Duplicate proposal (reused existing)" if res.get("duplicate") else "Proposed"
+                print(f"{tag} {res['rule_id']} [{res['status']}]: when {res['when']}")
+            return 0
+
+        if args.rule_action == "list":
+            if args.include_global:
+                items = load_global_rules()
+            else:
+                items = load_rules(project_dir, status=args.status, ledger_name=ledger_name)
+            if args.as_json:
+                print(json.dumps(items, indent=2, ensure_ascii=False))
+            elif not items:
+                print("No Conditional Rules found.")
+            else:
+                for item in items:
+                    ev = item.get("evidence") or {}
+                    concepts = ", ".join((item.get("scope") or {}).get("concept_tags") or [])
+                    c_part = f" | concepts={concepts}" if concepts else ""
+                    print(
+                        f"[{item.get('status')}] {item.get('rule_id')} "
+                        f"(refs={len(item.get('source_refs') or [])}, tasks={ev.get('distinct_tasks', 0)}){c_part}\n"
+                        f"  when: {item.get('when')}"
+                    )
+            return 0
+
+        if args.rule_action == "show":
+            rule = get_rule(project_dir, args.rule_id, include_history=args.history, ledger_name=ledger_name)
+            if args.as_json:
+                print(json.dumps(rule, indent=2, ensure_ascii=False))
+            else:
+                print(f"{rule['rule_id']} [{rule['status']}]")
+                print(f"  when:       {rule['when']}")
+                if rule.get("action_do"):
+                    print(f"  do:         {rule['action_do']}")
+                if rule.get("action_avoid"):
+                    print(f"  avoid:      {rule['action_avoid']}")
+                print(f"  because:    {rule['because']}")
+                if rule.get("exceptions"):
+                    print(f"  exceptions: {'; '.join(rule['exceptions'])}")
+                print(f"  refs:       {', '.join(rule['source_refs'])}")
+                ev = rule.get("evidence") or {}
+                print(
+                    f"  evidence:   tasks={ev.get('distinct_tasks', 0)}, "
+                    f"blocking={ev.get('blocking_severity', 0)}, "
+                    f"max_neg_delta={ev.get('max_negative_delta', 0.0)}"
+                )
+                if args.history and rule.get("history"):
+                    print(f"  history:    {len(rule['history'])} event(s)")
+                    for ev_item in rule["history"]:
+                        print(f"    - {ev_item.get('event_id')} {ev_item.get('event_type')} ({ev_item.get('created_at')})")
+            return 0
+
+        if args.rule_action == "approve":
+            rule = approve_rule(
+                project_dir,
+                args.rule_id,
+                review_note=args.review_note,
+                promote_global=args.promote_global,
+                ledger_name=ledger_name,
+            )
+            if args.as_json:
+                print(json.dumps(rule, indent=2, ensure_ascii=False))
+            else:
+                extra = " (+ promoted globally)" if rule.get("promoted_global") else ""
+                print(f"Approved {rule['rule_id']} -> [{rule['status']}]{extra}")
+            return 0
+
+        if args.rule_action == "contest":
+            rule = contest_rule(
+                project_dir,
+                args.rule_id,
+                source_refs=args.source_refs,
+                review_note=args.review_note,
+                ledger_name=ledger_name,
+            )
+            if args.as_json:
+                print(json.dumps(rule, indent=2, ensure_ascii=False))
+            else:
+                print(f"Contested {rule['rule_id']} -> [{rule['status']}]")
+            return 0
+
+        if args.rule_action == "supersede":
+            rule = supersede_rule(
+                project_dir,
+                args.rule_id,
+                by_rule_id=args.by_rule_id,
+                review_note=args.review_note,
+                ledger_name=ledger_name,
+            )
+            if args.as_json:
+                print(json.dumps(rule, indent=2, ensure_ascii=False))
+            else:
+                print(f"Superseded {rule['rule_id']} -> [{rule['status']}] by {rule['superseded_by']}")
+            return 0
+
+        if args.rule_action == "archive":
+            rule = archive_rule(
+                project_dir,
+                args.rule_id,
+                review_note=args.review_note,
+                ledger_name=ledger_name,
+            )
+            if args.as_json:
+                print(json.dumps(rule, indent=2, ensure_ascii=False))
+            else:
+                print(f"Archived {rule['rule_id']} -> [{rule['status']}]")
+            return 0
+
+        if args.rule_action == "validate":
+            report = validate_rule_journal(project_dir, ledger_name=ledger_name)
+            if args.as_json:
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            elif report["valid"]:
+                print(
+                    f"Rule journal VALID ({report['rule_count']} rule(s), {report['event_count']} event(s))"
+                )
+            else:
+                print(f"Rule journal INVALID ({len(report['errors'])} error(s)):", file=sys.stderr)
+                for err in report["errors"]:
+                    print(f"  line {err['line']} [{err['code']}]: {err['message']}", file=sys.stderr)
+            return 0 if report["valid"] else 1
+    except (RuleJournalError, KeyError, FileNotFoundError, ValueError) as exc:
+        return _fail(str(exc))
+
+    return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1561,6 +1821,8 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"Cleared plan pointer(s): {', '.join(res['cleared']) or 'none'}")
             return 0
+    if args.command == "rule":
+        return _handle_rule_cli(args, Path(args.ledger).resolve())
     return 1
 
 

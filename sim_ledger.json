@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T11:39:33+08:00",
+  "updated_at": "2026-12-06T11:51:18+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2445,6 +2445,42 @@
       "reverted": false,
       "files_changed": 4,
       "lines_added": 1279,
+      "lines_removed": 4,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0074",
+      "timestamp": "2026-12-06T11:51:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_PHASE32_RULE_CLI_TESTS",
+      "stack_tags": [
+        "python",
+        "windows"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/sim_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_v090_rule_store.py",
+      "rationale": "Wire crsi-sim rule subcommands (propose, list, show, approve, contest, supersede, archive, validate) with --json support into crsi_kit/sim_store.py, add 10 regression & CLI contract tests in tests/test_v090_rule_store.py, and advance ACTIVE_PLAN.json to Phase 3.3.",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000), 10/10 rule store tests green, ruff clean",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 149331,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 860,
       "lines_removed": 4,
       "failure_signatures": [],
       "blocking_failures": [],
