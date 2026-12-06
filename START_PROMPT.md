@@ -6,8 +6,9 @@
 Before doing anything:
 1. Read `AGENTS.md` and `START_PROMPT.md`.
 2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
-3. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
-4. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, anything relevant to my task).
+3. If `crsi-status` shows an **Active plan**, open that exact plan file/phase instead of guessing open editor tabs; if it shows **HEAD status: verified clean**, skip redundant baseline evals.
+4. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
+5. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, active plan/phase, anything relevant to my task).
 Do NOT edit any files yet.
 ```
 

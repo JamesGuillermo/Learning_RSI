@@ -22,6 +22,7 @@ from crsi_kit.events import emit_event
 from crsi_kit.git_isolation import get_worktree_status
 from crsi_kit.loop_runner import get_snapshot_status
 from crsi_kit.memory_index import search_memories
+from crsi_kit.plan_store import load_active_plan
 from crsi_kit.sim_store import is_rejection_resolved, query_global_lessons, resolve_home_dir
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
@@ -106,6 +107,114 @@ def _find_git_root(start: Path) -> Path | None:
         if (candidate / ".git").exists():
             return candidate
     return None
+
+
+def _head_verification_status(
+    root: Path,
+    git_root: Path | None,
+    ledger_path: Path,
+) -> dict[str, Any]:
+    """Conservatively check if clean git HEAD already matches a full-verified Accepted SIM entry.
+
+    Never returns verified=True when the working tree is dirty, when code commits landed after the
+    last ledger commit, or when the last Accepted entry was only a fast-only check.
+    """
+    if git_root is None or git_root != root:
+        return {"available": False, "verified": False, "reason": "not_project_git_root"}
+    git_bin = shutil.which("git")
+    if not git_bin:
+        return {"available": False, "verified": False, "reason": "git_missing"}
+
+    def _git(args: list[str]) -> subprocess.CompletedProcess[str] | None:
+        try:
+            return subprocess.run(
+                [git_bin, *args],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    head_proc = _git(["rev-parse", "HEAD"])
+    if head_proc is None or head_proc.returncode != 0:
+        return {"available": False, "verified": False, "reason": "no_commits"}
+    head_full = head_proc.stdout.strip()
+    head_short = head_full[:7]
+
+    porcelain_proc = _git(["status", "--porcelain"])
+    if porcelain_proc is None or porcelain_proc.returncode != 0:
+        return {"available": True, "verified": False, "head_sha": head_short, "reason": "git_status_failed"}
+    if porcelain_proc.stdout.strip():
+        return {
+            "available": True,
+            "verified": False,
+            "clean": False,
+            "head_sha": head_short,
+            "reason": "dirty_working_tree",
+        }
+
+    if not ledger_path.is_file():
+        return {
+            "available": True,
+            "verified": False,
+            "clean": True,
+            "head_sha": head_short,
+            "reason": "no_ledger",
+        }
+
+    ledger_rel = ledger_path.name
+    last_ledger_proc = _git(["log", "-n", "1", "--format=%H", "--", ledger_rel])
+    if last_ledger_proc is None or last_ledger_proc.returncode != 0:
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "ledger_not_tracked"}
+    last_ledger_sha = last_ledger_proc.stdout.strip()
+    if not last_ledger_sha or last_ledger_sha != head_full:
+        return {
+            "available": True,
+            "verified": False,
+            "clean": True,
+            "head_sha": head_short,
+            "reason": "commits_after_last_sim_entry",
+        }
+
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+        entries = data.get("entries") or []
+    except (OSError, json.JSONDecodeError):
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "unreadable_ledger"}
+
+    if not entries or not isinstance(entries[-1], dict):
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "empty_ledger"}
+
+    latest = entries[-1]
+    verdict = str(latest.get("verdict") or "")
+    cand_score = latest.get("candidate_score")
+    exit_code = latest.get("eval_exit_code")
+    blocking = latest.get("blocking_failures") or []
+    observed = str(latest.get("observed_outcome") or "")
+
+    if verdict != "Accepted":
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": f"latest_verdict_{verdict.lower()}"}
+    if not isinstance(cand_score, (int, float)) or float(cand_score) < 1.0:
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "score_below_1"}
+    if exit_code not in (0, None) or blocking:
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "eval_errors"}
+    if "fast-only" in observed.lower():
+        return {"available": True, "verified": False, "clean": True, "head_sha": head_short, "reason": "fast_only_eval"}
+
+    return {
+        "available": True,
+        "verified": True,
+        "clean": True,
+        "head_sha": head_short,
+        "sim_id": str(latest.get("id") or ""),
+        "score": float(cand_score),
+        "observed": observed,
+        "reason": "head_matches_verified_sim",
+    }
 
 
 def _read_environment_notes(home: Path, project_root: Path | None = None) -> dict[str, Any]:
@@ -307,6 +416,20 @@ def build_status(
     if open_rejections:
         next_actions.append("Unresolved Rejected problems (check before proposing): " + ", ".join(open_rejections))
 
+    active_plan = load_active_plan(root)
+    if active_plan and active_plan.get("corrupt"):
+        warnings.append(
+            f"CORRUPT ACTIVE PLAN POINTER in {active_plan.get('pointer_file')}: {active_plan.get('error', 'invalid JSON')}"
+        )
+    elif active_plan and active_plan.get("status") != "completed":
+        plan_label = f"`{active_plan['plan_path']}` (Phase `{active_plan['current_phase']}`"
+        if active_plan.get("phase_title"):
+            plan_label += f" — {active_plan['phase_title']}"
+        plan_label += ")"
+        next_actions.insert(0 if not (snapshot.get("active") or worktree.get("active")) else len(next_actions), f"Active plan ready: open {plan_label}.")
+
+    head_verification = _head_verification_status(root, git_root, root / ledger_name)
+
     if not next_actions:
         next_actions.append(
             'Clean state — plan first, run `crsi-sim advise --target <files> --rationale "<plan>"`, then `crsi-run snapshot` (1–2 files) or `crsi-run worktree start` (new/3+ files).'
@@ -329,6 +452,8 @@ def build_status(
         "project_root": str(root),
         "git": git_info,
         "ledger": ledger,
+        "active_plan": active_plan,
+        "head_verification": head_verification,
         "snapshot": snapshot,
         "worktree": worktree,
         "stacks": stacks,
@@ -393,6 +518,24 @@ def _render_sections(
         )
     else:
         lines.append(f"- **Ledger:** {'invalid: ' + ledger['error'] if 'error' in ledger else 'not initialized'}")
+
+    active_plan = status.get("active_plan")
+    if isinstance(active_plan, dict):
+        if active_plan.get("corrupt"):
+            lines.append(f"- **Active plan:** ⚠️ CORRUPT (`{active_plan.get('pointer_file')}`)")
+        else:
+            title_part = f" — {_truncate(active_plan.get('phase_title'), 60)}" if active_plan.get("phase_title") else ""
+            missing_part = " ⚠️ file missing" if not active_plan.get("plan_exists") else ""
+            lines.append(
+                f"- **Active plan:** `{active_plan['plan_path']}` · Phase `{active_plan['current_phase']}` "
+                f"[{active_plan.get('status', 'pending')}]{title_part}{missing_part}"
+            )
+
+    head_ver = status.get("head_verification") or {}
+    if head_ver.get("verified"):
+        lines.append(
+            f"- **HEAD status:** verified clean ✅ (`{head_ver.get('head_sha')}` via `{head_ver.get('sim_id')}` — skip redundant baseline eval)"
+        )
 
     snap = status["snapshot"]
     if snap.get("corrupt"):

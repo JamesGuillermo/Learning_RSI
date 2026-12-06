@@ -56,6 +56,11 @@ crsi-init .
 - Use a high-reasoning model for Proposer/Selector decisions and `flash` / `flash_lite` subagents for fast batch checks and cross-model transfer verification.
 - Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
 - Use `/learn` to graduate proven fixes into permanent rules and `/schedule` for recurring evaluator checks.
+
+## 4. Safe Upgrades Across Versions & PCs (Zero Memory Loss)
+
+- Updating the `crsi-kit` package (`git pull` + `pip install -e . --no-deps --no-build-isolation`) **never** deletes project memory (`sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` Learned Rules, `eval_suite/eval.py`) or user memory (`~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`).
+- Inside each existing project, run `crsi-sim upgrade --dry-run` then `crsi-sim upgrade` (optionally `--refresh-templates`). It creates an automatic backup in `.crsi_local/upgrade_backups/`, rescues any legacy `.crsi_local/sim_ledger.json`, migrates schemas additively, and rebuilds disposable caches (`.crsi_index.sqlite`, `.crsi_eval_cache.json`). Never run `crsi-sim init --force` during an upgrade.
 """
 
 RULE_CONTENT = """# CRSI + Self-Improvement Memory (SIM) Global Protocol
@@ -67,6 +72,7 @@ When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.
 2. **State Hypothesis Before Editing:** Declare `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` for 1 focused change.
 3. **Evaluate & Log Empirically:** Snapshot before editing, run the concrete test/evaluator command (`crsi-run`), keep only verified improvements (default `--gate auto`: no regression at a 1.0 baseline, strict improvement otherwise), and log **both** `Accepted` and `Rejected` attempts to `sim_ledger.json`.
 4. **Workspace Safety:** Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
+5. **Safe Upgrades:** When upgrading `crsi-kit` on any PC, never run `crsi-sim init --force`; update the package and run `crsi-sim upgrade` inside each project to retain 100% of canonical memory (`sim_ledger.json`, `AGENTS.md` Learned Rules, `~/.crsi/*`).
 """
 
 

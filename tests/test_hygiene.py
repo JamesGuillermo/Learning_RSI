@@ -76,7 +76,10 @@ def iter_publishable_files(root: Path = REPO_ROOT) -> list[Path]:
             continue
         if len(rel.parts) == 1 and rel.name in IGNORED_ROOT_FILES:
             continue
-        if rel.as_posix() == "examples/real_transfer_trial/trial_runs.jsonl":
+        if rel.as_posix() in (
+            "examples/real_transfer_trial/trial_runs.jsonl",
+            "examples/cognitive_transfer_bench/bench_runs.jsonl",
+        ):
             continue
         if rel.name.startswith(".env"):
             continue

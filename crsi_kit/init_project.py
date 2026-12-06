@@ -31,6 +31,8 @@ GITIGNORE_ENTRIES = (
 VALID_IDES = ("all", "antigravity", "vscode", "cursor", "minimal")
 MANAGED_START = "<!-- crsi:start -->"
 MANAGED_END = "<!-- crsi:end -->"
+ALT_MANAGED_START = "<!-- CRSI-SIM:START -->"
+ALT_MANAGED_END = "<!-- CRSI-SIM:END -->"
 HOOK_START = "# --- crsi-sim-hook:start ---"
 HOOK_END = "# --- crsi-sim-hook:end ---"
 IDE_TARGET_KEYS: dict[str, tuple[str, ...]] = {
@@ -77,8 +79,9 @@ Copy-paste the prompts below whenever starting a new chat, switching AI models, 
 Before doing anything on {project_name} ({stack_str}):
 1. Read `AGENTS.md` and `START_PROMPT.md`.
 2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
-3. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
-4. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, anything relevant to my task).
+3. If `crsi-status` shows an **Active plan**, open that exact plan file/phase instead of guessing open editor tabs; if it shows **HEAD status: verified clean**, skip redundant baseline evals.
+4. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
+5. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, active plan/phase, anything relevant to my task).
 Do NOT edit any files yet.
 ```
 
@@ -456,30 +459,121 @@ def _write_if_needed(path: Path, content: str, overwrite: bool) -> bool:
     return True
 
 
+def _find_managed_span(text: str) -> tuple[int, int, str, str] | None:
+    """Locate either the default `<!-- crsi:start -->` or `<!-- CRSI-SIM:START -->` managed block."""
+    for start_marker, end_marker in (
+        (MANAGED_START, MANAGED_END),
+        (ALT_MANAGED_START, ALT_MANAGED_END),
+    ):
+        s_idx = text.find(start_marker)
+        if s_idx != -1:
+            e_idx = text.find(end_marker, s_idx + len(start_marker))
+            if e_idx != -1:
+                return (s_idx, e_idx + len(end_marker), start_marker, end_marker)
+    return None
+
+
 def _merge_managed_block(path: Path, body: str, overwrite: bool) -> str:
-    """Create or non-destructively merge a CRSI managed block into an existing rules file."""
+    """Create or non-destructively merge/update a CRSI managed block without wiping user prose or Learned Rules."""
     block = f"{MANAGED_START}\n{body.strip()}\n{MANAGED_END}\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists() or overwrite:
-        action = "overwritten" if path.exists() else "created"
+    if not path.exists():
         path.write_text(block, encoding="utf-8")
-        return action
+        return "created"
 
     existing = path.read_text(encoding="utf-8")
-    start_idx = existing.find(MANAGED_START)
-    end_idx = existing.find(MANAGED_END, start_idx + len(MANAGED_START)) if start_idx != -1 else -1
-    if start_idx != -1 and end_idx != -1:
-        end_after = end_idx + len(MANAGED_END)
+    span = _find_managed_span(existing)
+    if span is not None:
+        start_idx, end_after, start_marker, end_marker = span
         if end_after < len(existing) and existing[end_after] == "\n":
             end_after += 1
-        updated = existing[:start_idx] + block + existing[end_after:]
+        replacement = f"{start_marker}\n{body.strip()}\n{end_marker}\n"
+        updated = existing[:start_idx] + replacement + existing[end_after:]
         path.write_text(updated, encoding="utf-8")
         return "updated"
 
+    # Never wipe existing user rules or promoted <!-- CRSI-LEARNED-RULES:START --> blocks even when overwrite=True.
+    _ = overwrite
     prefix = existing.rstrip()
     merged = f"{prefix}\n\n{block}" if prefix else block
     path.write_text(merged, encoding="utf-8")
     return "merged"
+
+
+def refresh_managed_rules(
+    target_dir: str | Path,
+    *,
+    stacks: list[str] | None = None,
+    eval_cmd: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Safely refresh ONLY CRSI-managed protocol blocks in existing IDE rule files and .gitignore.
+
+    Strictly preserves `<!-- CRSI-LEARNED-RULES:START -->` blocks, custom user instructions,
+    `START_PROMPT.md`, and custom `eval_suite/eval.py` checks.
+    """
+    root = Path(target_dir).resolve()
+    detected_stacks = stacks if stacks is not None else detect_stacks(root)
+    resolved_eval_cmd = eval_cmd or recommend_eval_command(root, detected_stacks)
+    rule_body = _render_rule_body(detected_stacks, resolved_eval_cmd)
+
+    actions: dict[str, str] = {}
+    merged_targets = (
+        ("agents_md", root / "AGENTS.md"),
+        ("copilot_instructions", root / ".github" / "copilot-instructions.md"),
+    )
+    for key, path in merged_targets:
+        if not path.exists():
+            continue
+        existing = path.read_text(encoding="utf-8", errors="replace")
+        span = _find_managed_span(existing)
+        if span is not None:
+            start_idx, end_after, start_marker, end_marker = span
+            if end_after < len(existing) and existing[end_after] == "\n":
+                end_after += 1
+            replacement = f"{start_marker}\n{rule_body.strip()}\n{end_marker}\n"
+            candidate = existing[:start_idx] + replacement + existing[end_after:]
+            if candidate == existing:
+                actions[key] = "unchanged"
+            else:
+                if not dry_run:
+                    path.write_text(candidate, encoding="utf-8")
+                actions[key] = "would_update" if dry_run else "updated"
+        else:
+            actions[key] = "preserved_unmanaged"
+
+    standalone_targets = (
+        ("rule", root / ".agents" / "rules" / "crsi-sim.md", rule_body),
+        ("cursor_rule", root / ".cursor" / "rules" / "crsi-sim.mdc", _render_cursor_rule(rule_body)),
+    )
+    for key, path, content in standalone_targets:
+        if not path.exists():
+            continue
+        existing = path.read_text(encoding="utf-8", errors="replace")
+        if existing == content:
+            actions[key] = "unchanged"
+        else:
+            if not dry_run:
+                path.write_text(content, encoding="utf-8")
+            actions[key] = "would_update" if dry_run else "updated"
+
+    gitignore_path = root / ".gitignore"
+    before_gi = gitignore_path.read_text(encoding="utf-8") if gitignore_path.exists() else ""
+    existing_lines = before_gi.splitlines() if before_gi else []
+    missing_gi = [item for item in GITIGNORE_ENTRIES if item not in existing_lines]
+    if missing_gi:
+        if not dry_run:
+            _ensure_gitignore(root)
+        actions["gitignore"] = "would_update" if dry_run else "updated"
+    else:
+        actions["gitignore"] = "unchanged"
+
+    return {
+        "dry_run": bool(dry_run),
+        "detected_stacks": detected_stacks,
+        "recommended_eval_cmd": resolved_eval_cmd,
+        "actions": actions,
+    }
 
 
 def _has_global_antigravity_rule(home_dir: str | Path | None = None) -> bool:

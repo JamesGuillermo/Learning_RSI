@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.6`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.7`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -114,8 +114,11 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 4: Using Multiple PCs & Sharing Safely
+## Part 4: Upgrading Safely, Using Multiple PCs & Sharing
 
+- **Upgrading `crsi-kit` from any older version (`v0.5 / v0.6 / v0.7 / v0.8 → latest`, zero memory loss):**
+  1. In `Learning_RSI`: `git pull && pip install -e . --no-deps --no-build-isolation && crsi-setup --install-antigravity`.
+  2. In each project: `crsi-sim upgrade --dry-run` → `crsi-sim upgrade` *(add `--refresh-templates` to update managed IDE protocol blocks while keeping Learned Rules & `eval_suite/eval.py` untouched)*. Never run `crsi-sim init --force` during an upgrade. Full walkthrough: **[docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md)**.
 - **Moving to another PC (same project):**
   1. `git pull` — `sim_ledger.json` and `SIM_LEDGER.md` travel automatically with your repository.
   2. To avoid entry ID collisions when logging on two PCs offline before syncing, set `CRSI_ID_MODE=multi-device` (generates `SIM-<device>-<ts>-<rand4>` IDs) and combine ledgers anytime with:
@@ -143,7 +146,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.8.6`)
+## Part 5: Optional Power-User Reference (`v0.8.7`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
@@ -159,6 +162,8 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
 | **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
 | **Install / remove pre-commit reminder hook** | `crsi-init . --hooks` *(warn-only)* · `crsi-init . --hooks-strict` · `crsi-init . --uninstall-hooks` |
+| **Track active roadmap/plan across chat windows** | `crsi-sim plan set --file docs/plans/PLAN.md --phase 3.0` · `crsi-sim plan show` · `crsi-sim plan clear` *(surfaced automatically in `crsi-status` alongside conservative `HEAD` verification freshness)* |
+| **Safely upgrade a project from any older version** | `crsi-sim upgrade --dry-run` · `crsi-sim upgrade [--refresh-templates] [--json]` *(auto-backs up before migrating; preserves 100% of SIM memory, Learned Rules, `~/.crsi/*`, and `eval_suite/eval.py`)* |
 | **Upgrade an older v1.0/v1.1 ledger to v1.2** | `crsi-sim migrate` |
 | **Check risk advisor & ML holdout calibration** | `crsi-sim calibrate` *(compares rule baseline vs experimental temporal ML holdout)* |
 | **Prepare, verify & record live cross-model trial** | `python examples/real_transfer_trial/prepare_trial_workspaces.py init/fork-arms/verify-isolation --root <dir>` · `python examples/real_transfer_trial/record_trial.py record/summary/render-results` *(set `CRSI_HOME` & `CRSI_CONTROLLER_DIR` per arm)* |
@@ -177,4 +182,4 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 - **What if I intentionally need to edit `eval_suite/eval.py` or existing test files?**  
   Pass `--allow-eval-change` to `crsi-run evaluate` / `crsi-run worktree evaluate` (required even when the evaluator is listed in `--target`; adding *new* test files is allowed automatically for TDD).
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 54 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 57 readiness simulation checks).

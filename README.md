@@ -9,7 +9,8 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
-| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.6` power-user tools. |
+| **Upgrading an Older Version / Another PC** | [docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md) | `git pull` + `pip install -e . --no-deps --no-build-isolation`, then `crsi-sim upgrade` (100% zero memory loss, automatic backup). |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.7` power-user tools. |
 
 ---
 
@@ -130,7 +131,9 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 
 ```text
 ├── crsi_kit/
-│   ├── sim_store.py            # sim_ledger.json v1.2, semantic dup guard, multi-device IDs/merge, log-check, promote, calibrate
+│   ├── sim_store.py            # sim_ledger.json v1.2, semantic dup guard, multi-device IDs/merge, log-check, promote, calibrate, upgrade, plan
+│   ├── upgrader.py             # Backup-first zero-loss `crsi-sim upgrade` across v0.5–v0.8+ preserving ledger, Learned Rules & ~/.crsi/*
+│   ├── plan_store.py           # Cross-window Active Plan pointer (`docs/plans/ACTIVE_PLAN.json` + `.crsi_local/active_plan.json`)
 │   ├── harness_eval.py         # Agent harness evaluator (`AGENTS.md`/rules/prompts guardrails + optional --executor-cmd hook)
 │   ├── memory_index.py         # Disposable SQLite FTS5/BM25 local search index (.crsi_index.sqlite) + Python fallback
 │   ├── risk_advisor.py         # Explainable rule-based + BM25 pre-edit risk advisor (`crsi-sim advise`)
@@ -155,10 +158,14 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── gmail_calendar/         # Draft-only inbox triage & calendar overlap detector
 │   ├── drive_docs_slides/      # Markdown Docs & density-guarded Slides outline builder
 │   └── colab_notebooks/        # # %% Python -> .ipynb builder + local execution check
+├── docs/
+│   ├── UPGRADE_GUIDE.md        # Step-by-step zero-loss upgrade & multi-PC memory retention guide
+│   └── plans/                  # Git-tracked roadmap, active plan pointer (`ACTIVE_PLAN.json`) & sequential phase plans
 ├── examples/
-│   ├── real_transfer_trial/    # Honest self-hosting trace, prepare_trial_workspaces.py, record_trial.py & live protocol
+│   ├── cognitive_transfer_bench/ # Solvable 12-task held-out transfer suite (`transfer_engineering_12`), `gist_recall_6.json` & RESULTS.md
+│   ├── real_transfer_trial/    # Legacy `workspace_triage_10` harness, self-hosting trace, record_trial.py & live protocol
 │   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
-│   ├── readiness_sim/          # 54-check automated end-to-end readiness simulator & perf benchmark
+│   ├── readiness_sim/          # 57-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── experiments/
 │   └── latent_bridge/          # Optional isolated Plato's Key Orthogonal Procrustes research lab + Colab T4 runner
@@ -188,7 +195,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 - **Evaluator, Test-Helper & Controller State Integrity:** Local evaluator scripts, runner configs, `[tool.crsi.evaluator] protected_paths`, AND protected test files along with the transitive local helpers/fixtures they import are SHA-256 hashed at snapshot time and restored from `HEAD` under `--verify-against-head-tests` (failing closed if missing). Snapshot backups are persisted and HMAC-signed *before* baseline evaluation in a separate initializing slot (`snapshot_initializing.json`, preserving prior valid sessions on `--replace` and surviving forced process termination / `SIGKILL` / `TerminateProcess` with a baseline side-effect guard), then promoted atomically into active off-workspace session state (`$CRSI_CONTROLLER_DIR` > `$CRSI_HOME/.crsi/sessions/` > `~/.crsi/sessions/`; recover interrupted baselines or tampered workspace state idempotently via `crsi-run abort --from-controller`). Critical security failures emitted in `"blocking_failures": [...]` force `Rejected` + auto-revert regardless of aggregate score.
 - **Atomic Persistence, `CRSI_HOME` Isolation & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`$CRSI_HOME/.crsi/lessons.jsonl` or `~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs. Set `CRSI_HOME` to isolate user-level lessons, profiles, and controller defaults in trials or multi-tenant runs.
 - **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default; all `/api/*` read/write endpoints enforce session tokens plus Host/Origin/Fetch-Metadata checks).
-- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 54-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 57-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 

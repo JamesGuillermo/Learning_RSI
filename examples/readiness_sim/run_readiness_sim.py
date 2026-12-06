@@ -1958,6 +1958,125 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.6 Reliability", "Forced-kill interrupted baseline recovers exact target SHA-256", check_v086_forced_kill_interrupted_baseline_recovery)
 
+        # ------------------------------------------------------------------
+        # SUITE 9: v0.8.7 Zero-Loss Upgrade, Active Plan Handoff & Transfer Bench
+        # ------------------------------------------------------------------
+        def check_v087_zero_loss_upgrade() -> str:
+            from crsi_kit.sim_store import LEARNED_RULES_END, LEARNED_RULES_START, load_ledger
+            from crsi_kit.upgrader import upgrade_project
+
+            proj = root / "v087_upgrade_proj"
+            home_u = root / "v087_upgrade_home"
+            (proj / ".crsi_local").mkdir(parents=True)
+            (home_u / ".crsi").mkdir(parents=True)
+            (home_u / ".crsi" / "lessons.jsonl").write_text(
+                json.dumps({"problem_id": "UPG", "verdict": "Accepted", "rationale": "Keep global memory"}) + "\n",
+                encoding="utf-8",
+            )
+            learned = f"{LEARNED_RULES_START}\n## Learned Rules\n- **[SIM-0001 · `KEEP`]** Do: Stay safe\n{LEARNED_RULES_END}\n"
+            (proj / "AGENTS.md").write_text("# Custom\n<!-- crsi:start -->\nOld\n<!-- crsi:end -->\n\n" + learned, encoding="utf-8")
+            (proj / ".crsi_local" / "sim_ledger.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "project": "OldV06",
+                        "entries": [
+                            {
+                                "id": "SIM-0001",
+                                "timestamp": "2026-08-01T00:00:00+00:00",
+                                "problem_id": "KEEP",
+                                "model": "M",
+                                "context": "c",
+                                "target": "a.py",
+                                "rationale": "Stay safe",
+                                "predicted_outcome": "ok",
+                                "observed_outcome": "ok",
+                                "verdict": "Accepted",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rec = upgrade_project(proj, refresh_templates=True, home_dir=home_u)
+            assert rec["upgraded"] and rec["legacy_merged"] and rec["entries_after"] == 1
+            assert rec["learned_rules_preserved"] and rec["home_memory"]["lessons_count"] == 1
+            assert learned.strip() in (proj / "AGENTS.md").read_text(encoding="utf-8")
+            assert load_ledger(proj / "sim_ledger.json")["schema_version"] == "1.2"
+            return "v1.0 legacy ledger rescued, Learned Rules preserved, backup created"
+
+        _record(outcomes, "v0.8.7 Continuity & Bench", "Zero-loss crsi-sim upgrade preserves ledger & Learned Rules", check_v087_zero_loss_upgrade)
+
+        def check_v087_active_plan_and_head_freshness() -> str:
+            from crsi_kit.plan_store import set_active_plan
+            from crsi_kit.status import build_status, render_markdown
+
+            proj = root / "v087_plan_proj"
+            home_p = root / "v087_plan_home"
+            (proj / "docs" / "plans").mkdir(parents=True)
+            home_p.mkdir(parents=True)
+            (proj / "docs" / "plans" / "PLAN.md").write_text("# Plan\n", encoding="utf-8")
+            (proj / "app.py").write_text("X = 1\n", encoding="utf-8")
+            set_active_plan(proj, plan_path="docs/plans/PLAN.md", current_phase="3.0", phase_title="Arch Spec")
+            lp = init_ledger(proj, project_name="PlanSim", stacks=["python"])
+            append_entry(
+                lp,
+                {
+                    "problem_id": "HEAD_OK",
+                    "model": "Sim",
+                    "context": "full",
+                    "target": "app.py",
+                    "rationale": "Verified commit",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "4/4 full checks passed (score=1.000)",
+                    "baseline_score": 1.0,
+                    "candidate_score": 1.0,
+                    "eval_exit_code": 0,
+                    "verdict": "Accepted",
+                },
+            )
+            for gcmd in (
+                ["git", "init"],
+                ["git", "config", "user.email", "user@example.com"],
+                ["git", "config", "user.name", "Sim"],
+                ["git", "add", "-A"],
+                ["git", "commit", "-m", "init verified"],
+            ):
+                subprocess.run(gcmd, cwd=proj, check=True, capture_output=True)
+            st = build_status(proj, home_dir=home_p, probe=False)
+            assert st["active_plan"]["current_phase"] == "3.0"
+            assert st["head_verification"]["verified"] is True
+            md = render_markdown(st, context_budget=300)
+            assert "docs/plans/PLAN.md" in md and "verified clean" in md
+            return "Active plan pointer & conservative HEAD verification freshness surfaced in crsi-status"
+
+        _record(outcomes, "v0.8.7 Continuity & Bench", "Active plan pointer & HEAD freshness in crsi-status", check_v087_active_plan_and_head_freshness)
+
+        def check_v087_transfer_benchmark_integrity() -> str:
+            bench_dir = REPO_ROOT / "examples" / "cognitive_transfer_bench"
+            if str(bench_dir) not in sys.path:
+                sys.path.insert(0, str(bench_dir))
+            from prepare_bench import fork_conditions, init_source_workspace, verify_isolation
+            from run_oracle import evaluate_workspace
+            from tasks_spec import TASKS
+
+            b_root = root / "v087_bench_iso"
+            init_source_workspace(b_root)
+            fork_conditions(b_root, conditions=("A", "B"))
+            iso = verify_isolation(b_root)
+            assert iso["passed"], iso["checks"]
+
+            gold_ws = root / "v087_bench_gold"
+            for t in TASKS:
+                dst = gold_ws / t.rel_path
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(t.gold_code, encoding="utf-8")
+            gold = evaluate_workspace(gold_ws, pool="all")
+            assert gold["passed"] == 12 and gold["score"] == 1.0
+            return f"12/12 gold tasks green; {iso['passed_count']}/{iso['total_count']} isolation checks passed"
+
+        _record(outcomes, "v0.8.7 Continuity & Bench", "transfer_engineering_12 oracle & isolation audit", check_v087_transfer_benchmark_integrity)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

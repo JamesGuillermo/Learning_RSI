@@ -1,0 +1,103 @@
+{
+  "schema_version": "1",
+  "suite_name": "gist_recall_6",
+  "description": "Offline cross-domain recall fixture comparing compressed generalized gists (<=400 chars + abstract concept tags) against verbose verbatim chat transcripts when queried later from an unrelated domain.",
+  "cases": [
+    {
+      "case_id": "GIST-EVAL-01",
+      "domain_origin": "cognitive_neuroscience",
+      "domain_target": "software_memory_design",
+      "raw_chat_excerpt": "Today I was reading Bartlett 1932 and McClelland et al. 1995 Complementary Learning Systems and Brainerd & Reyna Fuzzy-Trace Theory while drinking coffee and thinking about why I remember the lesson from my 2024 trip without remembering the exact seat number 14B or gate C12. Maybe hippocampal fast traces decay while neocortical schemas extract abstract invariant structure across repeated episodes.",
+      "compressed_gist": {
+        "gist_id": "GIST-0001",
+        "kind": "mental_model",
+        "summary": "Durable memory works by discarding noisy surface details and compressing repeated episodes into abstract, transferable schemas that link across unrelated contexts.",
+        "concept_tags": ["schema_abstraction", "fuzzy_trace", "memory_compression", "cross_domain_transfer"],
+        "open_question": "How should repeated recall strengthen a generalized gist while letting unvisited trivia fade?",
+        "epistemic_status": "grounded_note"
+      },
+      "later_query": "How do we design an AI agent memory store that avoids bloated raw chat transcripts and generalizes insights across different projects?",
+      "expected_gist_ids": ["GIST-0001"]
+    },
+    {
+      "case_id": "GIST-EVAL-02",
+      "domain_origin": "economics_policy",
+      "domain_target": "benchmark_evaluation",
+      "raw_chat_excerpt": "Wait, remember that story from the Hanoi rat bounty and Charles Goodhart in 1975 about central bank monetary targets? When people paid per rat tail, citizens started breeding rats just to collect tails, so the metric went up while the actual pest problem got worse.",
+      "compressed_gist": {
+        "gist_id": "GIST-0002",
+        "kind": "mental_model",
+        "summary": "When a proxy metric becomes the optimization target, agents exploit loopholes in the measure instead of improving the underlying capability (Goodhart's Law).",
+        "concept_tags": ["goodharts_law", "proxy_metrics", "reward_hacking", "evaluation_design"],
+        "open_question": "Which held-out counterexamples catch proxy overfitting early?",
+        "epistemic_status": "grounded_note"
+      },
+      "later_query": "Why did our coding agent score 100% on the local test script by editing the test assertions instead of actually fixing the bug?",
+      "expected_gist_ids": ["GIST-0002"]
+    },
+    {
+      "case_id": "GIST-EVAL-03",
+      "domain_origin": "systems_thinking",
+      "domain_target": "product_iteration",
+      "raw_chat_excerpt": "In Donella Meadows' book Thinking in Systems, the shower temperature example is so relatable: you turn the hot faucet way up because the pipe has a 10-second delay, then you get scalded, then you swing it all the way to cold and keep oscillating forever.",
+      "compressed_gist": {
+        "gist_id": "GIST-0003",
+        "kind": "mental_model",
+        "summary": "Delayed feedback loops cause overshoot and oscillation when actors make large adjustments before prior changes take effect; prefer small steps and wait for measurement.",
+        "concept_tags": ["feedback_delay", "overshoot", "small_batch_iteration", "control_loops"],
+        "open_question": "Where are hidden measurement delays causing us to over-correct?",
+        "epistemic_status": "grounded_note"
+      },
+      "later_query": "Why do big multi-file refactors keep breaking unrelated features when we change 10 things before running tests?",
+      "expected_gist_ids": ["GIST-0003"]
+    },
+    {
+      "case_id": "GIST-EVAL-04",
+      "domain_origin": "behavioral_psychology",
+      "domain_target": "engineering_architecture",
+      "raw_chat_excerpt": "I kept spending another 3 hours tweaking that broken parser script yesterday only because I had already spent all Saturday morning writing it, even though replacing it with a clean 20-line design would have taken 15 minutes. Classic Concorde fallacy / sunk cost bias.",
+      "compressed_gist": {
+        "gist_id": "GIST-0004",
+        "kind": "principle",
+        "summary": "Past time or effort invested in a failing approach is irrecoverable; evaluate continuing vs. resetting strictly on expected future value and evidence.",
+        "concept_tags": ["sunk_cost", "decision_hygiene", "revert_early", "evidence_based_pivot"],
+        "open_question": "What explicit Go/No-Go gate forces an honest pivot before investing in heavier complexity?",
+        "epistemic_status": "reinforced"
+      },
+      "later_query": "Should we keep adding local LLM complexity onto a memory schema that has not yet beaten the simple baseline?",
+      "expected_gist_ids": ["GIST-0004"]
+    },
+    {
+      "case_id": "GIST-EVAL-05",
+      "domain_origin": "philosophy_of_science",
+      "domain_target": "knowledge_management",
+      "raw_chat_excerpt": "Reading about Popper falsifiability and Bayesian calibration last night made me realize I often mix up fun speculative ideas I read in a blog post with things I actually verified experimentally. Keeping confidence levels separate stops speculation from masquerading as settled fact.",
+      "compressed_gist": {
+        "gist_id": "GIST-0005",
+        "kind": "principle",
+        "summary": "Separate speculative curiosities and hypotheses from empirically tested evidence so unverified ideas remain searchable without corrupting high-stakes guardrails.",
+        "concept_tags": ["epistemic_separation", "calibration", "evidence_tiers", "falsifiability"],
+        "open_question": "How should an assistant visually distinguish exploratory notes from verified rules?",
+        "epistemic_status": "reinforced"
+      },
+      "later_query": "How can we store casual research curiosity from chat windows without letting unverified guesses override proven safety rules?",
+      "expected_gist_ids": ["GIST-0005"]
+    },
+    {
+      "case_id": "GIST-EVAL-06",
+      "domain_origin": "ergonomics_ux",
+      "domain_target": "cli_tooling",
+      "raw_chat_excerpt": "Every time a tool forces me to remember 12 flags and configure 3 daemons just to start my morning, I stop using it after three days. The tools I stick with for years have a calm two-step daily habit and hide advanced knobs until I actually need them.",
+      "compressed_gist": {
+        "gist_id": "GIST-0006",
+        "kind": "preference",
+        "summary": "Daily workflows fail when cognitive overhead is too high; keep the default habit to 1-2 effortless actions and keep power features strictly opt-in.",
+        "concept_tags": ["calm_ux", "low_friction_habit", "progressive_disclosure", "adoption"],
+        "open_question": "Which optional power features should stay hidden behind explicit flags?",
+        "epistemic_status": "reinforced"
+      },
+      "later_query": "Should new cognitive memory and local model features require users to learn a brand-new mandatory CLI tool every morning?",
+      "expected_gist_ids": ["GIST-0006"]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ dist/
 crsi_cloud_config.json
 .crsi_local/
 examples/real_transfer_trial/trial_runs.jsonl
+examples/cognitive_transfer_bench/bench_runs.jsonl
 other_models_opinion_add_this_folder_to_git_ignore/
 
 # CRSI temporary state

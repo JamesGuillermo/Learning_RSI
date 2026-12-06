@@ -1290,6 +1290,18 @@ def _build_cli() -> argparse.ArgumentParser:
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
     sub.add_parser("migrate", help="Upgrade sim_ledger.json to schema v1.2, regenerate SIM_LEDGER.md, and rebuild search index")
 
+    p_upg = sub.add_parser(
+        "upgrade",
+        help="Safely upgrade an existing project to the latest crsi-kit version with automatic backup & zero memory loss",
+    )
+    p_upg.add_argument("--dry-run", action="store_true", help="Preview upgrade actions without modifying files")
+    p_upg.add_argument(
+        "--refresh-templates",
+        action="store_true",
+        help="Safely refresh CRSI-managed protocol blocks in existing IDE rule files (preserves Learned Rules & eval_suite/eval.py)",
+    )
+    p_upg.add_argument("--json", action="store_true", dest="as_json", help="Print structured Memory Retention Receipt JSON")
+
     p_lc = sub.add_parser("log-check", help="Check whether tracked code changes since HEAD have at least one new SIM entry")
     p_lc.add_argument("--strict", action="store_true", help="Exit 1 when code changed with 0 new SIM entries (or set CRSI_HOOK_STRICT=1)")
     p_lc.add_argument("--staged", action="store_true", help="Inspect only staged Git changes (used by pre-commit hook)")
@@ -1306,6 +1318,31 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_cal = sub.add_parser("calibrate", help="Report empirical rejection rates per risk level across historical SIM entries")
     p_cal.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_plan = sub.add_parser("plan", help="Manage the active roadmap/plan pointer surfaced by crsi-status across chat windows")
+    plan_sub = p_plan.add_subparsers(dest="plan_action", required=True)
+
+    p_plan_set = plan_sub.add_parser("set", help="Set or advance the active plan file and next phase")
+    p_plan_set.add_argument("--file", required=True, dest="plan_file", help="Relative path to plan Markdown file (e.g. docs/plans/PLAN_02.md)")
+    p_plan_set.add_argument("--phase", required=True, help="Current or next phase identifier (e.g. 2.1)")
+    p_plan_set.add_argument("--title", default="", help="Short phase title")
+    p_plan_set.add_argument(
+        "--status",
+        default="pending",
+        choices=("pending", "in_progress", "blocked", "completed"),
+        help="Phase status (default: pending)",
+    )
+    p_plan_set.add_argument("--notes", default="", help="Optional brief handoff note")
+    p_plan_set.add_argument("--local", action="store_true", help="Write gitignored local override (.crsi_local/active_plan.json) instead of docs/plans/ACTIVE_PLAN.json")
+    p_plan_set.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_plan_show = plan_sub.add_parser("show", help="Show the currently active plan pointer")
+    p_plan_show.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_plan_clear = plan_sub.add_parser("clear", help="Clear the active plan pointer")
+    p_plan_clear.add_argument("--local", action="store_true", help="Clear only .crsi_local/active_plan.json")
+    p_plan_clear.add_argument("--both", action="store_true", help="Clear both local and git-tracked plan pointers")
+    p_plan_clear.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
 
 
@@ -1386,6 +1423,44 @@ def main(argv: list[str] | None = None) -> int:
         summary = migrate_ledger(args.ledger)
         print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
+    if args.command == "upgrade":
+        from crsi_kit.upgrader import upgrade_project
+
+        ledger_path = Path(args.ledger).resolve()
+        try:
+            receipt = upgrade_project(
+                ledger_path.parent,
+                ledger_name=ledger_path.name,
+                refresh_templates=args.refresh_templates,
+                dry_run=args.dry_run,
+            )
+        except RuntimeError as exc:
+            if args.as_json:
+                print(json.dumps({"upgraded": False, "error": str(exc)}, indent=2, ensure_ascii=False))
+            else:
+                print(f"Upgrade blocked: {exc}", file=sys.stderr)
+            return 1
+        if args.as_json:
+            print(json.dumps(receipt, indent=2, ensure_ascii=False))
+        else:
+            mode = "DRY-RUN" if receipt["dry_run"] else "COMPLETE"
+            print(f"CRSI Safe Upgrade [{mode}] (crsi-kit v{receipt['crsi_version']})")
+            print(
+                f"  Ledger: {receipt['from_schema']} -> {receipt['to_schema']} | "
+                f"entries: {receipt['entries_before']} -> {receipt['entries_after']}"
+                + (" (legacy merged)" if receipt.get("legacy_merged") else "")
+            )
+            print(
+                f"  Preserved: Learned Rules={receipt['learned_rules_preserved']} | "
+                f"custom eval={receipt['custom_eval_preserved']} | "
+                f"global lessons={receipt['home_memory']['lessons_count']} | "
+                f"profiles={receipt['home_memory']['profiles_exists']}"
+            )
+            if receipt.get("backup_dir"):
+                print(f"  Backup: {receipt['backup_dir']}")
+            for act in receipt.get("planned_actions") or receipt.get("actions") or []:
+                print(f"  - {act}")
+        return 0
     if args.command == "log-check":
         ledger_path = Path(args.ledger).resolve()
         if args.coverage:
@@ -1436,6 +1511,56 @@ def main(argv: list[str] | None = None) -> int:
             for s in rep["suggestions"]:
                 print(f"  * {s}")
         return 0
+    if args.command == "plan":
+        from crsi_kit.plan_store import clear_active_plan, load_active_plan, set_active_plan
+
+        project_dir = Path(args.ledger).resolve().parent
+        if args.plan_action == "set":
+            try:
+                res = set_active_plan(
+                    project_dir,
+                    plan_path=args.plan_file,
+                    current_phase=args.phase,
+                    phase_title=args.title,
+                    status=args.status,
+                    notes=args.notes,
+                    local=args.local,
+                )
+            except ValueError as exc:
+                if args.as_json:
+                    print(json.dumps({"error": str(exc)}, indent=2, ensure_ascii=False))
+                else:
+                    print(f"Invalid plan pointer: {exc}", file=sys.stderr)
+                return 1
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                print(
+                    f"Active plan set ({res['scope']}): {res['plan_path']} · Phase {res['current_phase']} [{res['status']}]"
+                )
+            return 0
+        if args.plan_action == "show":
+            plan = load_active_plan(project_dir)
+            if args.as_json:
+                print(json.dumps(plan or {"active": False}, indent=2, ensure_ascii=False))
+            elif not plan:
+                print("No active plan pointer set.")
+            elif plan.get("corrupt"):
+                print(f"CORRUPT plan pointer ({plan.get('pointer_file')}): {plan.get('error')}")
+            else:
+                title = f" — {plan['phase_title']}" if plan.get("phase_title") else ""
+                print(
+                    f"Active plan ({plan['scope']}): {plan['plan_path']} · "
+                    f"Phase {plan['current_phase']} [{plan['status']}]{title}"
+                )
+            return 0
+        if args.plan_action == "clear":
+            res = clear_active_plan(project_dir, local=args.local, both=args.both)
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                print(f"Cleared plan pointer(s): {', '.join(res['cleared']) or 'none'}")
+            return 0
     return 1
 
 

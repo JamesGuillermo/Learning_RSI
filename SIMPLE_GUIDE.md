@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v0.8.6`)
+# Start Here: The Super Simple Guide (`crsi-kit v0.8.7`)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. You pick **one** path below, push 1 or 2 buttons, and let the AI handle the rest behind the scenes.
@@ -53,9 +53,10 @@ crsi-init .
 
 ---
 
-### Path C — Moving to Another Computer
-1. `git pull` on the new PC — your project's `sim_ledger.json` and `SIM_LEDGER.md` come with it automatically!
-2. *(Optional)* Copy your cross-project memory too:
+### Path C — Moving to Another Computer or Upgrading to a Newer Version
+1. **Updating `crsi-kit` (zero memory loss):** Pull the latest `Learning_RSI` (`git pull && pip install -e . --no-deps --no-build-isolation`), then inside each project run `crsi-sim upgrade` — it automatically backs up your Diary, keeps 100% of past lessons & Learned Rules, and rebuilds disposable caches. Full walkthrough: **[docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md)**.
+2. **Moving a project to another PC:** `git pull` brings `sim_ledger.json` and `SIM_LEDGER.md` automatically.
+3. *(Optional)* Copy your cross-project memory too:
    - Old PC: `crsi-sync lessons export --out global_lessons.jsonl`
    - New PC: `crsi-sync lessons import --in global_lessons.jsonl`
 
