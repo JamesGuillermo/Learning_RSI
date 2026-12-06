@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T11:03:13+08:00",
+  "updated_at": "2026-12-06T11:21:52+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2374,6 +2374,42 @@
       "files_changed": 2,
       "lines_added": 117,
       "lines_removed": 3,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0072",
+      "timestamp": "2026-12-06T11:21:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_PHASE30_ARCH_SPEC",
+      "stack_tags": [
+        "python",
+        "docs"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/COGNITIVE_MEMORY_ARCHITECTURE.md",
+      "rationale": "Add Plan 03 Phase 3.0 architecture spec docs/COGNITIVE_MEMORY_ARCHITECTURE.md covering the three-store model, v1 Conditional Rule and Generalized Gist schemas, deterministic evidence derivation, scientific boundaries, and privacy/upgrade contracts.",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000), zero privacy hygiene violations",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 116223,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 218,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
