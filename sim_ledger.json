@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T17:17:05+08:00",
+  "updated_at": "2026-12-06T19:21:45+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3034,6 +3034,42 @@
       "files_changed": 5,
       "lines_added": 169,
       "lines_removed": 46,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0090",
+      "timestamp": "2026-12-06T19:21:45+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN04_V091_DOCS_AND_QA_RECORD",
+      "stack_tags": [
+        "docs",
+        "crsi_kit"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "SIMPLE_GUIDE.md, START_PROMPT.md, docs/COGNITIVE_MEMORY_ARCHITECTURE.md, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md",
+      "rationale": "Align SIMPLE_GUIDE, START_PROMPT, UPGRADE_GUIDE, COGNITIVE_MEMORY_ARCHITECTURE, 00_MASTER_ROADMAP, PLAN_04, ACTIVE_PLAN, and RESULTS.md with v0.9.1 and record Independent Automated Agent QA GO (cce9636 / SIM-0089)",
+      "predicted_outcome": "4/4 self-eval (170/170 unit tests, 65/65 readiness sim, privacy hygiene, py_compile) pass (score=1.000)",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 202158,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 38,
+      "lines_removed": 16,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

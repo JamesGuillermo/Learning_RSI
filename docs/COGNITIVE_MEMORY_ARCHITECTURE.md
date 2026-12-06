@@ -172,10 +172,10 @@ Stored as UTF-8 **append-only JSON Lines** in `$CRSI_HOME/.crsi/gists.jsonl` (pr
 
 `validate_gist_journal(home_dir=None)` and write APIs enforce:
 1. **Hard compression ceiling:** Empty `summary` or `len(summary) > 400` chars is **rejected** (never silently truncated to disguise a raw chat dump). `open_question > 240` chars is likewise rejected.
-2. **Mandatory privacy scrubbing:** `summary`, `open_question`, and event `note` fields pass through `sanitize_text()`, which redacts emails, OS home paths, Google Drive URLs, and common API token prefixes (`AIza*`, `ghp_*`, `sk-*`).
+2. **Mandatory privacy scrubbing:** `summary`, `open_question`, `note`, AND tag values (`concept_tags`, `stack_tags`) pass through `sanitize_text()`, which redacts emails, spaced Windows/POSIX home paths, Google Drive/Docs/Sheets/Slides URLs (with or without `https://`), and common API token prefixes (`AIza*`, `ghp_*`, `sk-*`).
 3. **Public URL validation:** `reference_url` must be `None` or a public `http://`/`https://` URL and must not point to private Drive documents or local paths.
 4. **Fail-closed replay & acyclicity:** Malformed JSONL lines report exact 1-based line numbers; broken `revises` pointers and revision cycles are rejected.
-5. **Zero-dep recall baseline:** Phase 3.3 provides deterministic stdlib recall (`recall_gists`) scoring normalized `concept_tags`, summary/question keywords, `recurrence_count`, and recency (`last_recalled_at`), before Plan 04 unifies episodes, rules, and gists in `.crsi_index.sqlite` schema `v3`.
+5. **Unified zero-dep retrieval (`v0.9.1` Schema `v3`):** Both `recall_gists()` and the rebuildable `.crsi_index.sqlite` Schema `v3` index (`search_unified_memories()`, with pure-Python Okapi BM25 fallback) score normalized `concept_tags`, summary/question stems, deterministic rule `salience`, query-triggered `matched_exceptions`, and injectable-clock gist recurrence/half-life decay while enforcing strict epistemic table & bucket separation across `crsi-status`, `crsi-status --global`, and `crsi-sim advise`.
 
 ---
 
@@ -215,4 +215,4 @@ Consistent with [UPGRADE_GUIDE.md](UPGRADE_GUIDE.md):
 - **Strictly additive files:** Adding `crsi_rules.jsonl`, `$CRSI_HOME/.crsi/global_rules.jsonl`, and `$CRSI_HOME/.crsi/gists.jsonl` never alters or deletes `sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` Learned Rules, `eval_suite/eval.py`, or `$CRSI_HOME/.crsi/lessons.jsonl`.
 - **Forward-compatible JSONL replay:** Readers ignore/preserve unrecognized keys on `schema_version >= 1` records so future minor additions remain non-breaking.
 - **Disposable index rebuilds:** `.crsi_index.sqlite` is auto-rebuilt on `INDEX_SCHEMA_VERSION` or streaming SHA-256 content-signature changes; deleting it loses zero memory.
-- **Automated upgrade proof:** `crsi-sim upgrade` creates SHA-256 backups before touching a project and reports rule/gist inventory in its Memory Retention Receipt. Phase 3.4 extends `tests/test_v087_upgrade_compatibility.py` with a `v0.8.7 -> v0.9.0` fixture verifying zero lost entries, Learned Rules, rules, or gists.
+- **Automated upgrade proof:** `crsi-sim upgrade` creates SHA-256 backups before touching a project and reports rule/gist inventory in its Memory Retention Receipt. `tests/test_v087_upgrade_compatibility.py` enforces permanent zero-loss regression fixtures across `v0.5/v0.6 → v0.7 → v0.8.7 → v0.9.0 → v0.9.1`, including byte-identical preservation of all canonical stores and automatic `.crsi_index.sqlite` Schema `v2 → v3` rebuilds.

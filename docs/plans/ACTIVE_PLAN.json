@@ -3,7 +3,7 @@
   "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
   "current_phase": "4.4",
   "phase_title": "Distractor-Hardened Condition C vs B vs A Proof, Upgrade Compat & v0.9.1 Release Gate",
-  "status": "in_progress",
-  "notes": "Phase 4.4 implementation & local empirical proofs complete (v0.9.1 bumped, 65/65 readiness sim, v0.9.0->v0.9.1 zero-loss upgrade + v2->v3 rebuild, Condition C vs B distractor-hardened proof, Gist vs Raw Verbatim clean_6 & stressed_66 proof, PILOT-N2 published honestly in RESULTS.md, human_trial still Pending). Pending Independent Automated Agent QA gate and explicit user approval before git push, 8/8 CI verification, and v0.9.1 tag.",
-  "updated_at": "2026-12-06T16:58:00+08:00"
+  "status": "completed",
+  "notes": "Plan 04 (v0.9.1) implementation, empirical proofs, user guides/docs, and Independent Automated Agent QA (record_kind=independent_agent_qa: GO at cce9636 / SIM-0089; 170/170 tests, 65/65 readiness sim, 0 ruff warnings, 100% coverage) complete. Ready for main push, 8/8 GitHub Actions CI verification, and v0.9.1 tag; human_trial remains strictly separate and Pending. Next plan: Plan 05 (v0.9.5).",
+  "updated_at": "2026-12-06T19:18:00+08:00"
 }

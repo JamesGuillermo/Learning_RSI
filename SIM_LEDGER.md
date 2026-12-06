@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T17:17:05+08:00`
-- **Totals:** 89 entries (70 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T19:21:45+08:00`
+- **Totals:** 90 entries (71 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -97,6 +97,7 @@
 | SIM-0087 | `V091_PHASE43_GLOBAL_STATUS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, crsi_kit/status.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_global_status.py` | Plan 04 Phase 4.3: Add project-independent crsi-status --global (0 stray CWD files, single-pass in-memory global query p95 9.47 ms, calm epistemic briefing, ultra-compact budget preserving triggered matched_exceptions, corrupt JSONL warnings), wire project-mode crsi-status --query to v3 unified index, surface salience and matched_exceptions in crsi-sim advise, and add test_v091_global_status.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0088 | `PLAN04_P44_PROOF_UPGRADE_V091` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/memory_index.py, crsi_kit/rule_store.py, crsi_kit/status.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Phase 4.4 (v0.9.1): add Gist vs Raw Verbatim (clean_6 & stressed_66) and distractor-hardened Condition C vs B proofs, fix prescriptive exception matching + RULE/GIST ID lookup + status exception hints, add v0.9.0->v0.9.1 zero-loss upgrade test and readiness checks 62-65, publish honest PILOT-N2 & offline metrics in RESULTS.md, bump version to 0.9.1 | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0089 | `PLAN04_V091_QA_REMEDIATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `crsi_kit/gist_store.py, crsi_kit/sim_store.py, examples/cognitive_transfer_bench/eval_condition_c_vs_b.py, tests/test_hygiene.py, tests/test_v091_proof_and_release.py` | Remediate v0.9.1 Independent QA P1/P2 findings: redact scheme-less Google Drive/Docs/Sheets/Slides URLs and tag values in sanitize_text/_normalize_tags, align test_hygiene.py, return 0 gists on punctuation-only queries in _score_gist_candidates, make migrate_ledger byte-idempotent on v1.2, and isolate CRSI_HOME in eval_condition_c_vs_b.py & test_v091_proof_and_release.py | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0090 | `PLAN04_V091_DOCS_AND_QA_RECORD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `SIMPLE_GUIDE.md, START_PROMPT.md, docs/COGNITIVE_MEMORY_ARCHITECTURE.md, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Align SIMPLE_GUIDE, START_PROMPT, UPGRADE_GUIDE, COGNITIVE_MEMORY_ARCHITECTURE, 00_MASTER_ROADMAP, PLAN_04, ACTIVE_PLAN, and RESULTS.md with v0.9.1 and record Independent Automated Agent QA GO (cce9636 / SIM-0089) | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

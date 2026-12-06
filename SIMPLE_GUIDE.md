@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v0.8.7`)
+# Start Here: The Super Simple Guide (`crsi-kit v0.9.1`)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. You pick **one** path below, push 1 or 2 buttons, and let the AI handle the rest behind the scenes.
@@ -49,7 +49,7 @@ crsi-init .
 3. Read the AI's 5-bullet summary, tell it your goal in plain English, and **approve one step at a time** — the AI runs the safety checks, backups, and Diary logging automatically!
 4. Before closing the chat, paste **Box 2 (Session-End Checklist)** so your Diary is saved with your code.
 
-*(Optional visual dashboard: run `crsi-ui` anytime to watch everything live in your browser at `http://127.0.0.1:8765`.)*
+*(Optional visual dashboard: run `crsi-ui` anytime to watch everything live in your browser at `http://127.0.0.1:8765`. Using `crsi-kit` for everyday research/curiosity chats outside any code folder? Run `crsi-status --global --query "<topic>"` — it leaves `0` stray files in your folder!)*
 
 ---
 
@@ -82,6 +82,8 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 | **`START_PROMPT.md`** | Your copy-paste starter prompts (Box 0, Box 1, Box 2) | **Yes — copy from here!** |
 | **`SIM_LEDGER.md`** | Human-readable Diary table of what worked & what failed | **Read anytime** |
 | **`sim_ledger.json`** | Machine-readable Diary (committed to Git so all PCs share it) | Automatic |
+| **`crsi_rules.jsonl`** *(optional)* | Verified Conditional Rules (with explicit `exceptions`) distilled from real SIM entries | Optional |
+| **`~/.crsi/gists.jsonl`** *(optional)* | Short (`<=400`-char) exploratory mental models & curiosities shared across chats — even outside Git repos | Optional |
 | **`AGENTS.md`** | Sticky notes on the wall so AI editors follow your rules | Automatic |
 | **`eval_suite/eval.py`** | The automatic safety quiz for your project | Automatic |
 | **`.crsi_worktrees/`** | Temporary isolated Git workspace used during multi-file checks (auto-deleted when done; isolates project files, not an OS security sandbox — if your editor highlights it red, close old tabs pointing inside it) | Never touch |
@@ -90,5 +92,5 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 ---
 
 ## Want More Detail?
-- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) + power-user `v0.8.6` tools → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
+- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) + optional `v0.9.1` power-user tools (`crsi-status --global`, Conditional Rules, Generalized Gists) → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
 - **See the 3-second mechanism simulation:** `python examples/sim_ab_benchmark/run_ab_benchmark.py` (scripted offline check showing how the duplicate guard and auto-revert stop repeat failures `11 -> 0`).

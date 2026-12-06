@@ -5,7 +5,7 @@
 ```text
 Before doing anything:
 1. Read `AGENTS.md` and `START_PROMPT.md`.
-2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
+2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output (episodes, active Conditional Rules + any `⚠️ Exception applies:` warnings, and clearly separated exploratory gists). Outside a code repo, run `crsi-status --global --query "<topic>" --context-budget 600` (leaves `0` stray files in your folder).
 3. If `crsi-status` shows an **Active plan**, open that exact plan file/phase instead of guessing open editor tabs; if it shows **HEAD status: verified clean**, skip redundant baseline evals.
 4. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
 5. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, active plan/phase, anything relevant to my task).
@@ -43,4 +43,5 @@ Before closing this chat (optional — skip if nothing generalizable emerged):
 2. Save or update in `$CRSI_HOME/.crsi/gists.jsonl`:
    - `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill`
    - Or refine an existing gist with `crsi-sim gist revise GIST-XXXX ...` / strengthen with `crsi-sim gist reinforce GIST-XXXX`.
+3. In any future chat (even outside a Git repo), recall across projects via `crsi-status --global --query "<topic>" --context-budget 600`.
 ```

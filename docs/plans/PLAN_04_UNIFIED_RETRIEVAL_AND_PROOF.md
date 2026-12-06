@@ -180,5 +180,5 @@
 - [x] Phase 4.2: Observable rule salience + `exceptions` matching + deterministic gist decay/recurrence + honest `stressed_66` audit passed & committed locally.
 - [x] Phase 4.3: `crsi-status --global` (0 stray files outside Git) + calm unified briefing + budget & corruption audit passed & committed locally.
 - [x] Phase 4.4: Distractor-hardened Condition C vs B vs A + Gist vs Verbatim (`clean_6` & `stressed_66`) published honestly in `RESULTS.md` (`human_trial` kept separate/pending), `v0.9.0 → v0.9.1` zero-loss upgrade verified, `65/65` readiness sim green.
-- [ ] Independent Automated Agent QA (`record_kind = independent_agent_qa`) returns `GO`.
+- [x] Independent Automated Agent QA (`record_kind = independent_agent_qa`) returns `GO` (`cce9636` / `SIM-0089`, after remediating `61b7786` `NO-GO` P1/P2 findings; `170/170` unit tests, `65/65` readiness sim, `0` ruff warnings, `100%` coverage, `0` host leaks).
 - [ ] `8/8` GitHub Actions CI green on `main` BEFORE creating and pushing annotated tag `v0.9.1`.

@@ -10,8 +10,8 @@ AI assistants sometimes warn against upgrading because they confuse disposable c
 
 | Category | Exact Files | What Happens During an Upgrade? |
 | :--- | :--- | :--- |
-| **Permanent Project Memory** *(Commit to Git)* | `sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` (`<!-- CRSI-LEARNED-RULES:START -->`), `eval_suite/eval.py`, future `crsi_rules.jsonl` | **Strictly preserved.** Schema upgrades are additive-only (never drop old entries or custom fields) and backed up automatically first. |
-| **Permanent Personal / PC Memory** *(Outside Git, in `~/.crsi/`)* | `~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`, `~/.crsi/environment.md`, future `~/.crsi/gists.jsonl` & `global_rules.jsonl` | **Strictly preserved.** Updating the Python package never touches `~/.crsi/`. |
+| **Permanent Project Memory** *(Commit to Git)* | `sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` (`<!-- CRSI-LEARNED-RULES:START -->`), `eval_suite/eval.py`, `crsi_rules.jsonl` | **Strictly preserved.** Schema upgrades are additive-only (never drop old entries or custom fields) and backed up automatically first. |
+| **Permanent Personal / PC Memory** *(Outside Git, in `~/.crsi/`)* | `~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`, `~/.crsi/environment.md`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl` | **Strictly preserved.** Updating the Python package never touches `~/.crsi/`. |
 | **Disposable Local Caches** *(Gitignored)* | `.crsi_index.sqlite`, `.crsi_eval_cache.json`, `.crsi_events.jsonl` | **Safe to clear & auto-rebuild.** Rebuilt cleanly from your permanent JSON/JSONL files whenever index schemas change. |
 
 ---
@@ -115,5 +115,8 @@ To roll back, simply copy any file from `.crsi_local/upgrade_backups/<folder>/pr
   - `crsi-sim upgrade` automatically merges `.crsi_local/sim_ledger.json` into root `sim_ledger.json`, upgrades schema `1.0/1.1 → 1.2`, and ensures `.gitignore` ignores only temporary caches (never `sim_ledger.json`). Check `.gitignore` manually if you previously added `sim_ledger.json` to it so Git tracks your ledger across PCs.
 - **Upgrading from `v0.7 → v0.8.7+`:**
   - Your `sim_ledger.json` (v1.2), `AGENTS.md` Learned Rules, and `~/.crsi/lessons.jsonl` carry over 100% intact. `crsi-sim upgrade` rebuilds `.crsi_index.sqlite` (v1 → v2) and clears old `.crsi_eval_cache.json`.
-- **Future upgrades (`v0.8.7 → v0.9.0 → v1.0.0+`):**
-  - Every new cognitive-memory file (`crsi_rules.jsonl`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl`) is strictly additive and covered by automated CI upgrade regression tests (`tests/test_v087_upgrade_compatibility.py`).
+- **Upgrading from `v0.8.7 / v0.9.0 → v0.9.1`:**
+  - `sim_ledger.json` (stays byte-for-byte identical when already `v1.2`), `AGENTS.md` Learned Rules, custom `eval_suite/eval.py`, `crsi_rules.jsonl`, `~/.crsi/lessons.jsonl`, `~/.crsi/global_rules.jsonl`, and `~/.crsi/gists.jsonl` are preserved byte-for-byte.
+  - `crsi-sim upgrade` cleanly rebuilds disposable `.crsi_index.sqlite` from **Schema `v2 → v3`** (unifying Episodes, Conditional Rules, and Exploratory Gists in strictly separated tables, auto-healing even corrupt legacy cache files).
+- **Future upgrades (`v0.9.1 → v0.9.5 → v1.0.0+`):**
+  - Every cognitive-memory store (`crsi_rules.jsonl`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl`) stays strictly additive and covered by automated CI upgrade regression tests (`tests/test_v087_upgrade_compatibility.py`).
