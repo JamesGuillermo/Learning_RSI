@@ -16,9 +16,10 @@ from crsi_kit.rule_store import match_rule_exceptions  # noqa: E402
 from eval_condition_c_vs_b import _populate_authentic_source_episodes, run_benchmark as run_cond_c_vs_b  # noqa: E402
 from eval_gist_recall import run_benchmark as run_gist_bench  # noqa: E402
 from prepare_bench import fork_conditions, init_source_workspace, verify_isolation  # noqa: E402
+from tests._test_isolation import IsolatedCRSITestCase  # noqa: E402
 
 
-class TestV091ProofAndRelease(unittest.TestCase):
+class TestV091ProofAndRelease(IsolatedCRSITestCase):
     def test_gist_vs_raw_verbatim_benchmark_clean_and_stressed(self) -> None:
         report = run_gist_bench()
         self.assertEqual(report["schema_version"], "2")
@@ -144,6 +145,104 @@ class TestV091ProofAndRelease(unittest.TestCase):
             st = build_status(proj, home_dir=home, probe=False, query="confined paths")
             md = render_markdown(st, context_budget=800)
             self.assertIn(f"crsi-sim rule show {r1['rule_id']}", md)
+
+    def test_qa_redaction_schemeless_google_urls_and_tag_values(self) -> None:
+        from crsi_kit.gist_store import add_gist, gists_path
+        from crsi_kit.rule_store import approve_rule, global_rules_path, propose_rule, rules_path_for
+        from crsi_kit.sim_store import append_entry, init_ledger
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            proj = root / "PrivacyProj"
+            home = root / "home"
+            proj.mkdir()
+            home.mkdir()
+
+            bare_drive = "drive.google.com/file/d/" + "1BareDriveId" + "98765432101234/view"
+            bare_sheet = "sheets.google.com/spreadsheets/d/" + "1BareSheetId" + "98765432101234/edit"
+            bare_slide = "slides.google.com/presentation/d/" + "1BareSlideId" + "98765432101234/edit"
+            fake_key = "AIza" + "SyQARedactTagTest1234567890abcd"
+            fake_email = "private.qa.tag" + "@" + "corp-secret.invalid"
+            fake_win = "C:\\" + "Users\\" + "Jane Doe\\secret\\key.txt"
+
+            lp = init_ledger(proj, project_name="PrivacyProj", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "PRIV_QA",
+                    "model": "QA",
+                    "context": "qa",
+                    "target": "a.py",
+                    "rationale": f"Check {bare_drive} and {bare_sheet}",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = propose_rule(
+                proj,
+                when=f"Linking {bare_drive} or {bare_slide}",
+                action_do=f"Scrub {bare_sheet} cleanly",
+                because="Prevent bare Google URL and tag secret leaks",
+                source_refs=[e1["id"]],
+                stack_tags=["python", fake_email],
+                concept_tags=["privacy_guard", fake_key, bare_drive, fake_win],
+            )
+            approve_rule(proj, r1["rule_id"], promote_global=True, home_dir=home)
+            add_gist(
+                kind="research_note",
+                summary=f"Never store {bare_drive} or {bare_sheet} unredacted.",
+                concept_tags=["privacy", fake_email, fake_key, bare_slide],
+                home_dir=home,
+            )
+
+            for store_file in (rules_path_for(proj), global_rules_path(home), gists_path(home)):
+                raw = store_file.read_text(encoding="utf-8")
+                self.assertNotIn("1BareDriveId", raw, f"Bare Drive ID leaked in {store_file.name}")
+                self.assertNotIn("1BareSheetId", raw, f"Bare Sheet ID leaked in {store_file.name}")
+                self.assertNotIn("1BareSlideId", raw, f"Bare Slide ID leaked in {store_file.name}")
+                self.assertNotIn("SyQARedactTagTest".lower(), raw.lower(), f"API key leaked in {store_file.name}")
+                self.assertNotIn("private.qa.tag", raw.lower(), f"Email leaked in {store_file.name}")
+                self.assertNotIn("jane doe", raw.lower(), f"Spaced Windows username leaked in {store_file.name}")
+
+    def test_qa_punctuation_only_query_returns_zero_gists_and_migrate_is_byte_idempotent(self) -> None:
+        from crsi_kit.gist_store import add_gist, recall_gists
+        from crsi_kit.sim_store import init_ledger, migrate_ledger
+        from crsi_kit.status import build_status
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            proj = root / "IdemProj"
+            empty_cwd = root / "empty"
+            home = root / "home"
+            proj.mkdir()
+            empty_cwd.mkdir()
+            home.mkdir()
+
+            add_gist(
+                kind="mental_model",
+                summary="Punctuation-only queries must never return unrelated top-K gists.",
+                concept_tags=["query_hygiene"],
+                home_dir=home,
+            )
+            # Empty query still browses; non-empty punctuation/stopword-only query returns []
+            self.assertEqual(len(recall_gists("", home_dir=home)), 1)
+            self.assertEqual(recall_gists('NOT OR "" () * ^ : ---', home_dir=home), [])
+            st = build_status(empty_cwd, home_dir=home, probe=False, query='NOT OR "" () * ^ : ---', global_mode=True)
+            self.assertEqual(st["related_gists"], [])
+            self.assertEqual(list(empty_cwd.iterdir()), [])
+
+            # migrate_ledger on already-v1.2 ledger with older timestamp must remain byte-identical
+            import json as _json
+
+            lp = init_ledger(proj, project_name="IdemProj", stacks=["python"])
+            data = _json.loads(lp.read_text(encoding="utf-8"))
+            data["updated_at"] = "2020-01-01T00:00:00+00:00"
+            lp.write_text(_json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            before_bytes = lp.read_bytes()
+            res = migrate_ledger(lp)
+            self.assertEqual(res["upgraded_entries"], 0)
+            self.assertEqual(lp.read_bytes(), before_bytes)
 
 
 if __name__ == "__main__":

@@ -132,8 +132,8 @@ _SANITIZE_PATTERNS = [
         ),
         "[USER_HOME]",
     ),
-    (re.compile(r"https?://(?:docs|drive|sheets|slides)\.google\.com/\S+", re.IGNORECASE), "[DRIVE_URL]"),
-    (re.compile(r"\b(?:AIza|ghp_|sk-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
+    (re.compile(r"(?:https?://)?\b(?:docs|drive|sheets|slides)\.google\.com/\S+", re.IGNORECASE), "[DRIVE_URL]"),
+    (re.compile(r"(?<![A-Za-z0-9])(?:AIza|ghp_|sk-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
 ]
 
 
@@ -168,7 +168,7 @@ def _normalize_tags(tags: Any) -> list[str]:
         raw = [str(t).strip() for t in tags]
     seen: list[str] = []
     for item in raw:
-        norm = item.lower()
+        norm = sanitize_text(item).lower()
         if norm and norm not in seen:
             seen.append(norm)
     return seen
@@ -740,8 +740,10 @@ def migrate_ledger(ledger_path: str | Path) -> dict[str, Any]:
                     changed = True
             if changed:
                 upgraded_entries += 1
-        data["schema_version"] = SCHEMA_VERSION
-        save_ledger(path, data, sync_markdown=True)
+        md_path = _markdown_path_for(path)
+        if previous_version != SCHEMA_VERSION or upgraded_entries > 0 or not md_path.exists():
+            data["schema_version"] = SCHEMA_VERSION
+            save_ledger(path, data, sync_markdown=True)
 
     try:
         from crsi_kit.memory_index import rebuild_index

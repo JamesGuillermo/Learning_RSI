@@ -63,7 +63,7 @@ PATTERNS = [
     (
         "drive_url_id",
         re.compile(
-            r"(?:docs\.google\.com/(?:spreadsheets|document|presentation)/d/"
+            r"(?:(?:docs|sheets|slides)\.google\.com/(?:spreadsheets|document|presentation)/d/"
             r"|drive\.google\.com/(?:file/d/|drive/folders/|open\?id=))[A-Za-z0-9_-]{20,}",
             re.IGNORECASE,
         ),

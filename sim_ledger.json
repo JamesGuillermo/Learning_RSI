@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T17:01:52+08:00",
+  "updated_at": "2026-12-06T17:17:05+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2997,6 +2997,43 @@
       "files_changed": 17,
       "lines_added": 1913,
       "lines_removed": 85,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0089",
+      "timestamp": "2026-12-06T17:17:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN04_V091_QA_REMEDIATION",
+      "stack_tags": [
+        "python",
+        "security",
+        "crsi_kit"
+      ],
+      "model": "Antigravity",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/gist_store.py, crsi_kit/sim_store.py, examples/cognitive_transfer_bench/eval_condition_c_vs_b.py, tests/test_hygiene.py, tests/test_v091_proof_and_release.py",
+      "rationale": "Remediate v0.9.1 Independent QA P1/P2 findings: redact scheme-less Google Drive/Docs/Sheets/Slides URLs and tag values in sanitize_text/_normalize_tags, align test_hygiene.py, return 0 gists on punctuation-only queries in _score_gist_candidates, make migrate_ledger byte-idempotent on v1.2, and isolate CRSI_HOME in eval_condition_c_vs_b.py & test_v091_proof_and_release.py",
+      "predicted_outcome": "4/4 self-eval (170/170 unit tests, 65/65 readiness sim, privacy hygiene, py_compile) pass (score=1.000)",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 139136,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 169,
+      "lines_removed": 46,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

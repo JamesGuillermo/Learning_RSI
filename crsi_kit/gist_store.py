@@ -1189,9 +1189,9 @@ def _score_gist_candidates(
         return []
 
     ref_now = now if now is not None else datetime.now(timezone.utc)
-    q_terms = _tokenize_terms(query)
-    if not q_terms:
-        # No query text: rank by observable gist strength, then recurrence_count and recency
+    stripped_query = str(query or "").strip()
+    if not stripped_query:
+        # Empty query: rank by observable gist strength, then recurrence_count and recency
         ranked = sorted(
             candidates,
             key=lambda g: (
@@ -1209,6 +1209,11 @@ def _score_gist_candidates(
             }
             for g in ranked[:limit]
         ]
+
+    q_terms = _tokenize_terms(stripped_query)
+    if not q_terms:
+        # Non-empty query with zero searchable terms (punctuation/stopwords only) -> 0 hits
+        return []
 
     # Build field-weighted token bags for Okapi BM25
     doc_fields: list[tuple[list[str], list[str], list[str]]] = []

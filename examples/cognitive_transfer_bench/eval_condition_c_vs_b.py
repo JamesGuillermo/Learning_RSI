@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -378,40 +379,56 @@ def _eval_condition_c(
 def run_benchmark(*, distractor_episodes: int = 20) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         bench_root = Path(tmp) / "cond_c_vs_b_bench"
-        init_source_workspace(bench_root)
-        source_ws = bench_root / "source_ws"
-        task_to_sim_id = _populate_authentic_source_episodes(source_ws)
-        sim_id_to_src = {sim_id: tid for tid, sim_id in task_to_sim_id.items()}
+        iso_home = bench_root / "isolated_homes" / "source"
+        iso_ctrl = bench_root / "controller_state" / "source"
+        prev_home = os.environ.get("CRSI_HOME")
+        prev_ctrl = os.environ.get("CRSI_CONTROLLER_DIR")
+        os.environ["CRSI_HOME"] = str(iso_home)
+        os.environ["CRSI_CONTROLLER_DIR"] = str(iso_ctrl)
+        try:
+            init_source_workspace(bench_root)
+            source_ws = bench_root / "source_ws"
+            task_to_sim_id = _populate_authentic_source_episodes(source_ws)
+            sim_id_to_src = {sim_id: tid for tid, sim_id in task_to_sim_id.items()}
 
-        fork_conditions(
-            bench_root,
-            conditions=("A", "B", "C"),
-            distractor_episodes=distractor_episodes,
-            seed_rules=True,
-        )
-        isolation = verify_isolation(bench_root)
+            fork_conditions(
+                bench_root,
+                conditions=("A", "B", "C"),
+                distractor_episodes=distractor_episodes,
+                seed_rules=True,
+            )
+            isolation = verify_isolation(bench_root)
 
-        ws_b = bench_root / "cond_b_flat_sim"
-        home_b = bench_root / "isolated_homes" / "cond_b"
-        ws_c = bench_root / "cond_c_rules"
-        home_c = bench_root / "isolated_homes" / "cond_c"
+            ws_b = bench_root / "cond_b_flat_sim"
+            home_b = bench_root / "isolated_homes" / "cond_b"
+            ws_c = bench_root / "cond_c_rules"
+            home_c = bench_root / "isolated_homes" / "cond_c"
 
-        # Audit recency scroll-off: verify last 5 ledger entries contain 0 SRC-01..06 episodes
-        ledger_b = load_ledger(ws_b / "sim_ledger.json")
-        last5_b = [str(e.get("problem_id") or "") for e in (ledger_b.get("entries") or [])[-5:]]
-        src_in_last5 = [pid for pid in last5_b if pid.startswith("SRC-")]
+            # Audit recency scroll-off: verify last 5 ledger entries contain 0 SRC-01..06 episodes
+            ledger_b = load_ledger(ws_b / "sim_ledger.json")
+            last5_b = [str(e.get("problem_id") or "") for e in (ledger_b.get("entries") or [])[-5:]]
+            src_in_last5 = [pid for pid in last5_b if pid.startswith("SRC-")]
 
-        # Anti-Goodhart leakage check: zero held-out filenames/functions/params in Condition C rules
-        rules_raw = (ws_c / "crsi_rules.jsonl").read_text(encoding="utf-8").lower()
-        leaked_tokens = [tok for tok in FORBIDDEN_HELDOUT_TOKENS if tok.lower() in rules_raw]
+            # Anti-Goodhart leakage check: zero held-out filenames/functions/params in Condition C rules
+            rules_raw = (ws_c / "crsi_rules.jsonl").read_text(encoding="utf-8").lower()
+            leaked_tokens = [tok for tok in FORBIDDEN_HELDOUT_TOKENS if tok.lower() in rules_raw]
 
-        paraphrased_cases = list(PARAPHRASED_V087_CASES)
-        task_spec_cases = _task_spec_cases()
+            paraphrased_cases = list(PARAPHRASED_V087_CASES)
+            task_spec_cases = _task_spec_cases()
 
-        para_b = _eval_condition_b(ws_b, home_b, paraphrased_cases, sim_id_to_src)
-        para_c = _eval_condition_c(ws_c, home_c, paraphrased_cases, sim_id_to_src)
-        spec_b = _eval_condition_b(ws_b, home_b, task_spec_cases, sim_id_to_src)
-        spec_c = _eval_condition_c(ws_c, home_c, task_spec_cases, sim_id_to_src)
+            para_b = _eval_condition_b(ws_b, home_b, paraphrased_cases, sim_id_to_src)
+            para_c = _eval_condition_c(ws_c, home_c, paraphrased_cases, sim_id_to_src)
+            spec_b = _eval_condition_b(ws_b, home_b, task_spec_cases, sim_id_to_src)
+            spec_c = _eval_condition_c(ws_c, home_c, task_spec_cases, sim_id_to_src)
+        finally:
+            if prev_home is None:
+                os.environ.pop("CRSI_HOME", None)
+            else:
+                os.environ["CRSI_HOME"] = prev_home
+            if prev_ctrl is None:
+                os.environ.pop("CRSI_CONTROLLER_DIR", None)
+            else:
+                os.environ["CRSI_CONTROLLER_DIR"] = prev_ctrl
 
         return {
             "schema_version": "1",

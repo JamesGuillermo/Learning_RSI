@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T17:01:52+08:00`
-- **Totals:** 88 entries (69 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T17:17:05+08:00`
+- **Totals:** 89 entries (70 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -96,6 +96,7 @@
 | SIM-0086 | `V091_PHASE42_SALIENCE_DECAY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, crsi_kit/memory_index.py, crsi_kit/rule_store.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_salience_and_decay.py` | Plan 04 Phase 4.2: Add deterministic SIM-backed compute_rule_salience and distinctive-term match_rule_exceptions in rule_store.py, injectable-clock half-life decay compute_gist_strength in gist_store.py, stopword/stemmed token hygiene and small-corpus FTS5 floor in memory_index.py, and test_v091_salience_and_decay.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0087 | `V091_PHASE43_GLOBAL_STATUS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, crsi_kit/status.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_global_status.py` | Plan 04 Phase 4.3: Add project-independent crsi-status --global (0 stray CWD files, single-pass in-memory global query p95 9.47 ms, calm epistemic briefing, ultra-compact budget preserving triggered matched_exceptions, corrupt JSONL warnings), wire project-mode crsi-status --query to v3 unified index, surface salience and matched_exceptions in crsi-sim advise, and add test_v091_global_status.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0088 | `PLAN04_P44_PROOF_UPGRADE_V091` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/memory_index.py, crsi_kit/rule_store.py, crsi_kit/status.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Phase 4.4 (v0.9.1): add Gist vs Raw Verbatim (clean_6 & stressed_66) and distractor-hardened Condition C vs B proofs, fix prescriptive exception matching + RULE/GIST ID lookup + status exception hints, add v0.9.0->v0.9.1 zero-loss upgrade test and readiness checks 62-65, publish honest PILOT-N2 & offline metrics in RESULTS.md, bump version to 0.9.1 | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0089 | `PLAN04_V091_QA_REMEDIATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `crsi_kit/gist_store.py, crsi_kit/sim_store.py, examples/cognitive_transfer_bench/eval_condition_c_vs_b.py, tests/test_hygiene.py, tests/test_v091_proof_and_release.py` | Remediate v0.9.1 Independent QA P1/P2 findings: redact scheme-less Google Drive/Docs/Sheets/Slides URLs and tag values in sanitize_text/_normalize_tags, align test_hygiene.py, return 0 gists on punctuation-only queries in _score_gist_candidates, make migrate_ledger byte-idempotent on v1.2, and isolate CRSI_HOME in eval_condition_c_vs_b.py & test_v091_proof_and_release.py | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
