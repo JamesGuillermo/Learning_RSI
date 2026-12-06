@@ -1073,8 +1073,15 @@ def _render_sections(
                 f"- **[{src_tag}]** `{rule.get('rule_id')}` ({meta_str}): "
                 f"when {_truncate(rule.get('when'), 65)} → {act_str}"
             )
-            for exc in rule.get("matched_exceptions") or []:
+            matched_excs = rule.get("matched_exceptions") or []
+            for exc in matched_excs:
                 lines.append(f"  - ⚠️ **Exception applies:** {_truncate(exc, 110)}")
+            if not matched_excs and rule.get("exceptions"):
+                n_exc = len(rule["exceptions"])
+                rid = rule.get("rule_id")
+                lines.append(
+                    f"  - _Has {n_exc} exception{'s' if n_exc != 1 else ''} — inspect via `crsi-sim rule show {rid}`_"
+                )
 
     related_gists = status.get("related_gists") or []
     if related_gists and include_gists:
@@ -1210,8 +1217,12 @@ def _render_global_sections(
                 f"when {_truncate(rule.get('when'), when_cap)} → {act_str}"
             )
             # Always preserve triggered exception carve-out warnings even under ultra-compact budgets
-            for exc in rule.get("matched_exceptions") or []:
+            matched_excs = rule.get("matched_exceptions") or []
+            for exc in matched_excs:
                 lines.append(f"  - ⚠️ **Exception applies:** {_truncate(exc, 75 if ultra_compact else (90 if compact_items else 110))}")
+            if not matched_excs and not ultra_compact and not compact_items and rule.get("exceptions"):
+                n_exc = len(rule["exceptions"])
+                lines.append(f"  - _Has {n_exc} exception{'s' if n_exc != 1 else ''} — check before applying_")
 
     shown_lessons = cross_lessons if max_lessons is None else cross_lessons[:max_lessons]
     if shown_lessons:

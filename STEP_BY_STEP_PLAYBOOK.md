@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.0`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.1`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -146,13 +146,14 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.9.0`)
+## Part 5: Optional Power-User Reference (`v0.9.1`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
 | Need | Command |
 | :--- | :--- |
-| **Start of chat / model switch** | `crsi-status --query "<task>" --context-budget 800` |
+| **Start of chat / model switch** | `crsi-status --query "<task>" --context-budget 800` *(unified Episodes + Conditional Rules w/ salience & exceptions + Exploratory Gists)* |
+| **Orient outside any code/Git repo** | `crsi-status --global --query "<topic>" --context-budget 600` *(reads `$CRSI_HOME/.crsi/` only; leaves `0` stray files in CWD)* |
 | **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |
 | **Check pre-edit risk before modifying files** | `crsi-sim advise --target <file...> --rationale "<plan>"` |
 | **Single-file safe cycle (fast pre-flight + cache)** | `crsi-run snapshot --target <f> --cache-eval` *(auto-loads `[tool.crsi]` `eval_cmd` / `fast_eval_cmd`; pass `--cache-extra-input KEY=VALUE` for extra cache inputs)* → edit → `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` |
@@ -184,4 +185,4 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 - **What if I intentionally need to edit `eval_suite/eval.py` or existing test files?**  
   Pass `--allow-eval-change` to `crsi-run evaluate` / `crsi-run worktree evaluate` (required even when the evaluator is listed in `--target`; adding *new* test files is allowed automatically for TDD).
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 61 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 65 readiness simulation checks).

@@ -2335,6 +2335,317 @@ def run_simulation() -> dict[str, object]:
             check_v090_zero_loss_upgrade_with_rules_and_gists,
         )
 
+        # ---- v0.9.1 Unified Retrieval, Salience/Decay & Global Mode (62..65) ----
+
+        def check_v091_unified_v3_index_and_invalidation() -> str:
+            from crsi_kit.gist_store import add_gist
+            from crsi_kit.memory_index import INDEX_SCHEMA_VERSION, index_path_for, search_unified_memories
+            from crsi_kit.rule_store import approve_rule, propose_rule
+
+            proj = root / "v091_idx_proj"
+            home_i = root / "v091_idx_home"
+            proj.mkdir(parents=True)
+            home_i.mkdir(parents=True)
+
+            lp = init_ledger(proj, project_name="V091Idx", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "IDX_EP",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "store.py",
+                    "rationale": "Atomic temp file write prevents partial JSON corruption",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = propose_rule(
+                proj,
+                when="Writing state files crash-safely",
+                action_do="Write to sibling temp file and swap with os.replace",
+                because="Prevents truncated state on crash",
+                source_refs=[e1["id"]],
+                concept_tags=["atomic_write"],
+            )
+            approve_rule(proj, r1["rule_id"], home_dir=home_i)
+            add_gist(
+                kind="mental_model",
+                summary="Keep unified search caches disposable and strictly separated by epistemic layer.",
+                concept_tags=["disposable_cache", "epistemic_separation"],
+                home_dir=home_i,
+            )
+
+            res1 = search_unified_memories(
+                proj,
+                "atomic temp file write epistemic separation",
+                include_global=True,
+                home_dir=home_i,
+            )
+            assert res1["schema_version"] == INDEX_SCHEMA_VERSION
+            assert res1["rebuilt"] is True
+            assert res1["episodes"] and res1["rules"] and res1["gists"]
+            assert all(not str(r.get("rule_id", "")).startswith("GIST-") for r in res1["rules"])
+
+            res2 = search_unified_memories(
+                proj,
+                "atomic temp file write epistemic separation",
+                include_global=True,
+                home_dir=home_i,
+            )
+            assert res2["rebuilt"] is False
+
+            # 1-byte rule/gist edits must trigger SHA-256 invalidation
+            add_gist(
+                kind="curiosity",
+                summary="Track recurrence decay deterministically with injectable clocks.",
+                concept_tags=["recurrence_decay"],
+                home_dir=home_i,
+            )
+            res3 = search_unified_memories(
+                proj,
+                "recurrence decay clocks",
+                include_global=True,
+                home_dir=home_i,
+            )
+            assert res3["rebuilt"] is True and res3["gists"]
+            assert index_path_for(proj).is_file()
+            return "Schema v3 unified index (Episodes/Rules/Gists) & 1-byte invalidation verified"
+
+        _record(
+            outcomes,
+            "v0.9.1 Unified Retrieval & Proof",
+            "SQLite Schema v3 unified index, strict buckets & 1-byte invalidation",
+            check_v091_unified_v3_index_and_invalidation,
+        )
+
+        def check_v091_salience_exceptions_and_gist_decay() -> str:
+            from datetime import datetime, timedelta, timezone
+            from crsi_kit.gist_store import add_gist, compute_gist_strength, recall_gists, reinforce_gist
+            from crsi_kit.memory_index import search_unified_memories
+            from crsi_kit.rule_store import approve_rule, compute_rule_salience, contest_rule, propose_rule
+
+            proj = root / "v091_salience_proj"
+            home_s = root / "v091_salience_home"
+            proj.mkdir(parents=True)
+            home_s.mkdir(parents=True)
+
+            lp = init_ledger(proj, project_name="V091Salience", stacks=["python"])
+            e_clean = append_entry(
+                lp,
+                {
+                    "problem_id": "CONFINE_A",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "paths.py",
+                    "rationale": "Use Path.is_relative_to",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            e_bad = append_entry(
+                lp,
+                {
+                    "problem_id": "CONFINE_B",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "paths.py",
+                    "rationale": "Contested older approach",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Regression",
+                    "verdict": "Rejected",
+                    "blocking_failures": ["sec_fail"],
+                    "score_delta": -0.8,
+                },
+            )
+            r_clean = propose_rule(
+                proj,
+                when="Resolving confined paths inside a workspace",
+                action_do="Check Path.is_relative_to(root)",
+                because="Blocks sibling escapes",
+                source_refs=[e_clean["id"]],
+                exceptions=["Explicitly whitelisted external read-only mount directories"],
+                concept_tags=["path_confinement"],
+            )
+            r_clean = approve_rule(proj, r_clean["rule_id"], home_dir=home_s)
+            r_cont = propose_rule(
+                proj,
+                when="Resolving confined paths via string matching",
+                action_do="Check prefix match",
+                because="Legacy attempt",
+                source_refs=[e_bad["id"]],
+                concept_tags=["path_confinement"],
+            )
+            r_cont = approve_rule(proj, r_cont["rule_id"], home_dir=home_s)
+            r_cont = contest_rule(proj, r_cont["rule_id"], source_refs=[e_bad["id"]], review_note="Broken on sibling prefix")
+
+            assert compute_rule_salience(r_clean) > compute_rule_salience(r_cont)
+            u_res = search_unified_memories(
+                proj,
+                "confined paths external read-only mount directories",
+                rule_statuses=("active", "contested"),
+                include_global=False,
+                home_dir=home_s,
+            )
+            assert u_res["rules"] and u_res["rules"][0]["rule_id"] == r_clean["rule_id"]
+            assert u_res["rules"][0]["matched_exceptions"]
+
+            # Gist deterministic recurrence + injectable-clock half-life decay
+            g_fresh = add_gist(
+                kind="principle",
+                summary="Use bounded retries for transient locks.",
+                concept_tags=["bounded_retry"],
+                home_dir=home_s,
+            )
+            g_reinf = reinforce_gist(g_fresh["gist_id"], note="Seen again", home_dir=home_s)
+            now = datetime.now(timezone.utc)
+            s_now = compute_gist_strength(g_reinf, now=now)
+            s_180d = compute_gist_strength(g_reinf, now=now + timedelta(days=180))
+            assert s_now > s_180d >= 0.35
+            recalled = recall_gists("bounded retry transient locks", home_dir=home_s, now=now)
+            assert recalled and recalled[0]["gist_id"] == g_fresh["gist_id"]
+            return f"clean salience {compute_rule_salience(r_clean)} > contested {compute_rule_salience(r_cont)}; exc surfaced; decay {s_now}->{s_180d}"
+
+        _record(
+            outcomes,
+            "v0.9.1 Unified Retrieval & Proof",
+            "Observable rule salience, matched_exceptions & deterministic gist decay/recurrence",
+            check_v091_salience_exceptions_and_gist_decay,
+        )
+
+        def check_v091_global_status_outside_git() -> str:
+            from crsi_kit.gist_store import add_gist
+            from crsi_kit.rule_store import approve_rule, propose_rule
+            from crsi_kit.status import build_status, render_markdown
+
+            seed_proj = root / "v091_global_seed"
+            empty_cwd = root / "v091_non_git_empty"
+            home_g = root / "v091_global_home"
+            seed_proj.mkdir(parents=True)
+            empty_cwd.mkdir(parents=True)
+            home_g.mkdir(parents=True)
+
+            lp = init_ledger(seed_proj, project_name="SeedGlobal", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "GLB_RULE",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "app.py",
+                    "rationale": "Verified global rule",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = propose_rule(
+                seed_proj,
+                when="Designing calm cross-session agent memory",
+                action_do="Keep daily orientation to one calm command",
+                because="Reduces friction",
+                source_refs=[e1["id"]],
+                concept_tags=["calm_ux"],
+            )
+            approve_rule(seed_proj, r1["rule_id"], promote_global=True, home_dir=home_g)
+            add_gist(
+                kind="curiosity",
+                summary="Explore how calm defaults improve long-term memory recall habits.",
+                concept_tags=["calm_ux", "memory_habits"],
+                epistemic_status="curiosity",
+                home_dir=home_g,
+            )
+
+            status = build_status(
+                empty_cwd,
+                home_dir=home_g,
+                probe=False,
+                query="calm memory habits",
+                global_mode=True,
+            )
+            md = render_markdown(status, context_budget=400)
+            assert status["mode"] == "global"
+            assert status["active_rules"] and status["related_gists"]
+            assert "Exploratory" in md and "Verified" in md
+            assert list(empty_cwd.iterdir()) == [], f"Stray files created in empty CWD: {list(empty_cwd.iterdir())}"
+            return "crsi-status --global outside Git created 0 stray files with strict epistemic separation"
+
+        _record(
+            outcomes,
+            "v0.9.1 Unified Retrieval & Proof",
+            "crsi-status --global outside Git repo (0 stray CWD files & epistemic separation)",
+            check_v091_global_status_outside_git,
+        )
+
+        def check_v091_v090_to_v091_upgrade_and_v2_to_v3_rebuild() -> str:
+            import sqlite3 as _sqlite3
+            from crsi_kit.gist_store import add_gist, gists_path, validate_gist_journal
+            from crsi_kit.memory_index import INDEX_SCHEMA_VERSION, index_path_for
+            from crsi_kit.rule_store import approve_rule, global_rules_path, propose_rule, rules_path_for, validate_rule_journal
+            from crsi_kit.sim_store import LEARNED_RULES_END, LEARNED_RULES_START
+            from crsi_kit.upgrader import upgrade_project
+
+            proj = root / "v091_upgrade_proj"
+            home_u = root / "v091_upgrade_home"
+            proj.mkdir(parents=True)
+            home_u.mkdir(parents=True)
+
+            learned = f"{LEARNED_RULES_START}\n## Learned Rules\n- **[SIM-0001 · `UPG91`]** Do: Zero loss v0.9.1\n{LEARNED_RULES_END}\n"
+            (proj / "AGENTS.md").write_text("# V090\n<!-- CRSI-SIM:START -->\nOld\n<!-- CRSI-SIM:END -->\n\n" + learned, encoding="utf-8")
+            lp = init_ledger(proj, project_name="UpgV091", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "UPG91",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "a.py",
+                    "rationale": "Zero loss v0.9.1",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "ok",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = propose_rule(proj, when="Upgrading v0.9.0", action_do="Preserve bytes", because="Zero loss", source_refs=[e1["id"]])
+            approve_rule(proj, r1["rule_id"], promote_global=True, home_dir=home_u)
+            add_gist(kind="principle", summary="Rebuilding v2 SQLite cache to v3 never touches canonical stores.", concept_tags=["upgrades"], home_dir=home_u)
+
+            # Seed legacy Schema v2 SQLite cache
+            db = index_path_for(proj)
+            con = _sqlite3.connect(str(db))
+            con.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+            con.execute("INSERT INTO meta VALUES ('schema_version', '2')")
+            con.commit()
+            con.close()
+
+            b_rules = rules_path_for(proj).read_bytes()
+            b_global = global_rules_path(home_u).read_bytes()
+            b_gists = gists_path(home_u).read_bytes()
+
+            rec = upgrade_project(proj, refresh_templates=True, home_dir=home_u)
+            assert rec["upgraded"] and rec["caches_rebuilt"] and rec["learned_rules_preserved"]
+            assert rules_path_for(proj).read_bytes() == b_rules
+            assert global_rules_path(home_u).read_bytes() == b_global
+            assert gists_path(home_u).read_bytes() == b_gists
+
+            con2 = _sqlite3.connect(str(db))
+            try:
+                ver = dict(con2.execute("SELECT key, value FROM meta").fetchall()).get("schema_version")
+            finally:
+                con2.close()
+            assert ver == INDEX_SCHEMA_VERSION, f"Expected v{INDEX_SCHEMA_VERSION}, got {ver}"
+            assert validate_rule_journal(proj)["valid"] and validate_gist_journal(home_dir=home_u)["valid"]
+            return f"v0.9.0->v0.9.1 byte-identical store preservation & SQLite v2->v{ver} rebuild green"
+
+        _record(
+            outcomes,
+            "v0.9.1 Unified Retrieval & Proof",
+            "v0.9.0 -> v0.9.1 zero-loss upgrade & SQLite v2 -> v3 rebuild",
+            check_v091_v090_to_v091_upgrade_and_v2_to_v3_rebuild,
+        )
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

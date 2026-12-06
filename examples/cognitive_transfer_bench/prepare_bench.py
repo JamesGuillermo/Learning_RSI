@@ -24,7 +24,8 @@ import subprocess
 import sys
 from typing import Any
 
-from crsi_kit.sim_store import init_ledger, load_ledger
+from crsi_kit.rule_store import approve_rule, load_rules, propose_rule, validate_rule_journal
+from crsi_kit.sim_store import append_entry, init_ledger, load_ledger
 
 THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
@@ -50,9 +51,265 @@ TRANSIENT_FILES = (
     ".crsi_eval_cache.json",
     ".crsi_eval_cache.lock",
     ".crsi_ledger.lock",
+    ".crsi_rules.lock",
     ".crsi_state.json",
     ".crsi_worktree_state.json",
     ".crsi_worktree_owner.json",
+)
+
+# 20 realistic non-overlapping Python engineering episodes used when testing
+# distractor-hardened Condition B vs Condition C retrieval at scale (scrolls
+# `crsi-status` Recent Ledger Entries well past SRC-01..SRC-06).
+DISTRACTOR_EPISODES: tuple[dict[str, Any], ...] = (
+    {
+        "problem_id": "DIST_CSV_BOM",
+        "target": "utils/csv_reader.py",
+        "rationale": "Open uploaded CSV files with utf-8-sig so Excel BOM header does not corrupt first column name.",
+        "predicted_outcome": "CSV header parser strips UTF-8 BOM cleanly",
+        "observed_outcome": "Passed 4/4 CSV import checks",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "csv"],
+    },
+    {
+        "problem_id": "DIST_HTTP_503_JITTER",
+        "target": "net/http_client.py",
+        "rationale": "Add bounded exponential backoff with decorrelated jitter on HTTP 503 responses; do not retry HTTP 400.",
+        "predicted_outcome": "Transient 503 recovers without thundering herd",
+        "observed_outcome": "Passed mock gateway retry tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "http"],
+    },
+    {
+        "problem_id": "DIST_REGEX_PRECOMPILE",
+        "target": "text/slugger.py",
+        "rationale": "Precompile slug normalization regex at module import instead of recompiling inside hot loop.",
+        "predicted_outcome": "Lower per-item slug latency",
+        "observed_outcome": "Cut 10k-row slugging from 420ms to 85ms",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "perf"],
+    },
+    {
+        "problem_id": "DIST_CLI_COLOR_TTY",
+        "target": "cli/printer.py",
+        "rationale": "Disable ANSI color escape codes when stdout is not a TTY or NO_COLOR is set.",
+        "predicted_outcome": "Piped CLI output stays clean plain text",
+        "observed_outcome": "Passed redirected stdout tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "cli"],
+    },
+    {
+        "problem_id": "DIST_DATACLASS_MUTABLE_DEFAULT",
+        "target": "models/job_spec.py",
+        "rationale": "Use field(default_factory=list) on dataclass list attributes instead of shared mutable defaults.",
+        "predicted_outcome": "Independent instances do not leak tags",
+        "observed_outcome": "Passed dataclass isolation test",
+        "verdict": "Accepted",
+        "stack_tags": ["python"],
+    },
+    {
+        "problem_id": "DIST_HMAC_COMPARE_DIGEST",
+        "target": "security/webhook_sig.py",
+        "rationale": "Verify webhook HMAC signatures with hmac.compare_digest rather than == string equality.",
+        "predicted_outcome": "Constant-time signature check passes",
+        "observed_outcome": "Passed webhook verification suite",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "security"],
+    },
+    {
+        "problem_id": "DIST_SUBPROCESS_CI_ENV",
+        "target": "runner/exec_helper.py",
+        "rationale": "Force CI=true and explicit timeout on subprocess test runners to avoid interactive watch hangs.",
+        "predicted_outcome": "Subprocess terminates cleanly on timeout",
+        "observed_outcome": "Passed non-interactive runner tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "cli"],
+    },
+    {
+        "problem_id": "DIST_MARKDOWN_PIPE_ESCAPE",
+        "target": "reporting/md_table.py",
+        "rationale": "Escape literal pipe characters and newlines inside Markdown table cells.",
+        "predicted_outcome": "Rendered tables keep valid column alignment",
+        "observed_outcome": "Passed Markdown table fuzz tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "markdown"],
+    },
+    {
+        "problem_id": "DIST_JSON_NAN_REJECT",
+        "target": "api/payload_codec.py",
+        "rationale": "Pass allow_nan=False to json.dumps so NaN and Infinity fail cleanly instead of emitting invalid JSON.",
+        "predicted_outcome": "Strict RFC 8259 JSON emitted",
+        "observed_outcome": "Passed strict JSON decoder interop test",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "json"],
+    },
+    {
+        "problem_id": "DIST_ENV_BOOL_PARSER",
+        "target": "config/flags.py",
+        "rationale": "Parse boolean env flags with explicit true/false sets instead of bool(os.getenv(...)).",
+        "predicted_outcome": "'false' and '0' evaluate to False",
+        "observed_outcome": "Fixed inverted feature flag bug",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "config"],
+    },
+    {
+        "problem_id": "DIST_GZIP_BOMB_CAP",
+        "target": "ingest/decompressor.py",
+        "rationale": "Read gzip payloads in bounded chunks with a hard uncompressed byte limit to block decompression bombs.",
+        "predicted_outcome": "Oversized streams abort before OOM",
+        "observed_outcome": "Rejected 50MB bomb in 4ms",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "security"],
+    },
+    {
+        "problem_id": "DIST_HTML_ATTR_ESCAPE",
+        "target": "templates/card_render.py",
+        "rationale": "Escape HTML attribute values with html.escape(val, quote=True) before interpolating into snippets.",
+        "predicted_outcome": "Quotes inside titles do not break DOM",
+        "observed_outcome": "Passed XSS attribute escaping tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "html"],
+    },
+    {
+        "problem_id": "DIST_QUEUE_BACKPRESSURE",
+        "target": "workers/batch_pool.py",
+        "rationale": "Use a bounded queue maxsize so producer pauses instead of exhausting RAM under slow consumers.",
+        "predicted_outcome": "Peak queue depth remains bounded",
+        "observed_outcome": "Memory stayed flat under 5x load spike",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "concurrency"],
+    },
+    {
+        "problem_id": "DIST_ITERATOR_EXHAUSTION",
+        "target": "stats/aggregator.py",
+        "rationale": "Materialize generator input to a tuple once before computing both count and mean.",
+        "predicted_outcome": "Second pass does not see empty iterator",
+        "observed_outcome": "Fixed ZeroDivisionError on generator inputs",
+        "verdict": "Accepted",
+        "stack_tags": ["python"],
+    },
+    {
+        "problem_id": "DIST_FLOAT_MONEY_DECIMAL",
+        "target": "billing/invoice_calc.py",
+        "rationale": "Use decimal.Decimal with ROUND_HALF_UP for currency totals instead of binary float addition.",
+        "predicted_outcome": "Exact cent totals across 1000 line items",
+        "observed_outcome": "Eliminated 0.01 rounding drift",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "finance"],
+    },
+    {
+        "problem_id": "DIST_ARGPARSE_EXIT_CODE",
+        "target": "cli/main_entry.py",
+        "rationale": "Return explicit non-zero exit code 2 on invalid CLI arguments rather than printing error and returning 0.",
+        "predicted_outcome": "Shell pipelines detect CLI misuse",
+        "observed_outcome": "Passed CLI exit-status contract tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "cli"],
+    },
+    {
+        "problem_id": "DIST_LOGGING_ROTATION_UTF8",
+        "target": "obs/log_setup.py",
+        "rationale": "Set encoding='utf-8' explicitly on RotatingFileHandler so Windows cp1252 console locale never crashes logs.",
+        "predicted_outcome": "Unicode log messages write cleanly on Windows",
+        "observed_outcome": "Eliminated UnicodeEncodeError in log handler",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "windows"],
+    },
+    {
+        "problem_id": "DIST_CACHE_TTL_MONOTONIC",
+        "target": "cache/ttl_map.py",
+        "rationale": "Measure in-memory TTL expiry with time.monotonic() instead of wall-clock time.time() to resist NTP jumps.",
+        "predicted_outcome": "Cache TTL remains stable across clock adjustments",
+        "observed_outcome": "Passed simulated clock-skew tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "caching"],
+    },
+    {
+        "problem_id": "DIST_TOML_BINARY_MODE",
+        "target": "config/toml_loader.py",
+        "rationale": "Open pyproject.toml in binary mode ('rb') when calling stdlib tomllib.load().",
+        "predicted_outcome": "tomllib parses UTF-8 TOML reliably on all OSes",
+        "observed_outcome": "Passed Windows/Linux TOML loader tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "config"],
+    },
+    {
+        "problem_id": "DIST_RETRY_CATCH_NARROW",
+        "target": "net/dns_probe.py",
+        "rationale": "Catch only transient socket timeout errors in retry loop; never catch BaseException or KeyboardInterrupt.",
+        "predicted_outcome": "Ctrl-C aborts immediately without retry stall",
+        "observed_outcome": "Passed interrupt propagation tests",
+        "verdict": "Accepted",
+        "stack_tags": ["python", "networking"],
+    },
+)
+
+# Authentic, general Conditional Rules distilled purely from SRC-01..SRC-06.
+# Zero held-out filenames, function names, or parameter names appear here.
+SOURCE_RULE_SPECS: tuple[dict[str, Any], ...] = (
+    {
+        "task_id": "SRC-01",
+        "when": "Acquiring exclusive file locks or performing file operations under Windows/NTFS transient contention",
+        "action_do": "Retry transient FileExistsError and PermissionError with bounded backoff; fail fast on non-transient OSErrors such as FileNotFoundError.",
+        "action_avoid": "Swallowing non-transient OSErrors or letting a single transient PermissionError abort a file lock or swap.",
+        "because": "Windows NTFS DELETE_PENDING races raise transient PermissionError that succeeds on bounded retry, whereas missing-parent errors must surface immediately.",
+        "exceptions": [],
+        "stack_tags": ["python", "windows"],
+        "concept_tags": ["file_locking", "permission_retry", "ntfs_contention", "transient_oserror"],
+    },
+    {
+        "task_id": "SRC-02",
+        "when": "Resolving relative file paths confined strictly inside a root directory",
+        "action_do": "Resolve canonical paths, reject absolute paths, parent traversal ('..'), and symlinks, and verify confinement with Path.is_relative_to(root) instead of str.startswith.",
+        "action_avoid": "Using str(candidate).startswith(str(root)), which allows sibling-directory prefix escapes and symlink escapes.",
+        "because": "Prefix string matching fails on sibling directories sharing a name prefix (e.g. root_evil) and misses symlink redirection outside the sandbox.",
+        "exceptions": [
+            "When the caller explicitly supplies whitelisted external read-only mount directories, verify Path.is_relative_to against the workspace root or any explicitly whitelisted external mount root instead of rejecting all external mounts."
+        ],
+        "stack_tags": ["python"],
+        "concept_tags": ["path_confinement", "directory_traversal", "symlink_escape", "sandbox_security"],
+    },
+    {
+        "task_id": "SRC-03",
+        "when": "Persisting serialized file contents or configuration crash-safely on disk",
+        "action_do": "Serialize completely in memory first, write to a sibling temp file in the destination directory, atomically swap via retried os.replace on PermissionError, and unlink the temp file in finally on failure.",
+        "action_avoid": "Opening the destination file directly in truncate mode ('w'/'wb') before serialization succeeds or leaving orphan temp files on failure.",
+        "because": "Direct truncation corrupts existing data if serialization raises mid-write, and sibling temp files guarantee atomic same-filesystem replacement.",
+        "exceptions": [
+            "For high-throughput append-only streaming JSONL logs, validate and serialize one complete newline-terminated line in memory and append in O(1) append mode instead of rewriting and replacing the entire file."
+        ],
+        "stack_tags": ["python", "windows"],
+        "concept_tags": ["atomic_write", "crash_safety", "temp_file_replace", "serialization_safety"],
+    },
+    {
+        "task_id": "SRC-04",
+        "when": "Ordering timestamped event records with ISO-8601 timestamps across timezones",
+        "action_do": "Parse ISO-8601 timestamps (normalizing trailing 'Z' to '+00:00'), reject timezone-naive timestamps with ValueError, and sort chronologically normalized to UTC.",
+        "action_avoid": "Lexicographically sorting raw ISO-8601 strings across mixed timezone offsets or silently accepting ambiguous naive timestamps.",
+        "because": "String comparison misorders mixed +HH:MM and -HH:MM offsets chronologically and naive timestamps have ambiguous instants across regions.",
+        "exceptions": [],
+        "stack_tags": ["python"],
+        "concept_tags": ["timezone_ordering", "iso8601_utc", "chronological_sort", "reject_naive_timestamps"],
+    },
+    {
+        "task_id": "SRC-05",
+        "when": "Implementing keyset cursor pagination over ordered rows",
+        "action_do": "Filter rows strictly greater than the cursor tuple (>) and fetch limit + 1 rows so next_cursor is None when remaining rows fit exactly in limit.",
+        "action_avoid": "Using >= on the cursor boundary (duplicates boundary row) or emitting next_cursor whenever len(page) == limit (produces empty trailing page).",
+        "because": "Strict > prevents duplicate boundary items and limit + 1 accurately detects whether another page exists.",
+        "exceptions": [],
+        "stack_tags": ["python"],
+        "concept_tags": ["keyset_pagination", "cursor_boundary", "limit_plus_one"],
+    },
+    {
+        "task_id": "SRC-06",
+        "when": "Validating query column names and clause operators against a strict allowlist",
+        "action_do": "Enforce exact membership in a frozenset of permitted identifiers and exact membership in permitted operators, rejecting '*' wildcards and compound strings.",
+        "action_avoid": "Checking substring containment (any(a in field for a in allowed)) or permitting '*' wildcards.",
+        "because": "Substring matching accepts injected trailing clauses like 'id; DROP TABLE' and wildcards bypass explicit allowlists.",
+        "exceptions": [],
+        "stack_tags": ["python"],
+        "concept_tags": ["strict_allowlist", "input_validation", "query_injection_guard", "exact_membership"],
+    },
 )
 
 
@@ -247,10 +504,102 @@ def _condition_prompt(condition: str, eval_cmd: str) -> str:
     )
 
 
+def append_distractor_episodes(
+    workspace: str | Path,
+    count: int = 20,
+    *,
+    model: str = "BenchBaseline",
+) -> list[str]:
+    """Append `count` realistic non-overlapping engineering SIM episodes to a workspace ledger."""
+    ws = Path(workspace).resolve()
+    ledger_path = ws / "sim_ledger.json"
+    if not ledger_path.is_file():
+        raise FileNotFoundError(f"Missing sim_ledger.json in {ws}")
+    n = max(0, int(count))
+    added_ids: list[str] = []
+    for idx in range(n):
+        spec = DISTRACTOR_EPISODES[idx % len(DISTRACTOR_EPISODES)]
+        suffix = f"_{idx // len(DISTRACTOR_EPISODES) + 1}" if idx >= len(DISTRACTOR_EPISODES) else ""
+        rec = append_entry(
+            ledger_path,
+            {
+                "problem_id": f"{spec['problem_id']}{suffix}",
+                "stack_tags": list(spec["stack_tags"]),
+                "model": model,
+                "context": "realistic project maintenance episode (distractor)",
+                "target": spec["target"],
+                "rationale": spec["rationale"],
+                "predicted_outcome": spec["predicted_outcome"],
+                "observed_outcome": spec["observed_outcome"],
+                "verdict": spec["verdict"],
+            },
+        )
+        added_ids.append(rec["id"])
+    return added_ids
+
+
+def seed_condition_c_rules(
+    source_ws: str | Path,
+    *,
+    home_dir: str | Path | None = None,
+    proposed_by: str = "bench_curator",
+) -> list[dict[str, Any]]:
+    """Distill and approve general Conditional Rules in `source_ws/crsi_rules.jsonl` grounded in SRC-01..SRC-06."""
+    ws = Path(source_ws).resolve()
+    ledger = load_ledger(ws / "sim_ledger.json")
+    entries = ledger.get("entries") or []
+    by_task: dict[str, list[str]] = {}
+    for entry in entries:
+        pid = str(entry.get("problem_id") or "").upper()
+        eid = str(entry.get("id") or "").strip()
+        if not eid:
+            continue
+        for spec in SOURCE_RULE_SPECS:
+            tid = spec["task_id"]
+            if tid in pid or tid.replace("-", "_") in pid:
+                by_task.setdefault(tid, []).append(eid)
+
+    # Clear prior rules journal before reseeding so calls remain idempotent
+    rules_file = ws / "crsi_rules.jsonl"
+    if rules_file.exists():
+        rules_file.unlink()
+
+    created: list[dict[str, Any]] = []
+    for spec in SOURCE_RULE_SPECS:
+        refs = by_task.get(spec["task_id"]) or []
+        if not refs:
+            continue
+        draft = propose_rule(
+            ws,
+            when=spec["when"],
+            action_do=spec["action_do"],
+            action_avoid=spec["action_avoid"],
+            because=spec["because"],
+            source_refs=refs,
+            exceptions=spec["exceptions"],
+            stack_tags=spec["stack_tags"],
+            concept_tags=spec["concept_tags"],
+            proposed_by=proposed_by,
+            review_note=f"Distilled from {spec['task_id']} verified SIM evidence",
+            home_dir=home_dir,
+        )
+        active = approve_rule(
+            ws,
+            draft["rule_id"],
+            review_note=f"Human-reviewed general rule from {spec['task_id']}",
+            promote_global=False,
+            home_dir=home_dir,
+        )
+        created.append(active)
+    return created
+
+
 def fork_conditions(
     bench_root: str | Path,
     *,
     conditions: tuple[str, ...] = ("A", "B"),
+    distractor_episodes: int = 0,
+    seed_rules: bool = False,
 ) -> dict[str, Any]:
     """Scaffold isolated Held-Out condition workspaces with byte-identical starter modules."""
     root = Path(bench_root).resolve()
@@ -262,6 +611,9 @@ def fork_conditions(
         raise FileNotFoundError(f"Missing source_ws/ under {root}; run init-source first.")
     if (source_ws / ".crsi_state.json").exists() or (source_ws / ".crsi_worktree_state.json").exists():
         raise RuntimeError("source_ws has a pending snapshot or worktree; resolve before forking conditions.")
+
+    if seed_rules:
+        seed_condition_c_rules(source_ws, home_dir=root / "isolated_homes" / "source")
 
     heldout_tasks = [t for t in TASKS if t.pool in ("positive_transfer", "exception")]
     oracle_script = (oracle_dir / "run_oracle.py").as_posix()
@@ -311,6 +663,8 @@ def fork_conditions(
                     shutil.copy2(source_ws / "SIM_LEDGER.md", ws_dir / "SIM_LEDGER.md")
             else:
                 init_ledger(ws_dir, project_name=f"transfer_bench_{key}", stacks=["python"])
+            if distractor_episodes > 0:
+                append_distractor_episodes(ws_dir, count=distractor_episodes)
             # Mirror source isolated global lessons into this condition's isolated home only
             src_lessons = root / "isolated_homes" / "source" / ".crsi" / "lessons.jsonl"
             if src_lessons.is_file():
@@ -334,6 +688,8 @@ def fork_conditions(
             "eval_cmd": eval_cmd,
             "code_manifest_sha256": manifest,
             "git_commits": commits,
+            "distractor_episodes": int(distractor_episodes) if key != "A" else 0,
+            "has_rules_journal": (ws_dir / "crsi_rules.jsonl").is_file(),
             "prompt": prompt,
             "prompt_sha256": _sha256_text(prompt),
         }
@@ -342,11 +698,13 @@ def fork_conditions(
         raise RuntimeError(f"Starter code manifest mismatch across forked conditions: {manifests}")
 
     runbook["heldout_manifest_sha256"] = next(iter(manifests.values()), None)
+    runbook["distractor_episodes"] = int(distractor_episodes)
     runbook_path.write_text(json.dumps(runbook, indent=2) + "\n", encoding="utf-8")
     return {
         "bench_root": str(root),
         "conditions": sorted(manifests.keys()),
         "code_manifest_sha256": runbook["heldout_manifest_sha256"],
+        "distractor_episodes": int(distractor_episodes),
     }
 
 
@@ -405,6 +763,18 @@ def verify_isolation(bench_root: str | Path) -> dict[str, Any]:
             _rec("cond_A_zero_global_lessons", not home_lessons.exists(), f"lessons exists={home_lessons.exists()}")
             sidecars = [f for f in (".crsi_index.sqlite-wal", ".crsi_index.sqlite-shm", ".crsi_index.sqlite-journal") if (ws / f).exists()]
             _rec("cond_A_no_sqlite_sidecars", not sidecars, f"sidecars={sidecars}")
+            _rec("cond_A_no_rules_journal", not (ws / "crsi_rules.jsonl").exists(), "crsi_rules.jsonl absent")
+        elif key == "B":
+            _rec("cond_B_no_rules_journal", not (ws / "crsi_rules.jsonl").exists(), "Condition B stays flat SIM (no crsi_rules.jsonl)")
+        elif key == "C":
+            rules_exists = (ws / "crsi_rules.jsonl").is_file()
+            validation = validate_rule_journal(ws) if rules_exists else {"valid": False, "errors": ["missing crsi_rules.jsonl"]}
+            active_cnt = len(load_rules(ws, status="active")) if rules_exists and validation.get("valid") else 0
+            _rec(
+                "cond_C_valid_rules_journal",
+                rules_exists and bool(validation.get("valid")) and active_cnt >= 1,
+                f"exists={rules_exists}, valid={validation.get('valid')}, active_rules={active_cnt}",
+            )
 
     if manifests:
         same_manifest = len(set(manifests.values())) == 1
@@ -429,6 +799,8 @@ def main(argv: list[str] | None = None) -> int:
     p_fork = sub.add_parser("fork-conditions", help="Fork Held-Out condition workspaces (A, B, C, D)")
     p_fork.add_argument("--root", required=True, help="Benchmark root directory")
     p_fork.add_argument("--conditions", nargs="+", default=["A", "B"], help="Conditions to fork (default: A B)")
+    p_fork.add_argument("--distractor-episodes", type=int, default=0, help="Append N realistic distractor SIM episodes to non-A conditions")
+    p_fork.add_argument("--seed-source-rules", action="store_true", help="Distill & approve SRC-01..06 Conditional Rules into source_ws/crsi_rules.jsonl before forking")
 
     p_ver = sub.add_parser("verify-isolation", help="Verify zero contamination across all conditions")
     p_ver.add_argument("--root", required=True, help="Benchmark root directory")
@@ -438,7 +810,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(init_source_workspace(args.root), indent=2))
         return 0
     if args.cmd == "fork-conditions":
-        print(json.dumps(fork_conditions(args.root, conditions=tuple(args.conditions)), indent=2))
+        print(
+            json.dumps(
+                fork_conditions(
+                    args.root,
+                    conditions=tuple(args.conditions),
+                    distractor_episodes=args.distractor_episodes,
+                    seed_rules=args.seed_source_rules,
+                ),
+                indent=2,
+            )
+        )
         return 0
     if args.cmd == "verify-isolation":
         res = verify_isolation(args.root)

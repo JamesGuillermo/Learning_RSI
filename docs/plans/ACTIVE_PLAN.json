@@ -3,7 +3,7 @@
   "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
   "current_phase": "4.4",
   "phase_title": "Distractor-Hardened Condition C vs B vs A Proof, Upgrade Compat & v0.9.1 Release Gate",
-  "status": "pending",
-  "notes": "Phase 4.3 complete: project-independent crsi-status --global (0 stray CWD files, p95 9.47 ms, calm epistemic briefing, ultra-tight budget preserves triggered exceptions), project-mode unified v3 query, and crsi-sim advise matched_exceptions verified (162/162 tests, 0 ruff warnings, live status 410.6 ms). Ready for Phase 4.4.",
-  "updated_at": "2026-12-06T16:12:00+08:00"
+  "status": "in_progress",
+  "notes": "Phase 4.4 implementation & local empirical proofs complete (v0.9.1 bumped, 65/65 readiness sim, v0.9.0->v0.9.1 zero-loss upgrade + v2->v3 rebuild, Condition C vs B distractor-hardened proof, Gist vs Raw Verbatim clean_6 & stressed_66 proof, PILOT-N2 published honestly in RESULTS.md, human_trial still Pending). Pending Independent Automated Agent QA gate and explicit user approval before git push, 8/8 CI verification, and v0.9.1 tag.",
+  "updated_at": "2026-12-06T16:58:00+08:00"
 }

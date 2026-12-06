@@ -432,6 +432,160 @@ class TestZeroLossVersionUpgrades(unittest.TestCase):
             second = upgrade_project(proj, refresh_templates=True, home_dir=home)
             self.assertEqual(second["templates_refreshed"].get("gitignore"), "unchanged")
 
+    def test_v090_to_v091_zero_loss_upgrade_and_v2_to_v3_index_rebuild(self) -> None:
+        from crsi_kit.gist_store import add_gist, gists_path, load_gists, reinforce_gist, validate_gist_journal
+        from crsi_kit.memory_index import INDEX_SCHEMA_VERSION, index_path_for, search_unified_memories
+        from crsi_kit.rule_store import (
+            approve_rule,
+            global_rules_path,
+            load_global_rules,
+            load_rules,
+            propose_rule,
+            rules_path_for,
+            validate_rule_journal,
+        )
+        from crsi_kit.sim_store import append_entry, init_ledger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "V090ToV091Proj"
+            home = root / "home"
+            proj.mkdir()
+            _write_home_memory(home)
+
+            learned = (
+                f"{LEARNED_RULES_START}\n"
+                "## Learned Rules (Promoted from SIM)\n"
+                "- **[SIM-0001 · `PATH_CONFINE`]** Do: Always check Path.is_relative_to\n"
+                f"{LEARNED_RULES_END}\n"
+            )
+            (proj / "AGENTS.md").write_text(
+                "# V090 Project Notes\nKeep strict epistemic boundaries.\n\n"
+                "<!-- CRSI-SIM:START -->\nOld v0.9.0 block\n<!-- CRSI-SIM:END -->\n\n"
+                + learned,
+                encoding="utf-8",
+            )
+            (proj / "eval_suite").mkdir()
+            custom_eval = "import json\n# Custom v0.9.0 eval\nprint(json.dumps({'score': 1.0}))\n"
+            (proj / "eval_suite" / "eval.py").write_text(custom_eval, encoding="utf-8")
+
+            lp = init_ledger(proj, project_name="V090ToV091Proj", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "PATH_CONFINE",
+                    "model": "ModelA",
+                    "context": "v0.9.0 fixture",
+                    "target": "paths.py",
+                    "rationale": "Use Path.is_relative_to instead of str.startswith",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            e2 = append_entry(
+                lp,
+                {
+                    "problem_id": "PATH_CONFINE",
+                    "model": "ModelA",
+                    "context": "v0.9.0 fixture",
+                    "target": "paths.py",
+                    "rationale": "Reject sibling prefix escape",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Blocked prefix escape",
+                    "verdict": "Rejected",
+                    "blocking_failures": ["path_escape"],
+                    "score_delta": -0.5,
+                },
+            )
+            rule = propose_rule(
+                proj,
+                when="Resolving relative file paths inside a root directory",
+                action_do="Check Path.is_relative_to(root) and reject symlinks",
+                action_avoid="Using str.startswith on resolved paths",
+                because="Prevents sibling prefix escapes",
+                source_refs=[e1["id"], e2["id"]],
+                exceptions=["Explicitly whitelisted read-only external dataset mounts"],
+                stack_tags=["python"],
+                concept_tags=["path_confinement"],
+            )
+            approve_rule(proj, rule["rule_id"], review_note="Verified v0.9.0", promote_global=True, home_dir=home)
+            g1 = add_gist(
+                kind="mental_model",
+                summary="Keep exploratory chat gists cleanly separated from verified engineering rules.",
+                concept_tags=["epistemic_separation", "cognitive_memory"],
+                epistemic_status="hypothesis",
+                home_dir=home,
+            )
+            reinforce_gist(g1["gist_id"], note="Repeated in second session", upgrade_epistemic=True, home_dir=home)
+
+            # Seed a legacy v0.9.0 Schema v2 SQLite index (memories only, no rules/gists tables)
+            legacy_db = index_path_for(proj)
+            con = sqlite3.connect(str(legacy_db))
+            con.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
+            con.execute("INSERT INTO meta VALUES ('schema_version', '2')")
+            con.execute("CREATE TABLE memories (rowid INTEGER PRIMARY KEY, entry_id TEXT)")
+            con.commit()
+            con.close()
+
+            # Snapshot canonical store bytes before upgrade to prove zero-loss byte integrity
+            before_rules = rules_path_for(proj).read_bytes()
+            before_global_rules = global_rules_path(home).read_bytes()
+            before_gists = gists_path(home).read_bytes()
+            before_lessons = (home / ".crsi" / "lessons.jsonl").read_bytes()
+
+            receipt = upgrade_project(proj, refresh_templates=True, home_dir=home)
+            self.assertTrue(receipt["upgraded"])
+            self.assertEqual(receipt["entries_before"], 2)
+            self.assertEqual(receipt["entries_after"], 2)
+            self.assertTrue(receipt["learned_rules_preserved"])
+            self.assertTrue(receipt["custom_eval_preserved"])
+            self.assertTrue(receipt["rules_preserved"])
+            self.assertTrue(receipt["home_gists_preserved"])
+            self.assertTrue(receipt["caches_rebuilt"])
+
+            # Byte-for-byte preservation across all canonical stores + custom eval
+            self.assertEqual(rules_path_for(proj).read_bytes(), before_rules)
+            self.assertEqual(global_rules_path(home).read_bytes(), before_global_rules)
+            self.assertEqual(gists_path(home).read_bytes(), before_gists)
+            self.assertEqual((home / ".crsi" / "lessons.jsonl").read_bytes(), before_lessons)
+            self.assertEqual((proj / "eval_suite" / "eval.py").read_text(encoding="utf-8"), custom_eval)
+            self.assertIn(learned.strip(), (proj / "AGENTS.md").read_text(encoding="utf-8"))
+            self.assertIn("Keep strict epistemic boundaries.", (proj / "AGENTS.md").read_text(encoding="utf-8"))
+
+            # Verify .crsi_index.sqlite was cleanly rebuilt from Schema v2 -> v3
+            con2 = sqlite3.connect(str(legacy_db))
+            try:
+                meta = dict(con2.execute("SELECT key, value FROM meta").fetchall())
+                tables = {r[0] for r in con2.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            finally:
+                con2.close()
+            self.assertEqual(meta.get("schema_version"), INDEX_SCHEMA_VERSION)
+            self.assertTrue({"memories", "rules", "gists"}.issubset(tables))
+
+            # Unified search queries v3 cleanly with matched_exceptions & strict epistemic separation
+            res = search_unified_memories(
+                proj,
+                "path confinement external read-only dataset mounts epistemic separation",
+                include_global=True,
+                home_dir=home,
+            )
+            self.assertEqual(res["schema_version"], INDEX_SCHEMA_VERSION)
+            self.assertTrue(res["rules"])
+            self.assertTrue(res["rules"][0]["matched_exceptions"])
+            self.assertTrue(res["gists"])
+            self.assertTrue(all(not str(r.get("rule_id", "")).startswith("GIST-") for r in res["rules"]))
+            self.assertTrue(validate_rule_journal(proj)["valid"])
+            self.assertEqual(len(load_rules(proj)), 1)
+            self.assertEqual(len(load_global_rules(home_dir=home)), 1)
+            self.assertTrue(validate_gist_journal(home_dir=home)["valid"])
+            self.assertEqual(len(load_gists(home_dir=home)), 1)
+
+            # Second run is idempotent
+            second = upgrade_project(proj, refresh_templates=True, home_dir=home)
+            self.assertEqual(second["entries_after"], 2)
+            self.assertEqual(second["templates_refreshed"].get("agents_md"), "unchanged")
+
 
 if __name__ == "__main__":
     unittest.main()

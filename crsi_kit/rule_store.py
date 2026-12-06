@@ -526,13 +526,18 @@ def match_rule_exceptions(rule: dict[str, Any], query: str) -> list[str]:
             continue
 
         coverage = len(overlap) / len(exc_stems)
-        if len(overlap) >= 2 and coverage >= 0.40:
-            if not distinctive_exc:
-                matched.append(exc_text)
-            elif len(distinctive_exc) == 1 and len(distinctive_hits) == 1:
-                matched.append(exc_text)
-            elif len(distinctive_hits) >= 2:
-                matched.append(exc_text)
+        ok_compact = len(overlap) >= 2 and coverage >= 0.40 and (
+            not distinctive_exc
+            or (len(distinctive_exc) == 1 and len(distinctive_hits) == 1)
+            or len(distinctive_hits) >= 2
+        )
+        ok_prescriptive = (
+            len(distinctive_hits) >= 3
+            and len(distinctive_exc) > 0
+            and (len(distinctive_hits) / min(len(distinctive_exc), len(q_stems))) >= 0.35
+        )
+        if ok_compact or ok_prescriptive:
+            matched.append(exc_text)
     return matched
 
 

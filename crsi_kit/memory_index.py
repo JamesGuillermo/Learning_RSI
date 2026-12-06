@@ -68,7 +68,8 @@ INDEX_SIDE_FILES = (
     f"{INDEX_FILENAME}-journal",
 )
 INDEX_SCHEMA_VERSION = "3"
-_TOKEN_PIPELINE_VERSION = "4.2"
+_TOKEN_PIPELINE_VERSION = "4.4"
+_PREFIXED_ID_RE = re.compile(r"\b(?:rule|gist|sim)-[a-z0-9]+(?:-[a-z0-9]+)*\b")
 
 # Episodes field weights: problem_id, failure_signatures, stack_tags, target, rationale, observed_outcome, notes
 FIELD_WEIGHTS = (4.0, 3.5, 2.5, 2.0, 1.8, 1.5, 1.0)
@@ -133,6 +134,12 @@ def extract_semantic_query_tokens(query: str, max_tokens: int = 24) -> list[str]
     exact_raw = _TOKEN_RE.findall(raw_str.lower())
 
     seen: list[str] = []
+    # 0. Preserve canonical prefixed IDs (e.g. `RULE-0002` -> `rule_0002`) for exact ID lookup
+    for id_tok in _PREFIXED_ID_RE.findall(raw_str.lower()):
+        norm_id = id_tok.replace("-", "_")[:64]
+        if norm_id and norm_id not in seen:
+            seen.append(norm_id)
+
     # 1. Preserve exact underscore identifiers verbatim (e.g. `alpha_lr_token`, `path_containment`)
     for tok in exact_raw:
         clipped = tok[:64]
@@ -731,13 +738,21 @@ def _populate_database(
         stack_text = _expand_tag_text(scope["stack_tags"])
         path_text = " ".join(scope["path_patterns"])
         exc_text = " ".join(rec["exceptions"])
-        rule_stemmed = _build_stemmed_body(
-            concept_text.replace("_", " ").replace("-", " "),
-            rec["when"],
-            rec["action_do"],
-            rec["action_avoid"],
-            rec["because"],
-            exc_text,
+        rule_id_tok = rec["rule_id"].lower().replace("-", "_")
+        rule_stemmed = " ".join(
+            part
+            for part in (
+                rule_id_tok,
+                _build_stemmed_body(
+                    concept_text.replace("_", " ").replace("-", " "),
+                    rec["when"],
+                    rec["action_do"],
+                    rec["action_avoid"],
+                    rec["because"],
+                    exc_text,
+                ),
+            )
+            if part
         )
         cur = con.execute(
             """
@@ -807,10 +822,18 @@ def _populate_database(
     for rec in gists:
         concept_text = _expand_tag_text(rec["concept_tags"])
         open_q = rec["open_question"] or ""
-        gist_stemmed = _build_stemmed_body(
-            concept_text.replace("_", " ").replace("-", " "),
-            rec["summary"],
-            open_q,
+        gist_id_tok = rec["gist_id"].lower().replace("-", "_")
+        gist_stemmed = " ".join(
+            part
+            for part in (
+                gist_id_tok,
+                _build_stemmed_body(
+                    concept_text.replace("_", " ").replace("-", " "),
+                    rec["summary"],
+                    open_q,
+                ),
+            )
+            if part
         )
         cur = con.execute(
             """
@@ -1359,13 +1382,21 @@ def _python_bm25_search_rules(
     for rec in filtered:
         concept_text = _expand_tag_text(rec["scope"]["concept_tags"])
         exc_text = " ".join(rec["exceptions"])
-        stemmed = _build_stemmed_body(
-            concept_text.replace("_", " ").replace("-", " "),
-            rec["when"],
-            rec["action_do"],
-            rec["action_avoid"],
-            rec["because"],
-            exc_text,
+        rule_id_tok = rec["rule_id"].lower().replace("-", "_")
+        stemmed = " ".join(
+            part
+            for part in (
+                rule_id_tok,
+                _build_stemmed_body(
+                    concept_text.replace("_", " ").replace("-", " "),
+                    rec["when"],
+                    rec["action_do"],
+                    rec["action_avoid"],
+                    rec["because"],
+                    exc_text,
+                ),
+            )
+            if part
         )
         doc_fields.append(
             [
@@ -1436,10 +1467,18 @@ def _python_bm25_search_gists(
     for rec in filtered:
         concept_text = _expand_tag_text(rec["concept_tags"])
         open_q = rec["open_question"] or ""
-        stemmed = _build_stemmed_body(
-            concept_text.replace("_", " ").replace("-", " "),
-            rec["summary"],
-            open_q,
+        gist_id_tok = rec["gist_id"].lower().replace("-", "_")
+        stemmed = " ".join(
+            part
+            for part in (
+                gist_id_tok,
+                _build_stemmed_body(
+                    concept_text.replace("_", " ").replace("-", " "),
+                    rec["summary"],
+                    open_q,
+                ),
+            )
+            if part
         )
         doc_fields.append(
             [
