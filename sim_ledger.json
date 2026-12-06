@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-05T21:14:39+08:00",
+  "updated_at": "2026-12-06T08:58:39+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2088,6 +2088,41 @@
       "files_changed": 1,
       "lines_added": 0,
       "lines_removed": 1,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0064",
+      "timestamp": "2026-12-06T08:58:39+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V086_PHASE1_HARD_CRASH_RECOVERY",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 01 Phases 1.1-1.3 (v0.8.6 Reliability Closure)",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/controller_store.py, crsi_kit/loop_runner.py, crsi_kit/status.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml, tests/test_v086_hard_crash_recovery.py",
+      "rationale": "Persist HMAC-signed pre-eval initializing backups (snapshot_initializing.json and backups_init_*) before baseline evaluation in controller_store, add Option A layered interrupted-baseline recovery in loop_runner and status, add forced-kill subprocess regression tests, expand readiness sim to 54 checks, and bump version and docs to v0.8.6",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000) with 103 unit tests and 54/54 readiness sim",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 10 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 96301,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 10,
+      "lines_added": 1114,
+      "lines_removed": 77,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

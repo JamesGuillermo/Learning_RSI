@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-05T21:14:39+08:00`
-- **Totals:** 63 entries (46 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T08:58:39+08:00`
+- **Totals:** 64 entries (47 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -71,6 +71,7 @@
 | SIM-0061 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK | 3/4 self-eval (full) checks passed (score=0.750) |
 | SIM-0062 | `V085_PHASE5_READINESS_SIM_AND_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5, and update README/SIMPLE_GUIDE/STEP_BY_STEP_PLAYBOOK | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0063 | `V085_CI_RUFF_UNUSED_IMPORT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `tests/test_v085_phase4_trial_controls.py` | Remove unused init_ledger import in tests/test_v085_phase4_trial_controls.py to fix CI ruff F401 error | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0064 | `V086_PHASE1_HARD_CRASH_RECOVERY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/controller_store.py, crsi_kit/loop_runner.py, crsi_kit/status.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml, tests/test_v086_hard_crash_recovery.py` | Persist HMAC-signed pre-eval initializing backups (snapshot_initializing.json and backups_init_*) before baseline evaluation in controller_store, add Option A layered interrupted-baseline recovery in loop_runner and status, add forced-kill subprocess regression tests, expand readiness sim to 54 checks, and bump version and docs to v0.8.6 | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

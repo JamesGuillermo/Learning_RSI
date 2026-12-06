@@ -9,7 +9,7 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
-| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.5` power-user tools. |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.8.6` power-user tools. |
 
 ---
 
@@ -158,7 +158,7 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ├── examples/
 │   ├── real_transfer_trial/    # Honest self-hosting trace, prepare_trial_workspaces.py, record_trial.py & live protocol
 │   ├── sim_ab_benchmark/       # Scripted 6-task mechanism simulation / regression benchmark
-│   ├── readiness_sim/          # 52-check automated end-to-end readiness simulator & perf benchmark
+│   ├── readiness_sim/          # 54-check automated end-to-end readiness simulator & perf benchmark
 │   └── workspace_triage_eval/  # 10-case runnable CRSI benchmark
 ├── experiments/
 │   └── latent_bridge/          # Optional isolated Plato's Key Orthogonal Procrustes research lab + Colab T4 runner
@@ -185,10 +185,10 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 ## Safety Boundaries & Trust Model
 
 - **Target Auto-Revert Scope:** `crsi-run` automatically backs up and reverts files explicitly passed to `--target`. Changes to non-target files are flagged via SHA-256 manifest diffing (`unexpected_changes`) in the ledger and UI; use Git alongside `crsi-run` when refactoring across many untracked files.
-- **Evaluator, Test-Helper & Controller State Integrity:** Local evaluator scripts, runner configs, `[tool.crsi.evaluator] protected_paths`, AND protected test files along with the transitive local helpers/fixtures they import are SHA-256 hashed at snapshot time and restored from `HEAD` under `--verify-against-head-tests` (failing closed if missing). Snapshot backups are staged *before* baseline evaluation (with a baseline side-effect guard that restores originals if a baseline eval mutates a target), and active session state + backups are crash-consistently HMAC-signed outside the workspace (`$CRSI_CONTROLLER_DIR` > `$CRSI_HOME/.crsi/sessions/` > `~/.crsi/sessions/`; recover tampered or partially crashed workspace state idempotently via `crsi-run abort --from-controller`). Critical security failures emitted in `"blocking_failures": [...]` force `Rejected` + auto-revert regardless of aggregate score.
+- **Evaluator, Test-Helper & Controller State Integrity:** Local evaluator scripts, runner configs, `[tool.crsi.evaluator] protected_paths`, AND protected test files along with the transitive local helpers/fixtures they import are SHA-256 hashed at snapshot time and restored from `HEAD` under `--verify-against-head-tests` (failing closed if missing). Snapshot backups are persisted and HMAC-signed *before* baseline evaluation in a separate initializing slot (`snapshot_initializing.json`, preserving prior valid sessions on `--replace` and surviving forced process termination / `SIGKILL` / `TerminateProcess` with a baseline side-effect guard), then promoted atomically into active off-workspace session state (`$CRSI_CONTROLLER_DIR` > `$CRSI_HOME/.crsi/sessions/` > `~/.crsi/sessions/`; recover interrupted baselines or tampered workspace state idempotently via `crsi-run abort --from-controller`). Critical security failures emitted in `"blocking_failures": [...]` force `Rejected` + auto-revert regardless of aggregate score.
 - **Atomic Persistence, `CRSI_HOME` Isolation & Cross-Process Locking:** Ledger writes (`sim_ledger.json`, `SIM_LEDGER.md`), snapshot state (`.crsi_state.json`), and global lessons (`$CRSI_HOME/.crsi/lessons.jsonl` or `~/.crsi/lessons.jsonl`) use atomic temp-file replacement and lock files (`.crsi_ledger.lock`) to prevent corruption during concurrent tool runs. Set `CRSI_HOME` to isolate user-level lessons, profiles, and controller defaults in trials or multi-tenant runs.
 - **Local Execution Permissions:** `--eval-cmd` executes locally with your user permissions. Only run evaluators you wrote or reviewed, and always keep `crsi-ui` bound to `127.0.0.1` (its default; all `/api/*` read/write endpoints enforce session tokens plus Host/Origin/Fetch-Metadata checks).
-- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 52-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Automated CI (8 Jobs):** Every push and PR runs modular unit tests, open-source privacy hygiene checks, workflow evaluators, and the 54-check Readiness Simulator on **Ubuntu and Windows across Python 3.11, 3.12, and 3.13**, plus dedicated `optional-ml` (`scikit-learn`) and `lint-and-coverage` (`ruff` + `coverage --fail-under=75`) jobs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ---
 

@@ -14,6 +14,7 @@ Trust boundary model:
 
 from __future__ import annotations
 
+from datetime import datetime
 import hashlib
 import hmac
 import json
@@ -29,6 +30,12 @@ from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_write_text, resolve_hom
 CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
 KEY_FILENAME = "controller.key"
 SESSIONS_DIRNAME = "sessions"
+SNAPSHOT_INIT_FILENAME = "snapshot_initializing.json"
+INIT_BACKUP_PREFIX = "backups_init_"
+
+
+def _now_iso() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 class StateTamperedError(ValueError):
@@ -113,7 +120,7 @@ def _prune_deleted_repo_sessions(ctrl_root: Path) -> None:
             continue
         checked = False
         alive = False
-        for fname in ("snapshot.json", "worktree.json"):
+        for fname in ("snapshot.json", SNAPSHOT_INIT_FILENAME, "worktree.json"):
             fpath = sdir / fname
             if not fpath.is_file() or _is_link_or_reparse(fpath):
                 continue
@@ -218,11 +225,53 @@ def _load_verified_envelope(
     return body
 
 
-def _prune_snapshot_backup_dirs(sdir: Path, *, keep_dir: Path | None = None) -> None:
-    """Remove abandoned/unreferenced controller backup dirs inside `sdir` without touching `keep_dir` or links."""
+def _collect_referenced_backup_dirs(sdir: Path) -> set[Path] | None:
+    """Return resolved backup directories referenced by live controller records, or None if a record is unreadable."""
+    referenced: set[Path] = set()
+    for fname in ("snapshot.json", SNAPSHOT_INIT_FILENAME):
+        rec = sdir / fname
+        if not rec.exists() and not _is_link_or_reparse(rec):
+            continue
+        if _is_link_or_reparse(rec) or not rec.is_file():
+            return None
+        try:
+            env = json.loads(rec.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        if not isinstance(env, dict):
+            return None
+        body = env.get("body")
+        if not isinstance(body, dict):
+            return None
+        bdir_str = body.get("backup_dir")
+        if isinstance(bdir_str, str) and bdir_str.strip():
+            referenced.add(Path(bdir_str).resolve(strict=False))
+        c_backups = body.get("controller_backups")
+        if isinstance(c_backups, dict):
+            for p_str in c_backups.values():
+                if isinstance(p_str, str) and p_str.strip():
+                    referenced.add(Path(p_str).parent.resolve(strict=False))
+    return referenced
+
+
+def _prune_snapshot_backup_dirs(
+    sdir: Path,
+    *,
+    keep_dir: Path | None = None,
+    keep_dirs: set[Path] | None = None,
+    prefix_only: str | None = None,
+) -> None:
+    """Remove abandoned/unreferenced controller backup dirs inside `sdir` without touching live/kept dirs or links."""
     if not sdir.is_dir() or _is_link_or_reparse(sdir):
         return
-    keep_resolved = keep_dir.resolve(strict=False) if keep_dir is not None else None
+    referenced = _collect_referenced_backup_dirs(sdir)
+    if referenced is None:
+        return
+    protected: set[Path] = set(referenced)
+    if keep_dir is not None:
+        protected.add(keep_dir.resolve(strict=False))
+    for extra in keep_dirs or set():
+        protected.add(extra.resolve(strict=False))
     try:
         children = list(sdir.iterdir())
     except OSError:
@@ -230,11 +279,208 @@ def _prune_snapshot_backup_dirs(sdir: Path, *, keep_dir: Path | None = None) -> 
     for child in children:
         if _is_link_or_reparse(child) or not child.is_dir():
             continue
-        if child.name != "backups" and not child.name.startswith("backups_"):
+        if prefix_only is not None:
+            if not child.name.startswith(prefix_only):
+                continue
+        elif child.name != "backups" and not child.name.startswith("backups_"):
             continue
-        if keep_resolved is not None and child.resolve(strict=False) == keep_resolved:
+        if child.resolve(strict=False) in protected:
             continue
         shutil.rmtree(child, ignore_errors=True)
+
+
+def begin_snapshot_controller_init(
+    project_root: Path,
+    resolved_targets: list[Path],
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Persist HMAC-signed pre-eval durable target backups before executing any baseline evaluator.
+
+    Uses a separate `snapshot_initializing.json` + `backups_init_<hex>/` staging slot so
+    failed `replace=True` initializations never overwrite or corrupt an existing valid `snapshot.json`.
+    """
+    root_real = project_root.resolve()
+    ctrl_root = resolve_controller_dir(controller_dir)
+    _prune_deleted_repo_sessions(ctrl_root)
+    key = _load_or_create_hmac_key(ctrl_root)
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    sdir.mkdir(parents=True, exist_ok=True)
+    init_id = secrets.token_hex(6)
+    bdir = sdir / f"{INIT_BACKUP_PREFIX}{init_id}"
+    bdir.mkdir(parents=True, exist_ok=True)
+
+    controller_backups: dict[str, str] = {}
+    backup_hashes: dict[str, str] = {}
+    created_at = _now_iso()
+    pid = os.getpid()
+    try:
+        for idx, target in enumerate(resolved_targets):
+            if _is_link_or_reparse(target) or not target.is_file():
+                raise StateTamperedError(f"Refusing to copy missing or symlinked snapshot target: {target}")
+            rel = target.resolve().relative_to(root_real).as_posix()
+            c_bfile = bdir / f"{idx}_{target.name}"
+            shutil.copy2(target, c_bfile)
+            controller_backups[rel] = str(c_bfile)
+            backup_hashes[rel] = _sha256_file(c_bfile)
+
+        body = {
+            "kind": "snapshot_initializing",
+            "repo_root": str(root_real),
+            "init_id": init_id,
+            "pid": pid,
+            "created_at": created_at,
+            "backup_dir": str(bdir),
+            "backup_hashes": backup_hashes,
+            "controller_backups": controller_backups,
+        }
+        envelope = {"body": body, "hmac": _sign_envelope(body, key)}
+        atomic_write_text(sdir / SNAPSHOT_INIT_FILENAME, json.dumps(envelope, indent=2) + "\n")
+    except BaseException:
+        if bdir.exists() and not _is_link_or_reparse(bdir):
+            shutil.rmtree(bdir, ignore_errors=True)
+        try:
+            if sdir.is_dir() and not any(sdir.iterdir()):
+                sdir.rmdir()
+        except OSError:
+            pass
+        raise
+
+    # Prune any abandoned backups_init_* dirs while keeping live snapshot.json and this init's bdir intact.
+    _prune_snapshot_backup_dirs(sdir, keep_dir=bdir, prefix_only=INIT_BACKUP_PREFIX)
+    return {
+        "init_id": init_id,
+        "pid": pid,
+        "created_at": created_at,
+        "backup_dir": str(bdir),
+        "backup_hashes": dict(backup_hashes),
+        "controller_backups": dict(controller_backups),
+    }
+
+
+def has_initializing_controller_session(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> bool:
+    """Return True if an initializing (in-progress/interrupted baseline) controller record exists for `project_root`."""
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec = sdir / SNAPSHOT_INIT_FILENAME
+    return rec.is_file() and not _is_link_or_reparse(rec)
+
+
+def load_initializing_controller_session(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load and HMAC-verify the `snapshot_initializing.json` controller record."""
+    root_real = project_root.resolve()
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    body = _load_verified_envelope(root_real, "snapshot_initializing", controller_dir=controller_dir)
+    bdir_str = body.get("backup_dir")
+    c_backups = body.get("controller_backups")
+    b_hashes = body.get("backup_hashes")
+    if (
+        not isinstance(bdir_str, str)
+        or not bdir_str.strip()
+        or not isinstance(c_backups, dict)
+        or not c_backups
+        or not isinstance(b_hashes, dict)
+        or not b_hashes
+    ):
+        raise StateTamperedError("Controller snapshot_initializing record missing required backup metadata.")
+    raw_bdir = Path(bdir_str)
+    if _is_link_or_reparse(raw_bdir):
+        raise StateTamperedError(f"Controller initializing backup dir is a symlink/junction: {raw_bdir}")
+    sdir_real = sdir.resolve(strict=False)
+    bdir_real = raw_bdir.resolve(strict=False)
+    try:
+        bdir_real.relative_to(sdir_real)
+    except ValueError as exc:
+        raise StateTamperedError(f"Controller initializing backup dir escapes session root: {raw_bdir}") from exc
+    return dict(body)
+
+
+def commit_snapshot_controller_init(
+    project_root: Path,
+    state: dict[str, Any],
+    init_record: dict[str, Any],
+    *,
+    controller_dir: str | Path | None = None,
+) -> Path:
+    """Re-verify pre-eval durable backups and atomically promote `snapshot_initializing.json` into `snapshot.json`."""
+    root_real = project_root.resolve()
+    ctrl_root = resolve_controller_dir(controller_dir)
+    key = _load_or_create_hmac_key(ctrl_root)
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+
+    init_body = load_initializing_controller_session(root_real, controller_dir=controller_dir)
+    if str(init_body.get("init_id") or "") != str(init_record.get("init_id") or ""):
+        raise StateTamperedError(
+            "Controller snapshot_initializing record changed mid-baseline (init_id mismatch)."
+        )
+
+    bdir = Path(str(init_body["backup_dir"]))
+    if _is_link_or_reparse(bdir) or not bdir.is_dir():
+        raise StateTamperedError(f"Controller initializing backup directory missing or symlinked: {bdir}")
+    bdir_real = bdir.resolve(strict=False)
+
+    c_backups: dict[str, str] = dict(init_body["controller_backups"])
+    b_hashes: dict[str, str] = dict(init_body["backup_hashes"])
+    ws_backups: dict[str, str] = dict(state.get("backups") or {})
+    if sorted(c_backups.keys()) != sorted(ws_backups.keys()):
+        raise StateTamperedError("Controller initializing backup targets do not match snapshot state backups.")
+
+    for rel, src_str in c_backups.items():
+        src = Path(src_str)
+        if _is_link_or_reparse(src) or not src.is_file():
+            raise StateTamperedError(f"Controller initializing backup file missing or symlinked: {src}")
+        src_real = src.resolve(strict=False)
+        try:
+            src_real.relative_to(bdir_real)
+        except ValueError as exc:
+            raise StateTamperedError(f"Controller initializing backup escapes backup dir: {src}") from exc
+        expected_h = b_hashes.get(rel)
+        if not expected_h or _sha256_file(src) != expected_h:
+            raise StateTamperedError(f"Controller initializing backup failed SHA-256 check during commit: {src}")
+
+    body = {
+        "kind": "snapshot",
+        "repo_root": str(root_real),
+        "workspace_state_sha256": canonical_state_sha256(state),
+        "state": state,
+        "backup_dir": str(bdir),
+        "backup_hashes": b_hashes,
+        "controller_backups": c_backups,
+    }
+    envelope = {"body": body, "hmac": _sign_envelope(body, key)}
+    rec_path = atomic_write_text(sdir / "snapshot.json", json.dumps(envelope, indent=2) + "\n")
+
+    # Only AFTER snapshot.json atomically commits: remove snapshot_initializing.json and prune old backup dirs.
+    init_rec = sdir / SNAPSHOT_INIT_FILENAME
+    if init_rec.exists() and not _is_link_or_reparse(init_rec):
+        init_rec.unlink(missing_ok=True)
+    _prune_snapshot_backup_dirs(sdir, keep_dir=bdir)
+    return rec_path
+
+
+def clear_initializing_controller_session(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> None:
+    """Clear `snapshot_initializing.json` and unreferenced `backups_init_*` dirs without touching `snapshot.json`."""
+    sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
+    rec = sdir / SNAPSHOT_INIT_FILENAME
+    if rec.exists() and not _is_link_or_reparse(rec):
+        rec.unlink(missing_ok=True)
+    _prune_snapshot_backup_dirs(sdir, prefix_only=INIT_BACKUP_PREFIX)
+    try:
+        if sdir.is_dir() and not any(sdir.iterdir()):
+            sdir.rmdir()
+    except OSError:
+        pass
 
 
 def save_snapshot_controller_session(
@@ -326,26 +572,31 @@ def verify_snapshot_controller_session(
     return dict(auth_state)
 
 
-def restore_snapshot_from_controller(
-    project_root: Path,
+def _restore_targets_from_controller_body(
+    root_real: Path,
+    sdir: Path,
+    body: dict[str, Any],
     *,
-    controller_dir: str | Path | None = None,
+    require_hashes: bool = False,
 ) -> list[str]:
-    """Restore target files directly from the off-workspace controller backup mirror (tamper recovery)."""
-    root_real = project_root.resolve()
-    body = _load_verified_envelope(root_real, "snapshot", controller_dir=controller_dir)
+    """Validate all off-workspace controller backups and restore targets safely into `root_real`."""
     c_backups: dict[str, str] = body.get("controller_backups") or {}
     b_hashes: dict[str, str] = body.get("backup_hashes") or {}
     if not c_backups:
         raise StateTamperedError("Controller session contains no backup files to restore.")
 
+    sdir_real = sdir.resolve(strict=False)
     staged: list[tuple[str, Path, Path]] = []
     for rel, src_str in c_backups.items():
         if not rel or Path(rel).is_absolute():
             raise StateTamperedError(f"Invalid controller target relative path: {rel!r}")
+        # Check every intermediate parent component inside root_real for symlinks/junctions
+        cur = root_real
+        for part in Path(rel).parts:
+            cur = cur / part
+            if _is_link_or_reparse(cur):
+                raise StateTamperedError(f"Refusing to restore over symlink/junction destination: {rel}")
         raw_dest = root_real / rel
-        if _is_link_or_reparse(raw_dest):
-            raise StateTamperedError(f"Refusing to restore over symlink/junction destination: {rel}")
         dest = raw_dest.resolve(strict=False)
         try:
             dest.relative_to(root_real)
@@ -354,7 +605,15 @@ def restore_snapshot_from_controller(
         src = Path(src_str)
         if _is_link_or_reparse(src) or not src.is_file():
             raise StateTamperedError(f"Controller backup file missing: {src}")
-        if b_hashes.get(rel) and _sha256_file(src) != b_hashes[rel]:
+        src_real = src.resolve(strict=False)
+        try:
+            src_real.relative_to(sdir_real)
+        except ValueError as exc:
+            raise StateTamperedError(f"Controller backup source escapes session directory: {src}") from exc
+        expected_h = b_hashes.get(rel)
+        if require_hashes and not expected_h:
+            raise StateTamperedError(f"Controller backup missing SHA-256 hash for '{rel}': {src}")
+        if expected_h and _sha256_file(src) != expected_h:
             raise StateTamperedError(f"Controller backup file failed SHA-256 check: {src}")
         staged.append((rel, src, dest))
 
@@ -364,6 +623,30 @@ def restore_snapshot_from_controller(
         shutil.copy2(src, dest)
         restored.append(rel)
     return restored
+
+
+def restore_snapshot_from_controller(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> list[str]:
+    """Restore target files directly from the off-workspace controller backup mirror (tamper recovery)."""
+    root_real = project_root.resolve()
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    body = _load_verified_envelope(root_real, "snapshot", controller_dir=controller_dir)
+    return _restore_targets_from_controller_body(root_real, sdir, body, require_hashes=False)
+
+
+def restore_initializing_snapshot_from_controller(
+    project_root: Path,
+    *,
+    controller_dir: str | Path | None = None,
+) -> list[str]:
+    """Restore target files directly from an interrupted `snapshot_initializing.json` controller backup."""
+    root_real = project_root.resolve()
+    sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
+    body = load_initializing_controller_session(root_real, controller_dir=controller_dir)
+    return _restore_targets_from_controller_body(root_real, sdir, body, require_hashes=True)
 
 
 def clear_snapshot_controller_session(

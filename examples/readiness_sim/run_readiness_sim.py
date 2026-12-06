@@ -1841,6 +1841,123 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.5 Hardening", "CRSI_HOME isolation, verify-isolation & nullable trial render", check_v085_crsi_home_and_trial_isolation)
 
+        def check_v086_pre_eval_durable_controller_staging() -> str:
+            from crsi_kit.controller_store import (
+                SNAPSHOT_INIT_FILENAME,
+                _repo_session_dir,
+                has_active_controller_session,
+                has_initializing_controller_session,
+            )
+
+            c_dir = root / "V086StageCtrl"
+            proj = root / "V086StageProj"
+            (proj / "eval_suite").mkdir(parents=True)
+            app = proj / "app.py"
+            app.write_text("STAGE_CHECK = 1\n", encoding="utf-8")
+            sdir = _repo_session_dir(proj, controller_dir=c_dir)
+            marker = proj / "saw_durable_init.txt"
+            (proj / "eval_suite" / "eval.py").write_text(
+                "import json, pathlib\n"
+                f"init_file = pathlib.Path({str(sdir / SNAPSHOT_INIT_FILENAME)!r})\n"
+                f"pathlib.Path({str(marker)!r}).write_text('YES' if init_file.is_file() else 'NO', encoding='utf-8')\n"
+                "print(json.dumps({'score': 0.8}))\n",
+                encoding="utf-8",
+            )
+            cmd = f'"{sys.executable}" eval_suite/eval.py'
+            st = snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir)
+            assert marker.read_text(encoding="utf-8") == "YES", "snapshot_initializing.json must exist during baseline eval"
+            assert st["baseline_score"] == 0.8
+            assert has_active_controller_session(proj, "snapshot", controller_dir=c_dir)
+            assert not has_initializing_controller_session(proj, controller_dir=c_dir)
+            abort_snapshot(proj, controller_dir=c_dir)
+            return "snapshot_initializing.json existed during baseline eval and promoted atomically to snapshot.json"
+
+        _record(outcomes, "v0.8.6 Reliability", "Pre-eval durable controller staging record exists during baseline eval", check_v086_pre_eval_durable_controller_staging)
+
+        def check_v086_forced_kill_interrupted_baseline_recovery() -> str:
+            import hashlib
+
+            from crsi_kit.controller_store import has_initializing_controller_session
+
+            c_dir = root / "V086KillCtrl"
+            proj = root / "V086KillProj"
+            (proj / "eval_suite").mkdir(parents=True)
+            app = proj / "app.py"
+            orig_text = "RECOVER_EXACT = 'v086'\n"
+            app.write_text(orig_text, encoding="utf-8")
+            orig_hash = hashlib.sha256(app.read_bytes()).hexdigest()
+
+            (proj / "eval_suite" / "mut_eval.py").write_text(
+                "import json, os, pathlib, time\n"
+                "pathlib.Path('app.py').write_text('POISONED_BY_KILL_TEST = True\\n', encoding='utf-8')\n"
+                "pathlib.Path('ready.marker').write_text(str(os.getpid()), encoding='utf-8')\n"
+                "deadline = time.monotonic() + 20.0\n"
+                "while time.monotonic() < deadline and not pathlib.Path('stop.marker').exists():\n"
+                "    time.sleep(0.05)\n"
+                "print(json.dumps({'score': 1.0}))\n",
+                encoding="utf-8",
+            )
+            driver = proj / "_child_snap.py"
+            driver.write_text(
+                "import sys\n"
+                "from pathlib import Path\n"
+                "from crsi_kit.loop_runner import snapshot_baseline\n"
+                "proj = Path(sys.argv[1])\n"
+                "ctrl = Path(sys.argv[2])\n"
+                "cmd = f'\"{sys.executable}\" eval_suite/mut_eval.py'\n"
+                "snapshot_baseline(proj, ['app.py'], cmd, timeout=60, controller_dir=ctrl)\n",
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            existing_pp = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = str(REPO_ROOT) + (os.pathsep + existing_pp if existing_pp else "")
+            env["CRSI_CONTROLLER_DIR"] = str(c_dir)
+            ready = proj / "ready.marker"
+            stop = proj / "stop.marker"
+            with subprocess.Popen(
+                [sys.executable, str(driver), str(proj), str(c_dir)],
+                cwd=str(proj),
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ) as proc:
+                try:
+                    deadline = time.monotonic() + 15.0
+                    while time.monotonic() < deadline and not (ready.is_file() and ready.read_text(encoding="utf-8").strip()):
+                        time.sleep(0.05)
+                    assert ready.is_file(), "child baseline evaluator did not reach ready.marker"
+                    assert hashlib.sha256(app.read_bytes()).hexdigest() != orig_hash
+                    proc.kill()
+                    proc.wait(timeout=10)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                        proc.wait(timeout=10)
+                    stop.write_text("stop\n", encoding="utf-8")
+                    time.sleep(0.2)
+                    try:
+                        raw_pid = ready.read_text(encoding="utf-8").strip()
+                        if raw_pid.isdigit() and int(raw_pid) != os.getpid():
+                            if os.name == "nt":
+                                subprocess.run(["taskkill", "/F", "/PID", raw_pid], capture_output=True, timeout=5)
+                            else:
+                                os.kill(int(raw_pid), 9)
+                    except (OSError, subprocess.SubprocessError):
+                        pass
+
+            st = get_snapshot_status(proj, controller_dir=c_dir)
+            assert st["active"] and st["interrupted_baseline"] and st["controller_verified"]
+            assert not st.get("corrupt", False)
+            rec1 = abort_snapshot(proj, controller_dir=c_dir, from_controller=True)
+            assert rec1["aborted"] and rec1["recovered_interrupted_baseline"]
+            assert hashlib.sha256(app.read_bytes()).hexdigest() == orig_hash
+            assert not has_initializing_controller_session(proj, controller_dir=c_dir)
+            rec2 = abort_snapshot(proj, controller_dir=c_dir, from_controller=True)
+            assert not rec2["aborted"]
+            return "forced-kill interrupted baseline detected and exact target SHA-256 restored idempotently"
+
+        _record(outcomes, "v0.8.6 Reliability", "Forced-kill interrupted baseline recovers exact target SHA-256", check_v086_forced_kill_interrupted_baseline_recovery)
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

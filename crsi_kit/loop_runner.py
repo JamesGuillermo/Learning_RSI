@@ -1116,11 +1116,18 @@ def _load_snapshot_state(
     from crsi_kit.controller_store import (
         StateTamperedError,
         has_active_controller_session,
+        has_initializing_controller_session,
         verify_snapshot_controller_session,
     )
 
     root_real = project_root.resolve()
     state_file = root_real / STATE_FILENAME
+    if has_initializing_controller_session(root_real, controller_dir=controller_dir):
+        raise StateTamperedError(
+            "An interrupted baseline initialization exists in the authoritative controller store "
+            "(snapshot_initializing.json). Use `crsi-run abort --from-controller` to restore pre-eval targets safely "
+            "before evaluating."
+        )
     if not state_file.exists():
         if has_active_controller_session(root_real, "snapshot", controller_dir=controller_dir):
             raise StateTamperedError(
@@ -1430,15 +1437,27 @@ def get_snapshot_status(
     from crsi_kit.controller_store import (
         StateTamperedError,
         has_active_controller_session,
+        has_initializing_controller_session,
+        load_initializing_controller_session,
         verify_snapshot_controller_session,
     )
 
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
     has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
+    has_init = has_initializing_controller_session(root, controller_dir=controller_dir)
+
+    init_body: dict[str, Any] | None = None
+    init_error: str | None = None
+    if has_init:
+        try:
+            init_body = load_initializing_controller_session(root, controller_dir=controller_dir)
+        except StateTamperedError as exc:
+            init_error = str(exc)
+
     if not state_file.exists():
         if has_ctrl:
-            return {
+            out_missing: dict[str, Any] = {
                 "active": True,
                 "corrupt": True,
                 "tampered": True,
@@ -1447,17 +1466,59 @@ def get_snapshot_status(
                 "state_file": str(state_file),
                 "error": "Workspace .crsi_state.json missing while authoritative controller session is active",
             }
+            if has_init:
+                out_missing["interrupted_baseline"] = True
+                out_missing["recovery_hint"] = "crsi-run abort --from-controller"
+                if init_body is not None:
+                    out_missing["interrupted_targets"] = sorted((init_body.get("backup_hashes") or {}).keys())
+                if init_error is not None:
+                    out_missing["interrupted_baseline_error"] = init_error
+            return out_missing
+        if has_init:
+            if init_error is not None:
+                return {
+                    "active": True,
+                    "corrupt": True,
+                    "tampered": True,
+                    "incomplete": True,
+                    "interrupted_baseline": True,
+                    "controller_verified": False,
+                    "state_file": str(state_file),
+                    "recovery_hint": "crsi-run abort --from-controller",
+                    "error": f"Interrupted baseline initialization record failed verification: {init_error}",
+                }
+            assert init_body is not None
+            return {
+                "active": True,
+                "interrupted_baseline": True,
+                "incomplete": True,
+                "controller_verified": True,
+                "state_file": str(state_file),
+                "created_at": init_body.get("created_at"),
+                "init_id": init_body.get("init_id"),
+                "init_pid": init_body.get("pid"),
+                "targets": sorted((init_body.get("backup_hashes") or {}).keys()),
+                "recovery_hint": "crsi-run abort --from-controller",
+                "warning": (
+                    "Interrupted baseline initialization detected (process exited before baseline completed). "
+                    "Run `crsi-run abort --from-controller` to restore original pre-eval target files safely."
+                ),
+            }
         return {"active": False, "state_file": str(state_file)}
     try:
         state = _load_snapshot_state_raw(root)
     except ValueError as exc:
-        return {
+        out_corrupt: dict[str, Any] = {
             "active": True,
             "corrupt": True,
             "controller_verified": False,
             "state_file": str(state_file),
             "error": str(exc),
         }
+        if has_init:
+            out_corrupt["interrupted_baseline"] = True
+            out_corrupt["recovery_hint"] = "crsi-run abort --from-controller"
+        return out_corrupt
     tampered = False
     incomplete = False
     tamper_error: str | None = None
@@ -1495,6 +1556,26 @@ def get_snapshot_status(
         if incomplete:
             out["incomplete"] = True
         out["error"] = tamper_error
+    if has_init:
+        out["interrupted_baseline"] = True
+        out["recovery_hint"] = "crsi-run abort --from-controller"
+        if init_error is not None:
+            out["tampered"] = True
+            out["controller_verified"] = False
+            out["interrupted_baseline_error"] = init_error
+            out["warning"] = (
+                "Both an active snapshot and a tampered interrupted --replace baseline exist "
+                f"({init_error})."
+            )
+        elif init_body is not None:
+            out["interrupted_targets"] = sorted((init_body.get("backup_hashes") or {}).keys())
+            out["init_id"] = init_body.get("init_id")
+            out["init_pid"] = init_body.get("pid")
+            out["warning"] = (
+                "Both a prior active snapshot and an interrupted --replace baseline exist. "
+                "Run `crsi-run abort --from-controller` to recover pre-eval target files from the interrupted "
+                "baseline while preserving the prior snapshot."
+            )
     return out
 
 
@@ -1506,14 +1587,44 @@ def abort_snapshot(
 ) -> dict[str, Any]:
     """Restore backed-up target files and clear the active snapshot."""
     from crsi_kit.controller_store import (
+        clear_initializing_controller_session,
         has_active_controller_session,
+        has_initializing_controller_session,
+        restore_initializing_snapshot_from_controller,
         restore_snapshot_from_controller,
     )
 
     root = Path(project_dir).resolve()
     state_file = root / STATE_FILENAME
     has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
+    has_init = has_initializing_controller_session(root, controller_dir=controller_dir)
     if from_controller:
+        if has_init:
+            # Layered recovery (Option A): recover interrupted baseline targets first and clear
+            # snapshot_initializing.json while preserving any intact prior snapshot.json.
+            restored = restore_initializing_snapshot_from_controller(root, controller_dir=controller_dir)
+            clear_initializing_controller_session(root, controller_dir=controller_dir)
+            prior_preserved = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
+            emit_event(
+                root,
+                "decision",
+                "aborted",
+                f"Recovered and restored {len(restored)} file(s) from interrupted baseline controller backups",
+                status="aborted",
+                data={
+                    "restored": restored,
+                    "from_controller": True,
+                    "recovered_interrupted_baseline": True,
+                    "prior_snapshot_preserved": prior_preserved,
+                },
+            )
+            return {
+                "aborted": True,
+                "restored": restored,
+                "from_controller": True,
+                "recovered_interrupted_baseline": True,
+                "prior_snapshot_preserved": prior_preserved,
+            }
         if not state_file.exists() and not has_ctrl:
             return {
                 "aborted": False,
@@ -1533,6 +1644,11 @@ def abort_snapshot(
         )
         return {"aborted": True, "restored": restored, "from_controller": True}
 
+    if has_init:
+        raise RuntimeError(
+            "An interrupted baseline initialization exists in the controller store; "
+            "run 'crsi-run abort --from-controller' to restore pre-eval target files safely."
+        )
     if not state_file.exists() and not has_ctrl:
         return {"aborted": False, "restored": [], "message": "No active snapshot to abort."}
     state = _load_snapshot_state(root, controller_dir=controller_dir)
@@ -1566,8 +1682,11 @@ def snapshot_baseline(
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
     from crsi_kit.controller_store import (
+        begin_snapshot_controller_init,
+        clear_initializing_controller_session,
+        commit_snapshot_controller_init,
         has_active_controller_session,
-        save_snapshot_controller_session,
+        has_initializing_controller_session,
     )
     from crsi_kit.stack_detector import is_eval_cache_allowed
 
@@ -1577,6 +1696,13 @@ def snapshot_baseline(
     extra_inputs_map = dict(cache_extra_inputs or {})
     state_file = root / STATE_FILENAME
     has_ctrl = has_active_controller_session(root, "snapshot", controller_dir=controller_dir)
+    has_init = has_initializing_controller_session(root, controller_dir=controller_dir)
+    if has_init and not replace:
+        raise RuntimeError(
+            "An interrupted baseline initialization exists in the controller store "
+            "(snapshot_initializing.json). Run 'crsi-run status' or 'crsi-run abort --from-controller' "
+            "to restore original target files first (or pass --replace to overwrite)."
+        )
     if (state_file.exists() or has_ctrl) and not replace:
         try:
             existing = _load_snapshot_state_raw(root)
@@ -1618,10 +1744,15 @@ def snapshot_baseline(
             data={"problem_id": problem_id, "target": target_display},
         )
 
-    with tempfile.TemporaryDirectory(prefix="crsi_stage_") as stage_tmp:
-        stage_dir = Path(stage_tmp)
-        staged_sources, pre_eval_hashes = _stage_target_backups(root, resolved_targets, stage_dir)
-
+    # Durable pre-eval staging: persist HMAC-signed off-workspace backups BEFORE executing any evaluator so
+    # even forced process termination (SIGKILL / TerminateProcess) leaves recoverable pre-eval target bytes.
+    init_rec = begin_snapshot_controller_init(root, resolved_targets, controller_dir=controller_dir)
+    pre_eval_hashes: dict[str, str] = dict(init_rec["backup_hashes"])
+    staged_sources: dict[str, Path] = {
+        rel: Path(p) for rel, p in init_rec["controller_backups"].items()
+    }
+    committed_ctrl = False
+    try:
         evaluator_hashes = _capture_evaluator_hashes(root, resolved_eval_cmd)
         protected_test_hashes = _capture_protected_test_hashes(root, resolved_eval_cmd)
         if clean_fast_cmd:
@@ -1631,54 +1762,49 @@ def snapshot_baseline(
         unresolved_dynamic = _detect_unresolved_dynamic_loads(root, inspected_paths)
         manifest = _capture_manifest(root)
         fast_baseline: EvalResult | None = None
-        try:
-            if clean_fast_cmd:
-                fast_baseline, _ = _run_evaluator_with_cache(
-                    root,
-                    clean_fast_cmd,
-                    timeout=int(fast_timeout),
-                    manifest=manifest,
-                    evaluator_hashes=evaluator_hashes,
-                    use_cache=effective_cache,
-                    extra_inputs=extra_inputs_map,
-                )
-                mutated_fast = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
-                if mutated_fast:
-                    _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
-                    raise RuntimeError(
-                        "Fast baseline evaluator modified declared target file(s) during snapshot initialization "
-                        f"({', '.join(mutated_fast)}). Original target file(s) were restored; snapshot aborted."
-                    )
-                if _is_eval_timeout(fast_baseline):
-                    raise RuntimeError(
-                        f"Fast baseline evaluator timed out after {int(fast_timeout)}s; "
-                        "refusing to initialize snapshot with an invalid baseline."
-                    )
-            baseline, baseline_cache_hit = _run_evaluator_with_cache(
+        if clean_fast_cmd:
+            fast_baseline, _ = _run_evaluator_with_cache(
                 root,
-                resolved_eval_cmd,
-                timeout=timeout,
+                clean_fast_cmd,
+                timeout=int(fast_timeout),
                 manifest=manifest,
                 evaluator_hashes=evaluator_hashes,
                 use_cache=effective_cache,
                 extra_inputs=extra_inputs_map,
             )
-            mutated_full = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
-            if mutated_full:
+            mutated_fast = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
+            if mutated_fast:
                 _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
                 raise RuntimeError(
-                    "Baseline evaluator modified declared target file(s) during snapshot initialization "
-                    f"({', '.join(mutated_full)}). Original target file(s) were restored; snapshot aborted."
+                    "Fast baseline evaluator modified declared target file(s) during snapshot initialization "
+                    f"({', '.join(mutated_fast)}). Original target file(s) were restored; snapshot aborted."
                 )
-            if _is_eval_timeout(baseline):
+            if _is_eval_timeout(fast_baseline):
                 raise RuntimeError(
-                    f"Baseline evaluator timed out after {timeout}s; "
+                    f"Fast baseline evaluator timed out after {int(fast_timeout)}s; "
                     "refusing to initialize snapshot with an invalid baseline."
                 )
-        except BaseException:
-            if _find_mutated_targets(root, resolved_targets, pre_eval_hashes):
-                _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
-            raise
+        baseline, baseline_cache_hit = _run_evaluator_with_cache(
+            root,
+            resolved_eval_cmd,
+            timeout=timeout,
+            manifest=manifest,
+            evaluator_hashes=evaluator_hashes,
+            use_cache=effective_cache,
+            extra_inputs=extra_inputs_map,
+        )
+        mutated_full = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
+        if mutated_full:
+            _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
+            raise RuntimeError(
+                "Baseline evaluator modified declared target file(s) during snapshot initialization "
+                f"({', '.join(mutated_full)}). Original target file(s) were restored; snapshot aborted."
+            )
+        if _is_eval_timeout(baseline):
+            raise RuntimeError(
+                f"Baseline evaluator timed out after {timeout}s; "
+                "refusing to initialize snapshot with an invalid baseline."
+            )
 
         had_prior_session = state_file.exists() or has_ctrl
         backup_map = _planned_backup_map(root, resolved_targets)
@@ -1705,15 +1831,15 @@ def snapshot_baseline(
             "unresolved_dynamic_dependencies": unresolved_dynamic,
             "manifest": manifest,
         }
-        # Crash-consistent commit order: persist authoritative controller session + off-workspace backups FIRST,
-        # then materialize workspace backups and .crsi_state.json so partial workspace failures can roll back cleanly.
-        save_snapshot_controller_session(
+        # Crash-consistent commit order: promote authoritative HMAC snapshot.json FIRST (reusing pre-eval backups),
+        # then materialize workspace backups and .crsi_state.json so partial workspace failures roll back cleanly.
+        commit_snapshot_controller_init(
             root,
             state,
-            resolved_targets,
+            init_rec,
             controller_dir=controller_dir,
-            backup_sources=staged_sources,
         )
+        committed_ctrl = True
         try:
             _backup_targets(root, resolved_targets, staged_sources=staged_sources)
             atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
@@ -1721,6 +1847,12 @@ def snapshot_baseline(
             if not had_prior_session:
                 _cleanup_snapshot(root, controller_dir=controller_dir)
             raise
+    except BaseException:
+        if not committed_ctrl:
+            if _find_mutated_targets(root, resolved_targets, pre_eval_hashes):
+                _restore_targets_from_stage(root, staged_sources, pre_eval_hashes)
+            clear_initializing_controller_session(root, controller_dir=controller_dir)
+        raise
     emit_event(
         root,
         "snapshot",

@@ -257,7 +257,22 @@ def build_status(
     snapshot = get_snapshot_status(root)
     if snapshot.get("corrupt"):
         warnings.append(f"CORRUPT SNAPSHOT STATE in .crsi_state.json: {snapshot.get('error', 'invalid JSON')}")
-        next_actions.insert(0, "Inspect or replace corrupt snapshot with `crsi-run snapshot --replace ...`.")
+        if snapshot.get("interrupted_baseline"):
+            next_actions.insert(
+                0,
+                "Interrupted baseline detected; inspect and recover with `crsi-run abort --from-controller`.",
+            )
+        else:
+            next_actions.insert(0, "Inspect or replace corrupt snapshot with `crsi-run snapshot --replace ...`.")
+    elif snapshot.get("interrupted_baseline"):
+        init_targets = ", ".join(snapshot.get("interrupted_targets") or snapshot.get("targets") or [])
+        warnings.append(
+            f"INTERRUPTED BASELINE INITIALIZATION for [{init_targets}] — run `crsi-run abort --from-controller` to restore pre-eval target files."
+        )
+        next_actions.insert(
+            0,
+            "Recover interrupted baseline: run `crsi-run abort --from-controller` before starting new edits.",
+        )
     elif snapshot.get("active"):
         warnings.append(
             "PENDING SNAPSHOT for [" + ", ".join(snapshot.get("targets") or []) + "] — do NOT start a new snapshot."
@@ -382,6 +397,11 @@ def _render_sections(
     snap = status["snapshot"]
     if snap.get("corrupt"):
         lines.append(f"- **Snapshot:** ⚠️ CORRUPT ({_truncate(snap.get('error'), 80)})")
+    elif snap.get("interrupted_baseline"):
+        init_targets = ", ".join(snap.get("interrupted_targets") or snap.get("targets") or [])
+        lines.append(
+            f"- **Snapshot:** ⚠️ INTERRUPTED BASELINE on `{init_targets}` — recover via `crsi-run abort --from-controller`"
+        )
     elif snap.get("active"):
         lines.append(
             f"- **Snapshot:** ⚠️ ACTIVE since `{snap.get('created_at')}` on `{', '.join(snap.get('targets') or [])}` "

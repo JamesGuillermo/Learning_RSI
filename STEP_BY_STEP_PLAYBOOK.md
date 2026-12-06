@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.5`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.6`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -143,7 +143,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.8.5`)
+## Part 5: Optional Power-User Reference (`v0.8.6`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
@@ -177,4 +177,4 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 - **What if I intentionally need to edit `eval_suite/eval.py` or existing test files?**  
   Pass `--allow-eval-change` to `crsi-run evaluate` / `crsi-run worktree evaluate` (required even when the evaluator is listed in `--target`; adding *new* test files is allowed automatically for TDD).
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 52 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 54 readiness simulation checks).
