@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
-  "current_phase": "4.1",
-  "phase_title": "Rebuildable SQLite Schema v3 Unified Index (crsi_kit/memory_index.py)",
+  "current_phase": "4.2",
+  "phase_title": "Observable Rule Salience, Gist Recurrence/Decay & Cross-Domain Retrieval Lift",
   "status": "pending",
-  "notes": "Plan 03 (v0.9.0) shipped & verified 8/8 GitHub Actions CI green on 200f354 (human live trials still pending). Ready to start Plan 04 Phase 4.1 with mandatory evidence-first verification and brutal self-audit per phase.",
-  "updated_at": "2026-12-06T14:53:30+08:00"
+  "notes": "Phase 4.1 complete: SQLite Schema v3 unified index + 5-source SHA-256 invalidation + pure-Python BM25 fallback + v2->v3 auto-heal & upgrader receipt verified (153/153 tests, warm p95 17.97 ms, 0 ruff warnings, 2 P1 adversarial issues fixed). Ready for Phase 4.2.",
+  "updated_at": "2026-12-06T15:18:00+08:00"
 }

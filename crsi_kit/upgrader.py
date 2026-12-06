@@ -423,6 +423,8 @@ def upgrade_project(
         "eval_cache_cleared": bool(cache_clear_res.get("cleared")),
         "index_rebuilt": bool(index_res.get("rebuilt") or index_res.get("engine") == "python_bm25"),
         "index_engine": index_res.get("engine"),
+        "index_schema_version": index_res.get("schema_version"),
+        "index_counts": index_res.get("counts"),
         "caches_rebuilt": True,
         "backup_dir": str(backup_dir),
         "backed_up_files": sorted(backup_manifest.keys()),

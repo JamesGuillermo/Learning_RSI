@@ -176,7 +176,7 @@
 
 ## Gate 4 → Plan 05 (`v0.9.5`) Checklist
 
-- [ ] Phase 4.1: SQLite v3 unified index + pure-Python BM25 fallback + self-audit passed & committed locally.
+- [x] Phase 4.1: SQLite v3 unified index + pure-Python BM25 fallback + self-audit passed & committed locally.
 - [ ] Phase 4.2: Observable rule salience + `exceptions` matching + deterministic gist decay/recurrence + honest `stressed_66` audit passed & committed locally.
 - [ ] Phase 4.3: `crsi-status --global` (0 stray files outside Git) + calm unified briefing + budget & corruption audit passed & committed locally.
 - [ ] Phase 4.4: Distractor-hardened Condition C vs B vs A + Gist vs Verbatim (`clean_6` & `stressed_66`) published honestly in `RESULTS.md` (`human_trial` kept separate/pending), `v0.9.0 → v0.9.1` zero-loss upgrade verified, `65/65` readiness sim green.

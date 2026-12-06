@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T14:58:22+08:00",
+  "updated_at": "2026-12-06T15:20:29+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2853,6 +2853,42 @@
       "files_changed": 3,
       "lines_added": 191,
       "lines_removed": 7,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0085",
+      "timestamp": "2026-12-06T15:20:29+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V091_PHASE41_UNIFIED_INDEX",
+      "stack_tags": [
+        "python",
+        "sqlite"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/memory_index.py, crsi_kit/upgrader.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_unified_index.py",
+      "rationale": "Plan 04 Phase 4.1: Upgrade disposable SQLite cache to Schema v3 unifying Episodes, Conditional Rules, and Exploratory Gists with 5-source SHA-256 invalidation, pure-Python BM25 fallback, strict epistemic separation, v2->v3 auto-heal, FTS5 shadow-table self-heal, and bounded Windows lock contention; expose schema metadata in upgrader and add test_v091_unified_index.py",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000), 153/153 unit tests green, 0 ruff warnings, warm unified query p95 < 50 ms",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 207416,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 1904,
+      "lines_removed": 155,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
