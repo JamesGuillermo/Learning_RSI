@@ -9,6 +9,7 @@ Prints a human-readable Readiness Scorecard followed by a final CRSI JSON line.
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 import json
 import os
@@ -92,14 +93,35 @@ def _seed_decoy_files(repo: Path, count: int = 500) -> None:
         (nxt / f"chunk_{i}.js").write_text(body, encoding="utf-8")
 
 
+@contextlib.contextmanager
+def _isolated_sim_env(fake_home: Path, fake_controller: Path):
+    """Isolate CRSI_HOME and CRSI_CONTROLLER_DIR to temporary dirs for the entire simulation."""
+    keys = ("CRSI_HOME", "CRSI_CONTROLLER_DIR")
+    prev = {k: os.environ.get(k) for k in keys}
+    os.environ["CRSI_HOME"] = str(fake_home)
+    os.environ["CRSI_CONTROLLER_DIR"] = str(fake_controller)
+    try:
+        yield
+    finally:
+        for k, val in prev.items():
+            if val is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = val
+
+
 def run_simulation() -> dict[str, object]:
     outcomes: list[CheckOutcome] = []
     timings_s: dict[str, float] = {}
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with contextlib.ExitStack() as stack:
+        tmp = stack.enter_context(tempfile.TemporaryDirectory())
         root = Path(tmp)
         fake_home = root / "sim_home"
         fake_home.mkdir()
+        fake_controller = root / "sim_controller"
+        fake_controller.mkdir()
+        stack.enter_context(_isolated_sim_env(fake_home, fake_controller))
 
         # ------------------------------------------------------------------
         # SUITE 1: 3 Realistic "Smart Mini-Projects"

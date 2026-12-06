@@ -29,7 +29,7 @@ from crsi_kit.rule_store import (
     supersede_rule,
     validate_rule_journal,
 )
-from crsi_kit.sim_store import append_entry, init_ledger, main as sim_main
+from crsi_kit.sim_store import append_entry, init_ledger, main as sim_main, sanitize_text
 
 
 def _seed_ledger(root: Path) -> tuple[Path, dict[str, dict]]:
@@ -588,6 +588,87 @@ class TestConditionalRuleStore(unittest.TestCase):
         bad_val = json.loads(out)
         self.assertFalse(bad_val["valid"])
         self.assertEqual(bad_val["errors"][0]["code"], "corrupt_jsonl")
+
+    def test_sanitize_drive_urls_spaced_home_paths_local_paths_and_global_retraction(self) -> None:
+        # 1. sanitize_text redacts drive/sheets/slides Google URLs and spaced/forward-slash Windows & POSIX home paths
+        drive_file = "https://" + "drive.google.com/file/d/" + "D" * 28 + "/view"
+        drive_folder = "https://" + "drive.google.com/drive/folders/" + "F" * 28
+        drive_open = "https://" + "drive.google.com/open?id=" + "O" * 28
+        sheets_url = "https://" + "sheets.google.com/spreadsheets/d/" + "S" * 28
+        slides_url = "https://" + "slides.google.com/presentation/d/" + "P" * 28
+        for u in (drive_file, drive_folder, drive_open, sheets_url, slides_url):
+            self.assertEqual(sanitize_text(u), "[DRIVE_URL]")
+
+        win_spaced = "C:\\" + "Users\\" + "Alice Smith" + "\\OneDrive\\secret.txt"
+        win_fwd = "C:/" + "Users/" + "Alice Smith" + "/OneDrive/secret.txt"
+        mac_spaced = "/" + "Users/" + "Alice Smith" + "/Docs/secret.txt"
+        self.assertEqual(sanitize_text(win_spaced), r"[USER_HOME]\OneDrive\secret.txt")
+        self.assertEqual(sanitize_text(win_fwd), "[USER_HOME]/OneDrive/secret.txt")
+        self.assertEqual(sanitize_text(mac_spaced), "[USER_HOME]/Docs/secret.txt")
+
+        # Non-greedy guard: must not swallow adjacent prose or separate paths
+        win_alice = "C:\\" + "Users\\" + "Alice"
+        win_bob_file = "C:\\" + "Users\\" + "Bob\\foo.txt"
+        self.assertEqual(
+            sanitize_text(f"Check {win_alice} in src/app.py"),
+            "Check [USER_HOME] in src/app.py",
+        )
+        self.assertEqual(
+            sanitize_text(f"Read {win_alice} and {win_bob_file}"),
+            r"Read [USER_HOME] and [USER_HOME]\foo.txt",
+        )
+
+        # 2. propose_rule strips non-relative path_patterns in local crsi_rules.jsonl too
+        r1 = propose_rule(
+            self.root,
+            when=f"Opening {win_spaced}",
+            action_do=f"Never paste {drive_file}",
+            because=f"Avoid leaking {win_fwd}",
+            source_refs=[self.entries["e1"]["id"]],
+            concept_tags=["privacy_guard"],
+            path_patterns=["crsi_kit/*.py", "../outside.py", "/etc/passwd", "C:/Windows/cmd.exe", "a/../b.py"],
+        )
+        self.assertEqual(r1["scope"]["path_patterns"], ["crsi_kit/*.py"])
+        raw_local = rules_path_for(self.root).read_text(encoding="utf-8")
+        self.assertNotIn("Alice", raw_local)
+        self.assertNotIn("Smith", raw_local)
+        self.assertNotIn("drive.google.com", raw_local)
+        self.assertIn("[DRIVE_URL]", raw_local)
+
+        # 3. Contesting, superseding, or archiving retracts promoted global rule so it never goes stale
+        approve_rule(self.root, r1["rule_id"], review_note="Promote", promote_global=True, home_dir=self.home)
+        self.assertEqual(len(load_global_rules(home_dir=self.home)), 1)
+
+        contested = contest_rule(
+            self.root,
+            r1["rule_id"],
+            source_refs=[self.entries["e2"]["id"]],
+            review_note="Contested locally",
+            home_dir=self.home,
+        )
+        self.assertTrue(contested.get("global_retracted"))
+        self.assertEqual(load_global_rules(home_dir=self.home), [])
+
+        # Re-approve + re-promote, then supersede -> retracted again
+        approve_rule(self.root, r1["rule_id"], review_note="Re-approved", promote_global=True, home_dir=self.home)
+        self.assertEqual(len(load_global_rules(home_dir=self.home)), 1)
+        r2 = propose_rule(
+            self.root,
+            when="Replacement rule",
+            action_do="Use stricter pattern",
+            because="Supersedes r1",
+            source_refs=[self.entries["e3"]["id"]],
+        )
+        sup = supersede_rule(self.root, r1["rule_id"], by_rule_id=r2["rule_id"], home_dir=self.home)
+        self.assertTrue(sup.get("global_retracted"))
+        self.assertEqual(load_global_rules(home_dir=self.home), [])
+
+        # Approve + promote r2, then archive -> retracted again
+        approve_rule(self.root, r2["rule_id"], review_note="Promote r2", promote_global=True, home_dir=self.home)
+        self.assertEqual(len(load_global_rules(home_dir=self.home)), 1)
+        arch = archive_rule(self.root, r2["rule_id"], review_note="Retired", home_dir=self.home)
+        self.assertTrue(arch.get("global_retracted"))
+        self.assertEqual(load_global_rules(home_dir=self.home), [])
 
 
 if __name__ == "__main__":

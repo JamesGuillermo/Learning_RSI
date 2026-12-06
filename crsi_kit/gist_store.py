@@ -75,6 +75,13 @@ _PRIVATE_URL_HOSTS = {
     "slides.google.com",
 }
 
+_LOCAL_URL_HOSTS = {
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "0.0.0.0",
+}
+
 _STOPWORDS = {
     "a",
     "an",
@@ -289,9 +296,13 @@ def _validate_reference_url(url: Any) -> str | None:
         raise GistJournalError(
             f"'reference_url' must be a public http:// or https:// URL, got '{cleaned}'."
         )
-    if host in _PRIVATE_URL_HOSTS or host.endswith(".docs.google.com"):
+    if host in _PRIVATE_URL_HOSTS or host.endswith(".docs.google.com") or host.endswith(".drive.google.com"):
         raise GistJournalError(
             f"'reference_url' must be a public URL, never a private Google Drive/Docs link ('{host}')."
+        )
+    if host in _LOCAL_URL_HOSTS or host.endswith(".local") or host.endswith(".localhost"):
+        raise GistJournalError(
+            f"'reference_url' must be a public URL, never a local/loopback host ('{host}')."
         )
     return cleaned
 
@@ -838,7 +849,10 @@ def add_gist(
                     "created": False,
                     "duplicate": True,
                     "similar_existing": [],
-                    "suggestion": f"Exact duplicate active gist '{existing['gist_id']}' exists; consider reinforce_gist() or revise_gist().",
+                    "suggestion": (
+                        f"Exact duplicate active gist '{existing['gist_id']}' exists; "
+                        "consider `crsi-sim gist reinforce` (reinforce_gist) or `crsi-sim gist revise` (revise_gist)."
+                    ),
                 }
 
         similar = _find_similar_active_gists(clean_summary, clean_concepts, gists)
@@ -889,7 +903,10 @@ def add_gist(
     suggestion = ""
     if similar:
         ids = ", ".join(item["gist_id"] for item in similar)
-        suggestion = f"Similar active gist(s) detected ({ids}); consider revise_gist or reinforce_gist to avoid fragmentation."
+        suggestion = (
+            f"Similar active gist(s) detected ({ids}); "
+            "consider `crsi-sim gist revise` (revise_gist) or `crsi-sim gist reinforce` (reinforce_gist) to avoid fragmentation."
+        )
     return {
         **materialized,
         "created": True,

@@ -422,10 +422,15 @@ class TestZeroLossVersionUpgrades(unittest.TestCase):
             self.assertEqual(len(load_gists(home_dir=home)), 1)
             self.assertIn(learned.strip(), (proj / "AGENTS.md").read_text(encoding="utf-8"))
             self.assertIn(".crsi_rules.lock", (proj / ".gitignore").read_text(encoding="utf-8"))
+            self.assertEqual(receipt["templates_refreshed"].get("gitignore"), "updated")
             backup_dir = Path(receipt["backup_dir"])
             self.assertTrue((backup_dir / "project" / "crsi_rules.jsonl").is_file())
             self.assertTrue((backup_dir / "home_crsi" / "gists.jsonl").is_file())
             self.assertTrue((backup_dir / "home_crsi" / "global_rules.jsonl").is_file())
+
+            # Second upgrade with --refresh-templates reports gitignore unchanged (idempotent)
+            second = upgrade_project(proj, refresh_templates=True, home_dir=home)
+            self.assertEqual(second["templates_refreshed"].get("gitignore"), "unchanged")
 
 
 if __name__ == "__main__":

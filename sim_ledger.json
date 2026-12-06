@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T12:29:52+08:00",
+  "updated_at": "2026-12-06T13:21:40+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2555,6 +2555,43 @@
       "files_changed": 15,
       "lines_added": 869,
       "lines_removed": 23,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0077",
+      "timestamp": "2026-12-06T13:21:40+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_QA_PRIVACY_AND_ISOLATION_FIX",
+      "stack_tags": [
+        "python",
+        "windows",
+        "security"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/gist_store.py, crsi_kit/rule_store.py, crsi_kit/sim_store.py, crsi_kit/upgrader.py, examples/readiness_sim/run_readiness_sim.py, tests/test_hygiene.py, tests/test_v082_phase2.py, tests/test_v087_upgrade_compatibility.py, tests/test_v090_gist_store.py, tests/test_v090_rule_store.py",
+      "rationale": "Fix v0.9.0 independent QA findings: redact drive/sheets/slides.google.com URLs and spaced/forward-slash Windows and POSIX user home paths in sanitize_text; extend test_hygiene drive_url_id; isolate CRSI_HOME and CRSI_CONTROLLER_DIR across run_readiness_sim; enforce relative-only path_patterns in propose_rule and auto-retract promoted global rules on contest/supersede/archive; reject loopback/local reference_url hosts and surface CLI commands in gist duplicate hints; fix upgrader templates_refreshed.gitignore receipt; silence OptOutProj test stdout; add regression tests.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000), zero ruff errors, T3(e) privacy leaks closed, and readiness_sim leaks 0 host controller sessions",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 10 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 199187,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 10,
+      "lines_added": 239,
+      "lines_removed": 14,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

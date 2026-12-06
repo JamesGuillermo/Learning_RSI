@@ -335,9 +335,10 @@ def upgrade_project(
                 )
 
         # 7. Additive .gitignore + optional safe template refresh
-        _ensure_gitignore(root)
         if refresh_templates:
             template_result = refresh_managed_rules(root, dry_run=False)
+        else:
+            _ensure_gitignore(root)
 
         # 8. Verify Learned Rules, custom eval_suite/eval.py & crsi_rules.jsonl byte-for-byte preservation
         learned_rules_after = _extract_learned_rules_block(agents_path)

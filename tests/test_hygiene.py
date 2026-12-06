@@ -60,7 +60,14 @@ PATTERNS = [
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z\-_]{30,}\b")),
     ("github_pat", re.compile(r"\bghp_[0-9A-Za-z]{20,}\b")),
     ("openai_key", re.compile(r"\bsk-[0-9A-Za-z]{20,}\b")),
-    ("drive_url_id", re.compile(r"docs\.google\.com/(?:spreadsheets|document|presentation)/d/[A-Za-z0-9_-]{20,}")),
+    (
+        "drive_url_id",
+        re.compile(
+            r"(?:docs\.google\.com/(?:spreadsheets|document|presentation)/d/"
+            r"|drive\.google\.com/(?:file/d/|drive/folders/|open\?id=))[A-Za-z0-9_-]{20,}",
+            re.IGNORECASE,
+        ),
+    ),
     ("drive_parent_id", re.compile(r"--parent\s+[A-Za-z0-9_-]{20,}")),
 ]
 

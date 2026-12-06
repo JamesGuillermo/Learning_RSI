@@ -116,9 +116,23 @@ def generate_multidevice_id(
 
 _SANITIZE_PATTERNS = [
     (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
-    (re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`]+", re.IGNORECASE), "[USER_HOME]"),
-    (re.compile(r"(?:/Users/|/home/)[A-Za-z0-9._-]+"), "[USER_HOME]"),
-    (re.compile(r"https?://docs\.google\.com/\S+"), "[DRIVE_URL]"),
+    (
+        re.compile(
+            r"[A-Za-z]:(?P<sep>[\\/])Users(?P=sep)[^\\/\s:\"*?<>|,;()\[\]'`]+"
+            r"(?:[ ][^\\/\s:\"*?<>|,;()\[\]'`]+){0,2}(?=(?P=sep))"
+            r"|[A-Za-z]:[\\/]Users[\\/][^\\/\s\"'`<>|]+",
+            re.IGNORECASE,
+        ),
+        "[USER_HOME]",
+    ),
+    (
+        re.compile(
+            r"(?:/Users/|/home/)[A-Za-z0-9._-]+(?:[ ][A-Za-z0-9._-]+){0,2}(?=/)"
+            r"|(?:/Users/|/home/)[A-Za-z0-9._-]+"
+        ),
+        "[USER_HOME]",
+    ),
+    (re.compile(r"https?://(?:docs|drive|sheets|slides)\.google\.com/\S+", re.IGNORECASE), "[DRIVE_URL]"),
     (re.compile(r"\b(?:AIza|ghp_|sk-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
 ]
 

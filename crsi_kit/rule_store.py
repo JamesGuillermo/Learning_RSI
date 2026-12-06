@@ -820,6 +820,7 @@ def propose_rule(
         stack_tags=stack_tags,
         concept_tags=concept_tags,
         path_patterns=path_patterns,
+        strict_relative_paths=True,
     )
     clean_by = _clean_single_line(proposed_by, max_len=120)
     clean_supersedes = str(supersedes).strip() if supersedes else None
@@ -1050,7 +1051,10 @@ def contest_rule(
         }
         _append_rule_event_locked(jpath, event)
 
-    return get_rule(root, target_id, ledger_name=ledger_name)
+    updated = get_rule(root, target_id, ledger_name=ledger_name)
+    if _retract_global_rule_if_present(root, target_id, home_dir=home_dir, lock_timeout=lock_timeout):
+        updated["global_retracted"] = True
+    return updated
 
 
 def supersede_rule(
@@ -1121,7 +1125,10 @@ def supersede_rule(
         }
         _append_rule_event_locked(jpath, event)
 
-    return get_rule(root, target_id, ledger_name=ledger_name)
+    updated = get_rule(root, target_id, ledger_name=ledger_name)
+    if _retract_global_rule_if_present(root, target_id, home_dir=home_dir, lock_timeout=lock_timeout):
+        updated["global_retracted"] = True
+    return updated
 
 
 def archive_rule(
@@ -1166,10 +1173,48 @@ def archive_rule(
         }
         _append_rule_event_locked(jpath, event)
 
-    return get_rule(root, target_id, ledger_name=ledger_name)
+    updated = get_rule(root, target_id, ledger_name=ledger_name)
+    if _retract_global_rule_if_present(root, target_id, home_dir=home_dir, lock_timeout=lock_timeout):
+        updated["global_retracted"] = True
+    return updated
 
 
 # --------------------------------------------------------------------------- sanitized global rule export/import
+
+
+def _retract_global_rule_if_present(
+    project_dir: Path,
+    rule_id: str,
+    *,
+    home_dir: str | Path | None = None,
+    lock_timeout: float = _DEFAULT_LOCK_TIMEOUT,
+) -> bool:
+    """Remove a previously promoted global rule if its local source is contested, superseded, or archived."""
+    gpath = global_rules_path(home_dir)
+    if not gpath.exists():
+        return False
+    origin_project = _clean_single_line(project_dir.name, max_len=80) or "project"
+    target_key = f"{origin_project}:{rule_id}"
+    try:
+        with file_lock(global_rules_lock_path(home_dir), timeout=lock_timeout):
+            if not gpath.exists():
+                return False
+            existing_records = _read_jsonl_strict(gpath)
+            kept: list[dict[str, Any]] = []
+            removed = False
+            for _, item in existing_records:
+                key = str(item.get("global_key") or f"{item.get('origin_project', '')}:{item.get('rule_id', '')}")
+                if key == target_key:
+                    removed = True
+                else:
+                    kept.append(item)
+            if not removed:
+                return False
+            content = ("\n".join(json.dumps(item, ensure_ascii=False) for item in kept) + "\n") if kept else ""
+            atomic_write_text(gpath, content)
+    except (OSError, RuleJournalError):
+        return False
+    return True
 
 
 def promote_rule_to_global(

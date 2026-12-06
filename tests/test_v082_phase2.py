@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import sys
@@ -145,7 +147,8 @@ class TestV082Phase2(unittest.TestCase):
             self.assertFalse(is_eval_cache_allowed(opt_proj))
 
             # CLI snapshot WITHOUT --eval-cmd resolves [tool.crsi] eval_cmd and disables cache due to cache_eval=false!
-            rc = loop_main(["--project-dir", str(opt_proj), "snapshot", "--target", "app.py", "--cache-eval"])
+            with redirect_stdout(io.StringIO()):
+                rc = loop_main(["--project-dir", str(opt_proj), "snapshot", "--target", "app.py", "--cache-eval"])
             self.assertEqual(rc, 0)
             saved_state = json.loads((opt_proj / ".crsi_state.json").read_text(encoding="utf-8"))
             self.assertIn("eval_suite/eval.py", saved_state["eval_cmd"])

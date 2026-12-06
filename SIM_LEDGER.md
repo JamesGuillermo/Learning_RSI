@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T12:29:52+08:00`
-- **Totals:** 76 entries (59 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T13:21:40+08:00`
+- **Totals:** 77 entries (60 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -84,6 +84,7 @@
 | SIM-0074 | `V090_PHASE32_RULE_CLI_TESTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/sim_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_v090_rule_store.py` | Wire crsi-sim rule subcommands (propose, list, show, approve, contest, supersede, archive, validate) with --json support into crsi_kit/sim_store.py, add 10 regression & CLI contract tests in tests/test_v090_rule_store.py, and advance ACTIVE_PLAN.json to Phase 3.3. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0075 | `V090_PHASE33_GIST_STORE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_v090_gist_store.py` | Implement Plan 03 Phase 3.3 user-wide Fuzzy-Trace Generalized Conversational Gist store crsi_kit/gist_store.py with <=400-char anti-transcript guard, privacy scrubbing, reconsolidation revise_gist, reinforce_gist, archive_gist, zero-dep recall_gists (6/6 Recall@3 on gist_recall_6.json), fail-closed validator, tests/test_v090_gist_store.py, and ACTIVE_PLAN advance to Phase 3.4. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0076 | `V090_PHASE34_GIST_CLI_UPGRADE_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, START_PROMPT.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/init_project.py, crsi_kit/setup_wizard.py, crsi_kit/sim_store.py, crsi_kit/upgrader.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json` | Complete Plan 03 Phase 3.4 & v0.9.0 release: wire all 8 crsi-sim gist CLI subcommands working with or without Git/ledger, add tests/test_v090_gist_cli.py, add rules/gists preservation checks to crsi-sim upgrade receipt, add Chat-End Gist Distillation prompt, append v0.8.7->v0.9.0 zero-loss upgrade fixture, expand readiness_sim to 61 checks, bump version to 0.9.0, and update docs/roadmap/ACTIVE_PLAN. | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0077 | `V090_QA_PRIVACY_AND_ISOLATION_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, crsi_kit/rule_store.py, crsi_kit/sim_store.py, crsi_kit/upgrader.py, examples/readiness_sim/run_readiness_sim.py, tests/test_hygiene.py, tests/test_v082_phase2.py, tests/test_v087_upgrade_compatibility.py, tests/test_v090_gist_store.py, tests/test_v090_rule_store.py` | Fix v0.9.0 independent QA findings: redact drive/sheets/slides.google.com URLs and spaced/forward-slash Windows and POSIX user home paths in sanitize_text; extend test_hygiene drive_url_id; isolate CRSI_HOME and CRSI_CONTROLLER_DIR across run_readiness_sim; enforce relative-only path_patterns in propose_rule and auto-retract promoted global rules on contest/supersede/archive; reject loopback/local reference_url hosts and surface CLI commands in gist duplicate hints; fix upgrader templates_refreshed.gitignore receipt; silence OptOutProj test stdout; add regression tests. | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

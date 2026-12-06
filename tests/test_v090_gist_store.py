@@ -373,6 +373,36 @@ class TestGeneralizedGistStore(unittest.TestCase):
         self.assertEqual(val["gist_count"], total_workers)
         self.assertFalse(gists_lock_path(self.home).exists())
 
+    def test_privacy_drive_urls_spaced_windows_paths_and_loopback_reference_urls(self) -> None:
+        drive_url = "https://" + "drive.google.com/file/d/" + "Z" * 28 + "/view"
+        win_spaced = "C:\\" + "Users\\" + "Alice Smith" + "\\secret.txt"
+        rec = add_gist(
+            kind="research_note",
+            summary=f"Review notes from {drive_url} and {win_spaced} without leaking PII.",
+            concept_tags=["privacy"],
+            home_dir=self.home,
+        )
+        self.assertIn("[DRIVE_URL]", rec["summary"])
+        self.assertIn("[USER_HOME]", rec["summary"])
+        self.assertNotIn("drive.google.com", rec["summary"])
+        self.assertNotIn("Alice", rec["summary"])
+        self.assertNotIn("Smith", rec["summary"])
+
+        for bad_local in (
+            "http://localhost:8080/internal",
+            "https://127.0.0.1/secret",
+            "http://0.0.0.0:3000/admin",
+            "http://my-mac.local/notes",
+            "http://sub.localhost/test",
+        ):
+            with self.assertRaises(GistJournalError):
+                add_gist(
+                    kind="research_note",
+                    summary="Reject loopback/local reference URLs.",
+                    reference_url=bad_local,
+                    home_dir=self.home,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
