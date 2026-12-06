@@ -13,6 +13,7 @@ from typing import Any
 from crsi_kit.eval_cache import EVAL_CACHE_SIDE_FILES
 from crsi_kit.events import EVENTS_FILENAME, emit_event
 from crsi_kit.memory_index import INDEX_SIDE_FILES
+from crsi_kit.rule_store import RULES_LOCK_FILENAME
 from crsi_kit.sim_store import LEDGER_LOCK_FILENAME, init_ledger, query_global_lessons, resolve_home_dir
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
@@ -21,6 +22,7 @@ GITIGNORE_ENTRIES = (
     ".crsi_worktree_state.json",
     EVENTS_FILENAME,
     LEDGER_LOCK_FILENAME,
+    RULES_LOCK_FILENAME,
     *EVAL_CACHE_SIDE_FILES,
     *INDEX_SIDE_FILES,
     ".crsi_backups/",
@@ -117,6 +119,18 @@ Before closing this session on {project_name}:
 1. Run `crsi-status` and confirm zero pending snapshots or worktrees.
 2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
+```
+
+---
+
+## 2b. Optional Chat-End Gist Distillation (Works With or Without Git)
+
+```text
+Before closing this chat (optional — skip if nothing generalizable emerged):
+1. Distill 1–2 abstract mental models, preferences, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
+2. Save or update in my user-wide gist store (`$CRSI_HOME/.crsi/gists.jsonl`):
+   - `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill`
+   - Or refine an existing gist with `crsi-sim gist revise GIST-XXXX ...` / strengthen with `crsi-sim gist reinforce GIST-XXXX`.
 ```
 
 ---

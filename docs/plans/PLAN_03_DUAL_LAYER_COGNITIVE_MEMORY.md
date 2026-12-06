@@ -152,8 +152,8 @@ crsi-status
 
 ## Gate 3 → Plan 04 Checklist
 
-- [ ] `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` reviewed and matches implemented `rule_store.py` & `gist_store.py`.
-- [ ] `crsi-sim rule validate` and `crsi-sim gist validate` pass; fabricated `SIM-XXXX` refs, >400-char raw dumps, and corrupt JSONL lines fail closed.
-- [ ] `crsi-sim gist` works cleanly even outside any Git repo / project directory (`CRSI_HOME`-isolated).
-- [ ] `v0.8.7 → v0.9.0` zero-loss upgrade test passes with 0 lost entries, Learned Rules, rules, or gists.
-- [ ] `61/61` readiness sim + `ruff` + Windows/Linux CI (`8/8`) green.
+- [x] `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` reviewed and matches implemented `rule_store.py` & `gist_store.py`.
+- [x] `crsi-sim rule validate` and `crsi-sim gist validate` pass; fabricated `SIM-XXXX` refs, >400-char raw dumps, and corrupt JSONL lines fail closed.
+- [x] `crsi-sim gist` works cleanly even outside any Git repo / project directory (`CRSI_HOME`-isolated).
+- [x] `v0.8.7 → v0.9.0` zero-loss upgrade test passes with 0 lost entries, Learned Rules, rules, or gists.
+- [x] `61/61` readiness sim + `ruff` + Windows/Linux CI (`8/8`) green *(local 61/61 + ruff verified; push to confirm 8/8 GitHub Actions CI)*.

@@ -235,6 +235,9 @@ def upgrade_project(
     expected_ids = existing_ids | legacy_ids
     learned_rules_before = _extract_learned_rules_block(agents_path)
     eval_sha_before = _sha256_file(eval_path)
+    rules_path = root / "crsi_rules.jsonl"
+    rules_sha_before = _sha256_file(rules_path)
+    rules_before = _count_jsonl_records(rules_path)
     home_memory_before = _inspect_home_memory(home)
 
     planned_actions: list[str] = []
@@ -273,6 +276,10 @@ def upgrade_project(
             "learned_rules_present": learned_rules_before is not None,
             "learned_rules_preserved": True,
             "custom_eval_preserved": True,
+            "rules_before": rules_before,
+            "rules_after": rules_before,
+            "rules_preserved": True,
+            "home_gists_preserved": True,
             "home_memory": home_memory_before,
             "templates_refreshed": template_preview["actions"] if template_preview else {},
             "caches_rebuilt": False,
@@ -332,18 +339,21 @@ def upgrade_project(
         if refresh_templates:
             template_result = refresh_managed_rules(root, dry_run=False)
 
-        # 8. Verify Learned Rules & custom eval_suite/eval.py byte-for-byte preservation
+        # 8. Verify Learned Rules, custom eval_suite/eval.py & crsi_rules.jsonl byte-for-byte preservation
         learned_rules_after = _extract_learned_rules_block(agents_path)
         if learned_rules_before is not None and learned_rules_after != learned_rules_before:
             raise RuntimeError("Upgrade integrity check failed: CRSI-LEARNED-RULES block in AGENTS.md changed unexpectedly.")
         eval_sha_after = _sha256_file(eval_path)
         if eval_sha_before is not None and eval_sha_after != eval_sha_before:
             raise RuntimeError("Upgrade integrity check failed: custom eval_suite/eval.py changed unexpectedly.")
+        rules_sha_after = _sha256_file(rules_path)
+        if rules_sha_before is not None and rules_sha_after != rules_sha_before:
+            raise RuntimeError("Upgrade integrity check failed: crsi_rules.jsonl changed unexpectedly.")
 
     except Exception:
         # Automatic fail-safe restore of canonical project files from backup_dir
         project_bak = backup_dir / "project"
-        for rel in (ledger_name, "SIM_LEDGER.md", "AGENTS.md", LEGACY_LEDGER_REL.as_posix()):
+        for rel in (ledger_name, "SIM_LEDGER.md", "AGENTS.md", "crsi_rules.jsonl", LEGACY_LEDGER_REL.as_posix()):
             bak_file = project_bak / rel
             if bak_file.is_file():
                 dst = root / rel
@@ -362,6 +372,11 @@ def upgrade_project(
     )
 
     home_memory_after = _inspect_home_memory(home)
+    rules_after = _count_jsonl_records(rules_path)
+    home_gists_preserved = (
+        home_memory_after["gists_count"] >= home_memory_before["gists_count"]
+        and home_memory_after["global_rules_count"] >= home_memory_before["global_rules_count"]
+    )
 
     try:
         emit_event(
@@ -398,6 +413,10 @@ def upgrade_project(
         "learned_rules_present": learned_rules_before is not None,
         "learned_rules_preserved": True,
         "custom_eval_preserved": True,
+        "rules_before": rules_before,
+        "rules_after": rules_after,
+        "rules_preserved": rules_after >= rules_before,
+        "home_gists_preserved": home_gists_preserved,
         "home_memory": home_memory_after,
         "templates_refreshed": template_result["actions"] if template_result else {},
         "eval_cache_cleared": bool(cache_clear_res.get("cleared")),

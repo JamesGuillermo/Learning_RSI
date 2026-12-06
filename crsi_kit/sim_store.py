@@ -1431,6 +1431,103 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_rule_val = rule_sub.add_parser("validate", help="Validate crsi_rules.jsonl integrity and SIM provenance")
     p_rule_val.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist = sub.add_parser(
+        "gist",
+        help="Manage user-wide Generalized Conversational Gists ($CRSI_HOME/.crsi/gists.jsonl; works with or without Git)",
+    )
+    gist_sub = p_gist.add_subparsers(dest="gist_action", required=True)
+
+    p_gist_add = gist_sub.add_parser("add", help="Add a compressed Generalized Gist (summary <= 400 chars)")
+    p_gist_add.add_argument("--kind", required=True, help="mental_model | curiosity | research_note | preference | principle")
+    p_gist_add.add_argument("--summary", required=True, help="Compressed abstract takeaway (hard cap <= 400 chars)")
+    p_gist_add.add_argument(
+        "--concepts",
+        "--concept-tags",
+        nargs="*",
+        default=[],
+        dest="concepts",
+        help="Abstract cross-domain concept tags",
+    )
+    p_gist_add.add_argument("--open-question", default=None, help="Optional unresolved curiosity thread (<= 240 chars)")
+    p_gist_add.add_argument(
+        "--epistemic",
+        default="grounded_note",
+        help="curiosity | hypothesis | grounded_note | reinforced (separate from evaluator proof)",
+    )
+    p_gist_add.add_argument("--source-mode", default="manual", help="chat_distill | manual | research")
+    p_gist_add.add_argument("--reference-url", default=None, help="Optional public http(s) URL (no Drive links/local paths)")
+    p_gist_add.add_argument("--note", default="", help="Optional sanitized note")
+    p_gist_add.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_add.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_recall = gist_sub.add_parser("recall", help="Recall relevant Generalized Gists by concept tags & keywords")
+    p_gist_recall.add_argument("query", nargs="?", default="", help="Question, theme, or cross-domain query")
+    p_gist_recall.add_argument("--kind", default=None, help="Filter by gist kind")
+    p_gist_recall.add_argument("--epistemic", default=None, help="Filter by epistemic_status")
+    p_gist_recall.add_argument("--limit", type=int, default=5, help="Max results to return (default: 5)")
+    p_gist_recall.add_argument("--include-revised", action="store_true", help="Also search revised prior traces")
+    p_gist_recall.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_recall.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_rev = gist_sub.add_parser("revise", help="Reconsolidate an active gist into a refined successor")
+    p_gist_rev.add_argument("gist_id", help="Active gist_id to revise (e.g., GIST-0001)")
+    p_gist_rev.add_argument("--summary", default=None, help="Refined compressed summary (<= 400 chars)")
+    p_gist_rev.add_argument(
+        "--concepts",
+        "--concept-tags",
+        nargs="*",
+        default=None,
+        dest="concepts",
+        help="Updated concept tags",
+    )
+    p_gist_rev.add_argument("--kind", default=None, help="Updated kind")
+    p_gist_rev.add_argument("--open-question", default=None, help="Updated open question (<= 240 chars)")
+    p_gist_rev.add_argument("--epistemic", default=None, help="Updated epistemic_status")
+    p_gist_rev.add_argument("--source-mode", default=None, help="Updated source_mode")
+    p_gist_rev.add_argument("--reference-url", default=None, help="Updated public reference URL")
+    p_gist_rev.add_argument("--note", default="", help="Reason for reconsolidation")
+    p_gist_rev.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_rev.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_reinf = gist_sub.add_parser("reinforce", help="Strengthen an active gist (+1 recurrence_count)")
+    p_gist_reinf.add_argument("gist_id", help="Active gist_id to reinforce (e.g., GIST-0001)")
+    p_gist_reinf.add_argument("--note", default="", help="Context note for reinforcement")
+    p_gist_reinf.add_argument(
+        "--upgrade-epistemic",
+        action="store_true",
+        help="Also upgrade epistemic_status to 'reinforced'",
+    )
+    p_gist_reinf.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_reinf.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_list = gist_sub.add_parser("list", help="List Generalized Gists in $CRSI_HOME/.crsi/gists.jsonl")
+    p_gist_list.add_argument("--kind", default=None, help="Filter by gist kind")
+    p_gist_list.add_argument(
+        "--status",
+        default="all",
+        choices=("active", "revised", "archived", "all"),
+        help="Filter by lifecycle status (default: all)",
+    )
+    p_gist_list.add_argument("--epistemic", default=None, help="Filter by epistemic_status")
+    p_gist_list.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_list.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_show = gist_sub.add_parser("show", help="Show a single Generalized Gist by gist_id")
+    p_gist_show.add_argument("gist_id", help="Gist identifier (e.g., GIST-0001)")
+    p_gist_show.add_argument("--history", action="store_true", help="Include full append-only event history")
+    p_gist_show.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_show.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_arch = gist_sub.add_parser("archive", help="Archive a gist without erasing history")
+    p_gist_arch.add_argument("gist_id", help="Gist identifier to archive")
+    p_gist_arch.add_argument("--note", default="", help="Archival note")
+    p_gist_arch.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_arch.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_val = gist_sub.add_parser("validate", help="Validate $CRSI_HOME/.crsi/gists.jsonl integrity")
+    p_gist_val.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_val.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
 
 
@@ -1606,6 +1703,180 @@ def _handle_rule_cli(args: argparse.Namespace, ledger_path: Path) -> int:
     return 1
 
 
+def _handle_gist_cli(args: argparse.Namespace) -> int:
+    from crsi_kit.gist_store import (
+        GistJournalError,
+        _UNSET,
+        add_gist,
+        archive_gist,
+        get_gist,
+        load_gists,
+        recall_gists,
+        reinforce_gist,
+        revise_gist,
+        validate_gist_journal,
+    )
+
+    store_path = getattr(args, "store", None)
+
+    def _fail(msg: str) -> int:
+        if args.as_json:
+            print(json.dumps({"error": msg}, indent=2, ensure_ascii=False))
+        else:
+            print(f"Gist error: {msg}", file=sys.stderr)
+        return 1
+
+    try:
+        if args.gist_action == "add":
+            res = add_gist(
+                kind=args.kind,
+                summary=args.summary,
+                concept_tags=args.concepts,
+                open_question=args.open_question,
+                epistemic_status=args.epistemic,
+                source_mode=args.source_mode,
+                reference_url=args.reference_url,
+                note=args.note,
+                store_path=store_path,
+            )
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                tag = "Duplicate active gist (reused)" if res.get("duplicate") else "Added"
+                print(f"{tag} {res['gist_id']} [{res['kind']} · {res['epistemic_status']}]: {res['summary']}")
+                if res.get("suggestion"):
+                    print(f"  Note: {res['suggestion']}")
+            return 0
+
+        if args.gist_action == "recall":
+            items = recall_gists(
+                args.query,
+                kind=args.kind,
+                epistemic_status=args.epistemic,
+                limit=args.limit,
+                include_revised=args.include_revised,
+                store_path=store_path,
+            )
+            if args.as_json:
+                print(json.dumps(items, indent=2, ensure_ascii=False))
+            elif not items:
+                print("No matching Generalized Gists found.")
+            else:
+                for item in items:
+                    concepts = ", ".join(item.get("concept_tags") or [])
+                    c_part = f" | concepts={concepts}" if concepts else ""
+                    print(
+                        f"[{item['kind']} · {item['epistemic_status']}] {item['gist_id']} "
+                        f"(rel={item.get('relevance', 0.0):.2f}, x{item.get('recurrence_count', 1)}){c_part}\n"
+                        f"  {item['summary']}"
+                    )
+                    if item.get("open_question"):
+                        print(f"  open_question: {item['open_question']}")
+            return 0
+
+        if args.gist_action == "revise":
+            res = revise_gist(
+                args.gist_id,
+                summary=args.summary,
+                concept_tags=args.concepts,
+                kind=args.kind,
+                open_question=_UNSET if args.open_question is None else args.open_question,
+                epistemic_status=args.epistemic,
+                source_mode=args.source_mode,
+                reference_url=_UNSET if args.reference_url is None else args.reference_url,
+                note=args.note,
+                store_path=store_path,
+            )
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                print(f"Revised {res['revises']} -> {res['gist_id']} [{res['status']}]: {res['summary']}")
+            return 0
+
+        if args.gist_action == "reinforce":
+            res = reinforce_gist(
+                args.gist_id,
+                note=args.note,
+                upgrade_epistemic=args.upgrade_epistemic,
+                store_path=store_path,
+            )
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                print(
+                    f"Reinforced {res['gist_id']} (recurrence={res['recurrence_count']}, "
+                    f"epistemic={res['epistemic_status']})"
+                )
+            return 0
+
+        if args.gist_action == "list":
+            items = load_gists(
+                kind=args.kind,
+                status=args.status,
+                epistemic_status=args.epistemic,
+                store_path=store_path,
+            )
+            if args.as_json:
+                print(json.dumps(items, indent=2, ensure_ascii=False))
+            elif not items:
+                print("No Generalized Gists found.")
+            else:
+                for item in items:
+                    print(
+                        f"[{item['status']} · {item['kind']} · {item['epistemic_status']}] "
+                        f"{item['gist_id']} (x{item.get('recurrence_count', 1)}): {item['summary']}"
+                    )
+            return 0
+
+        if args.gist_action == "show":
+            gist = get_gist(args.gist_id, include_history=args.history, store_path=store_path)
+            if args.as_json:
+                print(json.dumps(gist, indent=2, ensure_ascii=False))
+            else:
+                print(f"{gist['gist_id']} [{gist['status']} · {gist['kind']} · {gist['epistemic_status']}]")
+                print(f"  summary:    {gist['summary']}")
+                if gist.get("concept_tags"):
+                    print(f"  concepts:   {', '.join(gist['concept_tags'])}")
+                if gist.get("open_question"):
+                    print(f"  question:   {gist['open_question']}")
+                if gist.get("revises"):
+                    print(f"  revises:    {gist['revises']}")
+                if gist.get("revised_by"):
+                    print(f"  revised_by: {gist['revised_by']}")
+                print(f"  recurrence: {gist['recurrence_count']} (last={gist['last_recalled_at']})")
+                if args.history and gist.get("history"):
+                    print(f"  history:    {len(gist['history'])} event(s)")
+                    for ev in gist["history"]:
+                        print(f"    - {ev.get('event_id')} {ev.get('event_type')} ({ev.get('created_at')})")
+            return 0
+
+        if args.gist_action == "archive":
+            res = archive_gist(args.gist_id, note=args.note, store_path=store_path)
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            else:
+                print(f"Archived {res['gist_id']} -> [{res['status']}]")
+            return 0
+
+        if args.gist_action == "validate":
+            report = validate_gist_journal(store_path=store_path)
+            if args.as_json:
+                print(json.dumps(report, indent=2, ensure_ascii=False))
+            elif report["valid"]:
+                print(
+                    f"Gist journal VALID ({report['gist_count']} gist(s), {report['event_count']} event(s))"
+                )
+            else:
+                print(f"Gist journal INVALID ({len(report['errors'])} error(s)):", file=sys.stderr)
+                for err in report["errors"]:
+                    print(f"  line {err['line']} [{err['code']}]: {err['message']}", file=sys.stderr)
+            return 0 if report["valid"] else 1
+    except (GistJournalError, KeyError, FileNotFoundError, ValueError) as exc:
+        return _fail(str(exc))
+
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _build_cli().parse_args(argv)
     if args.command == "init":
@@ -1713,7 +1984,10 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"  Preserved: Learned Rules={receipt['learned_rules_preserved']} | "
                 f"custom eval={receipt['custom_eval_preserved']} | "
+                f"rules={receipt.get('rules_after', 0)} | "
                 f"global lessons={receipt['home_memory']['lessons_count']} | "
+                f"global rules={receipt['home_memory'].get('global_rules_count', 0)} | "
+                f"gists={receipt['home_memory'].get('gists_count', 0)} | "
                 f"profiles={receipt['home_memory']['profiles_exists']}"
             )
             if receipt.get("backup_dir"):
@@ -1823,6 +2097,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
     if args.command == "rule":
         return _handle_rule_cli(args, Path(args.ledger).resolve())
+    if args.command == "gist":
+        return _handle_gist_cli(args)
     return 1
 
 

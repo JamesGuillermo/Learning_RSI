@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T12:11:56+08:00",
+  "updated_at": "2026-12-06T12:29:52+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2518,6 +2518,43 @@
       "files_changed": 3,
       "lines_added": 1566,
       "lines_removed": 4,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0076",
+      "timestamp": "2026-12-06T12:29:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_PHASE34_GIST_CLI_UPGRADE_RELEASE",
+      "stack_tags": [
+        "python",
+        "windows",
+        "release"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, START_PROMPT.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/init_project.py, crsi_kit/setup_wizard.py, crsi_kit/sim_store.py, crsi_kit/upgrader.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json",
+      "rationale": "Complete Plan 03 Phase 3.4 & v0.9.0 release: wire all 8 crsi-sim gist CLI subcommands working with or without Git/ledger, add tests/test_v090_gist_cli.py, add rules/gists preservation checks to crsi-sim upgrade receipt, add Chat-End Gist Distillation prompt, append v0.8.7->v0.9.0 zero-loss upgrade fixture, expand readiness_sim to 61 checks, bump version to 0.9.0, and update docs/roadmap/ACTIVE_PLAN.",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000), 61/61 readiness sim green, all unit tests & ruff clean",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 15 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 177951,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 15,
+      "lines_added": 869,
+      "lines_removed": 23,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

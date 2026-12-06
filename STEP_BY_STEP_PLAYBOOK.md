@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.8.7`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.0`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -146,7 +146,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.8.7`)
+## Part 5: Optional Power-User Reference (`v0.9.0`)
 
 *You can ignore this table until you want extra speed, automation, or self-tuning!*
 
@@ -162,6 +162,8 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Evaluate agent harness (`AGENTS.md`/rules)** | `python -m crsi_kit.harness_eval --project-dir .` *(supports `--executor-cmd`)* |
 | **Check unlogged edits / dogfooding coverage** | `crsi-sim log-check` · `crsi-sim log-check --coverage` |
 | **Install / remove pre-commit reminder hook** | `crsi-init . --hooks` *(warn-only)* · `crsi-init . --hooks-strict` · `crsi-init . --uninstall-hooks` |
+| **Manage provenance-backed Conditional Rules** | `crsi-sim rule propose/list/show/approve/contest/supersede/archive/validate [--json]` *(requires real `SIM-XXXX` refs in `sim_ledger.json`; `--promote-global` exports sanitized active rules to `$CRSI_HOME/.crsi/global_rules.jsonl`)* |
+| **Save & recall user-wide Generalized Gists** | `crsi-sim gist add/recall/revise/reinforce/list/show/archive/validate [--json]` *(works anywhere, even outside Git repos; enforces `<= 400`-char Fuzzy-Trace cap & `sanitize_text()` privacy scrubbing)* |
 | **Track active roadmap/plan across chat windows** | `crsi-sim plan set --file docs/plans/PLAN.md --phase 3.0` · `crsi-sim plan show` · `crsi-sim plan clear` *(surfaced automatically in `crsi-status` alongside conservative `HEAD` verification freshness)* |
 | **Safely upgrade a project from any older version** | `crsi-sim upgrade --dry-run` · `crsi-sim upgrade [--refresh-templates] [--json]` *(auto-backs up before migrating; preserves 100% of SIM memory, Learned Rules, `~/.crsi/*`, and `eval_suite/eval.py`)* |
 | **Upgrade an older v1.0/v1.1 ledger to v1.2** | `crsi-sim migrate` |
@@ -182,4 +184,4 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 - **What if I intentionally need to edit `eval_suite/eval.py` or existing test files?**  
   Pass `--allow-eval-change` to `crsi-run evaluate` / `crsi-run worktree evaluate` (required even when the evaluator is listed in `--target`; adding *new* test files is allowed automatically for TDD).
 - **How do I verify everything in `Learning_RSI` is healthy & privacy-clean?**  
-  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 57 readiness simulation checks).
+  Run `python eval_suite/eval.py` (checks syntax, privacy hygiene, all modular unit tests, and 61 readiness simulation checks).

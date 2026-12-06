@@ -336,6 +336,97 @@ class TestZeroLossVersionUpgrades(unittest.TestCase):
             self.assertTrue(real_json["upgraded"])
             self.assertEqual(real_json["to_schema"], SCHEMA_VERSION)
 
+    def test_v087_to_v090_zero_loss_preserves_ledger_learned_rules_rules_and_gists(self) -> None:
+        from crsi_kit.gist_store import add_gist, load_gists, validate_gist_journal
+        from crsi_kit.rule_store import (
+            approve_rule,
+            load_global_rules,
+            load_rules,
+            propose_rule,
+            validate_rule_journal,
+        )
+        from crsi_kit.sim_store import append_entry, init_ledger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            proj = root / "V087ToV090Proj"
+            home = root / "home"
+            proj.mkdir()
+            _write_home_memory(home)
+
+            learned = (
+                f"{LEARNED_RULES_START}\n"
+                "## Learned Rules (Promoted from SIM)\n"
+                "- **[SIM-0001 · `WIN_LOCK`]** Do: Retry transient PermissionError on NTFS\n"
+                f"{LEARNED_RULES_END}\n"
+            )
+            (proj / "AGENTS.md").write_text(
+                "# V087 Project\n<!-- crsi:start -->\nOld block\n<!-- crsi:end -->\n\n" + learned,
+                encoding="utf-8",
+            )
+            (proj / "eval_suite").mkdir()
+            custom_eval = "import json\nprint(json.dumps({'score': 1.0}))\n"
+            (proj / "eval_suite" / "eval.py").write_text(custom_eval, encoding="utf-8")
+
+            lp = init_ledger(proj, project_name="V087ToV090Proj", stacks=["python", "windows"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "WIN_LOCK",
+                    "model": "ModelA",
+                    "context": "v0.8.7 fixture",
+                    "target": "lock.py",
+                    "rationale": "Retry transient PermissionError",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            rule = propose_rule(
+                proj,
+                when="Locking files on Windows NTFS",
+                action_do="Retry PermissionError with backoff",
+                because="DELETE_PENDING race",
+                source_refs=[e1["id"]],
+                stack_tags=["python", "windows"],
+                concept_tags=["file_locking"],
+            )
+            approve_rule(proj, rule["rule_id"], review_note="Verified", promote_global=True, home_dir=home)
+            add_gist(
+                kind="mental_model",
+                summary="Keep memory layers separated by epistemic bar.",
+                concept_tags=["epistemic_separation"],
+                epistemic_status="grounded_note",
+                home_dir=home,
+            )
+
+            receipt = upgrade_project(proj, refresh_templates=True, home_dir=home)
+            self.assertTrue(receipt["upgraded"])
+            self.assertEqual(receipt["entries_before"], 1)
+            self.assertEqual(receipt["entries_after"], 1)
+            self.assertTrue(receipt["learned_rules_preserved"])
+            self.assertTrue(receipt["custom_eval_preserved"])
+            self.assertEqual(receipt["rules_before"], 2)
+            self.assertEqual(receipt["rules_after"], 2)
+            self.assertTrue(receipt["rules_preserved"])
+            self.assertTrue(receipt["home_gists_preserved"])
+            self.assertEqual(receipt["home_memory"]["lessons_count"], 2)
+            self.assertEqual(receipt["home_memory"]["global_rules_count"], 1)
+            self.assertEqual(receipt["home_memory"]["gists_count"], 1)
+
+            # Confirm journals, Learned Rules, .gitignore (.crsi_rules.lock), and backups are 100% intact
+            self.assertTrue(validate_rule_journal(proj)["valid"])
+            self.assertEqual(len(load_rules(proj)), 1)
+            self.assertEqual(len(load_global_rules(home_dir=home)), 1)
+            self.assertTrue(validate_gist_journal(home_dir=home)["valid"])
+            self.assertEqual(len(load_gists(home_dir=home)), 1)
+            self.assertIn(learned.strip(), (proj / "AGENTS.md").read_text(encoding="utf-8"))
+            self.assertIn(".crsi_rules.lock", (proj / ".gitignore").read_text(encoding="utf-8"))
+            backup_dir = Path(receipt["backup_dir"])
+            self.assertTrue((backup_dir / "project" / "crsi_rules.jsonl").is_file())
+            self.assertTrue((backup_dir / "home_crsi" / "gists.jsonl").is_file())
+            self.assertTrue((backup_dir / "home_crsi" / "global_rules.jsonl").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

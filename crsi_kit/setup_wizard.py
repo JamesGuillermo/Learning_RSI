@@ -59,8 +59,17 @@ crsi-init .
 
 ## 4. Safe Upgrades Across Versions & PCs (Zero Memory Loss)
 
-- Updating the `crsi-kit` package (`git pull` + `pip install -e . --no-deps --no-build-isolation`) **never** deletes project memory (`sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` Learned Rules, `eval_suite/eval.py`) or user memory (`~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`).
+- Updating the `crsi-kit` package (`git pull` + `pip install -e . --no-deps --no-build-isolation`) **never** deletes project memory (`sim_ledger.json`, `SIM_LEDGER.md`, `crsi_rules.jsonl`, `AGENTS.md` Learned Rules, `eval_suite/eval.py`) or user memory (`~/.crsi/lessons.jsonl`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`).
 - Inside each existing project, run `crsi-sim upgrade --dry-run` then `crsi-sim upgrade` (optionally `--refresh-templates`). It creates an automatic backup in `.crsi_local/upgrade_backups/`, rescues any legacy `.crsi_local/sim_ledger.json`, migrates schemas additively, and rebuilds disposable caches (`.crsi_index.sqlite`, `.crsi_eval_cache.json`). Never run `crsi-sim init --force` during an upgrade.
+
+## 5. Optional Chat-End Gist Distillation (Works With or Without Git)
+
+- At the end of a useful chat or research session (even outside a code repo), distill 1–2 short abstract takeaways (`<= 400` chars, no raw transcript dumps or private paths) into your user-wide gist store (`~/.crsi/gists.jsonl`):
+  ```bash
+  crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill
+  crsi-sim gist recall "<question or theme>"
+  ```
+- Keep strict epistemic separation: use `crsi-sim rule` (`crsi_rules.jsonl`) for evaluator-backed `SIM-XXXX` guardrails and `crsi-sim gist` for personal mental models, curiosities, and preferences.
 """
 
 RULE_CONTENT = """# CRSI + Self-Improvement Memory (SIM) Global Protocol

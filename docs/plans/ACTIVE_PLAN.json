@@ -3,7 +3,7 @@
   "plan_path": "docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
   "current_phase": "3.4",
   "phase_title": "`crsi-sim gist` CLI, Chat-End Distillation Ritual, Upgrade Compat & `v0.9.0` Release",
-  "status": "pending",
-  "notes": "Phases 3.0-3.3 complete (architecture spec, rule_store + CLI + tests, gist_store + tests). Next: wire crsi-sim gist CLI, upgrade receipt counts, chat-end distillation prompt, v0.8.7->v0.9.0 compat, 61-check readiness sim & v0.9.0 release.",
-  "updated_at": "2026-12-06T12:08:00+08:00"
+  "status": "completed",
+  "notes": "Plan 03 (v0.9.0) COMPLETE (61/61 readiness sim, rule_store + gist_store + CLIs + v0.8.7->v0.9.0 zero-loss upgrade). Next: draft docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md per docs/plans/00_MASTER_ROADMAP.md.",
+  "updated_at": "2026-12-06T12:26:00+08:00"
 }

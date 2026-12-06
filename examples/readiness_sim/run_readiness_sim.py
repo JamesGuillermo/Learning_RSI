@@ -2077,6 +2077,242 @@ def run_simulation() -> dict[str, object]:
 
         _record(outcomes, "v0.8.7 Continuity & Bench", "transfer_engineering_12 oracle & isolation audit", check_v087_transfer_benchmark_integrity)
 
+        # ------------------------------------------------------------------
+        # SUITE 10: v0.9.0 Dual-Layer Cognitive Memory (Rules + Gists)
+        # ------------------------------------------------------------------
+        def check_v090_rule_lifecycle_and_provenance() -> str:
+            from crsi_kit.rule_store import (
+                RuleJournalError,
+                approve_rule,
+                get_rule,
+                propose_rule,
+                supersede_rule,
+                validate_rule_journal,
+            )
+
+            r_proj = root / "v090_rules_proj"
+            r_proj.mkdir(parents=True)
+            lp = init_ledger(r_proj, project_name="RulesSim", stacks=["python", "windows"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "LOCK_RACE",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "lock.py",
+                    "rationale": "Failed without retry",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "PermissionError",
+                    "baseline_score": 1.0,
+                    "candidate_score": 0.5,
+                    "verdict": "Rejected",
+                    "blocking_failures": ["ntfs_lock"],
+                },
+            )
+            e2 = append_entry(
+                lp,
+                {
+                    "problem_id": "LOCK_RACE_V2",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "lock.py",
+                    "rationale": "Bounded backoff retry",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "baseline_score": 0.5,
+                    "candidate_score": 1.0,
+                    "verdict": "Accepted",
+                },
+            )
+
+            rejected_fake = False
+            try:
+                propose_rule(r_proj, when="x", action_do="y", because="z", source_refs=["SIM-9999"])
+            except RuleJournalError:
+                rejected_fake = True
+            assert rejected_fake, "expected nonexistent SIM-9999 ref to be rejected"
+
+            r1 = propose_rule(
+                r_proj,
+                when="Locking files on Windows",
+                action_do="Retry PermissionError",
+                because="DELETE_PENDING race",
+                source_refs=[e1["id"]],
+                concept_tags=["file_locking"],
+            )
+            assert r1["evidence"]["blocking_severity"] == 1 and r1["evidence"]["max_negative_delta"] == 0.5
+            r1 = approve_rule(r_proj, r1["rule_id"], review_note="Verified")
+            assert r1["status"] == "active"
+
+            r2 = propose_rule(
+                r_proj,
+                when="Locking writable Windows volumes",
+                action_do="Bounded retry",
+                because="Avoid hangs on read-only media",
+                source_refs=[e2["id"]],
+                supersedes=r1["rule_id"],
+            )
+            s1 = supersede_rule(r_proj, r1["rule_id"], by_rule_id=r2["rule_id"], review_note="Refined")
+            assert s1["status"] == "superseded" and s1["superseded_by"] == r2["rule_id"]
+            assert len(get_rule(r_proj, r1["rule_id"], include_history=True)["history"]) == 3
+            assert validate_rule_journal(r_proj)["valid"]
+            return "fabricated SIM-9999 rejected; propose/approve/supersede history & validation green"
+
+        _record(
+            outcomes,
+            "v0.9.0 Cognitive Memory",
+            "Conditional Rule provenance, invalid ref guard & superseding history",
+            check_v090_rule_lifecycle_and_provenance,
+        )
+
+        def check_v090_global_rule_isolation_and_privacy() -> str:
+            from crsi_kit.rule_store import approve_rule, global_rules_path, load_global_rules, propose_rule
+
+            g_proj = root / "v090_global_rule_proj"
+            g_home_a = root / "v090_home_a"
+            g_home_b = root / "v090_home_b"
+            g_proj.mkdir(parents=True)
+            g_home_a.mkdir(parents=True)
+            g_home_b.mkdir(parents=True)
+
+            lp = init_ledger(g_proj, project_name="GlobalSim", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "PRIV_RULE",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "app.py",
+                    "rationale": "Scrub exports",
+                    "predicted_outcome": "Pass",
+                    "observed_outcome": "Pass",
+                    "verdict": "Accepted",
+                },
+            )
+            secret_tok = "AIza" + "K" * 34
+            priv_path = "/" + "home/" + "sim_user/private"
+            r1 = propose_rule(
+                g_proj,
+                when=f"Exporting from {priv_path}",
+                action_do="Scrub paths and secrets",
+                action_avoid=f"Never export {secret_tok}",
+                because="Prevent leakage",
+                source_refs=[e1["id"]],
+                concept_tags=["privacy_scrub"],
+                path_patterns=["crsi_kit/*.py", "../outside.py"],
+            )
+            approve_rule(g_proj, r1["rule_id"], promote_global=True, home_dir=g_home_a)
+            raw = global_rules_path(g_home_a).read_text(encoding="utf-8")
+            assert "sim_user" not in raw and secret_tok not in raw
+            loaded_a = load_global_rules(home_dir=g_home_a, concept_tags=["privacy_scrub"])
+            assert len(loaded_a) == 1 and loaded_a[0]["scope"]["path_patterns"] == ["crsi_kit/*.py"]
+            assert load_global_rules(home_dir=g_home_b) == []
+            return "CRSI_HOME global-rule isolation & privacy redaction verified"
+
+        _record(
+            outcomes,
+            "v0.9.0 Cognitive Memory",
+            "CRSI_HOME global-rule isolation & privacy redaction",
+            check_v090_global_rule_isolation_and_privacy,
+        )
+
+        def check_v090_generalized_gists_and_antitranscript_guard() -> str:
+            from crsi_kit.gist_store import (
+                GistJournalError,
+                add_gist,
+                recall_gists,
+                reinforce_gist,
+                revise_gist,
+                validate_gist_journal,
+            )
+
+            nogit = root / "v090_nogit_dir"
+            g_home = root / "v090_gist_home"
+            nogit.mkdir(parents=True)
+            g_home.mkdir(parents=True)
+
+            blocked_dump = False
+            try:
+                add_gist(kind="research_note", summary="Verbose transcript " * 30, home_dir=g_home)
+            except GistJournalError:
+                blocked_dump = True
+            assert blocked_dump, "expected >400-char summary dump to be rejected"
+
+            g1 = add_gist(
+                kind="mental_model",
+                summary="Compress recurring lessons into short concept-tagged schemas instead of raw logs.",
+                concept_tags=["fuzzy_trace", "schema_abstraction"],
+                epistemic_status="hypothesis",
+                home_dir=g_home,
+            )
+            g1 = reinforce_gist(g1["gist_id"], note="Repeated in session 2", upgrade_epistemic=True, home_dir=g_home)
+            assert g1["recurrence_count"] == 2 and g1["epistemic_status"] == "reinforced"
+            g2 = revise_gist(
+                g1["gist_id"],
+                summary="Fuzzy-Trace compressed gists outperform raw chat logs on cross-domain recall.",
+                concept_tags=["fuzzy_trace", "schema_abstraction", "cross_domain_transfer"],
+                note="Benchmark confirmed",
+                home_dir=g_home,
+            )
+            assert g2["revises"] == g1["gist_id"] and g2["recurrence_count"] == 2
+            hits = recall_gists("compressed fuzzy trace cross domain schemas", limit=3, home_dir=g_home)
+            assert hits and hits[0]["gist_id"] == g2["gist_id"]
+            assert validate_gist_journal(home_dir=g_home)["valid"]
+            assert list(nogit.iterdir()) == []
+            return "project-independent add/reinforce/revise/recall & >400-char anti-transcript guard green"
+
+        _record(
+            outcomes,
+            "v0.9.0 Cognitive Memory",
+            "Project-independent Generalized Gists & >400-char anti-transcript guard",
+            check_v090_generalized_gists_and_antitranscript_guard,
+        )
+
+        def check_v090_zero_loss_upgrade_with_rules_and_gists() -> str:
+            from crsi_kit.gist_store import add_gist, validate_gist_journal
+            from crsi_kit.rule_store import approve_rule, propose_rule, validate_rule_journal
+            from crsi_kit.sim_store import LEARNED_RULES_END, LEARNED_RULES_START
+            from crsi_kit.upgrader import upgrade_project
+
+            proj = root / "v090_upgrade_proj"
+            home_u = root / "v090_upgrade_home"
+            proj.mkdir(parents=True)
+            home_u.mkdir(parents=True)
+
+            learned = f"{LEARNED_RULES_START}\n## Learned Rules\n- **[SIM-0001 · `UPG9`]** Do: Preserve all layers\n{LEARNED_RULES_END}\n"
+            (proj / "AGENTS.md").write_text("# Proj\n<!-- crsi:start -->\nOld\n<!-- crsi:end -->\n\n" + learned, encoding="utf-8")
+            lp = init_ledger(proj, project_name="UpgV090", stacks=["python"])
+            e1 = append_entry(
+                lp,
+                {
+                    "problem_id": "UPG9",
+                    "model": "Sim",
+                    "context": "sim",
+                    "target": "a.py",
+                    "rationale": "Preserve all layers",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "ok",
+                    "verdict": "Accepted",
+                },
+            )
+            r1 = propose_rule(proj, when="Upgrading crsi-kit", action_do="Keep rules", because="Zero loss", source_refs=[e1["id"]])
+            approve_rule(proj, r1["rule_id"], promote_global=True, home_dir=home_u)
+            add_gist(kind="principle", summary="Keep upgrades strictly additive.", concept_tags=["upgrades"], home_dir=home_u)
+
+            rec = upgrade_project(proj, refresh_templates=True, home_dir=home_u)
+            assert rec["upgraded"] and rec["entries_after"] == 1
+            assert rec["learned_rules_preserved"] and rec["rules_preserved"] and rec["home_gists_preserved"]
+            assert rec["rules_after"] == 2 and rec["home_memory"]["gists_count"] == 1 and rec["home_memory"]["global_rules_count"] == 1
+            assert validate_rule_journal(proj)["valid"] and validate_gist_journal(home_dir=home_u)["valid"]
+            return "v0.8.7->v0.9.0 zero-loss upgrade preserved ledger, Learned Rules, rules & gists"
+
+        _record(
+            outcomes,
+            "v0.9.0 Cognitive Memory",
+            "v0.8.7 -> v0.9.0 zero-loss upgrade (ledger + Learned Rules + rules + gists)",
+            check_v090_zero_loss_upgrade_with_rules_and_gists,
+        )
+
     passed = sum(1 for item in outcomes if item.passed)
     total = len(outcomes)
     score = round(passed / total, 4) if total else 1.0

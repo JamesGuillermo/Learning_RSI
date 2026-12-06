@@ -34,3 +34,13 @@ Before closing this chat:
 2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
 ```
+
+## Box 2b — Optional Chat-End Gist Distillation (Works With or Without Git)
+
+```text
+Before closing this chat (optional — skip if nothing generalizable emerged):
+1. Distill 1–2 abstract mental models, preferences, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
+2. Save or update in `$CRSI_HOME/.crsi/gists.jsonl`:
+   - `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill`
+   - Or refine an existing gist with `crsi-sim gist revise GIST-XXXX ...` / strengthen with `crsi-sim gist reinforce GIST-XXXX`.
+```
