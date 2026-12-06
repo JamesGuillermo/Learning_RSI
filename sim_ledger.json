@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T15:54:13+08:00",
+  "updated_at": "2026-12-06T16:17:14+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2925,6 +2925,42 @@
       "files_changed": 6,
       "lines_added": 1127,
       "lines_removed": 142,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0087",
+      "timestamp": "2026-12-06T16:17:14+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V091_PHASE43_GLOBAL_STATUS",
+      "stack_tags": [
+        "python",
+        "cli"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/gist_store.py, crsi_kit/risk_advisor.py, crsi_kit/sim_store.py, crsi_kit/status.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_global_status.py",
+      "rationale": "Plan 04 Phase 4.3: Add project-independent crsi-status --global (0 stray CWD files, single-pass in-memory global query p95 9.47 ms, calm epistemic briefing, ultra-compact budget preserving triggered matched_exceptions, corrupt JSONL warnings), wire project-mode crsi-status --query to v3 unified index, surface salience and matched_exceptions in crsi-sim advise, and add test_v091_global_status.py",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000), 162/162 unit tests green, 0 ruff warnings, live status < 1000 ms, global p95 < 25 ms",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 7 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 190428,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 7,
+      "lines_added": 957,
+      "lines_removed": 166,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

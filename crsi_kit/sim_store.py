@@ -1972,7 +1972,11 @@ def main(argv: list[str] | None = None) -> int:
                 if rule.get("action_avoid"):
                     action_bits.append(f"Avoid: {rule['action_avoid']}")
                 action_str = " | ".join(action_bits)
-                print(f"  ! Active Rule [{rule['rule_id']} · {rule['source']}]: when {rule['when']} -> {action_str}")
+                sal = rule.get("salience")
+                sal_part = f" · salience={float(sal):.2f}" if isinstance(sal, (int, float)) else ""
+                print(f"  ! Active Rule [{rule['rule_id']} · {rule['source']}{sal_part}]: when {rule['when']} -> {action_str}")
+                for exc in rule.get("matched_exceptions") or []:
+                    print(f"    ! Exception may apply (do not over-apply): {exc}")
             for rec in report["recommendations"]:
                 print(f"  * Advice: {rec}")
         return 0

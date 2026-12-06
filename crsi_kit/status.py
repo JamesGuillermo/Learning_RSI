@@ -22,9 +22,23 @@ from typing import Any, Callable
 from crsi_kit.events import emit_event
 from crsi_kit.git_isolation import get_worktree_status
 from crsi_kit.loop_runner import get_snapshot_status
-from crsi_kit.memory_index import search_memories
+from crsi_kit.memory_index import (
+    _clean_origin_label,
+    _normalize_rule_record,
+    _python_bm25_search,
+    _python_bm25_search_rules,
+    search_unified_memories,
+)
 from crsi_kit.plan_store import load_active_plan
-from crsi_kit.sim_store import is_rejection_resolved, query_global_lessons, resolve_home_dir
+from crsi_kit.sim_store import (
+    _normalize_str_list,
+    _normalize_tags,
+    global_lessons_path,
+    is_rejection_resolved,
+    query_global_lessons,
+    resolve_home_dir,
+    sanitize_text,
+)
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 CHARS_PER_TOKEN = 4
@@ -343,6 +357,42 @@ def _query_tokens(text: str) -> set[str]:
     return {tok for tok in re.findall(r"[a-z0-9_]{3,}", str(text or "").lower())}
 
 
+def _format_rule_summary(rule: dict[str, Any], *, default_source: str = "project") -> dict[str, Any]:
+    raw_src = str(rule.get("source") or default_source).strip().lower()
+    src = "project" if raw_src in ("local", "project") else raw_src
+    item: dict[str, Any] = {
+        "source": src,
+        "rule_id": str(rule.get("rule_id") or ""),
+        "when": str(rule.get("when") or ""),
+        "action_do": str(rule.get("action_do") or ""),
+        "action_avoid": str(rule.get("action_avoid") or ""),
+        "exceptions": list(rule.get("exceptions") or []),
+        "matched_exceptions": list(rule.get("matched_exceptions") or []),
+        "source_refs": list(rule.get("source_refs") or []),
+        "scope": rule.get("scope") if isinstance(rule.get("scope"), dict) else {},
+        "salience": rule.get("salience"),
+    }
+    if rule.get("origin_project"):
+        item["origin_project"] = str(rule["origin_project"])
+    if rule.get("relevance") is not None:
+        item["relevance"] = rule["relevance"]
+    return item
+
+
+def _format_gist_summary(gist: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "gist_id": gist.get("gist_id"),
+        "kind": gist.get("kind"),
+        "epistemic_status": gist.get("epistemic_status"),
+        "summary": gist.get("summary"),
+        "concept_tags": list(gist.get("concept_tags") or []),
+        "open_question": gist.get("open_question"),
+        "recurrence_count": int(gist.get("recurrence_count") or 1),
+        "strength": gist.get("strength"),
+        "relevance": gist.get("relevance"),
+    }
+
+
 def _collect_active_rules(
     root: Path,
     home: Path,
@@ -353,34 +403,35 @@ def _collect_active_rules(
     warnings: list[str],
     limit: int = 5,
 ) -> list[dict[str, Any]]:
-    """Load compact active Conditional Rules (project + optional sanitized global) with zero overhead if absent."""
+    """Load compact active Conditional Rules (project + optional sanitized global) ranked by salience."""
     from crsi_kit.rule_store import (
         RuleJournalError,
+        compute_rule_salience,
         global_rules_path,
         load_global_rules,
         load_rules,
+        match_rule_exceptions,
         rules_path_for,
     )
 
     items: list[dict[str, Any]] = []
-    seen_keys: set[str] = set()
+    local_ids: set[str] = set()
+    seen_global_keys: set[str] = set()
+    local_origin = _clean_origin_label(root.name)
 
     local_jpath = rules_path_for(root)
     if local_jpath.is_file():
         try:
             for r in load_rules(root, status="active", ledger_name=ledger_name):
                 rid = str(r.get("rule_id") or "")
-                seen_keys.add(rid)
+                local_ids.add(rid)
+                sal = compute_rule_salience(r)
+                mexc = match_rule_exceptions(r, query) if query else []
                 items.append(
-                    {
-                        "source": "project",
-                        "rule_id": rid,
-                        "when": r.get("when", ""),
-                        "action_do": r.get("action_do", ""),
-                        "action_avoid": r.get("action_avoid", ""),
-                        "source_refs": list(r.get("source_refs") or []),
-                        "scope": r.get("scope") or {},
-                    }
+                    _format_rule_summary(
+                        {**r, "source": "project", "salience": sal, "matched_exceptions": mexc},
+                        default_source="project",
+                    )
                 )
         except (OSError, RuleJournalError) as exc:
             warnings.append(f"CORRUPT RULE JOURNAL in crsi_rules.jsonl: {exc}")
@@ -393,22 +444,23 @@ def _collect_active_rules(
                 if not g_rules and query:
                     g_rules = load_global_rules(home_dir=home, limit=limit)
                 for r in g_rules:
-                    rid = str(r.get("rule_id") or "")
-                    gkey = str(r.get("global_key") or rid)
-                    if rid in seen_keys or gkey in seen_keys:
+                    if str(r.get("status") or "active").strip().lower() != "active":
                         continue
-                    seen_keys.add(gkey)
+                    rid = str(r.get("rule_id") or "")
+                    origin = str(r.get("origin_project") or "").strip()
+                    gkey = str(r.get("global_key") or f"{origin}:{rid}")
+                    if gkey in seen_global_keys:
+                        continue
+                    if rid in local_ids and gkey == f"{local_origin}:{rid}":
+                        continue
+                    seen_global_keys.add(gkey)
+                    sal = compute_rule_salience(r)
+                    mexc = match_rule_exceptions(r, query) if query else []
                     items.append(
-                        {
-                            "source": "global",
-                            "rule_id": rid,
-                            "origin_project": r.get("origin_project", ""),
-                            "when": r.get("when", ""),
-                            "action_do": r.get("action_do", ""),
-                            "action_avoid": r.get("action_avoid", ""),
-                            "source_refs": list(r.get("source_refs") or []),
-                            "scope": r.get("scope") or {},
-                        }
+                        _format_rule_summary(
+                            {**r, "source": "global", "salience": sal, "matched_exceptions": mexc},
+                            default_source="global",
+                        )
                     )
             except (OSError, RuleJournalError) as exc:
                 warnings.append(f"CORRUPT GLOBAL RULES in ~/.crsi/global_rules.jsonl: {exc}")
@@ -418,7 +470,7 @@ def _collect_active_rules(
 
     q_toks = _query_tokens(query)
     if q_toks:
-        def _rank_key(item: dict[str, Any]) -> tuple[int, int]:
+        def _rank_key(item: dict[str, Any]) -> tuple[int, float, int]:
             scope = item.get("scope") if isinstance(item.get("scope"), dict) else {}
             blob = " ".join(
                 [
@@ -430,9 +482,17 @@ def _collect_active_rules(
                 ]
             )
             overlap = len(q_toks & _query_tokens(blob))
-            return (overlap, 1 if item.get("source") == "project" else 0)
+            return (overlap, float(item.get("salience") or 1.0), 1 if item.get("source") == "project" else 0)
 
         items.sort(key=_rank_key, reverse=True)
+    else:
+        items.sort(
+            key=lambda item: (
+                float(item.get("salience") or 1.0),
+                1 if item.get("source") == "project" else 0,
+            ),
+            reverse=True,
+        )
 
     return items[:limit]
 
@@ -450,7 +510,13 @@ def _collect_related_gists(
     if include_gists is None and not query:
         return []
 
-    from crsi_kit.gist_store import GistJournalError, gists_path, load_gists, recall_gists
+    from crsi_kit.gist_store import (
+        GistJournalError,
+        compute_gist_strength,
+        gists_path,
+        load_gists,
+        recall_gists,
+    )
 
     gpath = gists_path(home)
     if not gpath.is_file():
@@ -461,28 +527,185 @@ def _collect_related_gists(
             found = recall_gists(query, limit=limit, home_dir=home)
         else:
             active = load_gists(status="active", home_dir=home)
-            active.sort(
-                key=lambda g: (int(g.get("recurrence_count") or 1), str(g.get("last_recalled_at") or "")),
+            enriched = [{**g, "strength": compute_gist_strength(g)} for g in active]
+            enriched.sort(
+                key=lambda g: (
+                    float(g.get("strength") or 0.0),
+                    int(g.get("recurrence_count") or 1),
+                    str(g.get("last_recalled_at") or ""),
+                ),
                 reverse=True,
             )
-            found = active[:limit]
+            found = enriched[:limit]
     except (OSError, GistJournalError) as exc:
         warnings.append(f"CORRUPT GIST JOURNAL in ~/.crsi/gists.jsonl: {exc}")
         return []
 
-    return [
-        {
-            "gist_id": g.get("gist_id"),
-            "kind": g.get("kind"),
-            "epistemic_status": g.get("epistemic_status"),
-            "summary": g.get("summary"),
-            "concept_tags": list(g.get("concept_tags") or []),
-            "open_question": g.get("open_question"),
-            "recurrence_count": g.get("recurrence_count", 1),
-            "relevance": g.get("relevance"),
-        }
-        for g in found[:limit]
-    ]
+    return [_format_gist_summary(g) for g in found[:limit]]
+
+
+def _load_global_lessons_checked(home: Path, warnings: list[str]) -> list[dict[str, Any]]:
+    """Read `$CRSI_HOME/.crsi/lessons.jsonl` directly, surfacing corrupt lines without crashing."""
+    lpath = global_lessons_path(home)
+    if not lpath.is_file():
+        return []
+    records: list[dict[str, Any]] = []
+    bad_count = 0
+    first_bad_line = 0
+    try:
+        raw_lines = lpath.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as exc:
+        warnings.append(f"UNREADABLE GLOBAL LESSONS in ~/.crsi/lessons.jsonl: {exc}")
+        return []
+
+    for lineno, raw in enumerate(raw_lines, start=1):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        try:
+            item = json.loads(stripped)
+        except json.JSONDecodeError:
+            bad_count += 1
+            if first_bad_line == 0:
+                first_bad_line = lineno
+            continue
+        if not isinstance(item, dict):
+            bad_count += 1
+            if first_bad_line == 0:
+                first_bad_line = lineno
+            continue
+        idx = len(records)
+        records.append(
+            {
+                "source": "global",
+                "id": f"GLOBAL-{idx + 1:04d}",
+                "seq": idx,
+                "timestamp": str(item.get("timestamp", "")),
+                "problem_id": str(item.get("problem_id", "")).strip(),
+                "verdict": str(item.get("verdict", "")).strip(),
+                "unresolved": False,
+                "stack_tags": _normalize_tags(item.get("stack_tags") or []),
+                "target": sanitize_text(str(item.get("target_type", ""))),
+                "rationale": sanitize_text(str(item.get("rationale", ""))),
+                "observed_outcome": sanitize_text(str(item.get("observed_outcome", ""))),
+                "failure_signatures": _normalize_str_list(item.get("failure_signatures")),
+                "blocking_failures": [],
+                "baseline_score": None,
+                "candidate_score": None,
+                "score_delta": item.get("score_delta"),
+                "eval_duration_ms": None,
+                "notes": "",
+            }
+        )
+
+    if bad_count:
+        warnings.append(
+            f"CORRUPT GLOBAL LESSONS in ~/.crsi/lessons.jsonl: skipped {bad_count} malformed line(s) (first at line {first_bad_line})."
+        )
+    return records
+
+
+def _build_global_status(
+    *,
+    home: Path,
+    query: str | None = None,
+    query_limit: int = 5,
+    include_gists: bool | None = None,
+) -> dict[str, Any]:
+    """Build a project-independent global memory briefing reading strictly `$CRSI_HOME/.crsi/`.
+
+    Never reads, checks, or creates any file inside the current working directory.
+    """
+    from crsi_kit.gist_store import (
+        GistJournalError,
+        _score_gist_candidates,
+        gists_path,
+        load_gists,
+    )
+    from crsi_kit.rule_store import RuleJournalError, global_rules_path, load_global_rules
+
+    limit = max(1, int(query_limit))
+    clean_query = str(query or "").strip()
+    warnings: list[str] = []
+    crsi_dir = home / ".crsi"
+    home_exists = crsi_dir.is_dir()
+
+    # 1. Global active Conditional Rules (verified SIM provenance)
+    total_global_rules = 0
+    global_rules_out: list[dict[str, Any]] = []
+    g_rules_path = global_rules_path(home)
+    if g_rules_path.is_file():
+        try:
+            raw_global_rules = load_global_rules(home_dir=home)
+            # Reverse back to chronological order before BM25 ranking
+            rule_records = [
+                _normalize_rule_record(item, source="global", seq=idx)
+                for idx, item in enumerate(reversed(raw_global_rules))
+            ]
+            active_only = [r for r in rule_records if r["status"] == "active"]
+            total_global_rules = len(active_only)
+            ranked_rules = _python_bm25_search_rules(
+                active_only,
+                clean_query,
+                allowed_statuses=("active",),
+                limit=limit,
+            )
+            global_rules_out = [_format_rule_summary(r, default_source="global") for r in ranked_rules]
+        except (OSError, RuleJournalError, ValueError) as exc:
+            warnings.append(f"CORRUPT GLOBAL RULES in ~/.crsi/global_rules.jsonl: {exc}")
+
+    # 2. Cross-project SIM lessons
+    lesson_records = _load_global_lessons_checked(home, warnings)
+    total_lessons = len(lesson_records)
+    ranked_lessons = _python_bm25_search(lesson_records, clean_query, limit=limit) if lesson_records else []
+
+    # 3. Exploratory Generalized Gists (shown by default in --global unless --no-gists)
+    total_gists = 0
+    gists_out: list[dict[str, Any]] = []
+    show_gists = include_gists is not False
+    gp = gists_path(home)
+    if gp.is_file():
+        try:
+            all_active_gists = load_gists(status="active", home_dir=home)
+            total_gists = len(all_active_gists)
+            if show_gists and all_active_gists:
+                found_gists = _score_gist_candidates(all_active_gists, clean_query, limit=limit)
+                gists_out = [_format_gist_summary(g) for g in found_gists[:limit]]
+        except (OSError, GistJournalError, ValueError) as exc:
+            warnings.append(f"CORRUPT GIST JOURNAL in ~/.crsi/gists.jsonl: {exc}")
+
+    env_notes = _read_environment_notes(home, project_root=None)
+
+    next_actions: list[str] = []
+    if total_global_rules == 0 and total_lessons == 0 and total_gists == 0 and not warnings:
+        next_actions.append(
+            'Save a cross-chat takeaway anywhere: `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two`'
+        )
+        next_actions.append(
+            "Promote a verified project rule globally: `crsi-sim rule approve <RULE-ID> --promote-global`"
+        )
+    elif clean_query and not global_rules_out and not ranked_lessons and not gists_out:
+        next_actions.append(
+            "No global memories matched this query — try broader keywords or run `crsi-status --global` without `--query`."
+        )
+
+    return {
+        "mode": "global",
+        "home_crsi_dir": str(crsi_dir),
+        "query": clean_query or None,
+        "global_summary": {
+            "home_exists": home_exists,
+            "global_rules_total": total_global_rules,
+            "lessons_total": total_lessons,
+            "gists_total": total_gists,
+        },
+        "active_rules": global_rules_out,
+        "cross_project_lessons": ranked_lessons,
+        "related_gists": gists_out,
+        "environment_notes": env_notes,
+        "warnings": warnings,
+        "next_actions": next_actions,
+    }
 
 
 def build_status(
@@ -497,10 +720,19 @@ def build_status(
     query_limit: int = 5,
     include_global: bool = True,
     include_gists: bool | None = None,
+    global_mode: bool = False,
 ) -> dict[str, Any]:
-    """Collect a handoff briefing for project_dir."""
-    root = Path(project_dir).resolve()
+    """Collect a handoff briefing for project_dir (or user-wide `~/.crsi` when `global_mode=True`)."""
     home = resolve_home_dir(home_dir)
+    if global_mode:
+        return _build_global_status(
+            home=home,
+            query=query,
+            query_limit=query_limit,
+            include_gists=include_gists,
+        )
+
+    root = Path(project_dir).resolve()
 
     warnings: list[str] = []
     next_actions: list[str] = []
@@ -597,31 +829,51 @@ def build_status(
     clean_query = str(query or "").strip()
     relevant_memories: list[dict[str, Any]] = []
     if clean_query:
-        relevant_memories = search_memories(
+        q_lim = max(1, int(query_limit))
+        want_gists = include_gists is not False
+        unified = search_unified_memories(
             root,
             query=clean_query,
-            stacks_boost=stacks,
+            include_episodes=True,
+            include_rules=True,
+            include_gists=want_gists,
             include_global=include_global,
-            limit=max(1, int(query_limit)),
+            limit=q_lim,
             ledger_name=ledger_name,
             home_dir=home,
+            stacks_boost=stacks,
         )
-
-    active_rules = _collect_active_rules(
-        root,
-        home,
-        stacks,
-        clean_query,
-        include_global=include_global,
-        ledger_name=ledger_name,
-        warnings=warnings,
-    )
-    related_gists = _collect_related_gists(
-        home,
-        clean_query,
-        include_gists=include_gists,
-        warnings=warnings,
-    )
+        for uwarn in unified.get("warnings") or []:
+            msg = f"CORRUPT MEMORY STORE ({uwarn})"
+            if msg not in warnings:
+                warnings.append(msg)
+        relevant_memories = list(unified.get("episodes") or [])
+        active_rules = [
+            _format_rule_summary(r, default_source="project")
+            for r in (unified.get("rules") or [])[:q_lim]
+        ]
+        gist_cap = q_lim if include_gists is True else min(q_lim, 3)
+        related_gists = (
+            [_format_gist_summary(g) for g in (unified.get("gists") or [])[:gist_cap]]
+            if want_gists
+            else []
+        )
+    else:
+        active_rules = _collect_active_rules(
+            root,
+            home,
+            stacks,
+            clean_query,
+            include_global=include_global,
+            ledger_name=ledger_name,
+            warnings=warnings,
+        )
+        related_gists = _collect_related_gists(
+            home,
+            clean_query,
+            include_gists=include_gists,
+            warnings=warnings,
+        )
 
     return {
         "project_root": str(root),
@@ -809,6 +1061,8 @@ def _render_sections(
         for rule in active_rules:
             src_tag = str(rule.get("source") or "project")
             refs_n = len(rule.get("source_refs") or [])
+            sal_val = rule.get("salience")
+            meta_str = f"refs={refs_n}" + (f" · salience={float(sal_val):.2f}" if isinstance(sal_val, (int, float)) else "")
             act_parts: list[str] = []
             if rule.get("action_do"):
                 act_parts.append(f"Do: {_truncate(rule['action_do'], 70)}")
@@ -816,18 +1070,24 @@ def _render_sections(
                 act_parts.append(f"Avoid: {_truncate(rule['action_avoid'], 70)}")
             act_str = " | ".join(act_parts)
             lines.append(
-                f"- **[{src_tag}]** `{rule.get('rule_id')}` (refs={refs_n}): "
+                f"- **[{src_tag}]** `{rule.get('rule_id')}` ({meta_str}): "
                 f"when {_truncate(rule.get('when'), 65)} → {act_str}"
             )
+            for exc in rule.get("matched_exceptions") or []:
+                lines.append(f"  - ⚠️ **Exception applies:** {_truncate(exc, 110)}")
 
     related_gists = status.get("related_gists") or []
     if related_gists and include_gists:
         lines.extend(["", "## Related Generalized Gists (Exploratory — Unverified)", ""])
         for g in related_gists:
+            rec_n = int(g.get("recurrence_count") or 1)
+            rec_badge = f" · ×{rec_n}" if rec_n > 1 else ""
             lines.append(
-                f"- **[Exploratory · {g.get('kind')} · {g.get('epistemic_status')}]** `{g.get('gist_id')}`: "
+                f"- **[Exploratory · {g.get('kind')} · {g.get('epistemic_status')}{rec_badge}]** `{g.get('gist_id')}`: "
                 f"{_truncate(g.get('summary'), 110)}"
             )
+            if g.get("open_question"):
+                lines.append(f"  - _Open question:_ {_truncate(g['open_question'], 100)}")
 
     cross_lessons = status.get("cross_project_lessons") or []
     if cross_lessons and include_cross_lessons:
@@ -891,35 +1151,169 @@ def _resolve_char_budget(context_budget: int | None, max_chars: int | None) -> t
     return min(limits), " / ".join(labels)
 
 
+def _render_global_sections(
+    status: dict[str, Any],
+    *,
+    compact_header: bool = False,
+    compact_items: bool = False,
+    ultra_compact: bool = False,
+    max_rules: int | None = None,
+    max_lessons: int | None = None,
+    max_gists: int | None = None,
+    include_open_questions: bool = True,
+    include_notes: bool = True,
+) -> str:
+    """Render a calm, scannable Markdown briefing for `crsi-status --global` with strict epistemic buckets."""
+    summary = status.get("global_summary") or {}
+    r_tot = int(summary.get("global_rules_total") or 0)
+    l_tot = int(summary.get("lessons_total") or 0)
+    g_tot = int(summary.get("gists_total") or 0)
+
+    lines = ["# CRSI Global Memory Briefing", ""]
+    if compact_header:
+        lines.append(f"- **Scope:** `~/.crsi` ({r_tot} rules · {l_tot} lessons · {g_tot} gists)")
+    else:
+        lines.append("- **Scope:** User-wide (`~/.crsi`) · project-independent")
+        lines.append(f"- **Stores:** {r_tot} global rules · {l_tot} cross-project lessons · {g_tot} active gists")
+    if status.get("query") and not ultra_compact:
+        lines.append(f'- **Query:** "{_truncate(status["query"], 50 if compact_header else 60)}"')
+
+    if status.get("warnings"):
+        lines.extend(["", "## ⚠️ Warnings", ""])
+        lines.extend(f"- {w}" for w in status["warnings"])
+
+    active_rules = status.get("active_rules") or []
+    cross_lessons = status.get("cross_project_lessons") or []
+    related_gists = status.get("related_gists") or []
+
+    shown_rules = active_rules if max_rules is None else active_rules[:max_rules]
+    if shown_rules:
+        lines.extend(["", "## Global Active Conditional Rules (Verified SIM Provenance)", ""])
+        when_cap = 32 if ultra_compact else (45 if compact_items else 65)
+        act_cap = 36 if ultra_compact else (50 if compact_items else 70)
+        for rule in shown_rules:
+            origin = str(rule.get("origin_project") or "global")
+            refs_n = len(rule.get("source_refs") or [])
+            sal_val = rule.get("salience")
+            if ultra_compact:
+                meta_str = f"s={float(sal_val):.2f}" if isinstance(sal_val, (int, float)) else f"r={refs_n}"
+            else:
+                meta_str = f"refs={refs_n}" + (f" · salience={float(sal_val):.2f}" if isinstance(sal_val, (int, float)) else "")
+            act_parts: list[str] = []
+            if rule.get("action_do"):
+                act_parts.append(f"Do: {_truncate(rule['action_do'], act_cap)}")
+            if rule.get("action_avoid") and not ultra_compact:
+                act_parts.append(f"Avoid: {_truncate(rule['action_avoid'], act_cap)}")
+            act_str = " | ".join(act_parts)
+            lines.append(
+                f"- **[{origin}]** `{rule.get('rule_id')}` ({meta_str}): "
+                f"when {_truncate(rule.get('when'), when_cap)} → {act_str}"
+            )
+            # Always preserve triggered exception carve-out warnings even under ultra-compact budgets
+            for exc in rule.get("matched_exceptions") or []:
+                lines.append(f"  - ⚠️ **Exception applies:** {_truncate(exc, 75 if ultra_compact else (90 if compact_items else 110))}")
+
+    shown_lessons = cross_lessons if max_lessons is None else cross_lessons[:max_lessons]
+    if shown_lessons:
+        lines.extend(["", "## Cross-Project SIM Lessons", ""])
+        rat_cap = 55 if compact_items else 85
+        obs_cap = 40 if compact_items else 55
+        for item in shown_lessons:
+            tags = f" [{', '.join(item.get('stack_tags') or [])}]" if item.get("stack_tags") else ""
+            lines.append(
+                f"- **{item.get('verdict')}** `{item.get('problem_id')}`{tags}: "
+                f"{_truncate(item.get('rationale'), rat_cap)} → {_truncate(item.get('observed_outcome'), obs_cap)}"
+            )
+
+    shown_gists = related_gists if max_gists is None else related_gists[:max_gists]
+    if shown_gists:
+        lines.extend(["", "## Generalized Gists (Exploratory — Unverified)", ""])
+        sum_cap = 80 if compact_items else 120
+        for g in shown_gists:
+            rec_n = int(g.get("recurrence_count") or 1)
+            rec_badge = f" · ×{rec_n}" if rec_n > 1 else ""
+            lines.append(
+                f"- **[Exploratory · {g.get('kind')} · {g.get('epistemic_status')}{rec_badge}]** `{g.get('gist_id')}`: "
+                f"{_truncate(g.get('summary'), sum_cap)}"
+            )
+            if include_open_questions and g.get("open_question"):
+                lines.append(f"  - _Open question:_ {_truncate(g['open_question'], 85 if compact_items else 110)}")
+
+    if status.get("next_actions"):
+        heading = "## Getting Started" if (r_tot == 0 and l_tot == 0 and g_tot == 0) else "## Next Actions"
+        lines.extend(["", heading, ""])
+        lines.extend(f"{i}. {a}" for i, a in enumerate(status["next_actions"], start=1))
+
+    if include_notes:
+        notes = status.get("environment_notes") or {}
+        if notes.get("available"):
+            lines.extend(["", "## Machine Notes (~/.crsi/environment.md)", ""])
+            lines.extend(notes["lines"])
+            if notes.get("truncated"):
+                lines.append("…(truncated)")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _trim_lines_cleanly(text: str, allowance: int) -> str:
+    """Line-aware hard cap that never leaves dangling `## Heading` lines or breaks UTF-8."""
+    kept_lines: list[str] = []
+    used = 0
+    for line in text.splitlines():
+        add_len = len(line) + (1 if kept_lines else 0)
+        if used + add_len > allowance:
+            break
+        kept_lines.append(line)
+        used += add_len
+    while kept_lines and (not kept_lines[-1].strip() or kept_lines[-1].lstrip().startswith("## ")):
+        kept_lines.pop()
+    return "\n".join(kept_lines) if kept_lines else text[:allowance]
+
+
 def render_markdown(
     status: dict[str, Any],
     context_budget: int | None = None,
     max_chars: int | None = None,
 ) -> str:
     """Render a compact Markdown handoff briefing, optionally trimmed to a token/char budget."""
-    full_text = _render_sections(status)
+    is_global = status.get("mode") == "global"
+    renderer = _render_global_sections if is_global else _render_sections
+    full_text = renderer(status)
     char_limit, budget_label = _resolve_char_budget(context_budget, max_chars)
     if char_limit is None or len(full_text) <= char_limit:
         return full_text
 
     footer_template = f"\n_(trimmed to fit {budget_label} budget)_\n"
-    # Progressively drop lowest-priority sections while preserving warnings, snapshot alerts, and top query hits
-    stages: list[dict[str, Any]] = [
-        {"include_tools": False},
-        {"include_tools": False, "include_notes": False},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 3},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 3},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 2, "compact_header": True},
-        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 1, "compact_header": True},
-    ]
+    if is_global:
+        stages: list[dict[str, Any]] = [
+            {"include_notes": False},
+            {"include_notes": False, "compact_header": True, "max_rules": 3, "max_lessons": 3, "max_gists": 3},
+            {"include_notes": False, "compact_header": True, "max_rules": 2, "max_lessons": 2, "max_gists": 2, "include_open_questions": False},
+            {"include_notes": False, "compact_header": True, "compact_items": True, "max_rules": 2, "max_lessons": 1, "max_gists": 2, "include_open_questions": False},
+            {"include_notes": False, "compact_header": True, "compact_items": True, "max_rules": 1, "max_lessons": 1, "max_gists": 1, "include_open_questions": False},
+            {"include_notes": False, "compact_header": True, "compact_items": True, "max_rules": 1, "max_lessons": 0, "max_gists": 1, "include_open_questions": False},
+            {"include_notes": False, "compact_header": True, "compact_items": True, "ultra_compact": True, "max_rules": 1, "max_lessons": 0, "max_gists": 1, "include_open_questions": False},
+            {"include_notes": False, "compact_header": True, "compact_items": True, "ultra_compact": True, "max_rules": 1, "max_lessons": 0, "max_gists": 0, "include_open_questions": False},
+        ]
+    else:
+        # Progressively drop lowest-priority sections while preserving warnings, snapshot alerts, and top query hits
+        stages = [
+            {"include_tools": False},
+            {"include_tools": False, "include_notes": False},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 3},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 3},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 2, "compact_header": True},
+            {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 1, "compact_header": True},
+        ]
 
     chosen = full_text
     for opts in stages:
-        candidate = _render_sections(status, **opts)
+        candidate = renderer(status, **opts)
         if len(candidate) + len(footer_template) <= char_limit:
             return candidate.rstrip("\n") + "\n" + footer_template.lstrip("\n")
         chosen = candidate
@@ -928,15 +1322,7 @@ def render_markdown(
     if char_limit <= len(footer_template) + 16:
         return chosen[:char_limit]
     allowance = char_limit - len(footer_template) - 1
-    kept_lines: list[str] = []
-    used = 0
-    for line in chosen.splitlines():
-        add_len = len(line) + (1 if kept_lines else 0)
-        if used + add_len > allowance:
-            break
-        kept_lines.append(line)
-        used += add_len
-    body = "\n".join(kept_lines) if kept_lines else chosen[:allowance]
+    body = _trim_lines_cleanly(chosen, allowance)
     return body.rstrip("\n") + "\n" + footer_template.lstrip("\n")
 
 
@@ -946,6 +1332,13 @@ def render_markdown(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print a CRSI handoff briefing for new chats, models, or PCs.")
     parser.add_argument("--project-dir", default=".", help="Project root (default: current directory)")
+    parser.add_argument(
+        "-g",
+        "--global",
+        dest="global_mode",
+        action="store_true",
+        help="Read user-wide memory from $CRSI_HOME/.crsi/ without requiring a Git repo or sim_ledger.json (0 files written to CWD)",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of Markdown")
     parser.add_argument("--no-probe", action="store_true", help="Skip the local CLI probe")
     parser.add_argument("--recent", type=int, default=5, help="Number of recent ledger entries to show")
@@ -960,7 +1353,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-gists",
         action="store_true",
-        help="Suppress exploratory Generalized Gists even when --query is set",
+        help="Suppress exploratory Generalized Gists even when --query or --global is set",
     )
     parser.add_argument(
         "--context-budget",
@@ -984,28 +1377,30 @@ def main(argv: list[str] | None = None) -> int:
     gists_opt: bool | None = False if args.no_gists else (True if args.include_gists else None)
     status = build_status(
         args.project_dir,
-        probe=not args.no_probe,
+        probe=(not args.no_probe) and (not args.global_mode),
         recent=args.recent,
         query=args.query,
         query_limit=args.limit,
-        include_global=not args.local_only,
+        include_global=True if args.global_mode else (not args.local_only),
         include_gists=gists_opt,
+        global_mode=bool(args.global_mode),
     )
-    ledger = status.get("ledger") or {}
-    emit_event(
-        args.project_dir,
-        "read_diary",
-        "status_checked",
-        f"Checked handoff briefing ({ledger.get('total', 0)} ledger entries)",
-        status="warn" if (status.get("snapshot") or {}).get("active") else "ok",
-        data={
-            "stacks": status.get("stacks") or [],
-            "eval_cmd": status.get("recommended_eval_cmd"),
-            "snapshot_active": bool((status.get("snapshot") or {}).get("active")),
-            "query": status.get("query"),
-            "relevant_count": len(status.get("relevant_memories") or []),
-        },
-    )
+    if not args.global_mode:
+        ledger = status.get("ledger") or {}
+        emit_event(
+            args.project_dir,
+            "read_diary",
+            "status_checked",
+            f"Checked handoff briefing ({ledger.get('total', 0)} ledger entries)",
+            status="warn" if (status.get("snapshot") or {}).get("active") else "ok",
+            data={
+                "stacks": status.get("stacks") or [],
+                "eval_cmd": status.get("recommended_eval_cmd"),
+                "snapshot_active": bool((status.get("snapshot") or {}).get("active")),
+                "query": status.get("query"),
+                "relevant_count": len(status.get("relevant_memories") or []),
+            },
+        )
     if args.json:
         print(json.dumps(status, indent=2, ensure_ascii=False))
     else:

@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from crsi_kit.memory_index import search_memories
+from crsi_kit.memory_index import _clean_origin_label, search_memories, search_unified_memories
 from crsi_kit.sim_store import (
     check_duplicate_rejection,
     load_ledger,
@@ -98,39 +98,78 @@ def _match_active_conditional_rules(
     """Find active project/global Conditional Rules relevant to the planned edit (no score perturbation)."""
     from crsi_kit.rule_store import (
         RuleJournalError,
+        compute_rule_salience,
         global_rules_path,
         load_global_rules,
         load_rules,
+        match_rule_exceptions,
         rules_path_for,
     )
 
-    candidates: list[tuple[str, dict[str, Any]]] = []
+    query_blob = " ".join(p for p in (problem_id, " ".join(targets), rationale) if p).strip()
+
+    # 1. Pull salience-ranked lexical matches via Schema v3 unified index (active rules only)
+    lexical_by_key: dict[str, dict[str, Any]] = {}
+    if query_blob:
+        try:
+            unified = search_unified_memories(
+                root,
+                query=query_blob,
+                include_episodes=False,
+                include_rules=True,
+                include_gists=False,
+                include_global=include_global,
+                limit=max(limit * 3, 12),
+                ledger_name=ledger_name,
+                home_dir=home_dir,
+            )
+            for item in unified.get("rules") or []:
+                rid = str(item.get("rule_id") or "")
+                raw_src = str(item.get("source") or "local").strip().lower()
+                src = "project" if raw_src in ("local", "project") else raw_src
+                key = rid if src == "project" else f"{item.get('origin_project') or 'global'}:{rid}"
+                lexical_by_key[key] = {**item, "source": src}
+        except (OSError, ValueError):
+            pass
+
+    # 2. Also inspect active rules for path_patterns glob matches (catches edits even when prose differs)
+    candidates: dict[str, dict[str, Any]] = dict(lexical_by_key)
+    local_origin = _clean_origin_label(root.name)
+    local_ids: set[str] = {
+        str(r.get("rule_id") or "") for r in candidates.values() if r.get("source") == "project"
+    }
     if rules_path_for(root).is_file():
         try:
             for r in load_rules(root, status="active", ledger_name=ledger_name):
-                candidates.append(("project", r))
+                rid = str(r.get("rule_id") or "")
+                local_ids.add(rid)
+                if rid and rid not in candidates:
+                    candidates[rid] = {**r, "source": "project", "relevance": 0.0}
         except (OSError, RuleJournalError):
             pass
     if include_global and global_rules_path(home_dir).is_file():
         try:
             for r in load_global_rules(home_dir=home_dir):
-                candidates.append(("global", r))
+                if str(r.get("status") or "active").strip().lower() != "active":
+                    continue
+                rid = str(r.get("rule_id") or "")
+                origin = str(r.get("origin_project") or "").strip()
+                gkey = str(r.get("global_key") or f"{origin}:{rid}")
+                if gkey in candidates:
+                    continue
+                if rid in local_ids and gkey == f"{local_origin}:{rid}":
+                    continue
+                candidates[gkey] = {**r, "source": "global", "relevance": 0.0}
         except (OSError, RuleJournalError):
             pass
 
     if not candidates:
         return []
 
-    query_blob = " ".join(p for p in (problem_id, " ".join(targets), rationale) if p).lower()
-    q_toks = {t for t in re.findall(r"[a-z0-9_]{4,}", query_blob)}
-    scored: list[tuple[int, int, dict[str, Any]]] = []
-    seen_ids: set[str] = set()
-
-    for src, rule in candidates:
+    scored: list[tuple[float, float, int, dict[str, Any]]] = []
+    for rule in candidates.values():
+        src = str(rule.get("source") or "project")
         rid = str(rule.get("rule_id") or "")
-        dedup_key = f"{src}:{rid}" if src == "global" else rid
-        if rid in seen_ids or dedup_key in seen_ids:
-            continue
         scope = rule.get("scope") if isinstance(rule.get("scope"), dict) else {}
         patterns = scope.get("path_patterns") or []
         path_hits = 0
@@ -138,38 +177,44 @@ def _match_active_conditional_rules(
             pat_norm = str(pat).replace("\\", "/").lstrip("./")
             if any(fnmatch(t, pat_norm) or fnmatch(Path(t).name, pat_norm) for t in targets):
                 path_hits += 1
-        rule_blob = " ".join(
-            [
-                str(rule.get("when", "")),
-                str(rule.get("action_do", "")),
-                str(rule.get("action_avoid", "")),
-                " ".join(scope.get("concept_tags") or []),
-                " ".join(scope.get("stack_tags") or []),
-            ]
-        ).lower()
-        r_toks = {t for t in re.findall(r"[a-z0-9_]{4,}", rule_blob)}
-        kw_hits = len(q_toks & r_toks)
-        relevance = path_hits * 3 + kw_hits
-        if relevance <= 0:
+
+        lex_rel = float(rule.get("relevance") or 0.0)
+        if lex_rel <= 0.0 and path_hits <= 0:
             continue
-        seen_ids.add(rid)
+
+        salience = (
+            float(rule["salience"])
+            if isinstance(rule.get("salience"), (int, float))
+            else compute_rule_salience(rule)
+        )
+        matched_exc = (
+            list(rule["matched_exceptions"])
+            if isinstance(rule.get("matched_exceptions"), list)
+            else (match_rule_exceptions(rule, query_blob) if query_blob else [])
+        )
+        combined = round(lex_rel + (path_hits * 3.0 * salience), 4)
         scored.append(
             (
-                relevance,
+                combined,
+                salience,
                 1 if src == "project" else 0,
                 {
                     "source": src,
                     "rule_id": rid,
-                    "when": rule.get("when", ""),
-                    "action_do": rule.get("action_do", ""),
-                    "action_avoid": rule.get("action_avoid", ""),
+                    "when": str(rule.get("when") or ""),
+                    "action_do": str(rule.get("action_do") or ""),
+                    "action_avoid": str(rule.get("action_avoid") or ""),
+                    "exceptions": list(rule.get("exceptions") or []),
+                    "matched_exceptions": matched_exc,
                     "source_refs": list(rule.get("source_refs") or []),
+                    "salience": salience,
+                    "relevance": combined,
                 },
             )
         )
 
-    scored.sort(key=lambda row: (row[0], row[1]), reverse=True)
-    return [row[2] for row in scored[:limit]]
+    scored.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
+    return [row[3] for row in scored[:limit]]
 
 
 def assess_edit_risk(
@@ -365,6 +410,9 @@ def assess_edit_risk(
         ledger_name=ledger_name,
         home_dir=home_dir,
     )
+    for rule in matched_rules:
+        for exc in rule.get("matched_exceptions") or []:
+            _add_rec(f"Check exception on {rule['rule_id']} before applying (do not over-apply): {exc}")
 
     return {
         "risk_score": final_score,

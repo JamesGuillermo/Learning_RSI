@@ -1177,26 +1177,14 @@ def archive_gist(
 # --------------------------------------------------------------------------- zero-dep cross-domain recall
 
 
-def recall_gists(
+def _score_gist_candidates(
+    candidates: list[dict[str, Any]],
     query: str,
     *,
-    kind: str | None = None,
-    epistemic_status: str | None = None,
     limit: int = 5,
-    include_revised: bool = False,
-    home_dir: str | Path | None = None,
-    store_path: str | Path | None = None,
     now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Fast zero-dep concept-tag + bigram + BM25 + observable strength recall over Generalized Gists."""
-    items = load_gists(
-        home_dir,
-        kind=kind,
-        epistemic_status=epistemic_status,
-        store_path=store_path,
-    )
-    allowed_statuses = ("active", "revised") if include_revised else ("active",)
-    candidates = [g for g in items if g["status"] in allowed_statuses]
+    """Rank pre-loaded Generalized Gists in memory with BM25 + observable strength (zero disk I/O)."""
     if not candidates or limit <= 0:
         return []
 
@@ -1283,3 +1271,26 @@ def recall_gists(
         }
         for row in scored[:limit]
     ]
+
+
+def recall_gists(
+    query: str,
+    *,
+    kind: str | None = None,
+    epistemic_status: str | None = None,
+    limit: int = 5,
+    include_revised: bool = False,
+    home_dir: str | Path | None = None,
+    store_path: str | Path | None = None,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Fast zero-dep concept-tag + BM25 + observable strength recall over Generalized Gists."""
+    items = load_gists(
+        home_dir,
+        kind=kind,
+        epistemic_status=epistemic_status,
+        store_path=store_path,
+    )
+    allowed_statuses = ("active", "revised") if include_revised else ("active",)
+    candidates = [g for g in items if g["status"] in allowed_statuses]
+    return _score_gist_candidates(candidates, query, limit=limit, now=now)
