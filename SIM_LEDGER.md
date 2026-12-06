@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T11:21:52+08:00`
-- **Totals:** 72 entries (55 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T11:39:33+08:00`
+- **Totals:** 73 entries (56 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -80,6 +80,7 @@
 | SIM-0070 | `V090_PLAN03_HANDOFF_DOC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md` | Add git-tracked docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md covering Verified Conditional Rules (crsi_rules.jsonl) and Generalized Conversational Gists (/.crsi/gists.jsonl) and point ACTIVE_PLAN.json directly to Phase 3.0 for zero-waste cross-window handoff | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0071 | `V087_CI_PY311_RMTREE_COMPAT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `examples/cognitive_transfer_bench/prepare_bench.py, tests/test_py311_compat.py` | Guard shutil.rmtree onexc vs onerror by sys.version_info >= (3, 12) in examples/cognitive_transfer_bench/prepare_bench.py for Python 3.11 CI compatibility and add tests/test_py311_compat.py static AST and stdlib guard so local Python 3.13 catches 3.12+ breakages before push | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0072 | `V090_PHASE30_ARCH_SPEC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` | Add Plan 03 Phase 3.0 architecture spec docs/COGNITIVE_MEMORY_ARCHITECTURE.md covering the three-store model, v1 Conditional Rule and Generalized Gist schemas, deterministic evidence derivation, scientific boundaries, and privacy/upgrade contracts. | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0073 | `V090_PHASE31_RULE_STORE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/rule_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_hygiene.py` | Implement Plan 03 Phase 3.1 append-only conditional rule store crsi_kit/rule_store.py with deterministic SIM provenance validation, lifecycle transitions, cycle detection, sanitized global rule export, .crsi_rules.lock gitignore/hygiene wiring, and ACTIVE_PLAN advance to Phase 3.2. | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

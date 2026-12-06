@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T11:21:52+08:00",
+  "updated_at": "2026-12-06T11:39:33+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2410,6 +2410,42 @@
       "files_changed": 1,
       "lines_added": 218,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0073",
+      "timestamp": "2026-12-06T11:39:33+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_PHASE31_RULE_STORE",
+      "stack_tags": [
+        "python",
+        "windows"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, crsi_kit/rule_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_hygiene.py",
+      "rationale": "Implement Plan 03 Phase 3.1 append-only conditional rule store crsi_kit/rule_store.py with deterministic SIM provenance validation, lifecycle transitions, cycle detection, sanitized global rule export, .crsi_rules.lock gitignore/hygiene wiring, and ACTIVE_PLAN advance to Phase 3.2.",
+      "predicted_outcome": "4/4 self-eval (full) checks pass (score=1.000), ruff clean, zero hygiene violations",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 115110,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 1279,
+      "lines_removed": 4,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

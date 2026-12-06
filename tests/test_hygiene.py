@@ -31,6 +31,7 @@ IGNORED_ROOT_FILES = {
     ".crsi_worktree_state.json",
     ".crsi_events.jsonl",
     ".crsi_ledger.lock",
+    ".crsi_rules.lock",
     ".crsi_eval_cache.json",
     ".crsi_eval_cache.lock",
     ".crsi_index.sqlite",

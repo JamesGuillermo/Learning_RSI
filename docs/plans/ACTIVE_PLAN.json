@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
-  "current_phase": "3.0",
-  "phase_title": "Concise Architecture & Scientific Boundaries Spec (Verified Rules + Generalized Chat Gists)",
+  "current_phase": "3.2",
+  "phase_title": "`crsi-sim rule` CLI & Rule Store Regression Tests",
   "status": "pending",
-  "notes": "Plan 02 (v0.8.7) COMPLETE & pushed. Open docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md and execute Phase 3.0 first (review architecture spec before writing Phase 3.1 code).",
-  "updated_at": "2026-12-06T10:53:00+08:00"
+  "notes": "Phase 3.0 (architecture spec) and Phase 3.1 (crsi_kit/rule_store.py) complete. Next: wire crsi-sim rule subcommands into crsi_kit/sim_store.py and add tests/test_v090_rule_store.py.",
+  "updated_at": "2026-12-06T11:36:00+08:00"
 }
