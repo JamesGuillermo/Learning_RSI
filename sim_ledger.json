@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T10:55:31+08:00",
+  "updated_at": "2026-12-06T11:03:13+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2338,6 +2338,42 @@
       "files_changed": 3,
       "lines_added": 164,
       "lines_removed": 5,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0071",
+      "timestamp": "2026-12-06T11:03:13+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V087_CI_PY311_RMTREE_COMPAT",
+      "stack_tags": [
+        "python",
+        "windows"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "examples/cognitive_transfer_bench/prepare_bench.py, tests/test_py311_compat.py",
+      "rationale": "Guard shutil.rmtree onexc vs onerror by sys.version_info >= (3, 12) in examples/cognitive_transfer_bench/prepare_bench.py for Python 3.11 CI compatibility and add tests/test_py311_compat.py static AST and stdlib guard so local Python 3.13 catches 3.12+ breakages before push",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) and all 8/8 CI jobs including Python 3.11 pass",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 105767,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 117,
+      "lines_removed": 3,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

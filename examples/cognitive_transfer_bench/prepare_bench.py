@@ -79,18 +79,21 @@ def _code_manifest_sha256(workspace: Path, subdir: str = "heldout_modules") -> s
 
 
 def _rmtree_safe(path: Path) -> None:
-    """Remove a directory tree safely on Windows even when .git/objects files are read-only."""
+    """Remove a directory tree safely across Python 3.11-3.13 and Windows read-only .git/objects files."""
     if not path.exists():
         return
 
-    def _onexc(func: Any, p: str, _exc: BaseException) -> None:
+    def _handle_readonly(func: Any, p: str, _exc_info: Any) -> None:
         try:
             os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
         except OSError:
             pass
         func(p)
 
-    shutil.rmtree(path, onexc=_onexc)
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_handle_readonly)
+    else:
+        shutil.rmtree(path, onerror=_handle_readonly)
 
 
 def _git_init_single_commit(repo: Path, message: str) -> int:
