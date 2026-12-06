@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T11:51:18+08:00`
-- **Totals:** 74 entries (57 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T12:11:56+08:00`
+- **Totals:** 75 entries (58 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -82,6 +82,7 @@
 | SIM-0072 | `V090_PHASE30_ARCH_SPEC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` | Add Plan 03 Phase 3.0 architecture spec docs/COGNITIVE_MEMORY_ARCHITECTURE.md covering the three-store model, v1 Conditional Rule and Generalized Gist schemas, deterministic evidence derivation, scientific boundaries, and privacy/upgrade contracts. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0073 | `V090_PHASE31_RULE_STORE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, crsi_kit/rule_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_hygiene.py` | Implement Plan 03 Phase 3.1 append-only conditional rule store crsi_kit/rule_store.py with deterministic SIM provenance validation, lifecycle transitions, cycle detection, sanitized global rule export, .crsi_rules.lock gitignore/hygiene wiring, and ACTIVE_PLAN advance to Phase 3.2. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0074 | `V090_PHASE32_RULE_CLI_TESTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/sim_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_v090_rule_store.py` | Wire crsi-sim rule subcommands (propose, list, show, approve, contest, supersede, archive, validate) with --json support into crsi_kit/sim_store.py, add 10 regression & CLI contract tests in tests/test_v090_rule_store.py, and advance ACTIVE_PLAN.json to Phase 3.3. | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0075 | `V090_PHASE33_GIST_STORE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, docs/plans/ACTIVE_PLAN.json, tests/test_v090_gist_store.py` | Implement Plan 03 Phase 3.3 user-wide Fuzzy-Trace Generalized Conversational Gist store crsi_kit/gist_store.py with <=400-char anti-transcript guard, privacy scrubbing, reconsolidation revise_gist, reinforce_gist, archive_gist, zero-dep recall_gists (6/6 Recall@3 on gist_recall_6.json), fail-closed validator, tests/test_v090_gist_store.py, and ACTIVE_PLAN advance to Phase 3.4. | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

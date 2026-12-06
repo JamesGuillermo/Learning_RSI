@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
-  "current_phase": "3.3",
-  "phase_title": "Generalized Conversational Gist Store (`crsi_kit/gist_store.py`)",
+  "current_phase": "3.4",
+  "phase_title": "`crsi-sim gist` CLI, Chat-End Distillation Ritual, Upgrade Compat & `v0.9.0` Release",
   "status": "pending",
-  "notes": "Phases 3.0-3.2 complete (architecture spec, rule_store.py, crsi-sim rule CLI, test_v090_rule_store.py). Next: implement user-wide Fuzzy-Trace gist store crsi_kit/gist_store.py & tests/test_v090_gist_store.py.",
-  "updated_at": "2026-12-06T11:48:00+08:00"
+  "notes": "Phases 3.0-3.3 complete (architecture spec, rule_store + CLI + tests, gist_store + tests). Next: wire crsi-sim gist CLI, upgrade receipt counts, chat-end distillation prompt, v0.8.7->v0.9.0 compat, 61-check readiness sim & v0.9.0 release.",
+  "updated_at": "2026-12-06T12:08:00+08:00"
 }
