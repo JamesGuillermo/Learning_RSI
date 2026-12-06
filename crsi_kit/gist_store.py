@@ -150,6 +150,10 @@ _STOPWORDS = {
     "your",
 }
 
+_GIST_DECAY_HALF_LIFE_DAYS = 90.0
+_GIST_DECAY_FLOOR = 0.35
+_BASE_FRESH_GIST_STRENGTH = 1.0 + math.log1p(1)
+
 _DEFAULT_LOCK_TIMEOUT = 15.0
 _NEAR_DUPLICATE_THRESHOLD = 0.55
 _UNSET: Any = object()
@@ -340,9 +344,12 @@ def _generate_prefixed_id(
 
 
 def _stem_token(tok: str) -> str:
+    """Conservative, bug-free English suffix stemmer (zero domain-specific rules)."""
     if len(tok) <= 3:
         return tok
     if tok.endswith("ies") and len(tok) > 4:
+        return tok[:-3] + "y"
+    if tok.endswith("ied") and len(tok) > 4:
         return tok[:-3] + "y"
     if tok.endswith("ation") and len(tok) > 6:
         return tok[:-5]
@@ -354,12 +361,12 @@ def _stem_token(tok: str) -> str:
         return tok[:-4]
     if tok.endswith("ing") and len(tok) > 5:
         stem = tok[:-3]
-        if len(stem) >= 2 and stem[-1] == stem[-2]:
+        if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lszdf":
             stem = stem[:-1]
         return stem
     if tok.endswith("ed") and len(tok) > 4:
         stem = tok[:-2]
-        if len(stem) >= 2 and stem[-1] == stem[-2]:
+        if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lszdf":
             stem = stem[:-1]
         return stem
     if tok.endswith(("ches", "shes", "xes", "zes", "sses")) and len(tok) > 5:
@@ -376,7 +383,7 @@ def _tokenize_terms(text: str) -> list[str]:
         if len(tok) < 2 or tok in _STOPWORDS:
             continue
         stemmed = _stem_token(tok)
-        if stemmed and stemmed not in _STOPWORDS:
+        if stemmed and len(stemmed) >= 2 and stemmed not in _STOPWORDS:
             out.append(stemmed)
     return out
 
@@ -384,7 +391,7 @@ def _tokenize_terms(text: str) -> list[str]:
 def _concept_terms(concept_tags: list[str]) -> list[str]:
     terms: list[str] = []
     for tag in _normalize_tags(concept_tags):
-        # Include both exact normalized tag and split sub-tokens for cross-domain bridge recall
+        # Include exact normalized tag and split stemmed sub-tokens for cross-domain bridge recall
         terms.append(tag)
         terms.extend(_tokenize_terms(tag.replace("_", " ").replace("-", " ")))
     return terms
@@ -432,16 +439,79 @@ def _detect_any_cycle(edges: dict[str, set[str]]) -> list[str] | None:
     return None
 
 
-def _parse_iso_ts(raw: str | None) -> float | None:
-    if not raw:
+def _parse_iso_ts(raw: Any) -> float | None:
+    if not raw or not isinstance(raw, str):
         return None
     try:
-        dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
-        return dt.timestamp()
-    except ValueError:
+        ts = dt.timestamp()
+        return ts if math.isfinite(ts) else None
+    except (ValueError, OSError, OverflowError):
         return None
+
+
+def compute_gist_strength(
+    gist: dict[str, Any],
+    *,
+    now: datetime | None = None,
+    half_life_days: float = _GIST_DECAY_HALF_LIFE_DAYS,
+) -> float:
+    """Compute observable, deterministic gist strength from `recurrence_count` and recency decay.
+
+    Formula:
+      `(1.0 + log1p(max(1, recurrence_count))) * (floor + (1 - floor) * 0.5 ** (age_days / half_life_days))`
+    Safe against missing, malformed, extreme-past, or future-dated timestamps (never NaN/inf).
+    """
+    if not isinstance(gist, dict):
+        return round(_BASE_FRESH_GIST_STRENGTH * 0.85, 4)
+
+    rec_raw = gist.get("recurrence_count", 1)
+    if isinstance(rec_raw, bool):
+        rec_count = 1
+    else:
+        try:
+            rec_count = max(1, min(int(rec_raw), 1_000_000))
+        except (TypeError, ValueError):
+            rec_count = 1
+    recurrence_factor = 1.0 + math.log1p(rec_count)
+
+    if now is None:
+        now_ts = datetime.now(timezone.utc).timestamp()
+    else:
+        dt_now = now.replace(tzinfo=timezone.utc) if now.tzinfo is None else now
+        now_ts = dt_now.timestamp()
+
+    recalled_ts = _parse_iso_ts(gist.get("last_recalled_at"))
+    if recalled_ts is None:
+        recalled_ts = _parse_iso_ts(gist.get("created_at"))
+    if recalled_ts is None:
+        age_days = 30.0
+    else:
+        age_days = max(0.0, min((now_ts - recalled_ts) / 86400.0, 36500.0))
+
+    try:
+        hl = float(half_life_days)
+        if not math.isfinite(hl) or hl <= 0.0:
+            hl = _GIST_DECAY_HALF_LIFE_DAYS
+    except (TypeError, ValueError):
+        hl = _GIST_DECAY_HALF_LIFE_DAYS
+
+    decay_factor = _GIST_DECAY_FLOOR + (1.0 - _GIST_DECAY_FLOOR) * (0.5 ** (age_days / hl))
+    strength = recurrence_factor * decay_factor
+    if not math.isfinite(strength):
+        return round(_BASE_FRESH_GIST_STRENGTH, 4)
+    return round(max(0.05, strength), 4)
+
+
+def _strength_rank_multiplier(strength: float) -> float:
+    """Map observable gist strength to a bounded monotonic ranking multiplier (`[0.65, 1.75]`)."""
+    if not isinstance(strength, (int, float)) or not math.isfinite(float(strength)):
+        return 1.0
+    ratio = float(strength) / _BASE_FRESH_GIST_STRENGTH
+    mult = 0.70 + 0.30 * ratio
+    return max(0.65, min(1.75, mult))
 
 
 # --------------------------------------------------------------------------- deterministic replay
@@ -1116,8 +1186,9 @@ def recall_gists(
     include_revised: bool = False,
     home_dir: str | Path | None = None,
     store_path: str | Path | None = None,
+    now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Fast zero-dep concept-tag + BM25 + recurrence/recency recall over Generalized Gists."""
+    """Fast zero-dep concept-tag + bigram + BM25 + observable strength recall over Generalized Gists."""
     items = load_gists(
         home_dir,
         kind=kind,
@@ -1129,15 +1200,27 @@ def recall_gists(
     if not candidates or limit <= 0:
         return []
 
+    ref_now = now if now is not None else datetime.now(timezone.utc)
     q_terms = _tokenize_terms(query)
     if not q_terms:
-        # No query text: rank by observable recurrence_count then recency
+        # No query text: rank by observable gist strength, then recurrence_count and recency
         ranked = sorted(
             candidates,
-            key=lambda g: (int(g.get("recurrence_count") or 1), str(g.get("last_recalled_at") or "")),
+            key=lambda g: (
+                compute_gist_strength(g, now=ref_now),
+                int(g.get("recurrence_count") or 1),
+                str(g.get("last_recalled_at") or ""),
+            ),
             reverse=True,
         )
-        return [{**g, "relevance": round(float(g.get("recurrence_count") or 1), 4)} for g in ranked[:limit]]
+        return [
+            {
+                **g,
+                "strength": compute_gist_strength(g, now=ref_now),
+                "relevance": compute_gist_strength(g, now=ref_now),
+            }
+            for g in ranked[:limit]
+        ]
 
     # Build field-weighted token bags for Okapi BM25
     doc_fields: list[tuple[list[str], list[str], list[str]]] = []
@@ -1147,21 +1230,20 @@ def recall_gists(
     for g in candidates:
         c_terms = _concept_terms(g.get("concept_tags") or [])
         s_terms = _tokenize_terms(g.get("summary") or "")
-        q_open_terms = _tokenize_terms(g.get("open_question") or "")
-        doc_fields.append((c_terms, s_terms, q_open_terms))
-        combined = set(c_terms) | set(s_terms) | set(q_open_terms)
+        o_terms = _tokenize_terms(g.get("open_question") or "")
+        doc_fields.append((c_terms, s_terms, o_terms))
+        combined = set(c_terms) | set(s_terms) | set(o_terms)
         for tok in combined:
             df[tok] = df.get(tok, 0) + 1
-        doc_lengths.append(max(1, len(c_terms) + len(s_terms) + len(q_open_terms)))
+        doc_lengths.append(max(1, len(c_terms) + len(s_terms) + len(o_terms)))
 
     n_docs = len(candidates)
     avgdl = sum(doc_lengths) / n_docs if n_docs else 1.0
     k1 = 1.2
     b = 0.75
-    now_ts = time.time()
     unique_q = list(dict.fromkeys(q_terms))
 
-    scored: list[tuple[float, int, str, dict[str, Any]]] = []
+    scored: list[tuple[float, float, int, str, dict[str, Any]]] = []
     for idx, g in enumerate(candidates):
         c_terms, s_terms, o_terms = doc_fields[idx]
         c_counts: dict[str, int] = {}
@@ -1187,15 +1269,17 @@ def recall_gists(
         if bm25 <= 0.0:
             continue
 
+        strength = compute_gist_strength(g, now=ref_now)
+        final_score = bm25 * _strength_rank_multiplier(strength)
         rec_count = max(1, int(g.get("recurrence_count") or 1))
-        strength_mult = 1.0 + 0.15 * math.log1p(rec_count - 1)
+        scored.append((final_score, strength, rec_count, str(g.get("last_recalled_at") or ""), g))
 
-        recalled_ts = _parse_iso_ts(g.get("last_recalled_at"))
-        age_days = max(0.0, (now_ts - recalled_ts) / 86400.0) if recalled_ts is not None else 30.0
-        recency_mult = 1.0 + 0.05 / (1.0 + age_days / 30.0)
-
-        final_score = bm25 * strength_mult * recency_mult
-        scored.append((final_score, rec_count, str(g.get("last_recalled_at") or ""), g))
-
-    scored.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
-    return [{**row[3], "relevance": round(row[0], 4)} for row in scored[:limit]]
+    scored.sort(key=lambda row: (row[0], row[1], row[2], row[3]), reverse=True)
+    return [
+        {
+            **row[4],
+            "strength": row[1],
+            "relevance": round(row[0], 4),
+        }
+        for row in scored[:limit]
+    ]

@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T15:20:29+08:00`
-- **Totals:** 85 entries (66 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T15:54:13+08:00`
+- **Totals:** 86 entries (67 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -93,6 +93,7 @@
 | SIM-0083 | `V090_ROADMAP_AGENT_QA_RECORD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md` | Update docs/plans/00_MASTER_ROADMAP.md with the v0.9.0 independent automated agent QA results (record_kind=independent_agent_qa), key hardening insights, 6-gist vs 66-gist stressed recall baseline, and explicit notice that human trials remain pending. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0084 | `V091_PLAN04_AUTHORING` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md` | Author docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md for v0.9.1 with 4 achievable phases (4.1 SQLite v3 unified index, 4.2 observable rule salience and gist decay/retrieval lift, 4.3 project-independent crsi-status --global, 4.4 distractor-hardened Condition C vs B vs A and Gist vs Verbatim proof), each enforcing a mandatory evidence-first verification and brutal self-audit gate; link in 00_MASTER_ROADMAP.md and point ACTIVE_PLAN.json to Phase 4.1. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0085 | `V091_PHASE41_UNIFIED_INDEX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/memory_index.py, crsi_kit/upgrader.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_unified_index.py` | Plan 04 Phase 4.1: Upgrade disposable SQLite cache to Schema v3 unifying Episodes, Conditional Rules, and Exploratory Gists with 5-source SHA-256 invalidation, pure-Python BM25 fallback, strict epistemic separation, v2->v3 auto-heal, FTS5 shadow-table self-heal, and bounded Windows lock contention; expose schema metadata in upgrader and add test_v091_unified_index.py | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0086 | `V091_PHASE42_SALIENCE_DECAY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gist_store.py, crsi_kit/memory_index.py, crsi_kit/rule_store.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, tests/test_v091_salience_and_decay.py` | Plan 04 Phase 4.2: Add deterministic SIM-backed compute_rule_salience and distinctive-term match_rule_exceptions in rule_store.py, injectable-clock half-life decay compute_gist_strength in gist_store.py, stopword/stemmed token hygiene and small-corpus FTS5 floor in memory_index.py, and test_v091_salience_and_decay.py | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

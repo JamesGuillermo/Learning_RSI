@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
-  "current_phase": "4.2",
-  "phase_title": "Observable Rule Salience, Gist Recurrence/Decay & Cross-Domain Retrieval Lift",
+  "current_phase": "4.3",
+  "phase_title": "Project-Independent crsi-status --global & Calm Unified Briefing",
   "status": "pending",
-  "notes": "Phase 4.1 complete: SQLite Schema v3 unified index + 5-source SHA-256 invalidation + pure-Python BM25 fallback + v2->v3 auto-heal & upgrader receipt verified (153/153 tests, warm p95 17.97 ms, 0 ruff warnings, 2 P1 adversarial issues fixed). Ready for Phase 4.2.",
-  "updated_at": "2026-12-06T15:18:00+08:00"
+  "notes": "Phase 4.2 complete: observable compute_rule_salience + match_rule_exceptions (TP=2/2, FP=0/30), deterministic compute_gist_strength half-life decay, clean unified IR lift (clean_6 R@3 0.833->1.000, MRR 0.750->0.8056; stressed_66 honest lexical ceiling R@3=0.667 MRR=0.5833 documented), warm p95 25.98 ms, 158/158 tests, 0 ruff warnings. Ready for Phase 4.3.",
+  "updated_at": "2026-12-06T15:48:00+08:00"
 }

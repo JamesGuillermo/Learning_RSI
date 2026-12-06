@@ -17,6 +17,7 @@ live in separate tables and are returned under strictly separate keys.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import math
@@ -28,12 +29,22 @@ import sqlite3
 import time
 from typing import Any
 
-from crsi_kit.gist_store import VALID_GIST_STATUSES, gists_path, load_gists
+from crsi_kit.gist_store import (
+    VALID_GIST_STATUSES,
+    _STOPWORDS as _GIST_STOPWORDS,
+    _strength_rank_multiplier,
+    _tokenize_terms,
+    compute_gist_strength,
+    gists_path,
+    load_gists,
+)
 from crsi_kit.rule_store import (
     VALID_RULE_STATUSES,
+    compute_rule_salience,
     global_rules_path,
     load_global_rules,
     load_rules,
+    match_rule_exceptions,
     rules_path_for,
 )
 from crsi_kit.sim_store import (
@@ -57,13 +68,14 @@ INDEX_SIDE_FILES = (
     f"{INDEX_FILENAME}-journal",
 )
 INDEX_SCHEMA_VERSION = "3"
+_TOKEN_PIPELINE_VERSION = "4.2"
 
 # Episodes field weights: problem_id, failure_signatures, stack_tags, target, rationale, observed_outcome, notes
 FIELD_WEIGHTS = (4.0, 3.5, 2.5, 2.0, 1.8, 1.5, 1.0)
-# Rules field weights: concept_tags, when_text, action_do, action_avoid, because, exceptions, stack_tags, path_patterns
-RULE_FIELD_WEIGHTS = (4.0, 3.0, 2.5, 2.5, 1.8, 2.0, 2.2, 1.5)
-# Gists field weights: concept_tags, summary, open_question, kind
-GIST_FIELD_WEIGHTS = (3.5, 2.2, 1.6, 1.0)
+# Rules field weights: concept_tags, when_text, action_do, action_avoid, because, exceptions, stack_tags, path_patterns, stemmed_body
+RULE_FIELD_WEIGHTS = (4.0, 3.0, 2.5, 2.5, 1.8, 2.0, 2.2, 1.5, 2.2)
+# Gists field weights: concept_tags, summary, open_question, kind, stemmed_body
+GIST_FIELD_WEIGHTS = (3.5, 2.2, 1.6, 1.0, 2.2)
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _SUBTOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -113,6 +125,63 @@ def build_fts_query(query: str) -> str:
         return ""
     parts = [f'"{tok}"*' if len(tok) >= 3 else f'"{tok}"' for tok in tokens]
     return " OR ".join(parts)
+
+
+def extract_semantic_query_tokens(query: str, max_tokens: int = 24) -> list[str]:
+    """Extract stopword-filtered stemmed tokens without double-counting prefix-redundant inflections."""
+    raw_str = str(query or "")
+    exact_raw = _TOKEN_RE.findall(raw_str.lower())
+
+    seen: list[str] = []
+    # 1. Preserve exact underscore identifiers verbatim (e.g. `alpha_lr_token`, `path_containment`)
+    for tok in exact_raw:
+        clipped = tok[:64]
+        if clipped and "_" in clipped and clipped not in seen:
+            seen.append(clipped)
+
+    # 2. Emit stemmed content tokens; only retain raw token too if stem is not a prefix of raw
+    #    (avoids double-counting `"projects"* OR "project"*` in FTS5 while keeping `"unverified"` + `"unverify"`).
+    for tok in exact_raw:
+        if len(tok) < 2 or tok in _GIST_STOPWORDS or "_" in tok:
+            continue
+        stems = _tokenize_terms(tok)
+        stem = stems[0][:64] if stems else tok[:64]
+        if stem and stem not in seen:
+            seen.append(stem)
+        raw_clipped = tok[:64]
+        if raw_clipped != stem and not (len(stem) >= 3 and raw_clipped.startswith(stem)):
+            if raw_clipped not in seen:
+                seen.append(raw_clipped)
+
+    if not seen:
+        return extract_query_tokens(raw_str, max_tokens=max_tokens)
+    return seen[:max_tokens]
+
+
+def build_semantic_fts_query(query: str) -> str:
+    """Convert natural-language queries into stopword-filtered, stemmed FTS5 MATCH expressions."""
+    tokens = extract_semantic_query_tokens(query)
+    if not tokens:
+        return ""
+    parts = [f'"{tok}"*' if len(tok) >= 3 else f'"{tok}"' for tok in tokens]
+    return " OR ".join(parts)
+
+
+def _build_stemmed_body(*parts: str) -> str:
+    """Emit morphological stems not already verbatim in primary text (avoids double-counting)."""
+    raw_seen: set[str] = set()
+    novel_stems: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        raw_seen.update(_TOKEN_RE.findall(part.lower()))
+    for part in parts:
+        if not part:
+            continue
+        for stem in _tokenize_terms(part):
+            if stem not in raw_seen:
+                novel_stems.append(stem)
+    return " ".join(novel_stems)
 
 
 def _expand_tag_text(tags: list[str]) -> str:
@@ -167,6 +236,7 @@ def _source_fingerprint(
     effective_rules_path = rules_path if rules_path is not None else rules_path_for(ledger_path.parent)
     sig: dict[str, Any] = {
         "schema": INDEX_SCHEMA_VERSION,
+        "token_pipeline": _TOKEN_PIPELINE_VERSION,
         "ledger": list(_content_signature(ledger_path)),
         "include_rules": bool(include_rules),
         "include_global": bool(include_global),
@@ -513,6 +583,7 @@ def _create_schema(con: sqlite3.Connection) -> None:
             stack_tags_text TEXT NOT NULL,
             path_patterns_json TEXT NOT NULL,
             path_patterns_text TEXT NOT NULL,
+            stemmed_body TEXT NOT NULL,
             source_refs_json TEXT NOT NULL,
             evidence_json TEXT NOT NULL,
             supersedes TEXT,
@@ -535,6 +606,7 @@ def _create_schema(con: sqlite3.Connection) -> None:
             exceptions_text,
             stack_tags_text,
             path_patterns_text,
+            stemmed_body,
             content='rules',
             content_rowid='rowid',
             tokenize='unicode61 tokenchars _'
@@ -554,6 +626,7 @@ def _create_schema(con: sqlite3.Connection) -> None:
             concept_tags_json TEXT NOT NULL,
             concept_tags_text TEXT NOT NULL,
             open_question TEXT NOT NULL,
+            stemmed_body TEXT NOT NULL,
             epistemic_status TEXT NOT NULL,
             revises TEXT,
             revised_by TEXT,
@@ -574,6 +647,7 @@ def _create_schema(con: sqlite3.Connection) -> None:
             summary,
             open_question,
             kind,
+            stemmed_body,
             content='gists',
             content_rowid='rowid',
             tokenize='unicode61 tokenchars _'
@@ -657,6 +731,14 @@ def _populate_database(
         stack_text = _expand_tag_text(scope["stack_tags"])
         path_text = " ".join(scope["path_patterns"])
         exc_text = " ".join(rec["exceptions"])
+        rule_stemmed = _build_stemmed_body(
+            concept_text.replace("_", " ").replace("-", " "),
+            rec["when"],
+            rec["action_do"],
+            rec["action_avoid"],
+            rec["because"],
+            exc_text,
+        )
         cur = con.execute(
             """
             INSERT INTO rules (
@@ -665,11 +747,11 @@ def _populate_database(
                 exceptions_json, exceptions_text,
                 concept_tags_json, concept_tags_text,
                 stack_tags_json, stack_tags_text,
-                path_patterns_json, path_patterns_text,
+                path_patterns_json, path_patterns_text, stemmed_body,
                 source_refs_json, evidence_json,
                 supersedes, superseded_by, proposed_by,
                 created_at, reviewed_at, review_note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 rec["source"],
@@ -690,6 +772,7 @@ def _populate_database(
                 stack_text,
                 json.dumps(scope["path_patterns"]),
                 path_text,
+                rule_stemmed,
                 json.dumps(rec["source_refs"]),
                 json.dumps(rec["evidence"]),
                 rec["supersedes"],
@@ -704,8 +787,8 @@ def _populate_database(
             """
             INSERT INTO rules_fts (
                 rowid, concept_tags_text, when_text, action_do, action_avoid,
-                because, exceptions_text, stack_tags_text, path_patterns_text
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                because, exceptions_text, stack_tags_text, path_patterns_text, stemmed_body
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 cur.lastrowid,
@@ -717,21 +800,27 @@ def _populate_database(
                 exc_text,
                 stack_text,
                 path_text,
+                rule_stemmed,
             ),
         )
 
     for rec in gists:
         concept_text = _expand_tag_text(rec["concept_tags"])
         open_q = rec["open_question"] or ""
+        gist_stemmed = _build_stemmed_body(
+            concept_text.replace("_", " ").replace("-", " "),
+            rec["summary"],
+            open_q,
+        )
         cur = con.execute(
             """
             INSERT INTO gists (
                 gist_id, seq, kind, summary,
                 concept_tags_json, concept_tags_text,
-                open_question, epistemic_status, revises, revised_by,
+                open_question, stemmed_body, epistemic_status, revises, revised_by,
                 recurrence_count, last_recalled_at, created_at,
                 status, source_mode, reference_url, note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 rec["gist_id"],
@@ -741,6 +830,7 @@ def _populate_database(
                 json.dumps(rec["concept_tags"]),
                 concept_text,
                 open_q,
+                gist_stemmed,
                 rec["epistemic_status"],
                 rec["revises"],
                 rec["revised_by"],
@@ -756,8 +846,8 @@ def _populate_database(
         con.execute(
             """
             INSERT INTO gists_fts (
-                rowid, concept_tags_text, summary, open_question, kind
-            ) VALUES (?, ?, ?, ?, ?)
+                rowid, concept_tags_text, summary, open_question, kind, stemmed_body
+            ) VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 cur.lastrowid,
@@ -765,6 +855,7 @@ def _populate_database(
                 rec["summary"],
                 open_q,
                 rec["kind"],
+                gist_stemmed,
             ),
         )
 
@@ -999,12 +1090,6 @@ def _apply_rule_boost(
     return round(score, 4)
 
 
-def _apply_gist_boost(base_score: float, recurrence_count: int) -> float:
-    rec = max(1, int(recurrence_count))
-    mult = 1.0 + 0.15 * math.log1p(rec - 1)
-    return round(float(base_score) * mult, 4)
-
-
 def _row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict[str, Any]:
     return {
         "source": row["source"],
@@ -1029,7 +1114,14 @@ def _row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict[str,
     }
 
 
-def _rule_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict[str, Any]:
+def _rule_row_to_result(
+    row: sqlite3.Row,
+    relevance: float,
+    engine: str,
+    *,
+    salience: float,
+    matched_exceptions: list[str],
+) -> dict[str, Any]:
     return {
         "source": row["source"],
         "rule_id": row["rule_id"],
@@ -1041,6 +1133,7 @@ def _rule_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict
         "action_avoid": row["action_avoid"],
         "because": row["because"],
         "exceptions": json.loads(row["exceptions_json"]),
+        "matched_exceptions": matched_exceptions,
         "scope": {
             "stack_tags": json.loads(row["stack_tags_json"]),
             "concept_tags": json.loads(row["concept_tags_json"]),
@@ -1048,6 +1141,7 @@ def _rule_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict
         },
         "source_refs": json.loads(row["source_refs_json"]),
         "evidence": json.loads(row["evidence_json"]),
+        "salience": salience,
         "supersedes": row["supersedes"],
         "superseded_by": row["superseded_by"],
         "proposed_by": row["proposed_by"],
@@ -1059,7 +1153,13 @@ def _rule_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict
     }
 
 
-def _gist_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict[str, Any]:
+def _gist_row_to_result(
+    row: sqlite3.Row,
+    relevance: float,
+    engine: str,
+    *,
+    strength: float,
+) -> dict[str, Any]:
     return {
         "gist_id": row["gist_id"],
         "kind": row["kind"],
@@ -1076,6 +1176,7 @@ def _gist_row_to_result(row: sqlite3.Row, relevance: float, engine: str) -> dict
         "source_mode": row["source_mode"],
         "reference_url": row["reference_url"],
         "note": row["note"],
+        "strength": strength,
         "relevance": relevance,
         "engine": engine,
     }
@@ -1212,7 +1313,7 @@ def _python_bm25_search_rules(
     stacks_boost: list[str] | None = None,
     limit: int = 5,
 ) -> list[dict[str, Any]]:
-    """Pure-Python Okapi BM25 fallback matching SQLite FTS5 Conditional Rule field weights."""
+    """Pure-Python Okapi BM25 fallback matching SQLite FTS5 Conditional Rule weights + salience."""
     status_set = set(allowed_statuses)
     filtered = [rec for rec in records if rec["status"] in status_set]
     if not filtered:
@@ -1221,53 +1322,77 @@ def _python_bm25_search_rules(
     boost_set = set(_normalize_tags(stacks_boost or []))
     stripped_query = str(query or "").strip()
 
-    def _format(rec: dict[str, Any], rel: float) -> dict[str, Any]:
+    def _format(
+        rec: dict[str, Any],
+        rel: float,
+        *,
+        salience: float,
+        matched_exceptions: list[str],
+    ) -> dict[str, Any]:
         return {
             **{k: v for k, v in rec.items() if k != "seq"},
             "global_key": rec["global_key"] or None,
             "origin_project": rec["origin_project"] or None,
+            "salience": salience,
+            "matched_exceptions": matched_exceptions,
             "relevance": rel,
             "engine": "python_bm25",
         }
 
     if not stripped_query:
-        ordered = sorted(
-            filtered,
-            key=lambda r: (1 if r["source"] == "local" else 0, r["seq"]),
-            reverse=True,
-        )[:limit]
-        return [
-            _format(rec, _apply_rule_boost(0.0, rec["source"], rec["scope"]["stack_tags"], boost_set))
-            for rec in ordered
-        ]
+        ranked_empty: list[tuple[float, float, int, int, dict[str, Any]]] = []
+        for rec in filtered:
+            sal = compute_rule_salience(rec)
+            rel = round(
+                sal + _apply_rule_boost(0.0, rec["source"], rec["scope"]["stack_tags"], boost_set),
+                4,
+            )
+            ranked_empty.append((rel, sal, 1 if rec["source"] == "local" else 0, int(rec["seq"]), rec))
+        ranked_empty.sort(key=lambda item: (item[0], item[1], item[2], item[3]), reverse=True)
+        return [_format(rec, rel, salience=sal, matched_exceptions=[]) for rel, sal, _, _, rec in ranked_empty[:limit]]
 
-    q_tokens = extract_query_tokens(stripped_query)
+    q_tokens = extract_semantic_query_tokens(stripped_query)
     if not q_tokens:
         return []
 
-    doc_fields = [
-        [
-            _TOKEN_RE.findall(_expand_tag_text(rec["scope"]["concept_tags"]).lower()),
-            _TOKEN_RE.findall(rec["when"].lower()),
-            _TOKEN_RE.findall(rec["action_do"].lower()),
-            _TOKEN_RE.findall(rec["action_avoid"].lower()),
-            _TOKEN_RE.findall(rec["because"].lower()),
-            _TOKEN_RE.findall(" ".join(rec["exceptions"]).lower()),
-            _TOKEN_RE.findall(_expand_tag_text(rec["scope"]["stack_tags"]).lower()),
-            _TOKEN_RE.findall(" ".join(rec["scope"]["path_patterns"]).lower()),
-        ]
-        for rec in filtered
-    ]
+    doc_fields = []
+    for rec in filtered:
+        concept_text = _expand_tag_text(rec["scope"]["concept_tags"])
+        exc_text = " ".join(rec["exceptions"])
+        stemmed = _build_stemmed_body(
+            concept_text.replace("_", " ").replace("-", " "),
+            rec["when"],
+            rec["action_do"],
+            rec["action_avoid"],
+            rec["because"],
+            exc_text,
+        )
+        doc_fields.append(
+            [
+                _TOKEN_RE.findall(concept_text.lower()),
+                _TOKEN_RE.findall(rec["when"].lower()),
+                _TOKEN_RE.findall(rec["action_do"].lower()),
+                _TOKEN_RE.findall(rec["action_avoid"].lower()),
+                _TOKEN_RE.findall(rec["because"].lower()),
+                _TOKEN_RE.findall(exc_text.lower()),
+                _TOKEN_RE.findall(_expand_tag_text(rec["scope"]["stack_tags"]).lower()),
+                _TOKEN_RE.findall(" ".join(rec["scope"]["path_patterns"]).lower()),
+                _TOKEN_RE.findall(stemmed.lower()),
+            ]
+        )
     bm25_scores = _python_bm25_core(doc_fields, RULE_FIELD_WEIGHTS, q_tokens)
 
-    scored: list[tuple[float, int, dict[str, Any]]] = []
+    scored: list[tuple[float, float, int, dict[str, Any], list[str]]] = []
     for idx, (rec, bm25_total) in enumerate(zip(filtered, bm25_scores)):
         if bm25_total > 0.0:
-            final = _apply_rule_boost(bm25_total, rec["source"], rec["scope"]["stack_tags"], boost_set)
-            scored.append((final, idx, rec))
+            sal = compute_rule_salience(rec)
+            matched_exc = match_rule_exceptions(rec, stripped_query)
+            boosted = _apply_rule_boost(bm25_total, rec["source"], rec["scope"]["stack_tags"], boost_set)
+            final = round(boosted * sal, 4)
+            scored.append((final, sal, idx, rec, matched_exc))
 
-    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    return [_format(rec, rel) for rel, _, rec in scored[:limit]]
+    scored.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+    return [_format(rec, rel, salience=sal, matched_exceptions=mexc) for rel, sal, _, rec, mexc in scored[:limit]]
 
 
 def _python_bm25_search_gists(
@@ -1276,56 +1401,82 @@ def _python_bm25_search_gists(
     *,
     allowed_statuses: tuple[str, ...] = ("active",),
     limit: int = 5,
+    now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Pure-Python Okapi BM25 fallback matching SQLite FTS5 Generalized Gist field weights."""
+    """Pure-Python Okapi BM25 fallback matching SQLite FTS5 Generalized Gist weights + decay."""
     status_set = set(allowed_statuses)
     filtered = [rec for rec in records if rec["status"] in status_set]
     if not filtered:
         return []
 
+    ref_now = now if now is not None else datetime.now(timezone.utc)
     stripped_query = str(query or "").strip()
 
-    def _format(rec: dict[str, Any], rel: float) -> dict[str, Any]:
+    def _format(rec: dict[str, Any], rel: float, *, strength: float) -> dict[str, Any]:
         return {
             **{k: v for k, v in rec.items() if k != "seq"},
+            "strength": strength,
             "relevance": rel,
             "engine": "python_bm25",
         }
 
     if not stripped_query:
-        ordered = sorted(
-            filtered,
-            key=lambda g: (int(g["recurrence_count"]), g["last_recalled_at"], g["seq"]),
-            reverse=True,
-        )[:limit]
-        return [_format(rec, round(float(rec["recurrence_count"]), 4)) for rec in ordered]
+        ranked_empty: list[tuple[float, int, str, int, dict[str, Any]]] = []
+        for rec in filtered:
+            strength = compute_gist_strength(rec, now=ref_now)
+            ranked_empty.append((strength, int(rec["recurrence_count"]), rec["last_recalled_at"], int(rec["seq"]), rec))
+        ranked_empty.sort(key=lambda item: (item[0], item[1], item[2], item[3]), reverse=True)
+        return [_format(rec, strength, strength=strength) for strength, _, _, _, rec in ranked_empty[:limit]]
 
-    q_tokens = extract_query_tokens(stripped_query)
+    q_tokens = extract_semantic_query_tokens(stripped_query)
     if not q_tokens:
         return []
 
-    doc_fields = [
-        [
-            _TOKEN_RE.findall(_expand_tag_text(rec["concept_tags"]).lower()),
-            _TOKEN_RE.findall(rec["summary"].lower()),
-            _TOKEN_RE.findall((rec["open_question"] or "").lower()),
-            _TOKEN_RE.findall(rec["kind"].lower()),
-        ]
-        for rec in filtered
-    ]
+    doc_fields = []
+    for rec in filtered:
+        concept_text = _expand_tag_text(rec["concept_tags"])
+        open_q = rec["open_question"] or ""
+        stemmed = _build_stemmed_body(
+            concept_text.replace("_", " ").replace("-", " "),
+            rec["summary"],
+            open_q,
+        )
+        doc_fields.append(
+            [
+                _TOKEN_RE.findall(concept_text.lower()),
+                _TOKEN_RE.findall(rec["summary"].lower()),
+                _TOKEN_RE.findall(open_q.lower()),
+                _TOKEN_RE.findall(rec["kind"].lower()),
+                _TOKEN_RE.findall(stemmed.lower()),
+            ]
+        )
     bm25_scores = _python_bm25_core(doc_fields, GIST_FIELD_WEIGHTS, q_tokens)
 
-    scored: list[tuple[float, int, str, int, dict[str, Any]]] = []
+    scored: list[tuple[float, float, int, str, int, dict[str, Any]]] = []
     for idx, (rec, bm25_total) in enumerate(zip(filtered, bm25_scores)):
         if bm25_total > 0.0:
-            final = _apply_gist_boost(bm25_total, rec["recurrence_count"])
-            scored.append((final, int(rec["recurrence_count"]), rec["last_recalled_at"], idx, rec))
+            strength = compute_gist_strength(rec, now=ref_now)
+            final = round(bm25_total * _strength_rank_multiplier(strength), 4)
+            scored.append((final, strength, int(rec["recurrence_count"]), rec["last_recalled_at"], idx, rec))
 
-    scored.sort(key=lambda item: (item[0], item[1], item[2], item[3]), reverse=True)
-    return [_format(rec, rel) for rel, _, _, _, rec in scored[:limit]]
+    scored.sort(key=lambda item: (item[0], item[1], item[2], item[3], item[4]), reverse=True)
+    return [_format(rec, rel, strength=strength) for rel, strength, _, _, _, rec in scored[:limit]]
 
 
 # --------------------------------------------------------------------------- SQLite FTS5 bucket queries
+
+
+def _fts5_positive_relevance(raw_rank: float) -> float:
+    """Convert SQLite FTS5 `bm25()` score (negative = better) into a strictly positive relevance.
+
+    In small corpora where `df >= N / 2`, SQLite FTS5 clamps IDF to `1e-6`, returning tiny
+    negative ranks (~`-1e-6`) that round to `0.0000` and erase salience/decay multipliers.
+    Applying a monotonic `0.05` floor keeps matched rows strictly positive without inverting
+    any pair of scores.
+    """
+    val = float(raw_rank)
+    pos = -val if val < 0.0 else 0.0
+    return max(0.05, pos)
 
 
 def _query_episodes_sqlite(
@@ -1375,7 +1526,7 @@ def _query_episodes_sqlite(
         tags = json.loads(row["stack_tags_json"])
         if wanted_stack and wanted_stack not in tags:
             continue
-        base_rel = max(0.0, -float(row["rank_score"])) if fts_expr else 0.0
+        base_rel = _fts5_positive_relevance(row["rank_score"]) if fts_expr else 0.0
         final_rel = _apply_ranking_boost(
             base_rel,
             row["source"],
@@ -1393,6 +1544,7 @@ def _query_episodes_sqlite(
 def _query_rules_sqlite(
     con: sqlite3.Connection,
     fts_expr: str,
+    raw_query: str = "",
     *,
     allowed_statuses: tuple[str, ...] = ("active",),
     stacks_boost: list[str] | None = None,
@@ -1403,6 +1555,7 @@ def _query_rules_sqlite(
     boost_set = set(_normalize_tags(stacks_boost or []))
     placeholders = ", ".join("?" for _ in allowed_statuses)
     params: list[Any] = list(allowed_statuses)
+    fetch_cap = max(limit * 6, 40)
 
     if fts_expr:
         weights_sql = ", ".join(str(w) for w in RULE_FIELD_WEIGHTS)
@@ -1414,7 +1567,7 @@ def _query_rules_sqlite(
             "ORDER BY rank_score ASC, r.rowid DESC "
             "LIMIT ?"
         )
-        params = [fts_expr, *params, max(limit * 4, 25)]
+        params = [fts_expr, *params, fetch_cap]
     else:
         sql = (
             "SELECT r.*, 0.0 AS rank_score FROM rules r "
@@ -1422,18 +1575,53 @@ def _query_rules_sqlite(
             "ORDER BY CASE WHEN r.source = 'local' THEN 1 ELSE 0 END DESC, r.rowid DESC "
             "LIMIT ?"
         )
-        params.append(max(limit * 4, 25))
+        params.append(fetch_cap)
 
     rows = con.execute(sql, params).fetchall()
-    ranked: list[tuple[float, int, dict[str, Any]]] = []
+    ranked: list[tuple[float, float, int, int, dict[str, Any]]] = []
     for row in rows:
         stack_tags = json.loads(row["stack_tags_json"])
-        base_rel = max(0.0, -float(row["rank_score"])) if fts_expr else 0.0
-        final_rel = _apply_rule_boost(base_rel, row["source"], stack_tags, boost_set)
-        ranked.append((final_rel, int(row["rowid"]), _rule_row_to_result(row, final_rel, "sqlite_fts5")))
+        exceptions = json.loads(row["exceptions_json"])
+        evidence = json.loads(row["evidence_json"])
+        source_refs = json.loads(row["source_refs_json"])
+        rule_obj = {
+            "status": row["status"],
+            "when": row["when_text"],
+            "action_do": row["action_do"],
+            "action_avoid": row["action_avoid"],
+            "exceptions": exceptions,
+            "evidence": evidence,
+            "source_refs": source_refs,
+        }
+        salience = compute_rule_salience(rule_obj)
+        matched_exc = match_rule_exceptions(rule_obj, raw_query) if raw_query else []
+        if fts_expr:
+            base_rel = _fts5_positive_relevance(row["rank_score"])
+            boosted = _apply_rule_boost(base_rel, row["source"], stack_tags, boost_set)
+            final_rel = round(boosted * salience, 4)
+        else:
+            final_rel = round(
+                salience + _apply_rule_boost(0.0, row["source"], stack_tags, boost_set),
+                4,
+            )
+        ranked.append(
+            (
+                final_rel,
+                salience,
+                1 if row["source"] == "local" else 0,
+                int(row["rowid"]),
+                _rule_row_to_result(
+                    row,
+                    final_rel,
+                    "sqlite_fts5",
+                    salience=salience,
+                    matched_exceptions=matched_exc,
+                ),
+            )
+        )
 
-    ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    return [item[2] for item in ranked[:limit]]
+    ranked.sort(key=lambda item: (item[0], item[1], item[2], item[3]), reverse=True)
+    return [item[4] for item in ranked[:limit]]
 
 
 def _query_gists_sqlite(
@@ -1442,11 +1630,14 @@ def _query_gists_sqlite(
     *,
     allowed_statuses: tuple[str, ...] = ("active",),
     limit: int = 5,
+    now: datetime | None = None,
 ) -> list[dict[str, Any]]:
     if not allowed_statuses:
         return []
+    ref_now = now if now is not None else datetime.now(timezone.utc)
     placeholders = ", ".join("?" for _ in allowed_statuses)
     params: list[Any] = list(allowed_statuses)
+    fetch_cap = max(limit * 6, 40)
 
     if fts_expr:
         weights_sql = ", ".join(str(w) for w in GIST_FIELD_WEIGHTS)
@@ -1458,7 +1649,7 @@ def _query_gists_sqlite(
             "ORDER BY rank_score ASC, g.recurrence_count DESC, g.last_recalled_at DESC "
             "LIMIT ?"
         )
-        params = [fts_expr, *params, max(limit * 4, 25)]
+        params = [fts_expr, *params, fetch_cap]
     else:
         sql = (
             "SELECT g.*, 0.0 AS rank_score FROM gists g "
@@ -1466,29 +1657,38 @@ def _query_gists_sqlite(
             "ORDER BY g.recurrence_count DESC, g.last_recalled_at DESC, g.rowid DESC "
             "LIMIT ?"
         )
-        params.append(max(limit * 4, 25))
+        params.append(fetch_cap)
 
     rows = con.execute(sql, params).fetchall()
-    ranked: list[tuple[float, int, str, int, dict[str, Any]]] = []
+    ranked: list[tuple[float, float, int, str, int, dict[str, Any]]] = []
     for row in rows:
         rec_count = max(1, int(row["recurrence_count"]))
+        strength = compute_gist_strength(
+            {
+                "recurrence_count": rec_count,
+                "last_recalled_at": row["last_recalled_at"],
+                "created_at": row["created_at"],
+            },
+            now=ref_now,
+        )
         if fts_expr:
-            base_rel = max(0.0, -float(row["rank_score"]))
-            final_rel = _apply_gist_boost(base_rel, rec_count)
+            base_rel = _fts5_positive_relevance(row["rank_score"])
+            final_rel = round(base_rel * _strength_rank_multiplier(strength), 4)
         else:
-            final_rel = round(float(rec_count), 4)
+            final_rel = strength
         ranked.append(
             (
                 final_rel,
+                strength,
                 rec_count,
                 str(row["last_recalled_at"]),
                 int(row["rowid"]),
-                _gist_row_to_result(row, final_rel, "sqlite_fts5"),
+                _gist_row_to_result(row, final_rel, "sqlite_fts5", strength=strength),
             )
         )
 
-    ranked.sort(key=lambda item: (item[0], item[1], item[2], item[3]), reverse=True)
-    return [item[4] for item in ranked[:limit]]
+    ranked.sort(key=lambda item: (item[0], item[1], item[2], item[3], item[4]), reverse=True)
+    return [item[5] for item in ranked[:limit]]
 
 
 # --------------------------------------------------------------------------- public search APIs
@@ -1626,13 +1826,14 @@ def search_unified_memories(
     rule_statuses: tuple[str, ...] | list[str] | None = None,
     gist_statuses: tuple[str, ...] | list[str] | None = None,
     use_fts5: bool | None = None,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
     """Search Episodes, Conditional Rules, and Generalized Gists with strict epistemic separation.
 
     Returns a dict with strictly separated buckets:
       - `"episodes"`: local SIM entries + optional cross-project lessons
-      - `"rules"`: approved `active` Conditional Rules only by default (never candidate/archived or gists)
-      - `"gists"`: exploratory `active` Generalized Gists only by default (never mixed into `"rules"`)
+      - `"rules"`: approved `active` Conditional Rules with observable `salience` & `matched_exceptions`
+      - `"gists"`: exploratory `active` Generalized Gists with observable `strength` (never in `"rules"`)
       - `"engine"`: `"sqlite_fts5"` or `"python_bm25"`
       - `"schema_version"`: `"3"`
       - `"rebuilt"`: bool indicating whether `.crsi_index.sqlite` was rebuilt on this call
@@ -1641,6 +1842,7 @@ def search_unified_memories(
     root = Path(project_dir).resolve()
     ledger_path = root / ledger_name
     limit = max(1, int(limit))
+    ref_now = now if now is not None else datetime.now(timezone.utc)
     allowed_rule_statuses = _normalize_status_filter(rule_statuses, VALID_RULE_STATUSES, ("active",))
     allowed_gist_statuses = _normalize_status_filter(gist_statuses, VALID_GIST_STATUSES, ("active",))
     should_use_fts5 = sqlite_supports_fts5() if use_fts5 is None else (bool(use_fts5) and sqlite_supports_fts5())
@@ -1685,6 +1887,7 @@ def search_unified_memories(
                 query=query,
                 allowed_statuses=allowed_gist_statuses,
                 limit=limit,
+                now=ref_now,
             )
         return {
             "episodes": ep_out,
@@ -1732,8 +1935,9 @@ def search_unified_memories(
     rebuilt = bool(sync_info.get("rebuilt"))
     warnings = list(sync_info.get("warnings") or [])
     stripped_query = str(query or "").strip()
-    fts_expr = build_fts_query(stripped_query) if stripped_query else ""
-    if stripped_query and not fts_expr:
+    ep_fts_expr = build_fts_query(stripped_query) if stripped_query else ""
+    sem_fts_expr = build_semantic_fts_query(stripped_query) if stripped_query else ""
+    if stripped_query and not ep_fts_expr and not sem_fts_expr:
         return {
             "episodes": [],
             "rules": [],
@@ -1750,29 +1954,31 @@ def search_unified_memories(
             con = sqlite3.connect(str(db_path), timeout=5.0)
             con.row_factory = sqlite3.Row
             episodes_out = (
-                _query_episodes_sqlite(con, fts_expr, stacks_boost=stacks_boost, limit=limit)
-                if include_episodes
+                _query_episodes_sqlite(con, ep_fts_expr, stacks_boost=stacks_boost, limit=limit)
+                if (include_episodes and (not stripped_query or ep_fts_expr))
                 else []
             )
             rules_out = (
                 _query_rules_sqlite(
                     con,
-                    fts_expr,
+                    sem_fts_expr,
+                    stripped_query,
                     allowed_statuses=allowed_rule_statuses,
                     stacks_boost=stacks_boost,
                     limit=limit,
                 )
-                if include_rules
+                if (include_rules and (not stripped_query or sem_fts_expr))
                 else []
             )
             gists_out = (
                 _query_gists_sqlite(
                     con,
-                    fts_expr,
+                    sem_fts_expr,
                     allowed_statuses=allowed_gist_statuses,
                     limit=limit,
+                    now=ref_now,
                 )
-                if include_gists
+                if (include_gists and (not stripped_query or sem_fts_expr))
                 else []
             )
             return {

@@ -12,6 +12,7 @@ Implements the v1 Conditional Rule schema specified in `docs/COGNITIVE_MEMORY_AR
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -282,6 +283,257 @@ def compute_rule_evidence(
         "blocking_severity": blocking_severity,
         "max_negative_delta": max_negative_delta,
     }
+
+
+_RULE_EXC_STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "any",
+    "are",
+    "as",
+    "at",
+    "be",
+    "been",
+    "being",
+    "but",
+    "by",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "how",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "may",
+    "might",
+    "must",
+    "no",
+    "not",
+    "of",
+    "on",
+    "only",
+    "onto",
+    "or",
+    "our",
+    "should",
+    "so",
+    "such",
+    "than",
+    "that",
+    "the",
+    "their",
+    "them",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "to",
+    "was",
+    "we",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "who",
+    "why",
+    "will",
+    "with",
+    "would",
+    "you",
+    "your",
+}
+
+
+def _safe_nonneg_int(value: Any, *, cap: int = 1_000_000) -> int:
+    if isinstance(value, bool):
+        return 0
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(parsed, cap))
+
+
+def _safe_unit_float(value: Any) -> float:
+    if isinstance(value, bool):
+        return 0.0
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    if not math.isfinite(parsed):
+        return 0.0
+    return max(0.0, min(1.0, parsed))
+
+
+def _stem_rule_word(tok: str) -> str:
+    if len(tok) <= 3:
+        return tok
+    if tok.endswith("ies") and len(tok) > 4:
+        return tok[:-3] + "y"
+    if tok.endswith("ied") and len(tok) > 4:
+        return tok[:-3] + "y"
+    if tok.endswith("ation") and len(tok) > 6:
+        return tok[:-5]
+    if tok.endswith("tion") and len(tok) > 5:
+        return tok[:-3]
+    if tok.endswith("ment") and len(tok) > 5:
+        return tok[:-4]
+    if tok.endswith("ness") and len(tok) > 5:
+        return tok[:-4]
+    if tok.endswith("ing") and len(tok) > 5:
+        stem = tok[:-3]
+        if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lszdf":
+            stem = stem[:-1]
+        return stem
+    if tok.endswith("ed") and len(tok) > 4:
+        stem = tok[:-2]
+        if len(stem) >= 3 and stem[-1] == stem[-2] and stem[-1] not in "lszdf":
+            stem = stem[:-1]
+        return stem
+    if tok.endswith(("ches", "shes", "xes", "zes", "sses")) and len(tok) > 5:
+        return tok[:-2]
+    if tok.endswith("s") and len(tok) > 3 and not tok.endswith(("ss", "us", "is")):
+        return tok[:-1]
+    return tok
+
+
+def _rule_stems_match(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    shorter = min(len(a), len(b))
+    if shorter >= 4 and abs(len(a) - len(b)) <= 4:
+        return a.startswith(b) or b.startswith(a)
+    return False
+
+
+def _tokenize_exception_stems(text: str) -> set[str]:
+    stems: set[str] = set()
+    for tok in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if len(tok) < 2 or tok in _RULE_EXC_STOPWORDS:
+            continue
+        stemmed = _stem_rule_word(tok)
+        if len(stemmed) >= 2 and stemmed not in _RULE_EXC_STOPWORDS:
+            stems.add(stemmed)
+    return stems
+
+
+def compute_rule_salience(rule: dict[str, Any]) -> float:
+    """Compute transparent, deterministic rule salience strictly from SIM-derived evidence fields.
+
+    Zero arbitrary LLM floats:
+    - Positive bounded lift from `distinct_tasks`, `blocking_severity`, `max_negative_delta`,
+      and `supporting_refs` breadth.
+    - Explicit multiplicative penalty for `contradicting_refs` and `status == "contested"`
+      so contested rules never dominate clean active rules even with high past blocking severity.
+    """
+    if not isinstance(rule, dict):
+        return 0.5
+    ev = rule.get("evidence") if isinstance(rule.get("evidence"), dict) else {}
+    sup_refs = ev.get("supporting_refs") if isinstance(ev.get("supporting_refs"), list) else (
+        rule.get("source_refs") if isinstance(rule.get("source_refs"), list) else []
+    )
+    con_refs = ev.get("contradicting_refs") if isinstance(ev.get("contradicting_refs"), list) else []
+
+    distinct_tasks = _safe_nonneg_int(ev.get("distinct_tasks", 0))
+    blocking_severity = _safe_nonneg_int(ev.get("blocking_severity", 0))
+    max_neg_delta = _safe_unit_float(ev.get("max_negative_delta", 0.0))
+    n_sup = sum(1 for item in sup_refs if str(item or "").strip())
+    n_con = sum(1 for item in con_refs if str(item or "").strip())
+
+    base = (
+        1.0
+        + 0.25 * math.log1p(distinct_tasks)
+        + 0.30 * math.log1p(blocking_severity)
+        + 0.40 * max_neg_delta
+        + 0.10 * math.log1p(max(0, n_sup - 1))
+    )
+    contradiction_factor = 1.0 / (1.0 + 0.65 * n_con)
+
+    status = str(rule.get("status") or "active").strip().lower()
+    if status == "contested":
+        status_factor = 0.35
+    elif status in ("candidate", "superseded", "archived"):
+        status_factor = 0.50
+    else:
+        status_factor = 1.0
+
+    salience = base * contradiction_factor * status_factor
+    if not math.isfinite(salience):
+        return 0.5
+    return round(max(0.05, salience), 4)
+
+
+def match_rule_exceptions(rule: dict[str, Any], query: str) -> list[str]:
+    """Return exact `exceptions` clauses from `rule` triggered by `query` (countercondition warnings).
+
+    Enforces three general precision guards (zero hardcoded terms):
+    1. Stopword-filtered stemmed overlap >= 2 AND >= 40% of the exception's content stems
+       (or exact match on a 1-stem specific exception >= 4 chars).
+    2. When the rule carries `when`/`action_do`/`action_avoid`, requires overlapping with the
+       exception's *distinctive* carve-out terms (not merely words already in the rule body),
+       preventing false-positive warnings on normal tasks that match the rule's own domain.
+    """
+    if not isinstance(rule, dict):
+        return []
+    raw_exceptions = rule.get("exceptions")
+    if not isinstance(raw_exceptions, list) or not raw_exceptions:
+        return []
+    q_stems = _tokenize_exception_stems(query)
+    if not q_stems:
+        return []
+
+    rule_body_text = " ".join(
+        str(rule.get(k) or "") for k in ("when", "action_do", "action_avoid")
+    ).strip()
+    rule_body_stems = _tokenize_exception_stems(rule_body_text) if rule_body_text else set()
+
+    matched: list[str] = []
+    for raw_exc in raw_exceptions:
+        exc_text = str(raw_exc or "").strip()
+        if not exc_text:
+            continue
+        exc_stems = _tokenize_exception_stems(exc_text)
+        if not exc_stems:
+            continue
+        overlap = {
+            es for es in exc_stems if es in q_stems or any(_rule_stems_match(es, qs) for qs in q_stems)
+        }
+        if not overlap:
+            continue
+
+        distinctive_exc = exc_stems - rule_body_stems if rule_body_stems else exc_stems
+        distinctive_hits = overlap & distinctive_exc
+
+        if len(exc_stems) == 1:
+            sole = next(iter(overlap))
+            if len(sole) >= 4 and (not rule_body_stems or sole in distinctive_exc):
+                matched.append(exc_text)
+            continue
+
+        coverage = len(overlap) / len(exc_stems)
+        if len(overlap) >= 2 and coverage >= 0.40:
+            if not distinctive_exc:
+                matched.append(exc_text)
+            elif len(distinctive_exc) == 1 and len(distinctive_hits) == 1:
+                matched.append(exc_text)
+            elif len(distinctive_hits) >= 2:
+                matched.append(exc_text)
+    return matched
 
 
 def _has_cycle_or_reach(edges: dict[str, set[str]], start: str, target: str) -> bool:
