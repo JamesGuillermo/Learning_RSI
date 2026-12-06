@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T14:36:37+08:00`
-- **Totals:** 83 entries (64 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T14:58:22+08:00`
+- **Totals:** 84 entries (65 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -91,6 +91,7 @@
 | SIM-0081 | `V090_HARDEN_P2_PASSIVE_RECALL_AND_DRIFT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/risk_advisor.py, crsi_kit/rule_store.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_v090_rule_store.py` | Wire passive recall of active Conditional Rules (project + global) and clearly labeled Exploratory Generalized Gists (--include-gists / --no-gists, auto on --query) into crsi-status with budget trimming; surface matched active Conditional Rules in crsi-sim advise without altering risk score calibration; emit additive evidence_drift warnings in validate_rule_journal when on-disk evidence disagrees with sim_ledger.json. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0082 | `V090_HARDEN_P3_STRESS_BENCH_HERMETIC_QA` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `CONTRIBUTING.md, examples/cognitive_transfer_bench/eval_gist_recall.py, examples/cognitive_transfer_bench/gist_recall_stress_60.json, examples/readiness_sim/run_readiness_sim.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/_test_isolation.py, tests/test_core_safety.py, tests/test_init_and_workflows.py, tests/test_memory_and_status.py, tests/test_risk_ml_and_harness.py` | Add 60-distractor cross-domain gist recall stress benchmark (gist_recall_stress_60.json + eval_gist_recall.py), add shared IsolatedCRSITestCase across all 17 legacy unit test files for 100% hermetic host ~/.crsi isolation, clear all remaining ruff warnings across examples/readiness_sim and examples/sim_ab_benchmark, add permanent adversarial QA regression suite tests/test_v090_adversarial_qa.py, and document the Pre-Tag Independent QA Gate in CONTRIBUTING.md. | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0083 | `V090_ROADMAP_AGENT_QA_RECORD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md` | Update docs/plans/00_MASTER_ROADMAP.md with the v0.9.0 independent automated agent QA results (record_kind=independent_agent_qa), key hardening insights, 6-gist vs 66-gist stressed recall baseline, and explicit notice that human trials remain pending. | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0084 | `V091_PLAN04_AUTHORING` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md` | Author docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md for v0.9.1 with 4 achievable phases (4.1 SQLite v3 unified index, 4.2 observable rule salience and gist decay/retrieval lift, 4.3 project-independent crsi-status --global, 4.4 distractor-hardened Condition C vs B vs A and Gist vs Verbatim proof), each enforcing a mandatory evidence-first verification and brutal self-audit gate; link in 00_MASTER_ROADMAP.md and point ACTIVE_PLAN.json to Phase 4.1. | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

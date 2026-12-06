@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
-  "plan_path": "docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
-  "current_phase": "3.4",
-  "phase_title": "`crsi-sim gist` CLI, Chat-End Distillation Ritual, Upgrade Compat & `v0.9.0` Release",
-  "status": "completed",
-  "notes": "Plan 03 (v0.9.0) COMPLETE (61/61 readiness sim, rule_store + gist_store + CLIs + v0.8.7->v0.9.0 zero-loss upgrade). Next: draft docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md per docs/plans/00_MASTER_ROADMAP.md.",
-  "updated_at": "2026-12-06T12:26:00+08:00"
+  "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
+  "current_phase": "4.1",
+  "phase_title": "Rebuildable SQLite Schema v3 Unified Index (crsi_kit/memory_index.py)",
+  "status": "pending",
+  "notes": "Plan 03 (v0.9.0) shipped & verified 8/8 GitHub Actions CI green on 200f354 (human live trials still pending). Ready to start Plan 04 Phase 4.1 with mandatory evidence-first verification and brutal self-audit per phase.",
+  "updated_at": "2026-12-06T14:53:30+08:00"
 }
