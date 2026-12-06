@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -338,6 +339,152 @@ def _ledger_summary(ledger_path: Path, recent: int) -> dict[str, Any]:
 # --------------------------------------------------------------------------- build
 
 
+def _query_tokens(text: str) -> set[str]:
+    return {tok for tok in re.findall(r"[a-z0-9_]{3,}", str(text or "").lower())}
+
+
+def _collect_active_rules(
+    root: Path,
+    home: Path,
+    stacks: list[str],
+    query: str,
+    include_global: bool,
+    ledger_name: str,
+    warnings: list[str],
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Load compact active Conditional Rules (project + optional sanitized global) with zero overhead if absent."""
+    from crsi_kit.rule_store import (
+        RuleJournalError,
+        global_rules_path,
+        load_global_rules,
+        load_rules,
+        rules_path_for,
+    )
+
+    items: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+
+    local_jpath = rules_path_for(root)
+    if local_jpath.is_file():
+        try:
+            for r in load_rules(root, status="active", ledger_name=ledger_name):
+                rid = str(r.get("rule_id") or "")
+                seen_keys.add(rid)
+                items.append(
+                    {
+                        "source": "project",
+                        "rule_id": rid,
+                        "when": r.get("when", ""),
+                        "action_do": r.get("action_do", ""),
+                        "action_avoid": r.get("action_avoid", ""),
+                        "source_refs": list(r.get("source_refs") or []),
+                        "scope": r.get("scope") or {},
+                    }
+                )
+        except (OSError, RuleJournalError) as exc:
+            warnings.append(f"CORRUPT RULE JOURNAL in crsi_rules.jsonl: {exc}")
+
+    if include_global:
+        gpath = global_rules_path(home)
+        if gpath.is_file():
+            try:
+                g_rules = load_global_rules(home_dir=home, stack_tags=stacks or None, limit=limit)
+                if not g_rules and query:
+                    g_rules = load_global_rules(home_dir=home, limit=limit)
+                for r in g_rules:
+                    rid = str(r.get("rule_id") or "")
+                    gkey = str(r.get("global_key") or rid)
+                    if rid in seen_keys or gkey in seen_keys:
+                        continue
+                    seen_keys.add(gkey)
+                    items.append(
+                        {
+                            "source": "global",
+                            "rule_id": rid,
+                            "origin_project": r.get("origin_project", ""),
+                            "when": r.get("when", ""),
+                            "action_do": r.get("action_do", ""),
+                            "action_avoid": r.get("action_avoid", ""),
+                            "source_refs": list(r.get("source_refs") or []),
+                            "scope": r.get("scope") or {},
+                        }
+                    )
+            except (OSError, RuleJournalError) as exc:
+                warnings.append(f"CORRUPT GLOBAL RULES in ~/.crsi/global_rules.jsonl: {exc}")
+
+    if not items:
+        return []
+
+    q_toks = _query_tokens(query)
+    if q_toks:
+        def _rank_key(item: dict[str, Any]) -> tuple[int, int]:
+            scope = item.get("scope") if isinstance(item.get("scope"), dict) else {}
+            blob = " ".join(
+                [
+                    str(item.get("when", "")),
+                    str(item.get("action_do", "")),
+                    str(item.get("action_avoid", "")),
+                    " ".join(scope.get("concept_tags") or []),
+                    " ".join(scope.get("stack_tags") or []),
+                ]
+            )
+            overlap = len(q_toks & _query_tokens(blob))
+            return (overlap, 1 if item.get("source") == "project" else 0)
+
+        items.sort(key=_rank_key, reverse=True)
+
+    return items[:limit]
+
+
+def _collect_related_gists(
+    home: Path,
+    query: str,
+    include_gists: bool | None,
+    warnings: list[str],
+    limit: int = 2,
+) -> list[dict[str, Any]]:
+    """Load top exploratory Generalized Gists (strictly separate from verified rules)."""
+    if include_gists is False:
+        return []
+    if include_gists is None and not query:
+        return []
+
+    from crsi_kit.gist_store import GistJournalError, gists_path, load_gists, recall_gists
+
+    gpath = gists_path(home)
+    if not gpath.is_file():
+        return []
+
+    try:
+        if query:
+            found = recall_gists(query, limit=limit, home_dir=home)
+        else:
+            active = load_gists(status="active", home_dir=home)
+            active.sort(
+                key=lambda g: (int(g.get("recurrence_count") or 1), str(g.get("last_recalled_at") or "")),
+                reverse=True,
+            )
+            found = active[:limit]
+    except (OSError, GistJournalError) as exc:
+        warnings.append(f"CORRUPT GIST JOURNAL in ~/.crsi/gists.jsonl: {exc}")
+        return []
+
+    return [
+        {
+            "gist_id": g.get("gist_id"),
+            "kind": g.get("kind"),
+            "epistemic_status": g.get("epistemic_status"),
+            "summary": g.get("summary"),
+            "concept_tags": list(g.get("concept_tags") or []),
+            "open_question": g.get("open_question"),
+            "recurrence_count": g.get("recurrence_count", 1),
+            "relevance": g.get("relevance"),
+        }
+        for g in found[:limit]
+    ]
+
+
 def build_status(
     project_dir: str | Path = ".",
     home_dir: str | Path | None = None,
@@ -349,6 +496,7 @@ def build_status(
     query: str | None = None,
     query_limit: int = 5,
     include_global: bool = True,
+    include_gists: bool | None = None,
 ) -> dict[str, Any]:
     """Collect a handoff briefing for project_dir."""
     root = Path(project_dir).resolve()
@@ -459,6 +607,22 @@ def build_status(
             home_dir=home,
         )
 
+    active_rules = _collect_active_rules(
+        root,
+        home,
+        stacks,
+        clean_query,
+        include_global=include_global,
+        ledger_name=ledger_name,
+        warnings=warnings,
+    )
+    related_gists = _collect_related_gists(
+        home,
+        clean_query,
+        include_gists=include_gists,
+        warnings=warnings,
+    )
+
     return {
         "project_root": str(root),
         "git": git_info,
@@ -473,6 +637,8 @@ def build_status(
         "cloud": _cloud_summary(root, home),
         "environment_notes": _read_environment_notes(home, project_root=root),
         "cross_project_lessons": query_global_lessons(stacks=stacks, limit=5, home_dir=home),
+        "active_rules": active_rules,
+        "related_gists": related_gists,
         "query": clean_query or None,
         "relevant_memories": relevant_memories,
         "tools": probe_tools(which_fn=which_fn, version_runner=version_runner) if probe else {},
@@ -509,6 +675,8 @@ def _render_sections(
     max_relevant: int | None = None,
     include_resolved_rejected: bool = True,
     max_recent: int | None = None,
+    include_active_rules: bool = True,
+    include_gists: bool = True,
     include_cross_lessons: bool = True,
     include_notes: bool = True,
     include_tools: bool = True,
@@ -635,6 +803,32 @@ def _render_sections(
             lines.extend(["", "## Rejected Approaches (do not repeat blindly)", ""])
             lines.extend(rej_lines)
 
+    active_rules = status.get("active_rules") or []
+    if active_rules and include_active_rules:
+        lines.extend(["", "## Active Conditional Rules (Verified SIM Provenance)", ""])
+        for rule in active_rules:
+            src_tag = str(rule.get("source") or "project")
+            refs_n = len(rule.get("source_refs") or [])
+            act_parts: list[str] = []
+            if rule.get("action_do"):
+                act_parts.append(f"Do: {_truncate(rule['action_do'], 70)}")
+            if rule.get("action_avoid"):
+                act_parts.append(f"Avoid: {_truncate(rule['action_avoid'], 70)}")
+            act_str = " | ".join(act_parts)
+            lines.append(
+                f"- **[{src_tag}]** `{rule.get('rule_id')}` (refs={refs_n}): "
+                f"when {_truncate(rule.get('when'), 65)} → {act_str}"
+            )
+
+    related_gists = status.get("related_gists") or []
+    if related_gists and include_gists:
+        lines.extend(["", "## Related Generalized Gists (Exploratory — Unverified)", ""])
+        for g in related_gists:
+            lines.append(
+                f"- **[Exploratory · {g.get('kind')} · {g.get('epistemic_status')}]** `{g.get('gist_id')}`: "
+                f"{_truncate(g.get('summary'), 110)}"
+            )
+
     cross_lessons = status.get("cross_project_lessons") or []
     if cross_lessons and include_cross_lessons:
         lines.extend(["", "## Cross-Project Lessons (matching stacks)", ""])
@@ -713,13 +907,14 @@ def render_markdown(
     stages: list[dict[str, Any]] = [
         {"include_tools": False},
         {"include_tools": False, "include_notes": False},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 3},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 3},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 2, "compact_header": True},
-        {"include_tools": False, "include_notes": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "max_relevant": 1, "compact_header": True},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 3},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 3},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 2, "compact_header": True},
+        {"include_tools": False, "include_notes": False, "include_gists": False, "include_cross_lessons": False, "max_recent": 0, "include_resolved_rejected": False, "include_active_rules": False, "max_relevant": 1, "compact_header": True},
     ]
 
     chosen = full_text
@@ -758,6 +953,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=5, help="Max relevant memories to include with --query (default: 5)")
     parser.add_argument("--local-only", action="store_true", help="With --query, search only this project's sim_ledger.json")
     parser.add_argument(
+        "--include-gists",
+        action="store_true",
+        help="Include top exploratory Generalized Gists from $CRSI_HOME/.crsi/gists.jsonl even without --query",
+    )
+    parser.add_argument(
+        "--no-gists",
+        action="store_true",
+        help="Suppress exploratory Generalized Gists even when --query is set",
+    )
+    parser.add_argument(
         "--context-budget",
         type=int,
         default=None,
@@ -776,6 +981,7 @@ def main(argv: list[str] | None = None) -> int:
     if callable(reconfigure):
         reconfigure(encoding="utf-8", errors="replace")
 
+    gists_opt: bool | None = False if args.no_gists else (True if args.include_gists else None)
     status = build_status(
         args.project_dir,
         probe=not args.no_probe,
@@ -783,6 +989,7 @@ def main(argv: list[str] | None = None) -> int:
         query=args.query,
         query_limit=args.limit,
         include_global=not args.local_only,
+        include_gists=gists_opt,
     )
     ledger = status.get("ledger") or {}
     emit_event(

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T14:04:19+08:00",
+  "updated_at": "2026-12-06T14:10:35+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2707,6 +2707,43 @@
       "files_changed": 5,
       "lines_added": 271,
       "lines_removed": 4,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0081",
+      "timestamp": "2026-12-06T14:10:35+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_HARDEN_P2_PASSIVE_RECALL_AND_DRIFT",
+      "stack_tags": [
+        "python",
+        "windows",
+        "ux"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/risk_advisor.py, crsi_kit/rule_store.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_v090_rule_store.py",
+      "rationale": "Wire passive recall of active Conditional Rules (project + global) and clearly labeled Exploratory Generalized Gists (--include-gists / --no-gists, auto on --query) into crsi-status with budget trimming; surface matched active Conditional Rules in crsi-sim advise without altering risk score calibration; emit additive evidence_drift warnings in validate_rule_journal when on-disk evidence disagrees with sim_ledger.json.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) with strict epistemic separation, intact context-budget ceilings, and zero probe-speed regression",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 186929,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 467,
+      "lines_removed": 8,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -670,6 +670,109 @@ class TestConditionalRuleStore(unittest.TestCase):
         self.assertTrue(arch.get("global_retracted"))
         self.assertEqual(load_global_rules(home_dir=self.home), [])
 
+    def test_evidence_drift_warning_passive_status_recall_and_advise_matching(self) -> None:
+        from crsi_kit.gist_store import add_gist
+        from crsi_kit.risk_advisor import assess_edit_risk
+        from crsi_kit.status import build_status, render_markdown
+
+        # 1. Propose + approve an active project rule and keep a 2nd candidate rule unapproved
+        r_active = propose_rule(
+            self.root,
+            when="Writing shared cache JSON files concurrently on Windows",
+            action_do="Use file_lock with DELETE_PENDING retry and atomic replace",
+            action_avoid="Direct unguarded write",
+            because="Prevents partial reads and WinError 5",
+            source_refs=[self.entries["e1"]["id"], self.entries["e3"]["id"]],
+            stack_tags=["python", "windows"],
+            concept_tags=["file_locking", "atomic_io"],
+            path_patterns=["src/cache*.py"],
+        )
+        approve_rule(self.root, r_active["rule_id"], review_note="Verified", home_dir=self.home)
+        propose_rule(
+            self.root,
+            when="Unapproved draft candidate",
+            action_do="Should never appear as active rule in status or advise",
+            because="Draft only",
+            source_refs=[self.entries["e2"]["id"]],
+        )
+
+        # Clean validation has 0 warnings
+        clean_val = validate_rule_journal(self.root)
+        self.assertTrue(clean_val["valid"])
+        self.assertEqual(clean_val["warnings"], [])
+
+        # Tamper persisted evidence on line 1 -> replay still recomputes truth, validate emits evidence_drift warning
+        jpath = rules_path_for(self.root)
+        raw_lines = jpath.read_text(encoding="utf-8").splitlines()
+        first_ev = json.loads(raw_lines[0])
+        first_ev["evidence"]["distinct_tasks"] = 999
+        first_ev["evidence"]["blocking_severity"] = 777
+        raw_lines[0] = json.dumps(first_ev)
+        jpath.write_text("\n".join(raw_lines) + "\n", encoding="utf-8")
+
+        drift_val = validate_rule_journal(self.root)
+        self.assertTrue(drift_val["valid"])
+        self.assertEqual(len(drift_val["warnings"]), 1)
+        self.assertEqual(drift_val["warnings"][0]["code"], "evidence_drift")
+        self.assertEqual(drift_val["warnings"][0]["line"], 1)
+        self.assertIn("distinct_tasks", drift_val["warnings"][0]["fields"])
+        self.assertEqual(get_rule(self.root, r_active["rule_id"])["evidence"]["distinct_tasks"], 2)
+
+        # 2. Seed an exploratory gist in isolated CRSI_HOME
+        add_gist(
+            kind="mental_model",
+            summary="Delayed feedback loops cause oscillation; keep edits small and measure between steps.",
+            concept_tags=["feedback_delay", "small_batch"],
+            epistemic_status="hypothesis",
+            home_dir=self.home,
+        )
+
+        # Without query or --include-gists: active rules shown, candidate hidden, gists not injected
+        st_plain = build_status(self.root, home_dir=self.home, probe=False)
+        self.assertEqual([r["rule_id"] for r in st_plain["active_rules"]], [r_active["rule_id"]])
+        self.assertEqual(st_plain["related_gists"], [])
+        md_plain = render_markdown(st_plain)
+        self.assertIn("## Active Conditional Rules (Verified SIM Provenance)", md_plain)
+        self.assertNotIn("Unapproved draft candidate", md_plain)
+        self.assertNotIn("Related Generalized Gists", md_plain)
+
+        # With --query: both verified active rules and clearly separated Exploratory Gists surface
+        st_q = build_status(
+            self.root,
+            home_dir=self.home,
+            probe=False,
+            query="Why do delayed feedback loops oscillate during file_locking refactors?",
+        )
+        self.assertEqual(len(st_q["related_gists"]), 1)
+        md_q = render_markdown(st_q)
+        self.assertIn("## Related Generalized Gists (Exploratory — Unverified)", md_q)
+        self.assertIn("[Exploratory · mental_model · hypothesis]", md_q)
+
+        # --no-gists (include_gists=False) suppresses gists even with query
+        st_nogist = build_status(
+            self.root,
+            home_dir=self.home,
+            probe=False,
+            query="delayed feedback loops",
+            include_gists=False,
+        )
+        self.assertEqual(st_nogist["related_gists"], [])
+
+        # Tight context budget still obeys hard char ceiling
+        md_tight = render_markdown(st_q, context_budget=250)
+        self.assertLessEqual(len(md_tight), 250 * 4)
+
+        # 3. assess_edit_risk surfaces matched active rule by path_patterns without changing score
+        adv = assess_edit_risk(
+            self.root,
+            targets=["src/cache_writer.py"],
+            rationale="Refactor cache JSON writer",
+            home_dir=self.home,
+            use_ml=False,
+        )
+        self.assertEqual([r["rule_id"] for r in adv["matched_rules"]], [r_active["rule_id"]])
+        self.assertEqual(adv["matched_rules"][0]["source"], "project")
+
 
 if __name__ == "__main__":
     unittest.main()

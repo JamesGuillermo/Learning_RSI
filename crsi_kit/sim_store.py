@@ -1708,9 +1708,13 @@ def _handle_rule_cli(args: argparse.Namespace, ledger_path: Path) -> int:
             if args.as_json:
                 print(json.dumps(report, indent=2, ensure_ascii=False))
             elif report["valid"]:
+                warn_list = report.get("warnings") or []
+                suffix = f", {len(warn_list)} warning(s)" if warn_list else ""
                 print(
-                    f"Rule journal VALID ({report['rule_count']} rule(s), {report['event_count']} event(s))"
+                    f"Rule journal VALID ({report['rule_count']} rule(s), {report['event_count']} event(s){suffix})"
                 )
+                for w in warn_list:
+                    print(f"  WARN line {w['line']} [{w['code']}]: {w['message']}")
             else:
                 print(f"Rule journal INVALID ({len(report['errors'])} error(s)):", file=sys.stderr)
                 for err in report["errors"]:
@@ -1961,6 +1965,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"RISK: {report['risk_level'].upper()} ({report['risk_score']:.2f}) | targets={', '.join(report['targets'])}")
             for reason in report["reasons"]:
                 print(f"  - Reason: {reason}")
+            for rule in report.get("matched_rules") or []:
+                action_bits: list[str] = []
+                if rule.get("action_do"):
+                    action_bits.append(f"Do: {rule['action_do']}")
+                if rule.get("action_avoid"):
+                    action_bits.append(f"Avoid: {rule['action_avoid']}")
+                action_str = " | ".join(action_bits)
+                print(f"  ! Active Rule [{rule['rule_id']} · {rule['source']}]: when {rule['when']} -> {action_str}")
             for rec in report["recommendations"]:
                 print(f"  * Advice: {rec}")
         return 0

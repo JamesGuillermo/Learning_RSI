@@ -700,6 +700,7 @@ def validate_rule_journal(
             "rule_count": 0,
             "status_counts": {},
             "errors": [],
+            "warnings": [],
         }
 
     try:
@@ -715,6 +716,7 @@ def validate_rule_journal(
             "rule_count": 0,
             "status_counts": {},
             "errors": [{"line": lineno, "code": "corrupt_jsonl", "message": str(exc)}],
+            "warnings": [],
         }
 
     if not records:
@@ -726,6 +728,7 @@ def validate_rule_journal(
             "rule_count": 0,
             "status_counts": {},
             "errors": [],
+            "warnings": [],
         }
 
     try:
@@ -739,9 +742,42 @@ def validate_rule_journal(
             "rule_count": 0,
             "status_counts": {},
             "errors": [{"line": 0, "code": "ledger_unavailable", "message": str(exc)}],
+            "warnings": [],
         }
 
     rules, _, errors, _ = _replay_rule_events(records, ledger_by_id, verify_refs=ledger_exists)
+    warnings: list[dict[str, Any]] = []
+    if ledger_exists and not errors:
+        for lineno, event in records:
+            if event.get("event_type") != "rule_proposed":
+                continue
+            persisted_ev = event.get("evidence")
+            if not isinstance(persisted_ev, dict):
+                continue
+            rid = str(event.get("rule_id") or "").strip()
+            s_refs = _dedupe_refs(event.get("source_refs"))
+            sup_refs = _dedupe_refs(event.get("supporting_refs") or s_refs)
+            con_refs = _dedupe_refs(event.get("contradicting_refs"))
+            expected_ev = compute_rule_evidence(sup_refs, con_refs, ledger_by_id)
+            mismatched_keys = [
+                k
+                for k in ("distinct_tasks", "blocking_severity", "max_negative_delta")
+                if persisted_ev.get(k) != expected_ev.get(k)
+            ]
+            if mismatched_keys:
+                warnings.append(
+                    {
+                        "line": lineno,
+                        "code": "evidence_drift",
+                        "rule_id": rid,
+                        "fields": mismatched_keys,
+                        "message": (
+                            f"{rid}: persisted on-disk evidence differs from sim_ledger.json truth "
+                            f"for {', '.join(mismatched_keys)} (replay recomputes authoritative values)."
+                        ),
+                    }
+                )
+
     status_counts: dict[str, int] = {}
     for rule in rules.values():
         st = str(rule.get("status") or "")
@@ -755,6 +791,7 @@ def validate_rule_journal(
         "rule_count": len(rules),
         "status_counts": status_counts,
         "errors": errors,
+        "warnings": warnings,
     }
 
 

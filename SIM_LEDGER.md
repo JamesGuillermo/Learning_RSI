@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T14:04:19+08:00`
-- **Totals:** 80 entries (61 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T14:10:35+08:00`
+- **Totals:** 81 entries (62 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -88,6 +88,7 @@
 | SIM-0078 | `V090_HARDEN_P1_REUSE_VERIFIED_HEAD` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/status.py, tests/test_worktree_and_cache.py` | Export check_head_verification from status.py and add fail-closed --reuse-verified-head option to crsi-run worktree start (skipping redundant full baseline only when working tree is clean, HEAD matches latest Accepted full-verified SIM entry, eval_cmd matches configured/recommended command, and Tier 1 fast pre-flight passes fresh; candidate evaluation always runs full fresh eval) with regression tests. | 3/4 self-eval (full) checks passed (score=0.750) |
 | SIM-0079 | `V090_HARDEN_P1_REUSE_VERIFIED_HEAD` | **Rejected** | 1.000 -> 0.750 | -0.250 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_worktree_and_cache.py` | Make init_ledger truly idempotent (avoid rewriting updated_at in sim_ledger.json/SIM_LEDGER.md on no-op calls so worktree start/abort never dirties clean Git repos), export check_head_verification from status.py, and add fail-closed --reuse-verified-head to crsi-run worktree start with full fallback coverage. | 3/4 self-eval (full) checks passed (score=0.750) |
 | SIM-0080 | `V090_HARDEN_P1_REUSE_VERIFIED_HEAD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_worktree_and_cache.py` | Add ignore_cleanup_errors=True for Windows git-tempdir teardown reliability alongside idempotent init_ledger, exported check_head_verification, and fail-closed --reuse-verified-head on crsi-run worktree start. | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0081 | `V090_HARDEN_P2_PASSIVE_RECALL_AND_DRIFT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/risk_advisor.py, crsi_kit/rule_store.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_v090_rule_store.py` | Wire passive recall of active Conditional Rules (project + global) and clearly labeled Exploratory Generalized Gists (--include-gists / --no-gists, auto on --query) into crsi-status with budget trimming; surface matched active Conditional Rules in crsi-sim advise without altering risk score calibration; emit additive evidence_drift warnings in validate_rule_journal when on-disk evidence disagrees with sim_ledger.json. | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -10,6 +10,7 @@ Scores a planned edit (`low` / `medium` / `high`) BEFORE touching code using:
 
 from __future__ import annotations
 
+from fnmatch import fnmatch
 from pathlib import Path
 import re
 from typing import Any
@@ -81,6 +82,94 @@ def _compact_match(item: dict[str, Any]) -> dict[str, Any]:
         "failure_signatures": item.get("failure_signatures") or [],
         "relevance": item.get("relevance"),
     }
+
+
+def _match_active_conditional_rules(
+    root: Path,
+    targets: list[str],
+    rationale: str,
+    problem_id: str | None,
+    *,
+    include_global: bool,
+    ledger_name: str,
+    home_dir: str | Path | None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Find active project/global Conditional Rules relevant to the planned edit (no score perturbation)."""
+    from crsi_kit.rule_store import (
+        RuleJournalError,
+        global_rules_path,
+        load_global_rules,
+        load_rules,
+        rules_path_for,
+    )
+
+    candidates: list[tuple[str, dict[str, Any]]] = []
+    if rules_path_for(root).is_file():
+        try:
+            for r in load_rules(root, status="active", ledger_name=ledger_name):
+                candidates.append(("project", r))
+        except (OSError, RuleJournalError):
+            pass
+    if include_global and global_rules_path(home_dir).is_file():
+        try:
+            for r in load_global_rules(home_dir=home_dir):
+                candidates.append(("global", r))
+        except (OSError, RuleJournalError):
+            pass
+
+    if not candidates:
+        return []
+
+    query_blob = " ".join(p for p in (problem_id, " ".join(targets), rationale) if p).lower()
+    q_toks = {t for t in re.findall(r"[a-z0-9_]{4,}", query_blob)}
+    scored: list[tuple[int, int, dict[str, Any]]] = []
+    seen_ids: set[str] = set()
+
+    for src, rule in candidates:
+        rid = str(rule.get("rule_id") or "")
+        dedup_key = f"{src}:{rid}" if src == "global" else rid
+        if rid in seen_ids or dedup_key in seen_ids:
+            continue
+        scope = rule.get("scope") if isinstance(rule.get("scope"), dict) else {}
+        patterns = scope.get("path_patterns") or []
+        path_hits = 0
+        for pat in patterns:
+            pat_norm = str(pat).replace("\\", "/").lstrip("./")
+            if any(fnmatch(t, pat_norm) or fnmatch(Path(t).name, pat_norm) for t in targets):
+                path_hits += 1
+        rule_blob = " ".join(
+            [
+                str(rule.get("when", "")),
+                str(rule.get("action_do", "")),
+                str(rule.get("action_avoid", "")),
+                " ".join(scope.get("concept_tags") or []),
+                " ".join(scope.get("stack_tags") or []),
+            ]
+        ).lower()
+        r_toks = {t for t in re.findall(r"[a-z0-9_]{4,}", rule_blob)}
+        kw_hits = len(q_toks & r_toks)
+        relevance = path_hits * 3 + kw_hits
+        if relevance <= 0:
+            continue
+        seen_ids.add(rid)
+        scored.append(
+            (
+                relevance,
+                1 if src == "project" else 0,
+                {
+                    "source": src,
+                    "rule_id": rid,
+                    "when": rule.get("when", ""),
+                    "action_do": rule.get("action_do", ""),
+                    "action_avoid": rule.get("action_avoid", ""),
+                    "source_refs": list(rule.get("source_refs") or []),
+                },
+            )
+        )
+
+    scored.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    return [row[2] for row in scored[:limit]]
 
 
 def assess_edit_risk(
@@ -267,6 +356,16 @@ def assess_edit_risk(
         else:
             recommendations.append("Run a fast pre-flight check (`--fast-eval-cmd`) and inspect diffs closely before accepting.")
 
+    matched_rules = _match_active_conditional_rules(
+        root,
+        norm_targets,
+        clean_rationale,
+        clean_pid,
+        include_global=include_global,
+        ledger_name=ledger_name,
+        home_dir=home_dir,
+    )
+
     return {
         "risk_score": final_score,
         "risk_level": level,
@@ -278,6 +377,7 @@ def assess_edit_risk(
         "recommendations": recommendations,
         "matched_rejections": matched_rejections,
         "matched_acceptances": matched_acceptances,
+        "matched_rules": matched_rules,
         "ml_signal": ml_signal,
     }
 
