@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T14:17:20+08:00",
+  "updated_at": "2026-12-06T14:36:37+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2781,6 +2781,42 @@
       "files_changed": 24,
       "lines_added": 598,
       "lines_removed": 30,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0083",
+      "timestamp": "2026-12-06T14:36:37+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_ROADMAP_AGENT_QA_RECORD",
+      "stack_tags": [
+        "docs",
+        "release"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/00_MASTER_ROADMAP.md",
+      "rationale": "Update docs/plans/00_MASTER_ROADMAP.md with the v0.9.0 independent automated agent QA results (record_kind=independent_agent_qa), key hardening insights, 6-gist vs 66-gist stressed recall baseline, and explicit notice that human trials remain pending.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) and privacy hygiene stays green",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 197169,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 25,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
