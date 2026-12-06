@@ -10,6 +10,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.git_isolation import create_worktree_session, evaluate_worktree_session
 from crsi_kit.loop_runner import (
     _capture_evaluator_hashes,
@@ -42,7 +47,7 @@ def _load_record_trial_module():
     return mod
 
 
-class TestV084TestClosureAndTrials(unittest.TestCase):
+class TestV084TestClosureAndTrials(IsolatedCRSITestCase):
     def test_automatic_test_helper_and_fixture_closure_without_protected_paths(self) -> None:
         """Test files importing scripts/oracle.py -> scripts/sub_oracle.py -> fixtures/policy.json are auto-protected."""
         if not shutil.which("git"):

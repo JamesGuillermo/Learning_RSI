@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.sim_store import (
     append_entry,
@@ -17,7 +22,7 @@ from crsi_kit.sim_store import (
 )
 
 
-class TestRiskMlAndHarness(unittest.TestCase):
+class TestRiskMlAndHarness(IsolatedCRSITestCase):
     def test_v060_phase1_sim_vs_no_sim_benchmark(self) -> None:
         from examples.sim_ab_benchmark.run_ab_benchmark import run_benchmark
 

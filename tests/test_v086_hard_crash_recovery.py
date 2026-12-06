@@ -11,6 +11,11 @@ import sys
 import tempfile
 import time
 import unittest
+
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
 from unittest import mock
 
 from crsi_kit.controller_store import (
@@ -106,7 +111,7 @@ def _write_mutating_blocking_eval(eval_script: Path, new_content: str) -> None:
     )
 
 
-class TestV086HardCrashRecovery(unittest.TestCase):
+class TestV086HardCrashRecovery(IsolatedCRSITestCase):
     def test_1_forced_process_termination_during_baseline_recovers_exact_hash(self) -> None:
         """Forced kill (TerminateProcess / SIGKILL) mid-baseline leaves durable HMAC backups that restore exact SHA-256."""
         with tempfile.TemporaryDirectory() as tmp:

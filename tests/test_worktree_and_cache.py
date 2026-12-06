@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.loop_runner import (
     abort_snapshot,
@@ -26,7 +31,7 @@ from crsi_kit.stack_detector import recommend_eval_command
 from crsi_kit.workspace_sync import mark_entries_synced
 
 
-class TestWorktreeAndCache(unittest.TestCase):
+class TestWorktreeAndCache(IsolatedCRSITestCase):
     def test_v050_phase1_tiered_validation_short_circuit_and_fast_only_eval(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

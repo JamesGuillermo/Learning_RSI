@@ -12,6 +12,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.controller_store import StateTamperedError
 from crsi_kit.git_isolation import (
     WORKTREE_OWNER_FILENAME,
@@ -42,7 +47,7 @@ def _git_init_commit(repo: Path) -> None:
         subprocess.run(gcmd, cwd=repo, check=True, capture_output=True)
 
 
-class TestV084ControllerAndOwnership(unittest.TestCase):
+class TestV084ControllerAndOwnership(IsolatedCRSITestCase):
     def test_snapshot_state_and_backup_tampering_blocked_and_controller_restores(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

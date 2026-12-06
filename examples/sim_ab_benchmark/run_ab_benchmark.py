@@ -17,19 +17,19 @@ from pathlib import Path
 import sys
 import tempfile
 import time
-from typing import Any, Callable
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from crsi_kit.loop_runner import (
+from crsi_kit.loop_runner import (  # noqa: E402
     evaluate_and_select,
     run_evaluator,
     snapshot_baseline,
 )
-from crsi_kit.memory_index import search_memories
-from crsi_kit.sim_store import check_duplicate_rejection, init_ledger
+from crsi_kit.memory_index import search_memories  # noqa: E402
+from crsi_kit.sim_store import check_duplicate_rejection, init_ledger  # noqa: E402
 
 FAKE_SECRET = "sk-" + ("A" * 24)
 
@@ -414,7 +414,6 @@ def _run_no_sim_arm(tasks: list[BenchmarkTask], root: Path) -> dict[str, Any]:
         task_solved = False
         task_attempts = 0
         task_repeats = 0
-        last_score = baseline_score
 
         for proposals in task.session_proposals:
             if task_solved:
@@ -434,7 +433,6 @@ def _run_no_sim_arm(tasks: list[BenchmarkTask], root: Path) -> dict[str, Any]:
                 target.write_text(prop.content, encoding="utf-8")
                 res = run_evaluator(eval_cmd, repo)
                 full_eval_calls += 1
-                last_score = res.score
                 passed = (res.score >= 1.0 and res.exit_code == 0 and not res.blocking_failures)
                 if passed:
                     task_solved = True

@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.loop_runner import (
     abort_snapshot,
@@ -34,7 +39,7 @@ from crsi_kit.workspace_sync import (
 )
 
 
-class TestUiAndSync(unittest.TestCase):
+class TestUiAndSync(IsolatedCRSITestCase):
     def test_workspace_sync_export_and_mark(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

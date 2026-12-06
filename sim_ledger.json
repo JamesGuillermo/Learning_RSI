@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T14:10:35+08:00",
+  "updated_at": "2026-12-06T14:17:20+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2744,6 +2744,43 @@
       "files_changed": 5,
       "lines_added": 467,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0082",
+      "timestamp": "2026-12-06T14:17:20+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_HARDEN_P3_STRESS_BENCH_HERMETIC_QA",
+      "stack_tags": [
+        "python",
+        "windows",
+        "testing"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "CONTRIBUTING.md, examples/cognitive_transfer_bench/eval_gist_recall.py, examples/cognitive_transfer_bench/gist_recall_stress_60.json, examples/readiness_sim/run_readiness_sim.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/_test_isolation.py, tests/test_core_safety.py, tests/test_init_and_workflows.py, tests/test_memory_and_status.py, tests/test_risk_ml_and_harness.py",
+      "rationale": "Add 60-distractor cross-domain gist recall stress benchmark (gist_recall_stress_60.json + eval_gist_recall.py), add shared IsolatedCRSITestCase across all 17 legacy unit test files for 100% hermetic host ~/.crsi isolation, clear all remaining ruff warnings across examples/readiness_sim and examples/sim_ab_benchmark, add permanent adversarial QA regression suite tests/test_v090_adversarial_qa.py, and document the Pre-Tag Independent QA Gate in CONTRIBUTING.md.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000), ruff passes across entire repo, and unittest leaves host ~/.crsi/lessons.jsonl mtime and ~/.crsi/sessions untouched",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 24 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 152356,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 24,
+      "lines_added": 598,
+      "lines_removed": 30,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

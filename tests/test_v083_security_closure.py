@@ -11,6 +11,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.git_isolation import (
     WORKTREE_STATE_FILENAME,
     _is_link_or_junction,
@@ -36,7 +41,7 @@ def _git_init_commit(repo: Path) -> None:
         subprocess.run(gcmd, cwd=repo, check=True, capture_output=True)
 
 
-class TestV083SecurityClosure(unittest.TestCase):
+class TestV083SecurityClosure(IsolatedCRSITestCase):
     def test_v083_phase1_active_ownership_recursive_deps_and_fail_closed_head_verify(self) -> None:
         """v0.8.3 Phase 1: tampered state pointing to unowned dir, N-hop recursive Python/JS/shell deps, protected_paths, and fail-closed HEAD verification."""
         if not shutil.which("git"):

@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.setup_wizard import (
     get_status,
@@ -25,7 +30,7 @@ from crsi_kit.stack_detector import (
 from crsi_kit.workspace_sync import SHEET_HEADERS
 
 
-class TestInitAndWorkflows(unittest.TestCase):
+class TestInitAndWorkflows(IsolatedCRSITestCase):
     def test_bootstrap_project(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             created = bootstrap_project(tmp, project_name="AnyProject")

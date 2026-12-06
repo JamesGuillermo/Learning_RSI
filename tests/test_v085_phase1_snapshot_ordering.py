@@ -7,6 +7,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
 from unittest.mock import patch
 
 from crsi_kit.controller_store import has_active_controller_session
@@ -24,7 +29,7 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-class TestV085Phase1SnapshotOrdering(unittest.TestCase):
+class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
     def test_a_baseline_evaluator_modifying_or_deleting_target_fails_closed_and_restores(self) -> None:
         """Test A: baseline evaluator mutating or deleting a target fails closed, restores original, and preserves prior snapshot on replace."""
         with tempfile.TemporaryDirectory() as tmp:

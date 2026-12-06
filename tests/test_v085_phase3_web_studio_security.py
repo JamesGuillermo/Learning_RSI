@@ -12,6 +12,11 @@ import sys
 import tempfile
 import threading
 import unittest
+
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
 from urllib.parse import urlencode, urlparse
 
 from crsi_kit.events import emit_event
@@ -71,7 +76,7 @@ def _raw_http_status(host: str, port: int, raw_request: bytes) -> int:
     return int(head.split()[1])
 
 
-class TestV085Phase3WebStudioSecurity(unittest.TestCase):
+class TestV085Phase3WebStudioSecurity(IsolatedCRSITestCase):
     def _make_studio_fixture(self, tmp: str) -> tuple[Path, Path, Path, CRSIStudioServer, threading.Thread]:
         root = Path(tmp)
         proj = root / "SecureStudioApp"

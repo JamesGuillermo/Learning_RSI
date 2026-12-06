@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.loop_runner import (
     abort_snapshot,
@@ -29,7 +34,7 @@ from crsi_kit.workspace_sync import (
 )
 
 
-class TestMemoryAndStatus(unittest.TestCase):
+class TestMemoryAndStatus(IsolatedCRSITestCase):
     def test_phase2_status_handoff_briefing(self) -> None:
         from crsi_kit.status import build_status, render_markdown
 

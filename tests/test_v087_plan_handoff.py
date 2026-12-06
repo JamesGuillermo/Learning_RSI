@@ -10,6 +10,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.plan_store import (
     LOCAL_PLAN_POINTER_REL,
     TRACKED_PLAN_POINTER_REL,
@@ -25,7 +30,7 @@ def _git(cwd: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True, check=True)
 
 
-class TestPlanHandoffAndHeadFreshness(unittest.TestCase):
+class TestPlanHandoffAndHeadFreshness(IsolatedCRSITestCase):
     def test_set_load_local_precedence_and_clear_active_plan(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

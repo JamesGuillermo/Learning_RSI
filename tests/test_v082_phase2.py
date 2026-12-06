@@ -11,6 +11,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.loop_runner import (
     _parse_cache_extra_inputs,
     abort_snapshot,
@@ -27,7 +32,7 @@ from crsi_kit.stack_detector import is_eval_cache_allowed
 from crsi_kit.workspace_sync import import_global_lessons
 
 
-class TestV082Phase2(unittest.TestCase):
+class TestV082Phase2(IsolatedCRSITestCase):
     def test_v082_phase2_atomic_lessons_cache_extra_inputs_opt_out_and_eval_defaults(self) -> None:
         """v0.8.2 Phase 2: atomic mutate_global_lessons, --cache-extra-input invalidation, cache_eval=false, and optional --eval-cmd."""
         with tempfile.TemporaryDirectory() as tmp:

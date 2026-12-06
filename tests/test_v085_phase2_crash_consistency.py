@@ -10,6 +10,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
 from unittest.mock import patch
 
 from crsi_kit.controller_store import (
@@ -60,7 +65,7 @@ def _backup_subdirs(session_dir: Path) -> list[Path]:
     )
 
 
-class TestV085Phase2CrashConsistency(unittest.TestCase):
+class TestV085Phase2CrashConsistency(IsolatedCRSITestCase):
     def test_1_failure_during_external_backup_creation(self) -> None:
         """Boundary 1: failure mid-copy during external backup creation leaves no corrupt state and preserves prior snapshot on replace."""
         with tempfile.TemporaryDirectory() as tmp:

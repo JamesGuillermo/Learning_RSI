@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.risk_advisor import _score_entry_from_prior, calibrate_risk_advisor
 from crsi_kit.sim_store import (
     append_entry,
@@ -21,7 +26,7 @@ from crsi_kit.sim_store import (
 from crsi_kit.workspace_sync import import_global_lessons
 
 
-class TestV081Hardening(unittest.TestCase):
+class TestV081Hardening(IsolatedCRSITestCase):
     def test_v081_phase3_apples_to_apples_holdout_unified_lessons_lock_and_trial_validation(self) -> None:
         """v0.8.1 Phase 3: identical-slice ML vs rule holdout Brier, concurrent global lessons lock, and trial metric validation."""
         with tempfile.TemporaryDirectory() as tmp:

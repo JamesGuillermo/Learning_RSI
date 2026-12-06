@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.git_isolation import (
     WORKTREE_OWNER_FILENAME,
     _remove_worktree,
@@ -23,7 +28,7 @@ from crsi_kit.loop_runner import (
 )
 
 
-class TestV082Hardening(unittest.TestCase):
+class TestV082Hardening(IsolatedCRSITestCase):
     def test_v082_phase1_ownership_marker_deep_eval_deps_and_head_test_verification(self) -> None:
         """v0.8.2 Phase 1: owned-only orphan sweep, package.json/Makefile/AST helper fingerprinting, and --verify-against-head-tests."""
         if not shutil.which("git"):

@@ -25,8 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from crsi_kit.init_project import bootstrap_project
-from crsi_kit.loop_runner import (
+from crsi_kit.init_project import bootstrap_project  # noqa: E402
+from crsi_kit.loop_runner import (  # noqa: E402
     abort_snapshot,
     evaluate_and_select,
     get_snapshot_status,
@@ -35,11 +35,11 @@ from crsi_kit.loop_runner import (
     run_evaluator,
     snapshot_baseline,
 )
-from crsi_kit.profiles import save_profile
-from crsi_kit.sim_store import append_entry, check_duplicate_rejection, init_ledger
-from crsi_kit.stack_detector import recommend_eval_command
-from crsi_kit.status import build_status, render_markdown
-from crsi_kit.workspace_sync import push_sync_bundle
+from crsi_kit.profiles import save_profile  # noqa: E402
+from crsi_kit.sim_store import append_entry, check_duplicate_rejection, init_ledger  # noqa: E402
+from crsi_kit.stack_detector import recommend_eval_command  # noqa: E402
+from crsi_kit.status import build_status, render_markdown  # noqa: E402
+from crsi_kit.workspace_sync import push_sync_bundle  # noqa: E402
 
 # Synthetic tokens built dynamically so open-source privacy hygiene stays 100% clean.
 FAKE_FIREBASE_WEB_KEY = "AIza" + "SyD" + ("E" * 32)

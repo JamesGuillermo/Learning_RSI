@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    from tests._test_isolation import IsolatedCRSITestCase
+except ImportError:
+    from _test_isolation import IsolatedCRSITestCase
+
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.loop_runner import (
     abort_snapshot,
@@ -28,7 +33,7 @@ from crsi_kit.sim_store import (
 )
 
 
-class TestCoreSafety(unittest.TestCase):
+class TestCoreSafety(IsolatedCRSITestCase):
     def test_init_append_and_duplicate_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
