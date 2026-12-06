@@ -2582,6 +2582,11 @@ def _build_cli() -> argparse.ArgumentParser:
     p_wt_start.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS)
     p_wt_start.add_argument("--fast-timeout", type=int, default=DEFAULT_FAST_TIMEOUT_SECONDS)
     p_wt_start.add_argument("--replace", action="store_true", help="Replace an existing active worktree session")
+    p_wt_start.add_argument(
+        "--reuse-verified-head",
+        action="store_true",
+        help="Skip redundant full baseline eval when clean HEAD matches the latest Accepted full-verified SIM commit",
+    )
 
     wt_sub.add_parser("status", help="Show active Git worktree session status")
     p_wt_abort = wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
@@ -2703,6 +2708,7 @@ def main(argv: list[str] | None = None) -> int:
                 timeout=args.timeout,
                 fast_timeout=args.fast_timeout,
                 replace=args.replace,
+                reuse_verified_head=args.reuse_verified_head,
                 controller_dir=ctrl_dir,
             )
             printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}

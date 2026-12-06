@@ -645,6 +645,63 @@ def abort_worktree_session(
     return {"aborted": True, "session_id": state.get("session_id"), "worktree_removed": not wt_path.exists()}
 
 
+def _try_reuse_verified_head_baseline(
+    root: Path,
+    eval_cmd: str,
+    fast_baseline: Any,
+    *,
+    pre_head_verification: dict[str, Any],
+) -> tuple[Any, str | None, str | None]:
+    """Fail-closed check allowing worktree start to reuse verified clean HEAD baseline.
+
+    Returns `(reused_eval_result, verified_sim_id, fallback_reason)`.
+    Only succeeds when:
+      1. Main working tree had zero staged/unstaged/untracked changes before worktree creation,
+      2. HEAD matches the exact commit of the latest Accepted full-eval SIM entry (>=1.0, 0 blocking),
+      3. Requested eval_cmd matches [tool.crsi] eval_cmd or stack_detector recommendation,
+      4. Any provided fast pre-flight command ran fresh and passed cleanly.
+    """
+    if not pre_head_verification.get("verified"):
+        return None, None, str(pre_head_verification.get("reason") or "head_not_verified")
+
+    from crsi_kit.loop_runner import EvalResult
+    from crsi_kit.stack_detector import detect_stacks, load_project_eval_config, recommend_eval_command
+
+    norm_req = " ".join(str(eval_cmd or "").split())
+    allowed: set[str] = set()
+    cfg = load_project_eval_config(root)
+    if cfg.get("eval_cmd"):
+        allowed.add(" ".join(str(cfg["eval_cmd"]).split()))
+    rec = recommend_eval_command(root, detect_stacks(root))
+    if rec:
+        allowed.add(" ".join(str(rec).split()))
+    if not norm_req or norm_req not in allowed:
+        return None, None, "eval_cmd_mismatch"
+
+    if fast_baseline is not None:
+        if (
+            int(fast_baseline.exit_code) != 0
+            or float(fast_baseline.score) < 1.0
+            or bool(fast_baseline.blocking_failures)
+        ):
+            return None, None, "fast_preflight_failed"
+
+    sim_id = str(pre_head_verification.get("sim_id") or "")
+    head_short = str(pre_head_verification.get("head_sha") or "")
+    observed = str(pre_head_verification.get("observed") or "verified clean")
+    reused = EvalResult(
+        score=float(pre_head_verification.get("score", 1.0)),
+        exit_code=0,
+        summary=f"Reused verified HEAD {head_short} baseline ({sim_id}: {observed})",
+        stdout="",
+        stderr="",
+        blocking_failures=[],
+        failure_signatures=[],
+        duration_ms=0,
+    )
+    return reused, sim_id, None
+
+
 def create_worktree_session(
     project_dir: str | Path,
     eval_cmd: str,
@@ -653,6 +710,7 @@ def create_worktree_session(
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
     fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
     replace: bool = False,
+    reuse_verified_head: bool = False,
     controller_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Create an isolated detached Git worktree and capture baseline evaluation inside it."""
@@ -687,6 +745,12 @@ def create_worktree_session(
                     raise_on_unowned=True,
                     controller_dir=controller_dir,
                 )
+
+    pre_head_verification: dict[str, Any] = {}
+    if reuse_verified_head:
+        from crsi_kit.status import check_head_verification
+
+        pre_head_verification = check_head_verification(root)
 
     init_ledger(root)
     session_id = f"wt_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{secrets.token_hex(3)}"
@@ -735,7 +799,25 @@ def create_worktree_session(
             if clean_fast_cmd
             else None
         )
-        baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
+        baseline_reused = False
+        baseline_verified_sim_id: str | None = None
+        baseline_reuse_fallback: str | None = None
+        if reuse_verified_head:
+            reused_res, verified_sid, fallback_reason = _try_reuse_verified_head_baseline(
+                root,
+                eval_cmd,
+                fast_baseline,
+                pre_head_verification=pre_head_verification,
+            )
+            if reused_res is not None:
+                baseline = reused_res
+                baseline_reused = True
+                baseline_verified_sim_id = verified_sid
+            else:
+                baseline_reuse_fallback = fallback_reason
+                baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
+        else:
+            baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
 
         state = {
             "created_at": _now_iso(),
@@ -749,6 +831,9 @@ def create_worktree_session(
             "baseline_score": baseline.score,
             "baseline_summary": baseline.summary,
             "baseline_exit_code": baseline.exit_code,
+            "baseline_reused_verified_head": baseline_reused,
+            "baseline_verified_sim_id": baseline_verified_sim_id,
+            "baseline_reuse_fallback_reason": baseline_reuse_fallback,
             "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
             "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
             "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],

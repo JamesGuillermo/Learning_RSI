@@ -628,6 +628,166 @@ class TestWorktreeAndCache(unittest.TestCase):
             self.assertFalse((main_proj / "nested" / "brand_new.py").exists())
             self.assertFalse((main_proj / "nested").exists())
 
+    def test_v090_worktree_reuse_verified_head_fail_closed(self) -> None:
+        """Fail-closed --reuse-verified-head skips redundant full baseline only on clean verified HEAD."""
+        from contextlib import redirect_stdout
+        import io
+
+        from crsi_kit.git_isolation import (
+            abort_worktree_session,
+            create_worktree_session,
+            evaluate_worktree_session,
+        )
+        from crsi_kit.loop_runner import main as run_main
+        from crsi_kit.sim_store import append_entry, init_ledger
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            repo = root / "VerifiedHeadRepo"
+            ctrl_dir = root / "ctrl"
+            repo.mkdir()
+            ctrl_dir.mkdir()
+            subprocess.run(["git", "init"], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "qa@example.com"], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "QA User"], cwd=str(repo), check=True, capture_output=True)
+
+            full_counter = root / "full_runs.txt"
+            fast_counter = root / "fast_runs.txt"
+            full_counter.write_text("0", encoding="utf-8")
+            fast_counter.write_text("0", encoding="utf-8")
+
+            (repo / ".gitignore").write_text(
+                ".crsi_worktrees/\n.crsi_worktree_state.json\n.crsi_events.jsonl\n.crsi_ledger.lock\n"
+                ".crsi_index.sqlite*\n.crsi_index.lock\n__pycache__/\n",
+                encoding="utf-8",
+            )
+            (repo / "app.py").write_text("VAL = 1\n", encoding="utf-8")
+            (repo / "eval_suite").mkdir()
+            (repo / "eval_suite" / "eval.py").write_text(
+                "import json, pathlib, sys\n"
+                "is_fast = '--fast-only' in sys.argv\n"
+                f"cf = pathlib.Path({str(fast_counter)!r}) if is_fast else pathlib.Path({str(full_counter)!r})\n"
+                "cf.write_text(str(int(cf.read_text(encoding='utf-8')) + 1), encoding='utf-8')\n"
+                "text = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "ok = 'BAD' not in text\n"
+                "print(json.dumps({'score': 1.0 if ok else 0.0, 'summary': 'ok' if ok else 'bad'}))\n"
+                "raise SystemExit(0 if ok else 1)\n",
+                encoding="utf-8",
+            )
+            py_posix = sys.executable.replace("\\", "/")
+            full_cmd = f'"{py_posix}" eval_suite/eval.py'
+            fast_cmd = f'"{py_posix}" eval_suite/eval.py --fast-only'
+            (repo / "pyproject.toml").write_text(
+                f'[tool.crsi]\neval_cmd = "{full_cmd.replace(chr(34), chr(92) + chr(34))}"\n'
+                f'fast_eval_cmd = "{fast_cmd.replace(chr(34), chr(92) + chr(34))}"\n',
+                encoding="utf-8",
+            )
+
+            # Seed an Accepted full-verified SIM entry committed at HEAD
+            lp = init_ledger(repo, project_name="VerifiedHeadRepo", stacks=["python"])
+            append_entry(
+                lp,
+                {
+                    "problem_id": "SEED_OK",
+                    "model": "TestModel",
+                    "context": "Seed verified HEAD",
+                    "target": "app.py",
+                    "rationale": "Verified clean HEAD commit",
+                    "predicted_outcome": "1.0",
+                    "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+                    "baseline_score": 1.0,
+                    "candidate_score": 1.0,
+                    "score_delta": 0.0,
+                    "verdict": "Accepted",
+                    "eval_exit_code": 0,
+                    "blocking_failures": [],
+                    "failure_signatures": [],
+                },
+            )
+            subprocess.run(["git", "add", "."], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "Verified HEAD (SIM-0001)"], cwd=str(repo), check=True, capture_output=True)
+
+            # 1. Clean verified HEAD + matching eval_cmd -> skips full baseline, STILL runs fast pre-flight!
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = run_main(
+                    [
+                        "--project-dir",
+                        str(repo),
+                        "--controller-dir",
+                        str(ctrl_dir),
+                        "worktree",
+                        "start",
+                        "--reuse-verified-head",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            st = json.loads(buf.getvalue())
+            self.assertTrue(st["baseline_reused_verified_head"])
+            self.assertEqual(st["baseline_verified_sim_id"], "SIM-0001")
+            self.assertIsNone(st["baseline_reuse_fallback_reason"])
+            self.assertEqual(int(full_counter.read_text(encoding="utf-8")), 0)
+            self.assertEqual(int(fast_counter.read_text(encoding="utf-8")), 1)
+
+            # Candidate evaluation MUST still execute full fresh eval!
+            wt_path = Path(st["worktree_path"])
+            (wt_path / "app.py").write_text("VAL = 2\n", encoding="utf-8")
+            ev_res = evaluate_worktree_session(
+                repo,
+                problem_id="CAND_FRESH",
+                model="TestModel",
+                rationale="Bump VAL to 2",
+                predicted_outcome="Score 1.0",
+                global_log=False,
+                controller_dir=ctrl_dir,
+            )
+            self.assertEqual(ev_res["verdict"], "Accepted")
+            self.assertEqual(int(full_counter.read_text(encoding="utf-8")), 1)
+
+            # Re-commit promoted change + SIM entry so HEAD is verified clean again
+            subprocess.run(["git", "add", "."], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-m", "Promote CAND_FRESH"], cwd=str(repo), check=True, capture_output=True)
+
+            # 2. Mismatched eval_cmd -> fail-closed fallback runs full baseline
+            other_cmd = f'"{py_posix}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
+            st_mismatch = create_worktree_session(
+                repo,
+                other_cmd,
+                reuse_verified_head=True,
+                controller_dir=ctrl_dir,
+            )
+            self.assertFalse(st_mismatch["baseline_reused_verified_head"])
+            self.assertEqual(st_mismatch["baseline_reuse_fallback_reason"], "eval_cmd_mismatch")
+            abort_worktree_session(repo, controller_dir=ctrl_dir)
+
+            # 3. Failing fast pre-flight -> fail-closed fallback runs full baseline
+            bad_fast = f'"{py_posix}" -c "import json; print(json.dumps({{\'score\': 0.0}})); raise SystemExit(1)"'
+            st_fast_fail = create_worktree_session(
+                repo,
+                full_cmd,
+                fast_eval_cmd=bad_fast,
+                reuse_verified_head=True,
+                controller_dir=ctrl_dir,
+            )
+            self.assertFalse(st_fast_fail["baseline_reused_verified_head"])
+            self.assertEqual(st_fast_fail["baseline_reuse_fallback_reason"], "fast_preflight_failed")
+            self.assertEqual(int(full_counter.read_text(encoding="utf-8")), 2)
+            abort_worktree_session(repo, controller_dir=ctrl_dir)
+
+            # 4. Dirty untracked file -> fail-closed fallback runs full baseline
+            (repo / "stray.txt").write_text("dirty\n", encoding="utf-8")
+            st_dirty = create_worktree_session(
+                repo,
+                full_cmd,
+                fast_eval_cmd=fast_cmd,
+                reuse_verified_head=True,
+                controller_dir=ctrl_dir,
+            )
+            self.assertFalse(st_dirty["baseline_reused_verified_head"])
+            self.assertEqual(st_dirty["baseline_reuse_fallback_reason"], "dirty_working_tree")
+            self.assertEqual(int(full_counter.read_text(encoding="utf-8")), 3)
+            abort_worktree_session(repo, controller_dir=ctrl_dir)
+
 
 if __name__ == "__main__":
     unittest.main()

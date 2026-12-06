@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T13:21:40+08:00",
+  "updated_at": "2026-12-06T14:04:19+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2592,6 +2592,121 @@
       "files_changed": 10,
       "lines_added": 239,
       "lines_removed": 14,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0078",
+      "timestamp": "2026-12-06T13:41:57+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_HARDEN_P1_REUSE_VERIFIED_HEAD",
+      "stack_tags": [
+        "python",
+        "windows",
+        "performance"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/status.py, tests/test_worktree_and_cache.py",
+      "rationale": "Export check_head_verification from status.py and add fail-closed --reuse-verified-head option to crsi-run worktree start (skipping redundant full baseline only when working tree is clean, HEAD matches latest Accepted full-verified SIM entry, eval_cmd matches configured/recommended command, and Tier 1 fast pre-flight passes fresh; candidate evaluation always runs full fresh eval) with regression tests.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) and clean verified HEAD worktree start cuts redundant baseline runtime without weakening candidate safety",
+      "observed_outcome": "3/4 self-eval (full) checks passed (score=0.750)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.75,
+      "score_delta": -0.25,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 200698,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 4,
+      "lines_added": 263,
+      "lines_removed": 1,
+      "failure_signatures": [
+        "unit_tests: exit=1 (142.0s): Ran 143 tests in 140.569s |  | FAILED (failures=1)"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0079",
+      "timestamp": "2026-12-06T13:55:25+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_HARDEN_P1_REUSE_VERIFIED_HEAD",
+      "stack_tags": [
+        "python",
+        "windows",
+        "performance"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_worktree_and_cache.py",
+      "rationale": "Make init_ledger truly idempotent (avoid rewriting updated_at in sim_ledger.json/SIM_LEDGER.md on no-op calls so worktree start/abort never dirties clean Git repos), export check_head_verification from status.py, and add fail-closed --reuse-verified-head to crsi-run worktree start with full fallback coverage.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000), resolving SIM-0078 with zero dirty-ledger side effects",
+      "observed_outcome": "3/4 self-eval (full) checks passed (score=0.750)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.75,
+      "score_delta": -0.25,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 146545,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 271,
+      "lines_removed": 4,
+      "failure_signatures": [
+        "unit_tests: exit=1 (104.2s): Ran 143 tests in 103.399s |  | FAILED (errors=1)"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0080",
+      "timestamp": "2026-12-06T14:04:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_HARDEN_P1_REUSE_VERIFIED_HEAD",
+      "stack_tags": [
+        "python",
+        "windows",
+        "performance"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_kit/status.py, tests/test_worktree_and_cache.py",
+      "rationale": "Add ignore_cleanup_errors=True for Windows git-tempdir teardown reliability alongside idempotent init_ledger, exported check_head_verification, and fail-closed --reuse-verified-head on crsi-run worktree start.",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) cleanly resolving SIM-0078 and SIM-0079",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 176667,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 271,
+      "lines_removed": 4,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

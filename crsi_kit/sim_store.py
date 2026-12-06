@@ -615,10 +615,15 @@ def init_ledger(
     with file_lock(ledger_path.with_name(LEDGER_LOCK_FILENAME)):
         if ledger_path.exists() and not force:
             data = load_ledger(ledger_path)
+            changed = False
             if stacks:
-                merged_stacks = _normalize_tags([*(data.get("stacks") or []), *stacks])
-                data["stacks"] = merged_stacks
-            save_ledger(ledger_path, data, sync_markdown=True)
+                old_stacks = list(data.get("stacks") or [])
+                merged_stacks = _normalize_tags([*old_stacks, *stacks])
+                if merged_stacks != old_stacks:
+                    data["stacks"] = merged_stacks
+                    changed = True
+            if changed or not _markdown_path_for(ledger_path).exists():
+                save_ledger(ledger_path, data, sync_markdown=True)
             return ledger_path
         data = _default_ledger(project_name or root.resolve().name, stacks=stacks)
         return save_ledger(ledger_path, data, sync_markdown=True)

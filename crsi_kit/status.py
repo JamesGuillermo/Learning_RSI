@@ -217,6 +217,17 @@ def _head_verification_status(
     }
 
 
+def check_head_verification(
+    project_dir: str | Path = ".",
+    *,
+    ledger_name: str = LEDGER_FILENAME,
+) -> dict[str, Any]:
+    """Return conservative HEAD verification freshness status for a project root."""
+    root = Path(project_dir).resolve()
+    git_root = _find_git_root(root)
+    return _head_verification_status(root, git_root, root / ledger_name)
+
+
 def _read_environment_notes(home: Path, project_root: Path | None = None) -> dict[str, Any]:
     path = home / ENVIRONMENT_NOTES_REL
     restricted = False
