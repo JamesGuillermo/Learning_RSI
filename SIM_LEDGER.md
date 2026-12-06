@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T10:43:07+08:00`
-- **Totals:** 69 entries (52 Accepted, 14 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-06T10:55:31+08:00`
+- **Totals:** 70 entries (53 Accepted, 14 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -77,6 +77,7 @@
 | SIM-0067 | `V087_PHASE22_TRANSFER_BENCH_HARNESS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.gitignore, examples/cognitive_transfer_bench/README.md, examples/cognitive_transfer_bench/gist_recall_6.json, examples/cognitive_transfer_bench/prepare_bench.py, examples/cognitive_transfer_bench/record_bench.py, examples/cognitive_transfer_bench/run_oracle.py, examples/cognitive_transfer_bench/tasks_spec.py, tests/test_hygiene.py, tests/test_v087_transfer_bench.py` | Implement isolated examples/cognitive_transfer_bench (transfer_engineering_12 with 6 Source + 4 Positive Transfer + 2 Exception tasks, gist_recall_6.json, external run_oracle.py, contaminant-free prepare_bench.py, nullable-telemetry record_bench.py), ignore bench_runs.jsonl in .gitignore and test_hygiene.py, and add tests/test_v087_transfer_bench.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0068 | `V087_PHASE23_BENCH_TOML_AND_SPECS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `examples/cognitive_transfer_bench/prepare_bench.py, examples/cognitive_transfer_bench/tasks_spec.py` | Use json.dumps(eval_cmd) in prepare_bench._write_pyproject for valid TOML on Windows paths with spaces and tighten held-out TASKS.md specs so tasks state realistic functional contracts without spoiling edge-case traps | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0069 | `V087_PHASE23_BASELINE_57CHECK_RELEASE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, examples/cognitive_transfer_bench/RESULTS.md, examples/cognitive_transfer_bench/prepare_bench.py, examples/readiness_sim/run_readiness_sim.py, pyproject.toml` | Publish honest Condition A vs B pilot baseline and offline BM25/gist retrieval diagnostics in examples/cognitive_transfer_bench/RESULTS.md, add Windows read-only .git rmtree handling in prepare_bench.py, expand readiness simulator to 57 checks, advance ACTIVE_PLAN.json to Plan 03 Phase 3.0, and bump version and docs to v0.8.7 | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0070 | `V090_PLAN03_HANDOFF_DOC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md` | Add git-tracked docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md covering Verified Conditional Rules (crsi_rules.jsonl) and Generalized Conversational Gists (/.crsi/gists.jsonl) and point ACTIVE_PLAN.json directly to Phase 3.0 for zero-waste cross-window handoff | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

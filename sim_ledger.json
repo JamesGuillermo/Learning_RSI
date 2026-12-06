@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T10:43:07+08:00",
+  "updated_at": "2026-12-06T10:55:31+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -2303,6 +2303,41 @@
       "files_changed": 10,
       "lines_added": 221,
       "lines_removed": 23,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0070",
+      "timestamp": "2026-12-06T10:55:31+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V090_PLAN03_HANDOFF_DOC",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
+      "rationale": "Add git-tracked docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md covering Verified Conditional Rules (crsi_rules.jsonl) and Generalized Conversational Gists (/.crsi/gists.jsonl) and point ACTIVE_PLAN.json directly to Phase 3.0 for zero-waste cross-window handoff",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) with zero hygiene leaks",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 107512,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 164,
+      "lines_removed": 5,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

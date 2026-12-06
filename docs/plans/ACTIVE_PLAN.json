@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
-  "plan_path": "docs/plans/00_MASTER_ROADMAP.md",
+  "plan_path": "docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md",
   "current_phase": "3.0",
-  "phase_title": "Plan 03 - Cognitive Memory Architecture Spec (Verified Rules + Generalized Chat Gists)",
+  "phase_title": "Concise Architecture & Scientific Boundaries Spec (Verified Rules + Generalized Chat Gists)",
   "status": "pending",
-  "notes": "Plan 02 (v0.8.7) COMPLETE: zero-loss crsi-sim upgrade, cross-window Active Plan + HEAD freshness, transfer_engineering_12 + gist_recall_6 benchmark, and Condition A vs B baseline published. Next: author Plan 03 Phase 3.0 architecture spec.",
-  "updated_at": "2026-12-06T10:40:00+08:00"
+  "notes": "Plan 02 (v0.8.7) COMPLETE & pushed. Open docs/plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md and execute Phase 3.0 first (review architecture spec before writing Phase 3.1 code).",
+  "updated_at": "2026-12-06T10:53:00+08:00"
 }
