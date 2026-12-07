@@ -90,8 +90,6 @@
 
 ## Phase 5 — Guided Side-by-Side Human Proof (`v0.9.2` Go/No-Go Gate Before Plan 05)
 
-> **WIP Status (`2026-12-08`, NOT YET HUMAN-VERIFIED):** Phases `1`–`4` are complete and an automated `pilot_subagent` dry-run (`PILOT-N2-20261207`, `C_first`, Arm B `10/10` vs Arm C `9/10`, strictly separate from `human_trial`) is logged in `examples/real_transfer_trial/RESULTS.md`. **This `v0.9.2` branch is NOT yet verified or finished by the human tester** — `5.1`–`5.4` remain `[ ]` pending the creator's live human trial, and no `v0.9.2` tag has been created.
-
 **Goal:** Run 1 simple, guided, honest side-by-side human comparison (With CRSI vs. Without CRSI) and inspect the real dataset on the new Executive Dashboard before deciding on **Plan 05 (System-1 / Jev fast decision layer)**.
 
 ### Checklist
@@ -99,3 +97,71 @@
 - [ ] **5.2 Review Executive Dashboard & exported CSV dataset** together.
 - [ ] **5.3 Record honest `human_trial` entry** in `examples/real_transfer_trial/RESULTS.md` (win, tie, or loss — zero sugar-coating).
 - [ ] **5.4 Go/No-Go Decision on `v0.9.2` Tag & Plan 05 (System-1 / Jev):** Decide whether to tag `v0.9.2` and whether a System-1 decision layer is justified by the real data.
+
+---
+
+## Scientific Proof & Measurement Framework (Concluding Standard for Phase 5 & Beyond)
+
+> **Why this section exists:** Saying an agent is "getting smarter" is meaningless unless we separate **Improving**, **Learning**, and **Understanding** using peer-reviewed, open-source industry standards — and verify every claim against a human-audited ground truth (preventing Goodhart's Law / benchmark gaming).
+
+### 1. Three Distinct Constructs — Formulas, Industry Standards, and What They Prove
+
+#### A. Is the Agent **Improving**? *(Task Capability, Reliability & Cost Efficiency)*
+An agent is **improving** only if it solves more real, human-verified tasks reliably without regressions and at equal or lower resource cost.
+
+| Metric | Exact Formula | Industry / Research Standard | How `crsi-kit` Measures It & Why It Matters |
+| :--- | :--- | :--- | :--- |
+| **Resolved Rate / Code Acceptance Rate** | $\text{AR}_{\text{code}} = \frac{N_{\text{accepted,code}}}{N_{\text{accepted,code}} + N_{\text{rejected,code}}}$ | **SWE-bench / SWE-bench Verified** (Jimenez et al., ICLR 2024, `arXiv:2310.06770`; 500 human-audited solvable tasks) | `crsi-sim metrics --json` isolates `code_acceptance_rate` from `docs` edits so doc updates never inflate code capability. |
+| **Unbiased $\text{pass@k}$** | $\text{pass@k} = \mathbb{E}\!\left[1 - \frac{\binom{n-c}{k}}{\binom{n}{k}}\right]$ | **Codex / HumanEval** (Chen et al., 2021, `arXiv:2107.03374`) | Measures peak capability across $k$ attempts on executable unit tests rather than surface string similarity. |
+| **Consistency ($\text{pass}^k$)** | $\text{pass}^k = \left(\frac{c}{n}\right)^k$ (or exact fraction passing all $k$ consecutive trials) | **$\tau$-bench** (Yao et al., 2024, `arXiv:2406.12045`, Sierra) | Proves production reliability: an agent that passes once by luck ($\text{pass@1}$) but fails on retries has low $\text{pass}^k$. |
+| **Post-Hoc Fix & Regression Rate** | $\text{PFR} = \frac{N_{\text{post\_hoc\_fix}}}{N_{\text{accepted,code}}}$, $\text{RR} = \frac{N_{\text{unreverted\_regressions}}}{N_{\text{accepted}}}$ | **DORA Change Failure Rate** + `crsi-run` auto-revert gate | `crsi-sim metrics` tracks `post_hoc_fix_count`; `crsi-run` enforces $\text{RR} = 0$ via hard auto-revert on score drop or `blocking_failures`. |
+| **Cost per Verified Change (CPVC)** | $\text{CPVC} = \frac{\text{Total Tokens (or USD, or Wall-Clock s)}}{N_{\text{verified\_accepted\_changes}}}$ | **SWE-bench / Open-Source Agent Leaderboards** (nullable telemetry; never silent `0`) | Tracks whether improvement actually saves budget/time (`tokens_saved_pct`, `validation_seconds`, wall-clock human time). |
+
+#### B. Is the Agent **Learning**? *(Continual Transfer, Non-Repetition & Calibration)*
+An agent is **learning** (not just benefiting from a stronger base model) only if **prior experience measurably changes future behavior** across fresh sessions or model switches — verified by paired **Treatment (Arm B, With SIM)** vs **Control (Arm C, Without SIM)** on byte-identical codebases.
+
+| Metric | Exact Formula | Industry / Research Standard | How `crsi-kit` Measures It & Why It Matters |
+| :--- | :--- | :--- | :--- |
+| **Cross-Session / Cross-Model Transfer Gain ($\Delta_{\text{transfer}}$)** | $\Delta_{\text{transfer}} = \text{Score}_{\text{Arm B (SIM)}} - \text{Score}_{\text{Arm C (No SIM)}}$ | **Paired Controlled A/B Trial** (`PROTOCOL.md`, counterbalanced `B_first` / `C_first`) | Isolates SIM memory as the single independent variable (`code_manifest_sha256` parity + isolated `CRSI_HOME`). |
+| **Forward Transfer (FWT)** | $\text{FWT} = \frac{1}{T-1}\sum_{i=2}^{T} \left(R_{i-1,i} - \bar{b}_i\right)$ | **GEM — Continual Learning** (Lopez-Paz & Ranzato, NeurIPS 2017, `arXiv:1706.08840`) | Measures whether lessons from prior tasks ($1..i-1$) boost performance on new task $i$ over a no-memory baseline $\bar{b}_i$. |
+| **Backward Transfer (BWT / Anti-Forgetting)** | $\text{BWT} = \frac{1}{T-1}\sum_{i=1}^{T-1} \left(R_{T,i} - R_{i,i}\right)$ | **GEM — Continual Learning** (Lopez-Paz & Ranzato, NeurIPS 2017, `arXiv:1706.08840`) | Proves new edits/rules do **not** break previously solved capabilities ($\text{BWT} \ge 0$ = zero catastrophic forgetting). |
+| **Repeat-Failure Avoidance Rate (RFAR)** | $\text{RFAR} = 1 - \frac{N_{\text{repeat\_rejections}}}{N_{\text{opportunities\_to\_repeat}}}$ | **Reflexion** (Shinn et al., NeurIPS 2023, `arXiv:2303.11366`) | Directly proves verbal episodic memory stops agents from retrying known `Rejected` dead-ends (e.g., `PILOT-N1`: `0` vs `2` repeat rejects). |
+| **Risk Calibration (Brier Score & ECE)** | $\text{BS} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2$; $\text{ECE} = \sum_{m=1}^{M}\frac{|B_m|}{N}\lvert\text{acc}(B_m) - \text{conf}(B_m)\rvert$ | **Brier (1950)** & **Guo et al. (ICML 2017, `arXiv:1706.04599`)** | `crsi-sim calibrate` proves whether predicted failure risk matches reality (currently honestly flagged `uncalibrated` so ML stays gated off). |
+
+#### C. Does the Agent Actually **Understand**? *(Generalization, Exception Handling & Causal Model)*
+High scores on a single benchmark can come from **rote memorization / pattern matching** rather than understanding. To prove **understanding**, an agent must pass four falsifiable tests:
+
+| Test of Understanding | Exact Formula / Criterion | Industry / Research Standard | How `crsi-kit` Measures It & Why It Proves Understanding |
+| :--- | :--- | :--- | :--- |
+| **1. Out-of-Distribution (OOD) Transfer** | $\text{OOD\_Gain} = \text{Score}_{\text{new\_repo, SIM}} - \text{Score}_{\text{new\_repo, No SIM}}$ | **Cross-Domain Generalization** (novel filenames, unseen repo structure) | Proves a distilled Gist or Conditional Rule transfers as an abstract concept, not a memorized file path or string. |
+| **2. Exception & Abstention Precision** | $\text{Abstention\_Acc} = \frac{\text{Correct Abstentions on Exception Cases}}{\text{Total Exception / Irrelevant Cases}}$ | **LongMemEval** (Wu et al., ICLR 2025, `arXiv:2410.10813` — 5 memory skills incl. **abstention** & **knowledge updates**) | Proves the agent knows **when NOT to apply a rule** (honoring `RULE-XXXX` `exceptions` and abstaining on irrelevant memory instead of blindly parroting). |
+| **3. Causal Prediction-vs-Observation Alignment** | $\text{POA} = \frac{1}{N}\sum_{i=1}^{N} \mathbb{I}\!\left(\text{sign}(\widehat{\Delta}_i) = \text{sign}(\Delta_i) \land \text{mechanism\_match}_i\right)$ | **Scientific Method / Causal World Model Verification** | Every `crsi-run` logs `Predicted_Outcome` *before* running the evaluator and compares it to `Observed_Outcome`. Accurate pre-edit predictions prove a causal mental model, not blind trial-and-error. |
+| **4. Blind Human Audit (5W1H + Rationale Quality)** | Human scores `0/1/2` on: *(a)* accurate 5W1H pre-build plan, *(b)* non-spaghetti root-cause fix, *(c)* accurate explanation of *why* it works | **SWE-bench Verified** human-audit principle + **Goodhart's Law** defense | Automated unit tests can be gamed; human verification confirms the agent solved the *right* problem for the *right* reason. |
+
+---
+
+### 2. Statistical Discipline for Small-$N$ Human Trials (Phase 5 Protocol)
+
+1. **Counterbalancing:** Alternate `B_first` and `C_first` across paired tasks to eliminate human fatigue or learning-order bias.
+2. **Exact Paired Tests (No Fake $p$-Values on $N=1$):**
+   - For $N=1$–$3$ paired human trials, report **raw paired deltas** (exact Task A vs Task B outcomes, time, bugs, repeat mistakes, stress) honestly as *case evidence* — **never** claim statistical significance from $N=1$.
+   - Once $N \ge 6$ paired tasks accumulate, apply exact **McNemar's test** (binary pass/fail) or **paired Wilcoxon signed-rank test** + **95% bootstrap confidence intervals** on $\Delta_{\text{transfer}}$ and $\text{CPVC}$.
+3. **Strict Provenance Separation:** Never merge `scripted_sim` or `pilot_subagent` runs into the `human_trial` table (`examples/real_transfer_trial/RESULTS.md`).
+
+### 3. Pre-Registered Phase 5 Go/No-Go Decision Rule (Before Tagging `v0.9.2` or Starting Plan 05)
+
+- **Tag `v0.9.2` (GO) if:** Human trial confirms `crsi-kit` is usable without friction, Executive Dashboard (`crsi-ui`) accurately reflects real metrics (`0` misleading KPIs), `eval_suite/eval.py` (`5/5`) + `harness_eval` (`6/6`) stay green, and Task A (With CRSI) shows either **fewer repeat mistakes / lower human stress** or **clear time/verification safety advantage** (honestly logged even if tie/loss).
+- **Unlock Plan 05 (System-1 / Jev Fast Layer) ONLY if:** Real human + ledger data demonstrates that deterministic rules + `crsi-status` retrieval are hitting a concrete bottleneck (e.g., `crsi-sim calibrate` has non-inverted buckets + positive ML holdout recall beating the rule baseline Brier score, OR human latency data proves a fast local triage model is needed). Otherwise, keep **Plan 05 FROZEN** and invest in real-world reliability first.
+
+### 4. Human Fact-Check Verification Checklist (Verify Before Trusting Any Claim)
+
+- [ ] **Citations verified by human:**
+  - Chen et al. (2021), *Evaluating Large Language Models Trained on Code* (`arXiv:2107.03374`) — $\text{pass@k}$.
+  - Jimenez et al. (2024), *SWE-bench* (`arXiv:2310.06770`, ICLR 2024) + *SWE-bench Verified* (500 human-audited tasks).
+  - Yao et al. (2024), *$\tau$-bench* (`arXiv:2406.12045`) — $\text{pass}^k$ multi-trial consistency.
+  - Lopez-Paz & Ranzato (2017), *Gradient Episodic Memory for Continual Learning* (`arXiv:1706.08840`, NeurIPS 2017) — FWT & BWT.
+  - Shinn et al. (2023), *Reflexion* (`arXiv:2303.11366`, NeurIPS 2023) — verbal episodic reflection.
+  - Wu et al. (2024 / ICLR 2025), *LongMemEval* (`arXiv:2410.10813`) — long-term memory + abstention.
+  - Brier (1950) & Guo et al. (2017), *On Calibration of Modern Neural Networks* (`arXiv:1706.04599`, ICML 2017) — Brier Score & ECE.
+- [ ] **Local metrics verified by human:** Inspect `crsi-ui`, `crsi-sim metrics --json`, and `crsi-sim calibrate` directly against `sim_ledger.json`.
+- [ ] **Experimental integrity verified by human:** Confirm `human_trial` rows in `examples/real_transfer_trial/RESULTS.md` come strictly from live human runs, never from `pilot_subagent` or `scripted_sim`.
