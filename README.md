@@ -9,6 +9,7 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
+| **Maintainer / Contributor** | [AGENTS.md](AGENTS.md) | Run `python eval_suite/eval.py --fast-only --card` for a 5-line health card and route every edit through `crsi-run`. |
 | **Upgrading an Older Version / Another PC** | [docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md) | `git pull` + `pip install -e . --no-deps --no-build-isolation`, then `crsi-sim upgrade` (100% zero memory loss, automatic backup). |
 | **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.9.1` dual-layer cognitive memory, unified SQLite v3 retrieval & `crsi-status --global`. |
 

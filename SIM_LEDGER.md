@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T18:42:44+08:00`
-- **Totals:** 93 entries (74 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T18:52:04+08:00`
+- **Totals:** 94 entries (75 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -101,6 +101,7 @@
 | SIM-0091 | `V092_STEP1_HONEST_CALIBRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/risk_advisor.py, tests/test_risk_ml_and_harness.py` | Detect inverted risk buckets, untested high-risk thresholds, and non-beating or zero-recall ML holdout in calibrate_risk_advisor() and surface calibration_status/warnings instead of falsely claiming thresholds are consistent | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0092 | `V092_STEP2_VERIFICATION_AND_RATCHET` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, eval_suite/eval.py, tests/test_v092_verification_gate.py` | Add module-size ratchet and 5-line --card output to eval_suite/eval.py, wire retrieval benchmarks and ruff examples into CI, and add fault-injection verification tests | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0093 | `V092_STEP3_DE_SPAGHETTI_CLI_SPLIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, eval_suite/eval.py` | Extract CLI parsing and handlers from loop_runner.py (-282 lines) and sim_store.py (-865 lines) into thin <=360-line modules (loop_cli.py, sim_cli.py, sim_cli_parser.py, sim_memory_cli.py), re-export main for 100% compatibility, and tighten module-size ratchet caps | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0094 | `V092_STEP4_DOGFOOD_RULES_AND_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, crsi_rules.jsonl` | Dogfood 4 provenance-backed Conditional Rules (RULE-0001..0004 from SIM-0018/0023/0024/0010) in crsi_rules.jsonl and add Maintainer/Contributor quick-start row to README.md | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
