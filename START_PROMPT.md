@@ -37,10 +37,10 @@ Before closing this chat:
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
 ```
 
-## Box 2b — Chat-End Conversation-Gist Distillation & Visual Replay (Works With or Without Git)
+## Box 2b — Chat-End Conversation-Gist Distillation & Visual Replay (Always Active for `Learning_RSI`; Opt-In for Other Users)
 
 ```text
-Before closing this chat (optional — skip if nothing generalizable emerged):
+Before closing any chat on `Learning_RSI` (always active here; opt-in by default in other `crsi-init` projects):
 1. Distill 1–2 abstract mental models, decisions, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
 2. Save in 1 line to `$CRSI_HOME/.crsi/gists.jsonl` (or refine via `gist revise` / `gist reinforce`):
    - `crsi-sim gist add --kind mental_model --summary "<5W1H takeaway>" --concepts tag_one tag_two --open-question "<optional>" --epistemic grounded_note --source-mode chat_distill`

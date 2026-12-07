@@ -19,6 +19,8 @@ This repository develops `crsi-kit` **using `crsi-kit` itself**. Every code, tes
 5. **Privacy & zero-dep invariants:**
    - Base `crsi-kit` stays 100% zero-dependency Python 3.11+ stdlib (`crsi-kit[ml]` is strictly opt-in).
    - Never commit personal paths, emails, API keys, or Drive IDs (`tests/test_hygiene.py` is a hard `blocking_failures` gate).
+6. **Session-End Gist Distillation (Always Active for `Learning_RSI`):**
+   - Before closing any chat on `Learning_RSI`, distill 1–2 abstract mental models, decisions, or open curiosity threads (`<=400` chars, no raw transcripts/private paths) via `crsi-sim gist add --kind ... --source-mode chat_distill` (or `gist revise` / `reinforce`) so the Conversation/Gist Replay log (`crsi-sim gist export --md` / `crsi-ui`) stays live. _(Other projects bootstrapped via `crsi-init` keep Box 2b opt-in by default.)_
 <!-- CRSI-SIM:END -->
 
 <!-- CRSI-LEARNED-RULES:START -->

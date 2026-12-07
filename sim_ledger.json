@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T00:20:54+08:00",
+  "updated_at": "2026-12-08T00:31:52+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3471,6 +3471,40 @@
       "files_changed": 1,
       "lines_added": 68,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0103",
+      "timestamp": "2026-12-08T00:31:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_BOX2B_ALWAYS_ACTIVE_REPO",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI cycle",
+      "target": "AGENTS.md, START_PROMPT.md",
+      "change_category": "docs",
+      "rationale": "Make Box 2b Chat-End Gist Distillation always active for Learning_RSI in AGENTS.md and START_PROMPT.md while keeping it opt-in by default for other users in init_project.py",
+      "predicted_outcome": "5/5 self-eval checks and 6/6 harness_eval checks pass with zero blocking failures",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 41146,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 4,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
