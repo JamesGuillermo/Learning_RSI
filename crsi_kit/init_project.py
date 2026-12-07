@@ -73,8 +73,6 @@ def _render_start_prompt(project_name: str, stacks: list[str], eval_cmd: str) ->
 
 Copy-paste the prompts below whenever starting a new chat, switching AI models, or closing a session on this project.
 
----
-
 ## 0. New Chat / Model-Switch Orientation Ritual (Paste First!)
 
 ```text
@@ -87,30 +85,22 @@ Before doing anything on {project_name} ({stack_str}):
 Do NOT edit any files yet.
 ```
 
----
-
-## 1. Antigravity / VS Code / Cursor (Plan-First + CRSI)
+## 1. Antigravity / VS Code / Cursor (Plan-First 5W1H + CRSI)
 
 ```text
-Project: {project_name}
-Stacks: {stack_str}
-Verification command: {eval_cmd}
+Project: {project_name} | Stacks: {stack_str} | Eval: {eval_cmd}
 
 Operate in two stages using CRSI + Self-Improvement Memory (SIM):
 
-Stage 1 — Plan First (No Code Yet):
-1. Run `crsi-status --query "<task>" --context-budget 800` (or read `sim_ledger.json` / `SIM_LEDGER.md`) to check recent history, open `Rejected` approaches, any pending snapshot/worktree, and local tool notes for `{stack_str}`.
-2. Run `crsi-sim advise --target <files> --rationale "<plan>"` on any risky or sensitive files.
-3. Explain your proposed plan, edge cases, and limitations in plain steps so I can verify if it fits my needs. Do NOT write implementation code until I approve the plan.
+Stage 1 — Plan First + 5W1H Pre-Build Grill Check (No Code Yet):
+1. Run `crsi-status --query "<task>" --context-budget 800` and `crsi-sim advise --target <files> --rationale "<plan>"`.
+2. Clarify **What, Why, Who, Where, When, How, and Done Criteria** in plain steps, and ask clarifying questions on ambiguities or edge cases BEFORE editing. Wait for my approval.
 
 Stage 2 — Build & Verify (After I Approve):
-1. For 1–2 existing files: snapshot before editing (`crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`). For new files or 3+ files: use `crsi-run worktree start --eval-cmd "{eval_cmd}"`.
-2. Make ONE focused change at a time with `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome`.
-3. Never repeat an approach already marked `Rejected` under the same `Problem_ID` or stack unless context changed.
-4. Run `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` (or `crsi-run worktree evaluate ...`) to keep verified changes, auto-revert regressions, and log both Accepted and Rejected runs.
+1. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`. For new files or 3+ files: `crsi-run worktree start --eval-cmd "{eval_cmd}"`.
+2. Make ONE focused change at a time (`Problem_ID`, `Target`, `Rationale`, `Predicted_Outcome`); never repeat a `Rejected` approach under the same `Problem_ID` unless context changed.
+3. Run `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` (or `crsi-run worktree evaluate ...`) to keep verified changes, auto-revert regressions, and log both Accepted and Rejected runs.
 ```
-
----
 
 ## 2. Session-End Checklist (Before Closing Chat)
 
@@ -121,16 +111,14 @@ Before closing this session on {project_name}:
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
 ```
 
----
-
-## 2b. Optional Chat-End Gist Distillation (Works With or Without Git)
+## 2b. Optional Chat-End Gist Distillation & Visual Replay (Works With or Without Git)
 
 ```text
 Before closing this chat (optional — skip if nothing generalizable emerged):
-1. Distill 1–2 abstract mental models, preferences, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
-2. Save or update in my user-wide gist store (`$CRSI_HOME/.crsi/gists.jsonl`):
-   - `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill`
-   - Or refine an existing gist with `crsi-sim gist revise GIST-XXXX ...` / strengthen with `crsi-sim gist reinforce GIST-XXXX`.
+1. Distill 1–2 abstract mental models, decisions, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
+2. Save in 1 line to `$CRSI_HOME/.crsi/gists.jsonl` (or refine via `gist revise` / `gist reinforce`):
+   - `crsi-sim gist add --kind mental_model --summary "<5W1H takeaway>" --concepts tag_one tag_two --open-question "<optional>" --epistemic grounded_note --source-mode chat_distill`
+3. Export a compact visual replay anytime: `crsi-sim gist export --md` or `crsi-sim gist export --csv gists_replay.csv` (or browse in `crsi-ui`).
 ```
 
 ---

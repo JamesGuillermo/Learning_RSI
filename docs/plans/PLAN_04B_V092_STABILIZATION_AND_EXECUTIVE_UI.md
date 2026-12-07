@@ -80,9 +80,9 @@
 **Goal:** Eliminate AI misalignment before coding starts and make end-of-chat conversation logging effortless and token-efficient.
 
 ### Checklist
-- [ ] **4.1 Add 5W1H Pre-Build Grill Check to `START_PROMPT.md`:** Require agents to clarify **What, Why, Who, Where, When, How, and Done Criteria** (asking clarifying questions before editing) in Box 1.
-- [ ] **4.2 Upgrade Box 2b (Chat-End Conversation-Gist Distillation):** Document the compact 1-line `crsi-sim gist add` + `crsi-sim gist export` workflow so humans can review/replay past conversations visually without bloating tokens.
-- [ ] **4.3 Verify `harness_eval` (`6/6`):** Ensure all managed markers and privacy checks stay `100%` green.
+- [x] **4.1 Add 5W1H Pre-Build Grill Check to `START_PROMPT.md` (`SIM-0100`):** Added concise **What, Why, Who, Where, When, How, and Done Criteria** pre-build check (requiring clarifying questions before editing) to Box 1 in `START_PROMPT.md` (50 lines total) and synced `_render_start_prompt()` in `crsi_kit/init_project.py` (shrunk `811 -> 799` lines, under the `811` ratchet cap).
+- [x] **4.2 Upgrade Box 2b (Chat-End Conversation-Gist Distillation, `SIM-0100`):** Documented the compact 1-line `crsi-sim gist add` + `crsi-sim gist export --md` / `--csv` visual replay workflow in both `START_PROMPT.md` and `crsi_kit/init_project.py`, verified by `tests/test_v092_start_prompt_and_harness.py`.
+- [x] **4.3 Verify `harness_eval` (`6/6`, `SIM-0100`):** Verified `python -m crsi_kit.harness_eval --project-dir .` (`6/6`, `score=1.000`, `0` blocking failures) and full `5/5` CRSI worktree gate (`score=1.000`, `0` blocking failures, `63.3s`).
 
 **Exit Criteria:** `python -m crsi_kit.harness_eval --project-dir .` passes `6/6` and `START_PROMPT.md` stays concise and scannable.
 

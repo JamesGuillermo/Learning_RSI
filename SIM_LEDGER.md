@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T23:33:38+08:00`
-- **Totals:** 99 entries (80 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T23:46:33+08:00`
+- **Totals:** 100 entries (81 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -107,6 +107,7 @@
 | SIM-0097 | `PLAN04B_PHASE1_METRICS_GIST_EXPORT_V092` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/metrics.py, crsi_kit/risk_advisor.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, tests/test_v092_metrics_and_gist_export.py` | Phase 1 (v0.9.2): add crsi_kit/metrics.py (<=350L) with deterministic change_category classification, bug-free post_hoc_fix_count, flat CSV/JSON metrics export, token-efficient crsi-sim gist export (--md/--csv), calibrated-only/opt-in ML risk gating, and unit tests | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0098 | `V092_PHASE2_EXECUTIVE_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, crsi_kit/ui_server.py, tests/test_v092_executive_ui.py` | Implement v0.9.2 Phase 2 Executive Dashboard default tab in crsi-ui (ui_dashboard.py 318L, executive_dashboard.js 372L, pure inline SVG charts, Health Card, 4 KPIs, filterable 1-Line Story Table, Rules & Gist Replay + CSV/MD exports), preserve Classic ComfyUI Pipeline tab with use_ml=False default, keep ui_server.py at 800L (<=804), and add tests/test_v092_executive_ui.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0099 | `V092_PHASE3_EVAL_SPEED` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `eval_suite/eval.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/test_v092_eval_speed.py` | Parallelize independent tasks/arms in run_ab_benchmark.py and add bounded module-level parallel unit_tests + concurrent readiness_sim in eval_suite/eval.py (with test_v092_eval_speed.py) to cut Windows full eval runtime from 247.0s toward <=60s with zero weakened assertions | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0100 | `V092_PHASE4_START_PROMPT_5W1H_GIST_EXPORT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `START_PROMPT.md, crsi_kit/init_project.py, tests/test_v092_start_prompt_and_harness.py` | Phase 4 (4.1-4.3): Add 5W1H Pre-Build Grill Check to Box 1 and compact gist add + gist export replay workflow to Box 2b in START_PROMPT.md and crsi_kit/init_project.py (shrunk 811->799 lines), plus tests/test_v092_start_prompt_and_harness.py and harness_eval 6/6 verification | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -12,18 +12,20 @@ Before doing anything:
 Do NOT edit any files yet.
 ```
 
-## Box 1 — Plan First & Execute via `crsi-run`
+## Box 1 — Plan First (5W1H Grill Check) & Execute via `crsi-run`
 
 ```text
 My goal: <describe your goal>.
 Relevant files: <file1>, <file2>.
 
-Stage 1 — Plan First (No Code Yet):
-- Run `crsi-sim advise --target <files> --rationale "<plan>"` and share a plain-English plan. Wait for my approval.
+Stage 1 — Plan First + 5W1H Pre-Build Grill Check (No Code Yet):
+- Run `crsi-sim advise --target <files> --rationale "<plan>"`.
+- Clarify **What, Why, Who, Where, When, How, and Done Criteria** in plain English.
+- Ask clarifying questions on any ambiguity or edge case BEFORE editing, then wait for my "Go".
 
-Stage 2 — Execute via CRSI + SIM:
+Stage 2 — Execute via CRSI + SIM (After I Approve):
 - For 1–2 existing files: `crsi-run snapshot --target <files> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` -> edit -> `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "..." --predicted "..."`.
-- For new files or 3+ files: `crsi-run worktree start --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` -> edit -> `crsi-run worktree evaluate ...`.
+- For new files or 3+ files: `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` -> edit -> `crsi-run worktree evaluate ...`.
 ```
 
 ## Box 2 — Session End Checklist
@@ -35,13 +37,14 @@ Before closing this chat:
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
 ```
 
-## Box 2b — Optional Chat-End Gist Distillation (Works With or Without Git)
+## Box 2b — Chat-End Conversation-Gist Distillation & Visual Replay (Works With or Without Git)
 
 ```text
 Before closing this chat (optional — skip if nothing generalizable emerged):
-1. Distill 1–2 abstract mental models, preferences, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
-2. Save or update in `$CRSI_HOME/.crsi/gists.jsonl`:
-   - `crsi-sim gist add --kind mental_model --summary "..." --concepts tag_one tag_two --epistemic grounded_note --source-mode chat_distill`
-   - Or refine an existing gist with `crsi-sim gist revise GIST-XXXX ...` / strengthen with `crsi-sim gist reinforce GIST-XXXX`.
-3. In any future chat (even outside a Git repo), recall across projects via `crsi-status --global --query "<topic>" --context-budget 600`.
+1. Distill 1–2 abstract mental models, decisions, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
+2. Save in 1 line to `$CRSI_HOME/.crsi/gists.jsonl` (or refine via `gist revise` / `gist reinforce`):
+   - `crsi-sim gist add --kind mental_model --summary "<5W1H takeaway>" --concepts tag_one tag_two --open-question "<optional>" --epistemic grounded_note --source-mode chat_distill`
+3. Export a compact, token-efficient visual replay anytime without bloating AI context:
+   - `crsi-sim gist export --md` (compact Markdown table) or `crsi-sim gist export --csv gists_replay.csv` (or browse in `crsi-ui`).
+4. In any future chat (even outside Git), recall across projects via `crsi-status --global --query "<topic>" --context-budget 600`.
 ```

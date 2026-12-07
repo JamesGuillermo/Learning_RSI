@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T23:33:38+08:00",
+  "updated_at": "2026-12-07T23:46:33+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3369,6 +3369,40 @@
       "files_changed": 3,
       "lines_added": 340,
       "lines_removed": 171,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0100",
+      "timestamp": "2026-12-07T23:46:33+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_PHASE4_START_PROMPT_5W1H_GIST_EXPORT",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "START_PROMPT.md, crsi_kit/init_project.py, tests/test_v092_start_prompt_and_harness.py",
+      "change_category": "mixed",
+      "rationale": "Phase 4 (4.1-4.3): Add 5W1H Pre-Build Grill Check to Box 1 and compact gist add + gist export replay workflow to Box 2b in START_PROMPT.md and crsi_kit/init_project.py (shrunk 811->799 lines), plus tests/test_v092_start_prompt_and_harness.py and harness_eval 6/6 verification",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000, 0 blocking failures), init_project.py stays under 811-line ratchet, and harness_eval passes 6/6",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 63257,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 81,
+      "lines_removed": 32,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
