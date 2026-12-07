@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>crsi-kit — The 80/20 Feynman Visual Guide</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #162033;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+    --code-bg: #0b1220;
+  }
+  body.light {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel-2: #f1f5f9;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --green: #059669;
+    --amber: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --code-bg: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0; font-size: 1.35rem; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  nav.tabs {
+    max-width: 1120px;
+    margin: 18px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  main {
+    max-width: 1120px;
+    margin: 20px auto 60px;
+    padding: 0 24px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); }
+  .card h3 { margin-top: 0; font-size: 1.02rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  .pill-blue { background: rgba(56,189,248,0.18); color: var(--accent); }
+  .pill-green { background: rgba(52,211,153,0.18); color: var(--green); }
+  .pill-amber { background: rgba(251,191,36,0.18); color: var(--amber); }
+  .pill-red { background: rgba(248,113,113,0.18); color: var(--red); }
+  .pill-purple { background: rgba(192,132,252,0.18); color: var(--purple); }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.88em;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    font-size: 0.86rem;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Interactive Stepper */
+  .step-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .step-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .flow-svg { width: 100%; height: auto; display: block; margin: 12px 0; }
+  .node-rect { fill: var(--panel-2); stroke: var(--border); stroke-width: 2; rx: 10; transition: all 0.2s; }
+  .node-rect.hi { fill: rgba(56,189,248,0.18); stroke: var(--accent); stroke-width: 3; }
+  .node-rect.ok { fill: rgba(52,211,153,0.16); stroke: var(--green); stroke-width: 2.5; }
+  .node-rect.bad { fill: rgba(248,113,113,0.16); stroke: var(--red); stroke-width: 2.5; }
+  .node-text { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; }
+  .node-sub { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+  .checklist label {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: var(--panel-2);
+    cursor: pointer;
+  }
+  .checklist input { margin-top: 4px; transform: scale(1.2); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>crsi-kit — The 80/20 Feynman Visual Guide</h1>
+      <div class="subtitle">Understand the whole system in 5 minutes · Zero jargon · Clickable data-flow &amp; file map</div>
+    </div>
+    <button class="btn" id="themeBtn" type="button">Toggle Light / Dark</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="btn active" data-tab="bigpicture">1. 80/20 Big Picture</button>
+  <button class="btn" data-tab="stepper">2. Execution &amp; Data Flow</button>
+  <button class="btn" data-tab="memory">3. The 3-Shelf Brain</button>
+  <button class="btn" data-tab="files">4. Repo File Map</button>
+  <button class="btn" data-tab="trial">5. 10-Min Human Test</button>
+</nav>
+
+<main>
+  <!-- TAB 1: BIG PICTURE -->
+  <section id="tab-bigpicture" class="tab-panel active">
+    <div class="card">
+      <h2>Feynman Explanation: It Is NOT "Just a Logbook"</h2>
+      <p>
+        If you only think of <code>crsi-kit</code> as a diary that records past runs, you are missing 75% of what it actually does.
+        Think of an AI coding agent as a smart contractor who <strong>forgets everything between chats</strong>.
+        <code>crsi-kit</code> wraps <strong>four layers of protection</strong> around that contractor:
+      </p>
+      <div class="grid-2">
+        <div class="step-box">
+          <span class="pill pill-red">Without crsi-kit</span>
+          <h3>Amnesia + Unchecked Edits</h3>
+          <ul>
+            <li>New chat forgets why an old attempt broke.</li>
+            <li>AI edits files directly and says "all done!" without proof.</li>
+            <li>A bad edit silently damages working code.</li>
+            <li>Core files quietly bloat into 3,000-line spaghetti.</li>
+          </ul>
+        </div>
+        <div class="step-box">
+          <span class="pill pill-green">With crsi-kit</span>
+          <h3>Briefing + Seatbelt + Airbag + Inspector</h3>
+          <ul>
+            <li><strong>Briefing (<code>crsi-status</code>):</strong> Fresh chat gets past failures + rules in &lt;1s.</li>
+            <li><strong>Trap Check (<code>crsi-sim advise</code>):</strong> Warns before touching sensitive/hotspot files.</li>
+            <li><strong>Seatbelt &amp; Airbag (<code>crsi-run</code>):</strong> Isolates edits; <strong>auto-reverts byte-for-byte</strong> if tests fail.</li>
+            <li><strong>Inspector (<code>eval_suite/eval.py</code>):</strong> Neutral tests + privacy gate + file-size ratchet.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>The 80/20 Pareto Rule — Only 4 Commands Matter Day-to-Day</h2>
+      <table>
+        <thead>
+          <tr><th>Vital 20% Command</th><th>Plain-English Meaning</th><th>When To Run</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>crsi-status --query "&lt;topic&gt;" --context-budget 800</code></td>
+            <td>Brief a fresh AI chat on project state, open failures, active plan, and relevant rules.</td>
+            <td>Start of every new chat or model switch.</td>
+          </tr>
+          <tr>
+            <td><code>crsi-sim advise --target &lt;files&gt; --rationale "..."</code></td>
+            <td>Check for duplicate dead-ends, hotspot files, and active Conditional Rules <em>before</em> editing.</td>
+            <td>Before any non-trivial edit.</td>
+          </tr>
+          <tr>
+            <td><code>crsi-run snapshot</code> (1–2 files) or <code>crsi-run worktree start</code> (3+ / new) → <code>evaluate</code></td>
+            <td>Back up / isolate → edit → test → keep if green, <strong>auto-revert</strong> if red, log to memory.</td>
+            <td>Every code, test, or rule change.</td>
+          </tr>
+          <tr>
+            <td><code>python eval_suite/eval.py --fast-only --card</code></td>
+            <td>Print a 5-line human <code>PASS / FAIL</code> card (syntax + privacy + anti-spaghetti ratchet).</td>
+            <td>Anytime you want a 1-second health check.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:12px;">
+        <strong>Everything else is optional (ignore until needed):</strong> <code>crsi-ui</code> (web dashboard),
+        <code>crsi-sync</code> (Drive export), <code>crsi-sim gist</code> (personal non-Git notes),
+        <code>crsi-sim upgrade</code> (version migration), <code>crsi-sim calibrate</code> (risk health check).
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 2: INTERACTIVE STEPPER -->
+  <section id="tab-stepper" class="tab-panel">
+    <div class="card">
+      <h2>Interactive Execution &amp; Data Flow (Click Each Step!)</h2>
+      <p class="muted">Click steps 1 through 6 to trace exactly which Python file executes, what it reads, and where every byte lands on disk.</p>
+
+      <div class="step-bar" id="stepButtons">
+        <button class="btn active" data-step="0">1. Orient</button>
+        <button class="btn" data-step="1">2. Advise</button>
+        <button class="btn" data-step="2">3. Isolate</button>
+        <button class="btn" data-step="3">4. Edit</button>
+        <button class="btn" data-step="4">5. Evaluate</button>
+        <button class="btn" data-step="5">6. Keep / Auto-Revert</button>
+      </div>
+
+      <svg class="flow-svg" viewBox="0 0 980 150" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#94a3b8" />
+          </marker>
+        </defs>
+        <!-- Nodes -->
+        <g id="n0"><rect class="node-rect hi" x="10" y="30" width="135" height="75" /><text class="node-text" x="77" y="62">1. Orient</text><text class="node-sub" x="77" y="80">crsi-status</text></g>
+        <line class="arrow" x1="145" y1="67" x2="170" y2="67" />
+        <g id="n1"><rect class="node-rect" x="172" y="30" width="135" height="75" /><text class="node-text" x="239" y="62">2. Advise</text><text class="node-sub" x="239" y="80">crsi-sim advise</text></g>
+        <line class="arrow" x1="307" y1="67" x2="332" y2="67" />
+        <g id="n2"><rect class="node-rect" x="334" y="30" width="135" height="75" /><text class="node-text" x="401" y="62">3. Isolate</text><text class="node-sub" x="401" y="80">snapshot / worktree</text></g>
+        <line class="arrow" x1="469" y1="67" x2="494" y2="67" />
+        <g id="n3"><rect class="node-rect" x="496" y="30" width="135" height="75" /><text class="node-text" x="563" y="62">4. Edit</text><text class="node-sub" x="563" y="80">1 focused change</text></g>
+        <line class="arrow" x1="631" y1="67" x2="656" y2="67" />
+        <g id="n4"><rect class="node-rect" x="658" y="30" width="135" height="75" /><text class="node-text" x="725" y="62">5. Evaluate</text><text class="node-sub" x="725" y="80">eval_suite/eval.py</text></g>
+        <line class="arrow" x1="793" y1="67" x2="818" y2="67" />
+        <g id="n5"><rect class="node-rect" x="820" y="30" width="150" height="75" /><text class="node-text" x="895" y="62">6. Decide</text><text class="node-sub" x="895" y="80">Accept or Revert</text></g>
+      </svg>
+
+      <div class="step-box" id="stepDetail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 3-SHELF MEMORY -->
+  <section id="tab-memory" class="tab-panel">
+    <div class="card">
+      <h2>The 3-Shelf Memory Brain (Strict Separation of Proof vs. Ideas)</h2>
+      <p>
+        The smartest architectural rule in <code>crsi-kit</code> is that <strong>an unverified chat idea can never pretend to be a proven engineering rule</strong>.
+      </p>
+      <div class="grid-3">
+        <div class="step-box">
+          <span class="pill pill-blue">Shelf 1 · Episodes</span>
+          <h3>Raw History</h3>
+          <p><strong>Files:</strong> <code>sim_ledger.json</code>, <code>SIM_LEDGER.md</code>, <code>~/.crsi/lessons.jsonl</code></p>
+          <p><strong>What lives here:</strong> Every <code>Accepted</code>, <code>Rejected</code>, and <code>Baseline</code> run with exact scores, diff sizes, and error signatures.</p>
+          <p class="muted"><em>Analogy:</em> The airplane's black-box flight recorder.</p>
+        </div>
+        <div class="step-box">
+          <span class="pill pill-green">Shelf 2 · Conditional Rules</span>
+          <h3>Proven Engineering Laws</h3>
+          <p><strong>Files:</strong> <code>crsi_rules.jsonl</code>, <code>~/.crsi/global_rules.jsonl</code></p>
+          <p><strong>What lives here:</strong> <code>WHEN X → DO Y / AVOID Z</code> rules backed by real <code>SIM-XXXX</code> evidence, human approval, and explicit <strong>exceptions</strong>.</p>
+          <p class="muted"><em>Analogy:</em> The pilot's verified safety checklist (now dogfooded with <code>RULE-0001..0004</code> in this repo).</p>
+        </div>
+        <div class="step-box">
+          <span class="pill pill-purple">Shelf 3 · Generalized Gists</span>
+          <h3>Exploratory Mental Models</h3>
+          <p><strong>File:</strong> <code>~/.crsi/gists.jsonl</code> (works with or without Git)</p>
+          <p><strong>What lives here:</strong> Short (&le;400-char) takeaways, preferences, and open curiosities. Always labeled <code>[Exploratory — Unverified]</code>.</p>
+          <p class="muted"><em>Analogy:</em> Your personal index cards across all topics.</p>
+        </div>
+      </div>
+      <div class="step-box" style="margin-top:16px;">
+        <span class="pill pill-amber">Disposable Fast Index</span>
+        <strong><code>.crsi_index.sqlite</code> (Schema v3)</strong> indexes all 3 shelves together for &lt;5ms search, while keeping them in strictly separate buckets.
+        If you delete it or edit 1 byte of any JSON/JSONL file, it auto-rebuilds atomically with zero data loss.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: REPO FILE MAP -->
+  <section id="tab-files" class="tab-panel">
+    <div class="card">
+      <h2>The Whole Repository in 5 Simple Buckets</h2>
+      <p class="muted">You never need to read all 26 modules in <code>crsi_kit/</code>. Just know which bucket owns which job:</p>
+      <table>
+        <thead>
+          <tr><th>Bucket</th><th>Modules in <code>crsi_kit/</code></th><th>What It Owns</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill pill-blue">1. Thin CLIs</span></td>
+            <td><code>loop_cli.py</code>, <code>sim_cli.py</code>, <code>sim_cli_parser.py</code>, <code>sim_memory_cli.py</code>, <code>setup_wizard.py</code>, <code>init_project.py</code></td>
+            <td>Terminal argument parsing &amp; project scaffolding (each &le;360 lines after Step 3 cleanup).</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-green">2. Safety Loop</span></td>
+            <td><code>loop_runner.py</code>, <code>git_isolation.py</code>, <code>controller_store.py</code>, <code>eval_cache.py</code>, <code>events.py</code>, <code>stack_detector.py</code></td>
+            <td>Snapshots, Git worktrees, HMAC tamper-proof controller state, auto-revert, and eval cache.</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-purple">3. Memory Brain</span></td>
+            <td><code>sim_store.py</code>, <code>rule_store.py</code>, <code>gist_store.py</code>, <code>memory_index.py</code>, <code>plan_store.py</code>, <code>status.py</code></td>
+            <td>Episodes, Conditional Rules, Gists, SQLite v3 search, active plan pointer, and <code>crsi-status</code>.</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-amber">4. Risk &amp; Health</span></td>
+            <td><code>risk_advisor.py</code>, <code>ml_advisor.py</code>, <code>harness_eval.py</code>, <code>upgrader.py</code></td>
+            <td>Pre-edit risk advice, honest calibration (fixed in Step 1), harness checks, and safe upgrades.</td>
+          </tr>
+          <tr>
+            <td><span class="pill pill-red">5. Optional UI &amp; Sync</span></td>
+            <td><code>ui_server.py</code>, <code>workspace_sync.py</code>, <code>profiles.py</code></td>
+            <td>Local browser dashboard (<code>crsi-ui</code>) and optional Drive/Sheets sync (<code>crsi-sync</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:12px;">
+        <strong>Guardrail locked in <code>eval_suite/eval.py</code>:</strong> New modules are capped at <code>&le;500</code> lines, and legacy modules cannot grow by even 1 line.
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 5: 10-MINUTE HUMAN TEST -->
+  <section id="tab-trial" class="tab-panel">
+    <div class="card">
+      <h2>Your 10-Minute Hands-On Human Test Checklist</h2>
+      <p>Tick these off in your terminal to experience the real system firsthand — then form your own honest verdict:</p>
+      <div class="checklist">
+        <label>
+          <input type="checkbox" />
+          <div>
+            <strong>1. Run the 1-second 5-line Health Card</strong><br />
+            <code>python eval_suite/eval.py --fast-only --card</code>
+            <div class="muted">Confirms syntax, privacy hygiene, and module-size ratchet in ~1 second.</div>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" />
+          <div>
+            <strong>2. Watch Conditional Rules + Past Failures Surface Live</strong><br />
+            <code>crsi-sim advise --target crsi_kit/sim_store.py --rationale "update windows file lock retry"</code>
+            <div class="muted">Notice how <code>RULE-0001..0003</code> and past failure <code>SIM-0017</code> appear automatically before any edit.</div>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" />
+          <div>
+            <strong>3. Check Honest Calibration</strong><br />
+            <code>crsi-sim calibrate</code>
+            <div class="muted">Notice it honestly tells you risk buckets are uncalibrated instead of faking confidence.</div>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" />
+          <div>
+            <strong>4. Run 1 Real Coding Session With an AI Agent</strong><br />
+            Open a fresh chat, paste <strong>Box 0</strong> from <code>START_PROMPT.md</code>, and ask the AI to do 1 real task through <code>crsi-run</code>.
+            <div class="muted">Observe: Did orientation + pre-edit advice + auto-revert actually save you stress, or feel heavy?</div>
+          </div>
+        </label>
+        <label>
+          <input type="checkbox" />
+          <div>
+            <strong>5. Write Your Honest Verdict</strong><br />
+            Record what felt genuinely helpful vs. what felt like unnecessary friction. That real human feedback decides whether Plan 05 is even needed!
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Theme toggle
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle("light");
+  });
+
+  // Tab switching
+  const tabBtns = document.querySelectorAll("nav.tabs button");
+  const panels = document.querySelectorAll(".tab-panel");
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      tabBtns.forEach((b) => b.classList.remove("active"));
+      panels.forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Interactive Stepper Data
+  const STEPS = [
+    {
+      title: "Step 1 — Orient (crsi-status)",
+      cmd: 'crsi-status --query "your task keywords" --context-budget 800',
+      code: "crsi_kit/status.py -> crsi_kit/memory_index.py (search_unified_memories)",
+      reads: "sim_ledger.json, crsi_rules.jsonl, docs/plans/ACTIVE_PLAN.json, ~/.crsi/lessons.jsonl, ~/.crsi/gists.jsonl",
+      writes: ".crsi_index.sqlite (only if any source file changed — 100% disposable cache)",
+      why: "Prevents a new chat or switched AI model from starting blind or repeating open Rejected failures."
+    },
+    {
+      title: "Step 2 — Advise (crsi-sim advise)",
+      cmd: 'crsi-sim advise --target crsi_kit/sim_store.py --rationale "your plan"',
+      code: "crsi_kit/sim_cli.py -> crsi_kit/risk_advisor.py (assess_edit_risk)",
+      reads: "sim_ledger.json (duplicate-rejection guard + hotspot history), crsi_rules.jsonl (active rules + exceptions)",
+      writes: "Nothing (100% read-only).",
+      why: "Catches known traps, sensitive files, and applicable Conditional Rules BEFORE a single line is changed."
+    },
+    {
+      title: "Step 3 — Isolate (crsi-run snapshot / worktree start)",
+      cmd: 'crsi-run worktree start --reuse-verified-head --eval-cmd "python eval_suite/eval.py"',
+      code: "crsi_kit/loop_cli.py -> loop_runner.py / git_isolation.py -> controller_store.py",
+      reads: "Target files, eval_suite/eval.py, tests/*.py (records SHA-256 anti-tamper hashes)",
+      writes: ".crsi_backups/ or .crsi_worktrees/wt_.../, .crsi_state.json, AND HMAC-signed receipt in ~/.crsi/sessions/ (outside workspace)",
+      why: "Creates a verified safe baseline and an off-workspace tamper-proof receipt so a buggy agent cannot cheat."
+    },
+    {
+      title: "Step 4 — Make ONE Focused Edit",
+      cmd: "(AI edits only the scoped files inside the workspace or isolated worktree)",
+      code: "Your target source / test / doc files",
+      reads: "Exact function signatures in source (RULE-0002)",
+      writes: "Candidate edits inside target files (or isolated worktree folder)",
+      why: "Small, single-purpose edits are easy to verify, easy to review, and trivial to roll back."
+    },
+    {
+      title: "Step 5 — Evaluate (crsi-run evaluate / worktree evaluate)",
+      cmd: 'crsi-run worktree evaluate --problem-id MY_TASK --model "..." --rationale "..." --predicted "..."',
+      code: "loop_runner.py / git_isolation.py -> eval_suite/eval.py (Tier 1 fast -> Tier 2 full)",
+      reads: "Candidate files + verifies eval_suite/ and tests/ were not silently tampered",
+      writes: "Temporary test outputs only; computes exact score, blocking_failures, and diff stats",
+      why: "A neutral script — NOT the AI's opinion — decides whether the change actually works."
+    },
+    {
+      title: "Step 6 — Keep (Accepted) OR Auto-Revert (Rejected)",
+      cmd: "Automatic decision -> commit code + sim_ledger.json + SIM_LEDGER.md",
+      code: "sim_store.py (append_entry) + events.py",
+      reads: "Evaluator exit code, score delta, and blocking_failures",
+      writes: "If PASS: promotes/keeps files + logs Accepted. If FAIL: restores exact baseline byte-for-byte (preserving unrelated user files) + logs Rejected to sim_ledger.json, SIM_LEDGER.md, ~/.crsi/lessons.jsonl",
+      why: "Turns every failure into permanent negative memory without ever leaving broken code behind."
+    }
+  ];
+
+  const stepBtns = document.querySelectorAll("#stepButtons button");
+  const detailEl = document.getElementById("stepDetail");
+  function renderStep(idx) {
+    const s = STEPS[idx];
+    stepBtns.forEach((b, i) => b.classList.toggle("active", i === idx));
+    for (let i = 0; i < 6; i++) {
+      const rect = document.querySelector("#n" + i + " rect");
+      rect.classList.remove("hi", "ok");
+      if (i === idx) rect.classList.add("hi");
+      else if (i < idx) rect.classList.add("ok");
+    }
+    detailEl.innerHTML = `
+      <h3>${s.title}</h3>
+      <pre>${s.cmd}</pre>
+      <p><strong>Code that runs:</strong> <code>${s.code}</code></p>
+      <p><strong>Reads:</strong> ${s.reads}</p>
+      <p><strong>Where data lands:</strong> ${s.writes}</p>
+      <p><strong>Why it matters:</strong> ${s.why}</p>
+    `;
+  }
+  stepBtns.forEach((b) => b.addEventListener("click", () => renderStep(Number(b.dataset.step))));
+  renderStep(0);
+</script>
+</body>
+</html>

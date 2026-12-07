@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T18:52:04+08:00",
+  "updated_at": "2026-12-07T19:15:06+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3201,6 +3201,39 @@
       "reverted": false,
       "files_changed": 2,
       "lines_added": 9,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0095",
+      "timestamp": "2026-12-07T19:15:06+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_FEYNMAN_80_20_VISUAL_GUIDE",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md",
+      "rationale": "Add 80/20 Feynman guide (docs/CRSI_80_20_FEYNMAN_GUIDE.md) with Mermaid flowcharts and interactive offline visual handbook (docs/CRSI_80_20_FEYNMAN_GUIDE.html) explaining system architecture, execution flow, data landing, and 10-minute human test",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000) with zero privacy leaks",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 176222,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 704,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
