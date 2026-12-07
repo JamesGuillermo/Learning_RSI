@@ -15,6 +15,7 @@ code instead of the main workspace's editable install.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -138,15 +139,61 @@ def _run_subprocess(cmd: list[str], root: Path, env: dict[str, str], timeout: in
     return False, f"exit={proc.returncode} ({elapsed:.1f}s): {snippet[:260]}"
 
 
+def _default_workers() -> int:
+    return min(6, max(1, os.cpu_count() or 1))
+
+
+def _run_unit_tests_parallel(
+    root: Path,
+    env: dict[str, str],
+    timeout: int,
+    workers: int,
+) -> tuple[bool, str]:
+    """Run discovered tests/test_*.py modules in isolated child processes."""
+    tests_dir = root / "tests"
+    test_files = sorted(tests_dir.glob("test_*.py"))
+    if not test_files or workers <= 1 or len(test_files) <= 1:
+        return _run_subprocess(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+            root,
+            env,
+            timeout=timeout,
+        )
+
+    t0 = time.perf_counter()
+    actual_workers = min(workers, len(test_files))
+
+    def _run_one(tf: Path) -> tuple[str, bool, str]:
+        ok, detail = _run_subprocess(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", tf.name],
+            root,
+            env,
+            timeout=timeout,
+        )
+        return tf.name, ok, detail
+
+    with ThreadPoolExecutor(max_workers=actual_workers) as pool:
+        results = list(pool.map(_run_one, test_files))
+
+    elapsed = time.perf_counter() - t0
+    failed = [(name, detail) for name, ok, detail in results if not ok]
+    if not failed:
+        return True, f"passed {len(test_files)} modules in {elapsed:.1f}s (workers={actual_workers})"
+    summary = "; ".join(f"{name}: {detail}" for name, detail in failed[:3])
+    return False, f"{len(failed)}/{len(test_files)} module(s) failed ({elapsed:.1f}s): {summary[:300]}"
+
+
 def run_self_eval(
     root: Path = REPO_ROOT,
     *,
     fast_only: bool = False,
     skip_readiness: bool = False,
     timeout: int = 240,
+    workers: int | None = None,
 ) -> dict[str, object]:
     root = Path(root).resolve()
     env = _isolated_env(root)
+    effective_workers = max(1, int(workers)) if workers is not None else _default_workers()
     checks: list[dict[str, object]] = []
     failures: list[str] = []
     blocking_failures: list[str] = []
@@ -176,24 +223,37 @@ def run_self_eval(
 
     if not fast_only:
         tests_dir = root / "tests"
-        if tests_dir.is_dir():
-            ok, detail = _run_subprocess(
-                [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
-                root,
-                env,
-                timeout=timeout,
-            )
-            _record("unit_tests", ok, detail)
-
+        has_tests = tests_dir.is_dir()
         readiness_script = root / "examples" / "readiness_sim" / "run_readiness_sim.py"
-        if not skip_readiness and readiness_script.is_file():
-            ok, detail = _run_subprocess(
-                [sys.executable, str(readiness_script)],
-                root,
-                env,
-                timeout=timeout,
-            )
-            _record("readiness_sim", ok, detail)
+        run_readiness = not skip_readiness and readiness_script.is_file()
+
+        if has_tests and run_readiness and effective_workers > 1:
+            unit_workers = max(1, effective_workers - 1)
+            with ThreadPoolExecutor(max_workers=2) as stage_pool:
+                fut_units = stage_pool.submit(_run_unit_tests_parallel, root, env, timeout, unit_workers)
+                fut_ready = stage_pool.submit(
+                    _run_subprocess,
+                    [sys.executable, str(readiness_script)],
+                    root,
+                    env,
+                    timeout,
+                )
+                u_ok, u_detail = fut_units.result()
+                r_ok, r_detail = fut_ready.result()
+            _record("unit_tests", u_ok, u_detail)
+            _record("readiness_sim", r_ok, r_detail)
+        else:
+            if has_tests:
+                ok, detail = _run_unit_tests_parallel(root, env, timeout, effective_workers)
+                _record("unit_tests", ok, detail)
+            if run_readiness:
+                ok, detail = _run_subprocess(
+                    [sys.executable, str(readiness_script)],
+                    root,
+                    env,
+                    timeout=timeout,
+                )
+                _record("readiness_sim", ok, detail)
 
     passed = sum(1 for c in checks if c["passed"])
     total = len(checks)
@@ -216,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fast-only", action="store_true", help="Run Tier 1 checks only (py_compile + privacy hygiene)")
     parser.add_argument("--skip-readiness", action="store_true", help="Run unit tests without readiness_sim")
     parser.add_argument("--timeout", type=int, default=240, help="Per-check subprocess timeout in seconds")
+    parser.add_argument("--workers", type=int, default=None, help="Parallel worker count for unit tests (1 = serial)")
     parser.add_argument("--card", action="store_true", help="Print a concise 5-line human verification card instead of JSON")
     args = parser.parse_args(argv)
 
@@ -224,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         fast_only=args.fast_only,
         skip_readiness=args.skip_readiness,
         timeout=args.timeout,
+        workers=args.workers,
     )
     if args.card:
         print(format_verification_card(result))

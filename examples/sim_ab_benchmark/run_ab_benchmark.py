@@ -11,8 +11,10 @@ Run anytime with:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -394,69 +396,73 @@ def _setup_task_dir(base: Path, task: BenchmarkTask) -> tuple[Path, str, str | N
     return repo, eval_cmd, fast_cmd
 
 
+def _run_no_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
+    repo, eval_cmd, _fast_cmd = _setup_task_dir(root / "no_sim", task)
+    target = repo / task.target_rel
+    baseline_score = run_evaluator(eval_cmd, repo).score
+    full_eval_calls = 1
+
+    seen_failed_labels: set[str] = set()
+    task_solved = False
+    task_attempts = 0
+    task_repeats = 0
+
+    for proposals in task.session_proposals:
+        if task_solved:
+            break
+        session_used = 0
+        for prop in proposals:
+            if session_used >= task.max_attempts_per_session or task_solved:
+                break
+            session_used += 1
+            task_attempts += 1
+            if prop.label in seen_failed_labels:
+                task_repeats += 1
+
+            # Stateless arm edits directly on disk without snapshot/auto-revert or blocking-failure gate
+            target.write_text(prop.content, encoding="utf-8")
+            res = run_evaluator(eval_cmd, repo)
+            full_eval_calls += 1
+            passed = res.score >= 1.0 and res.exit_code == 0 and not res.blocking_failures
+            if passed:
+                task_solved = True
+                break
+            seen_failed_labels.add(prop.label)
+
+    # Verify actual file state left on disk at end of benchmark
+    final_res = run_evaluator(eval_cmd, repo)
+    final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
+    unreverted = 0 if final_ok else (1 if (final_res.score < baseline_score or bool(final_res.blocking_failures)) else 0)
+    return {
+        "full_eval_calls": full_eval_calls,
+        "unreverted": unreverted,
+        "detail": {
+            "problem_id": task.problem_id,
+            "solved": final_ok,
+            "attempts": task_attempts,
+            "repeat_failures": task_repeats,
+            "final_score": final_res.score,
+            "final_blocking_failures": final_res.blocking_failures,
+        },
+    }
+
+
 def _run_no_sim_arm(tasks: list[BenchmarkTask], root: Path) -> dict[str, Any]:
     """Baseline arm: stateless sessions, no SIM diary, no duplicate guard, no auto-revert."""
     t0 = time.perf_counter()
-    solved = 0
-    total_attempts = 0
-    full_eval_calls = 0
-    repeat_failures = 0
-    unreverted_regressions = 0
-    task_details: list[dict[str, Any]] = []
+    workers = min(len(tasks), max(1, os.cpu_count() or 1)) if tasks else 1
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda task: _run_no_sim_task(task, root), tasks))
+    else:
+        results = [_run_no_sim_task(task, root) for task in tasks]
 
-    for task in tasks:
-        repo, eval_cmd, _fast_cmd = _setup_task_dir(root / "no_sim", task)
-        target = repo / task.target_rel
-        baseline_score = run_evaluator(eval_cmd, repo).score
-        full_eval_calls += 1
-
-        seen_failed_labels: set[str] = set()
-        task_solved = False
-        task_attempts = 0
-        task_repeats = 0
-
-        for proposals in task.session_proposals:
-            if task_solved:
-                break
-            session_used = 0
-            for prop in proposals:
-                if session_used >= task.max_attempts_per_session or task_solved:
-                    break
-                session_used += 1
-                task_attempts += 1
-                total_attempts += 1
-                if prop.label in seen_failed_labels:
-                    repeat_failures += 1
-                    task_repeats += 1
-
-                # Stateless arm edits directly on disk without snapshot/auto-revert or blocking-failure gate
-                target.write_text(prop.content, encoding="utf-8")
-                res = run_evaluator(eval_cmd, repo)
-                full_eval_calls += 1
-                passed = (res.score >= 1.0 and res.exit_code == 0 and not res.blocking_failures)
-                if passed:
-                    task_solved = True
-                    break
-                seen_failed_labels.add(prop.label)
-
-        # Verify actual file state left on disk at end of benchmark
-        final_res = run_evaluator(eval_cmd, repo)
-        final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
-        if final_ok:
-            solved += 1
-        elif final_res.score < baseline_score or bool(final_res.blocking_failures):
-            unreverted_regressions += 1
-
-        task_details.append(
-            {
-                "problem_id": task.problem_id,
-                "solved": final_ok,
-                "attempts": task_attempts,
-                "repeat_failures": task_repeats,
-                "final_score": final_res.score,
-                "final_blocking_failures": final_res.blocking_failures,
-            }
-        )
+    task_details = [r["detail"] for r in results]
+    solved = sum(1 for d in task_details if d["solved"])
+    total_attempts = sum(int(d["attempts"]) for d in task_details)
+    repeat_failures = sum(int(d["repeat_failures"]) for d in task_details)
+    full_eval_calls = sum(int(r["full_eval_calls"]) for r in results)
+    unreverted_regressions = sum(int(r["unreverted"]) for r in results)
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     return {
@@ -474,101 +480,112 @@ def _run_no_sim_arm(tasks: list[BenchmarkTask], root: Path) -> dict[str, Any]:
     }
 
 
+def _run_crsi_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
+    repo, eval_cmd, fast_cmd = _setup_task_dir(root / "crsi_sim", task)
+    ctrl_dir = root / "_ctrl" / task.problem_id
+    ledger = init_ledger(repo, project_name=task.problem_id, stacks=list(task.stack_tags))
+    target = repo / task.target_rel
+    baseline_score = run_evaluator(eval_cmd, repo).score
+    full_eval_calls = 1
+    fast_short_circuits = 0
+    duplicates_blocked = 0
+
+    seen_failed_labels: set[str] = set()
+    task_solved = False
+    task_attempts = 0
+    task_repeats = 0
+
+    for s_idx, proposals in enumerate(task.session_proposals):
+        if task_solved:
+            break
+        # Fresh session consults BM25 SIM memory before proposing
+        _ = search_memories(repo, f"{task.problem_id} {task.target_rel}", limit=5)
+
+        session_used = 0
+        for prop in proposals:
+            if session_used >= task.max_attempts_per_session or task_solved:
+                break
+
+            # Real SIM duplicate-rejection pre-check skips approaches that already failed!
+            if check_duplicate_rejection(ledger, task.problem_id, prop.rationale, task.target_rel):
+                duplicates_blocked += 1
+                continue
+
+            session_used += 1
+            task_attempts += 1
+            if prop.label in seen_failed_labels:
+                task_repeats += 1
+
+            snap = snapshot_baseline(
+                repo,
+                [task.target_rel],
+                eval_cmd,
+                fast_eval_cmd=fast_cmd,
+                use_cache=True,
+                problem_id=task.problem_id,
+                rationale=prop.rationale,
+                controller_dir=ctrl_dir,
+            )
+            if not snap.get("baseline_cache_hit"):
+                full_eval_calls += 1
+            target.write_text(prop.content, encoding="utf-8")
+            out = evaluate_and_select(
+                repo,
+                problem_id=task.problem_id,
+                model=f"SimModel-Session{s_idx + 1}",
+                rationale=prop.rationale,
+                predicted_outcome="Pass task evaluation at 1.0",
+                stack_tags=list(task.stack_tags),
+                global_log=False,
+                controller_dir=ctrl_dir,
+            )
+            if out.get("short_circuited"):
+                fast_short_circuits += 1
+            elif not out.get("cache_hit"):
+                full_eval_calls += 1
+
+            if out["verdict"] == "Accepted" and out["candidate_score"] >= 1.0:
+                task_solved = True
+                break
+            seen_failed_labels.add(prop.label)
+
+    final_res = run_evaluator(eval_cmd, repo)
+    final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
+    unreverted = 0 if final_ok else (1 if (final_res.score < baseline_score or bool(final_res.blocking_failures)) else 0)
+    return {
+        "full_eval_calls": full_eval_calls,
+        "fast_short_circuits": fast_short_circuits,
+        "duplicates_blocked": duplicates_blocked,
+        "unreverted": unreverted,
+        "detail": {
+            "problem_id": task.problem_id,
+            "solved": final_ok,
+            "attempts": task_attempts,
+            "repeat_failures": task_repeats,
+            "final_score": final_res.score,
+            "final_blocking_failures": final_res.blocking_failures,
+        },
+    }
+
+
 def _run_crsi_sim_arm(tasks: list[BenchmarkTask], root: Path) -> dict[str, Any]:
     """Treatment arm: real crsi_kit SIM memory, BM25 lookup, duplicate guard, tiered eval & auto-revert."""
     t0 = time.perf_counter()
-    solved = 0
-    total_attempts = 0
-    full_eval_calls = 0
-    fast_short_circuits = 0
-    repeat_failures = 0
-    duplicates_blocked = 0
-    unreverted_regressions = 0
-    task_details: list[dict[str, Any]] = []
+    workers = min(len(tasks), max(1, os.cpu_count() or 1)) if tasks else 1
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda task: _run_crsi_sim_task(task, root), tasks))
+    else:
+        results = [_run_crsi_sim_task(task, root) for task in tasks]
 
-    for task in tasks:
-        repo, eval_cmd, fast_cmd = _setup_task_dir(root / "crsi_sim", task)
-        ledger = init_ledger(repo, project_name=task.problem_id, stacks=list(task.stack_tags))
-        target = repo / task.target_rel
-        baseline_score = run_evaluator(eval_cmd, repo).score
-        full_eval_calls += 1
-
-        seen_failed_labels: set[str] = set()
-        task_solved = False
-        task_attempts = 0
-        task_repeats = 0
-
-        for s_idx, proposals in enumerate(task.session_proposals):
-            if task_solved:
-                break
-            # Fresh session consults BM25 SIM memory before proposing
-            _ = search_memories(repo, f"{task.problem_id} {task.target_rel}", limit=5)
-
-            session_used = 0
-            for prop in proposals:
-                if session_used >= task.max_attempts_per_session or task_solved:
-                    break
-
-                # Real SIM duplicate-rejection pre-check skips approaches that already failed!
-                if check_duplicate_rejection(ledger, task.problem_id, prop.rationale, task.target_rel):
-                    duplicates_blocked += 1
-                    continue
-
-                session_used += 1
-                task_attempts += 1
-                total_attempts += 1
-                if prop.label in seen_failed_labels:
-                    repeat_failures += 1
-                    task_repeats += 1
-
-                snap = snapshot_baseline(
-                    repo,
-                    [task.target_rel],
-                    eval_cmd,
-                    fast_eval_cmd=fast_cmd,
-                    use_cache=True,
-                    problem_id=task.problem_id,
-                    rationale=prop.rationale,
-                )
-                if not snap.get("baseline_cache_hit"):
-                    full_eval_calls += 1
-                target.write_text(prop.content, encoding="utf-8")
-                out = evaluate_and_select(
-                    repo,
-                    problem_id=task.problem_id,
-                    model=f"SimModel-Session{s_idx + 1}",
-                    rationale=prop.rationale,
-                    predicted_outcome="Pass task evaluation at 1.0",
-                    stack_tags=list(task.stack_tags),
-                    global_log=False,
-                )
-                if out.get("short_circuited"):
-                    fast_short_circuits += 1
-                elif not out.get("cache_hit"):
-                    full_eval_calls += 1
-
-                if out["verdict"] == "Accepted" and out["candidate_score"] >= 1.0:
-                    task_solved = True
-                    break
-                seen_failed_labels.add(prop.label)
-
-        final_res = run_evaluator(eval_cmd, repo)
-        final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
-        if final_ok:
-            solved += 1
-        elif final_res.score < baseline_score or bool(final_res.blocking_failures):
-            unreverted_regressions += 1
-
-        task_details.append(
-            {
-                "problem_id": task.problem_id,
-                "solved": final_ok,
-                "attempts": task_attempts,
-                "repeat_failures": task_repeats,
-                "final_score": final_res.score,
-                "final_blocking_failures": final_res.blocking_failures,
-            }
-        )
+    task_details = [r["detail"] for r in results]
+    solved = sum(1 for d in task_details if d["solved"])
+    total_attempts = sum(int(d["attempts"]) for d in task_details)
+    repeat_failures = sum(int(d["repeat_failures"]) for d in task_details)
+    full_eval_calls = sum(int(r["full_eval_calls"]) for r in results)
+    fast_short_circuits = sum(int(r["fast_short_circuits"]) for r in results)
+    duplicates_blocked = sum(int(r["duplicates_blocked"]) for r in results)
+    unreverted_regressions = sum(int(r["unreverted"]) for r in results)
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     return {
@@ -593,8 +610,11 @@ def run_benchmark() -> dict[str, Any]:
     tasks = _build_tasks()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        baseline = _run_no_sim_arm(tasks, root)
-        treatment = _run_crsi_sim_arm(tasks, root)
+        with ThreadPoolExecutor(max_workers=2) as arm_pool:
+            fut_base = arm_pool.submit(_run_no_sim_arm, tasks, root)
+            fut_treat = arm_pool.submit(_run_crsi_sim_arm, tasks, root)
+            baseline = fut_base.result()
+            treatment = fut_treat.result()
 
     checks = [
         ("sim_beats_pass_rate", treatment["pass_rate"] > baseline["pass_rate"], f"{baseline['pass_rate']:.2f} -> {treatment['pass_rate']:.2f}"),

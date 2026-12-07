@@ -67,9 +67,9 @@
 **Goal:** Bring full `eval_suite/eval.py` runtime down from `~180s` toward **`<= 60s`** on Windows without weakening or deleting a single test assertion.
 
 ### Checklist
-- [ ] **3.1 Profile top 10 slowest tests & readiness checks** (record exact baseline seconds before editing).
-- [ ] **3.2 Optimize redundant subprocess spawns / repeated git init / unnecessary sleeps** in slow test fixtures while preserving 100% assertion coverage and hermetic isolation.
-- [ ] **3.3 Measure before vs. after runtime** and document exact speedup in the commit/SIM entry.
+- [x] **3.1 Profile top 10 slowest tests & readiness checks (`SIM-0099`):** Recorded exact Windows baseline (`247.0s` full `eval_suite/eval.py` — `unit_tests` `189.3s`, `readiness_sim` `56.2s`, `privacy_hygiene` `1.1s`; Phase 2 was `206.6s`) and ranked top 10 slowest unit tests (`test_v060_phase1_sim_vs_no_sim_benchmark` `18.48s` #1) and readiness checks (`SIM vs no-SIM A/B benchmark ROI` `20.11s` #1).
+- [x] **3.2 Optimize redundant overhead without weakening assertions (`SIM-0099`):** Parallelized the 6 independent tasks per arm + both isolated arms in `examples/sim_ab_benchmark/run_ab_benchmark.py`, added bounded module-level parallel `unit_tests` (`--workers`, default `min(6, cpu_count)`) + concurrent `readiness_sim` execution in `eval_suite/eval.py`, and added `tests/test_v092_eval_speed.py` — **0 existing test files modified, 100% assertion coverage & process isolation preserved**.
+- [x] **3.3 Measure before vs. after runtime (`SIM-0099`):** Full `eval_suite/eval.py` dropped from **`247.0s`** baseline (`206.6s` in Phase 2) to **`68.3s`** standalone (**`69.8s`** worktree eval; `5/5`, `score=1.000`, `0` blocking failures) — a **3.61x speedup (`-72.3%`, `-178.7s`)** on Windows.
 
 **Exit Criteria:** Full `eval_suite/eval.py` passes `5/5` with zero weakened tests and measurably lower runtime (target `<= 60s`).
 
