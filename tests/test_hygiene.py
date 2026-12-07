@@ -20,6 +20,7 @@ IGNORED_DIRS = {
     ".crsi_backups",
     ".crsi_worktrees",
     "other_models_opinion_add_this_folder_to_git_ignore",
+    "human_test_perfomed_by_the_creator_of_this_system",
     "build",
     "dist",
     ".ruff_cache",

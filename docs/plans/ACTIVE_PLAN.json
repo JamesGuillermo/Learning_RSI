@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
-  "plan_path": "docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md",
-  "current_phase": "4.4",
-  "phase_title": "Distractor-Hardened Condition C vs B vs A Proof, Upgrade Compat & v0.9.1 Release Gate",
-  "status": "completed",
-  "notes": "Plan 04 (v0.9.1) implementation, empirical proofs, user guides/docs, and Independent Automated Agent QA (record_kind=independent_agent_qa: GO at cce9636 / SIM-0089; 170/170 tests, 65/65 readiness sim, 0 ruff warnings, 100% coverage) complete. Ready for main push, 8/8 GitHub Actions CI verification, and v0.9.1 tag; human_trial remains strictly separate and Pending. Next plan: Plan 05 (v0.9.5).",
-  "updated_at": "2026-12-06T19:18:00+08:00"
+  "plan_path": "docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md",
+  "current_phase": "1",
+  "phase_title": "Clean Analytics Dataset, Auto-Categorized Runs & Conversation-Gist Replay",
+  "status": "pending",
+  "notes": "Aligned via creator /grill-me answers; Plan 05 (System-1/Jev) frozen until v0.9.2 Phases 1-5 complete.",
+  "updated_at": "2026-12-07T22:12:23+08:00"
 }

@@ -15,6 +15,7 @@ crsi_cloud_config.json
 examples/real_transfer_trial/trial_runs.jsonl
 examples/cognitive_transfer_bench/bench_runs.jsonl
 other_models_opinion_add_this_folder_to_git_ignore/
+human_test_perfomed_by_the_creator_of_this_system/
 
 # CRSI temporary state
 .crsi_state.json

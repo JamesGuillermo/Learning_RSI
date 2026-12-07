@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T19:15:06+08:00`
-- **Totals:** 95 entries (76 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T22:17:07+08:00`
+- **Totals:** 96 entries (77 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -103,6 +103,7 @@
 | SIM-0093 | `V092_STEP3_DE_SPAGHETTI_CLI_SPLIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, eval_suite/eval.py` | Extract CLI parsing and handlers from loop_runner.py (-282 lines) and sim_store.py (-865 lines) into thin <=360-line modules (loop_cli.py, sim_cli.py, sim_cli_parser.py, sim_memory_cli.py), re-export main for 100% compatibility, and tighten module-size ratchet caps | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0094 | `V092_STEP4_DOGFOOD_RULES_AND_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, crsi_rules.jsonl` | Dogfood 4 provenance-backed Conditional Rules (RULE-0001..0004 from SIM-0018/0023/0024/0010) in crsi_rules.jsonl and add Maintainer/Contributor quick-start row to README.md | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0095 | `V092_FEYNMAN_80_20_VISUAL_GUIDE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md` | Add 80/20 Feynman guide (docs/CRSI_80_20_FEYNMAN_GUIDE.md) with Mermaid flowcharts and interactive offline visual handbook (docs/CRSI_80_20_FEYNMAN_GUIDE.html) explaining system architecture, execution flow, data landing, and 10-minute human test | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0096 | `V092_PLAN_AND_SANDBOX_HYGIENE` | **Accepted** | 0.400 -> 1.000 | +0.600 | Gemini 4 Neon | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, tests/test_hygiene.py` | Create agent-checkable v0.9.2 plan (docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md) aligned to creator /grill-me answers including token-efficient Conversation-Gist Replay, point ACTIVE_PLAN.json to Phase 1, and isolate human_test_perfomed_by_the_creator_of_this_system in .gitignore and tests/test_hygiene.py | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
