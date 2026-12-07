@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T18:12:22+08:00",
+  "updated_at": "2026-12-07T18:20:52+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3103,6 +3103,39 @@
       "files_changed": 2,
       "lines_added": 248,
       "lines_removed": 18,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0092",
+      "timestamp": "2026-12-07T18:20:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_STEP2_VERIFICATION_AND_RATCHET",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".github/workflows/ci.yml, eval_suite/eval.py, tests/test_v092_verification_gate.py",
+      "rationale": "Add module-size ratchet and 5-line --card output to eval_suite/eval.py, wire retrieval benchmarks and ruff examples into CI, and add fault-injection verification tests",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000) with zero regressions and fault-injection tests green",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 192477,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 203,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

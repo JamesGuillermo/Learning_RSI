@@ -26,6 +26,22 @@ import time
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+DEFAULT_NEW_MODULE_LINE_CAP = 500
+LEGACY_MODULE_LINE_CAPS: dict[str, int] = {
+    "loop_runner.py": 2775,
+    "sim_store.py": 2143,
+    "memory_index.py": 2058,
+    "rule_store.py": 1612,
+    "status.py": 1429,
+    "gist_store.py": 1301,
+    "git_isolation.py": 1290,
+    "init_project.py": 811,
+    "ui_server.py": 804,
+    "controller_store.py": 732,
+    "workspace_sync.py": 622,
+    "risk_advisor.py": 620,
+}
+
 
 def _isolated_env(root: Path) -> dict[str, str]:
     env = os.environ.copy()
@@ -54,6 +70,49 @@ def _run_py_compile(root: Path) -> tuple[bool, str]:
     if errors:
         return False, "; ".join(errors[:5])
     return True, f"compiled {len(targets)} Python file(s) cleanly"
+
+
+def _run_module_size_ratchet(root: Path) -> tuple[bool, str]:
+    """Prevent spaghetti growth: new crsi_kit modules <= 500 lines; legacy modules cannot exceed current caps."""
+    pkg_dir = root / "crsi_kit"
+    if not pkg_dir.is_dir():
+        return True, "no crsi_kit/ directory found"
+    py_files = sorted(pkg_dir.rglob("*.py"))
+    violations: list[str] = []
+    for py_file in py_files:
+        rel = py_file.relative_to(pkg_dir).as_posix()
+        cap = LEGACY_MODULE_LINE_CAPS.get(rel, DEFAULT_NEW_MODULE_LINE_CAP)
+        line_count = len(py_file.read_text(encoding="utf-8", errors="replace").splitlines())
+        if line_count > cap:
+            violations.append(f"{rel} ({line_count} > {cap} lines)")
+    if violations:
+        return False, "module size cap exceeded: " + ", ".join(violations[:5])
+    return True, f"{len(py_files)} module(s) within size caps (new cap={DEFAULT_NEW_MODULE_LINE_CAP})"
+
+
+def format_verification_card(result: dict[str, object]) -> str:
+    """Render a concise 5-line human-readable verification card."""
+    passed = int(result.get("passed") or 0)
+    total = int(result.get("total") or 0)
+    score = float(result.get("score") or 0.0)
+    mode = str(result.get("mode") or "unknown")
+    blocking = list(result.get("blocking_failures") or [])
+    failures = list(result.get("failures") or [])
+    verdict = "PASS" if (passed == total and not blocking) else "FAIL"
+    checks_summary = ", ".join(
+        f"{c['name']}={'OK' if c['passed'] else 'FAIL'}"
+        for c in (result.get("checks") or [])
+        if isinstance(c, dict)
+    ) or f"{passed}/{total}"
+    return "\n".join(
+        [
+            f"VERDICT: {verdict} ({passed}/{total} checks, score={score:.3f})",
+            f"Mode: {mode}",
+            f"Checks: {checks_summary}",
+            f"Blocking: {', '.join(str(b) for b in blocking) if blocking else 'none'}",
+            f"Failures: {'; '.join(str(f) for f in failures[:3]) if failures else 'none'}",
+        ]
+    )
 
 
 def _run_subprocess(cmd: list[str], root: Path, env: dict[str, str], timeout: int) -> tuple[bool, str]:
@@ -101,6 +160,9 @@ def run_self_eval(
 
     ok, detail = _run_py_compile(root)
     _record("py_compile", ok, detail)
+
+    ok, detail = _run_module_size_ratchet(root)
+    _record("module_size_ratchet", ok, detail)
 
     hygiene_file = root / "tests" / "test_hygiene.py"
     if hygiene_file.is_file():
@@ -154,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fast-only", action="store_true", help="Run Tier 1 checks only (py_compile + privacy hygiene)")
     parser.add_argument("--skip-readiness", action="store_true", help="Run unit tests without readiness_sim")
     parser.add_argument("--timeout", type=int, default=240, help="Per-check subprocess timeout in seconds")
+    parser.add_argument("--card", action="store_true", help="Print a concise 5-line human verification card instead of JSON")
     args = parser.parse_args(argv)
 
     result = run_self_eval(
@@ -162,7 +225,10 @@ def main(argv: list[str] | None = None) -> int:
         skip_readiness=args.skip_readiness,
         timeout=args.timeout,
     )
-    print(json.dumps(result, ensure_ascii=False))
+    if args.card:
+        print(format_verification_card(result))
+    else:
+        print(json.dumps(result, ensure_ascii=False))
     return 0 if result["passed"] == result["total"] and not result["blocking_failures"] else 1
 
 
