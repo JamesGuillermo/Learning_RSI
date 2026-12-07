@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-06T19:21:45+08:00",
+  "updated_at": "2026-12-07T18:12:22+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3070,6 +3070,39 @@
       "files_changed": 8,
       "lines_added": 38,
       "lines_removed": 16,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0091",
+      "timestamp": "2026-12-07T18:12:22+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_STEP1_HONEST_CALIBRATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI cycle",
+      "target": "crsi_kit/risk_advisor.py, tests/test_risk_ml_and_harness.py",
+      "rationale": "Detect inverted risk buckets, untested high-risk thresholds, and non-beating or zero-recall ML holdout in calibrate_risk_advisor() and surface calibration_status/warnings instead of falsely claiming thresholds are consistent",
+      "predicted_outcome": "4/4 self-eval checks pass (score=1.000) and crsi-sim calibrate honestly reports uncalibrated status and warnings on live repo",
+      "observed_outcome": "4/4 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_risk_ml_and_harness.py]",
+      "eval_duration_ms": 189286,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 248,
+      "lines_removed": 18,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

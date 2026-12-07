@@ -505,24 +505,6 @@ def calibrate_risk_advisor(
 
     n = len(labeled)
     brier = round(brier_sum / n, 4) if n else None
-    suggestions: list[str] = []
-    if n < 20:
-        suggestions.append(
-            f"Only {n} labeled entries available (need >= 20 for reliable weight tuning); keep default heuristic weights."
-        )
-    else:
-        low_rate = buckets["low"]["observed_reject_rate"]
-        high_rate = buckets["high"]["observed_reject_rate"]
-        if low_rate is not None and low_rate > 0.35 and buckets["low"]["total"] >= 5:
-            suggestions.append(
-                f"Low-risk bucket has {low_rate:.0%} empirical rejections; consider raising hotspot or sensitive-path weights."
-            )
-        if high_rate is not None and high_rate < 0.30 and buckets["high"]["total"] >= 5:
-            suggestions.append(
-                f"High-risk bucket has only {high_rate:.0%} empirical rejections; consider relaxing high-risk threshold."
-            )
-        if not suggestions:
-            suggestions.append("Observed rejection rates are consistent with current thresholds; keep default weights.")
 
     ml_holdout: dict[str, Any] = {"available": False, "experimental": True}
     try:
@@ -546,10 +528,92 @@ def calibrate_risk_advisor(
     except ImportError:
         pass
 
+    warnings: list[str] = []
+    suggestions: list[str] = []
+    if n < 20:
+        calibration_status = "insufficient_data"
+        suggestions.append(
+            f"Only {n} labeled entries available (need >= 20 for reliable weight tuning); keep default heuristic weights."
+        )
+    else:
+        low_b = buckets["low"]
+        med_b = buckets["medium"]
+        high_b = buckets["high"]
+        low_rate = low_b["observed_reject_rate"]
+        med_rate = med_b["observed_reject_rate"]
+        high_rate = high_b["observed_reject_rate"]
+
+        if low_rate is not None and low_rate > 0.35 and low_b["total"] >= 5:
+            msg = (
+                f"Low-risk bucket has {low_rate:.0%} empirical rejections; consider raising hotspot or sensitive-path weights."
+            )
+            warnings.append(msg)
+            suggestions.append(msg)
+        if high_rate is not None and high_rate < 0.30 and high_b["total"] >= 5:
+            msg = (
+                f"High-risk bucket has only {high_rate:.0%} empirical rejections; consider relaxing high-risk threshold."
+            )
+            warnings.append(msg)
+            suggestions.append(msg)
+        if (
+            low_rate is not None
+            and med_rate is not None
+            and low_b["total"] >= 5
+            and med_b["total"] >= 5
+            and low_rate > med_rate
+        ):
+            msg = (
+                f"Risk buckets are inverted: low-risk ({low_rate:.0%}, n={low_b['total']}) rejects more often "
+                f"than medium-risk ({med_rate:.0%}, n={med_b['total']}); treat risk levels as uncalibrated."
+            )
+            warnings.append(msg)
+            suggestions.append(msg)
+        if (
+            med_rate is not None
+            and high_rate is not None
+            and med_b["total"] >= 5
+            and high_b["total"] >= 5
+            and med_rate > high_rate
+        ):
+            msg = (
+                f"Risk buckets are inverted: medium-risk ({med_rate:.0%}, n={med_b['total']}) rejects more often "
+                f"than high-risk ({high_rate:.0%}, n={high_b['total']}); treat risk levels as uncalibrated."
+            )
+            warnings.append(msg)
+            suggestions.append(msg)
+        if high_b["total"] == 0:
+            msg = "High-risk bucket has 0 observations across this ledger; high-risk thresholds are untested/uncalibrated."
+            warnings.append(msg)
+            suggestions.append(msg)
+
+        if ml_holdout.get("available"):
+            ml_issues: list[str] = []
+            if ml_holdout.get("beats_rule_baseline") is False:
+                ml_issues.append(
+                    f"Brier {ml_holdout.get('brier_score')} does not beat rule baseline {ml_holdout.get('rule_baseline_brier')}"
+                )
+            if ml_holdout.get("recall") == 0.0:
+                ml_issues.append("0% recall on rejected edits")
+            if ml_holdout.get("precision") is None:
+                ml_issues.append("no positive rejection predictions")
+            if ml_issues:
+                msg = (
+                    f"Experimental ML holdout ({ml_holdout.get('engine')}, n={ml_holdout.get('holdout_size')}) "
+                    f"is uncalibrated ({'; '.join(ml_issues)}); do not rely on ML probabilities over deterministic rules."
+                )
+                warnings.append(msg)
+                suggestions.append(msg)
+
+        calibration_status = "uncalibrated" if warnings else "calibrated"
+        if not suggestions:
+            suggestions.append("Observed rejection rates are consistent with current thresholds; keep default weights.")
+
     return {
         "ledger": str(ledger_path),
         "labeled_entries": n,
         "brier_score": brier,
+        "calibration_status": calibration_status,
+        "warnings": warnings,
         "buckets": buckets,
         "ml_holdout": ml_holdout,
         "suggestions": suggestions,

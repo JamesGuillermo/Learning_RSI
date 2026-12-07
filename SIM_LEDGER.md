@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-06T19:21:45+08:00`
-- **Totals:** 90 entries (71 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T18:12:22+08:00`
+- **Totals:** 91 entries (72 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -98,6 +98,7 @@
 | SIM-0088 | `PLAN04_P44_PROOF_UPGRADE_V091` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `README.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, crsi_kit/memory_index.py, crsi_kit/rule_store.py, crsi_kit/status.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Phase 4.4 (v0.9.1): add Gist vs Raw Verbatim (clean_6 & stressed_66) and distractor-hardened Condition C vs B proofs, fix prescriptive exception matching + RULE/GIST ID lookup + status exception hints, add v0.9.0->v0.9.1 zero-loss upgrade test and readiness checks 62-65, publish honest PILOT-N2 & offline metrics in RESULTS.md, bump version to 0.9.1 | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0089 | `PLAN04_V091_QA_REMEDIATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `crsi_kit/gist_store.py, crsi_kit/sim_store.py, examples/cognitive_transfer_bench/eval_condition_c_vs_b.py, tests/test_hygiene.py, tests/test_v091_proof_and_release.py` | Remediate v0.9.1 Independent QA P1/P2 findings: redact scheme-less Google Drive/Docs/Sheets/Slides URLs and tag values in sanitize_text/_normalize_tags, align test_hygiene.py, return 0 gists on punctuation-only queries in _score_gist_candidates, make migrate_ledger byte-idempotent on v1.2, and isolate CRSI_HOME in eval_condition_c_vs_b.py & test_v091_proof_and_release.py | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0090 | `PLAN04_V091_DOCS_AND_QA_RECORD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `SIMPLE_GUIDE.md, START_PROMPT.md, docs/COGNITIVE_MEMORY_ARCHITECTURE.md, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Align SIMPLE_GUIDE, START_PROMPT, UPGRADE_GUIDE, COGNITIVE_MEMORY_ARCHITECTURE, 00_MASTER_ROADMAP, PLAN_04, ACTIVE_PLAN, and RESULTS.md with v0.9.1 and record Independent Automated Agent QA GO (cce9636 / SIM-0089) | 4/4 self-eval (full) checks passed (score=1.000) |
+| SIM-0091 | `V092_STEP1_HONEST_CALIBRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/risk_advisor.py, tests/test_risk_ml_and_harness.py` | Detect inverted risk buckets, untested high-risk thresholds, and non-beating or zero-recall ML holdout in calibrate_risk_advisor() and surface calibration_status/warnings instead of falsely claiming thresholds are consistent | 4/4 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -539,6 +539,172 @@ class TestRiskMlAndHarness(IsolatedCRSITestCase):
             self.assertEqual(rep["arms"]["B"]["cost_per_verified_change_usd"], 0.05)
             self.assertIn("Arm B", rep["markdown_table"])
 
+    def test_v092_step1_calibration_flags_inverted_buckets_untested_high_and_weak_ml(self) -> None:
+        """v0.9.2 Step 1: calibrate_risk_advisor never claims 'consistent' when buckets invert, high=0, or ML fails."""
+        from crsi_kit.risk_advisor import calibrate_risk_advisor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # 1. Inverted ledger: low rejects more often than medium, high has 0 entries
+            proj_inv = Path(tmp) / "InvertedProj"
+            proj_inv.mkdir()
+            ledger_inv = init_ledger(proj_inv, project_name="InvertedProj", stacks=["python"])
+            # Seed 16 low-risk entries (5 Rejected = 31%, 11 Accepted)
+            for i in range(16):
+                append_entry(
+                    ledger_inv,
+                    {
+                        "problem_id": f"LOW_{i}",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": f"src/mod_{i}.py",
+                        "rationale": f"Independent helper tweak {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "fail" if i < 5 else "ok",
+                        "verdict": "Rejected" if i < 5 else "Accepted",
+                    },
+                )
+            # Seed 10 medium-risk entries (sensitive path + 3 targets = 0.30, plus 1 prior rej on auth.py -> 0.45 medium)
+            append_entry(
+                ledger_inv,
+                {
+                    "problem_id": "MED_SEED",
+                    "model": "<your-model>",
+                    "context": "c",
+                    "target": "src/auth.py",
+                    "rationale": "Seed auth failure",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "fail",
+                    "verdict": "Rejected",
+                },
+            )
+            for i in range(9):
+                append_entry(
+                    ledger_inv,
+                    {
+                        "problem_id": f"MED_OK_{i}",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": "src/auth.py, src/a.py, src/b.py",
+                        "rationale": f"Safe auth refinement {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "ok",
+                        "verdict": "Accepted",
+                    },
+                )
+
+            cal_inv = calibrate_risk_advisor(proj_inv)
+            self.assertEqual(cal_inv["calibration_status"], "uncalibrated")
+            self.assertGreater(cal_inv["buckets"]["low"]["observed_reject_rate"], cal_inv["buckets"]["medium"]["observed_reject_rate"])
+            self.assertEqual(cal_inv["buckets"]["high"]["total"], 0)
+            self.assertTrue(any("inverted" in w.lower() for w in cal_inv["warnings"]))
+            self.assertTrue(any("0 observations" in w for w in cal_inv["warnings"]))
+            self.assertFalse(any("consistent with current thresholds" in s for s in cal_inv["suggestions"]))
+
+            # 2. Insufficient data (< 20 entries) reports insufficient_data cleanly
+            proj_small = Path(tmp) / "SmallProj"
+            proj_small.mkdir()
+            ledger_small = init_ledger(proj_small, project_name="SmallProj", stacks=["python"])
+            for i in range(5):
+                append_entry(
+                    ledger_small,
+                    {
+                        "problem_id": f"SM_{i}",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": f"src/f{i}.py",
+                        "rationale": f"Small edit {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "ok",
+                        "verdict": "Accepted",
+                    },
+                )
+            cal_small = calibrate_risk_advisor(proj_small)
+            self.assertEqual(cal_small["calibration_status"], "insufficient_data")
+            self.assertEqual(cal_small["warnings"], [])
+
+            # 3. Monotonic, well-calibrated ledger (low < medium < high, all observed) -> calibrated
+            proj_ok = Path(tmp) / "CalibratedProj"
+            proj_ok.mkdir()
+            ledger_ok = init_ledger(proj_ok, project_name="CalibratedProj", stacks=["python"])
+            # 10 low-risk entries (0% reject)
+            for i in range(10):
+                append_entry(
+                    ledger_ok,
+                    {
+                        "problem_id": f"OK_LOW_{i}",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": f"src/low_{i}.py",
+                        "rationale": f"Clean pure helper {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "ok",
+                        "verdict": "Accepted",
+                    },
+                )
+            # Seed a rejection on auth.py so subsequent auth.py + 3 targets score medium (0.45)
+            append_entry(
+                ledger_ok,
+                {
+                    "problem_id": "OK_MED_SEED",
+                    "model": "<your-model>",
+                    "context": "c",
+                    "target": "src/auth.py",
+                    "rationale": "Initial auth bug",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "fail",
+                    "verdict": "Rejected",
+                },
+            )
+            # 6 medium-risk entries (2 Rejected = 33%, 4 Accepted)
+            for i in range(6):
+                append_entry(
+                    ledger_ok,
+                    {
+                        "problem_id": f"OK_MED_{i}",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": "src/auth.py, src/m1.py, src/m2.py",
+                        "rationale": f"Medium auth tweak {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "fail" if i < 2 else "ok",
+                        "verdict": "Rejected" if i < 2 else "Accepted",
+                    },
+                )
+            # Seed a rejection on HIGH_PID + firestore.rules so subsequent same-PID retries score high (>= 0.65)
+            append_entry(
+                ledger_ok,
+                {
+                    "problem_id": "HIGH_PID",
+                    "model": "<your-model>",
+                    "context": "c",
+                    "target": "firestore.rules",
+                    "rationale": "Unsafe wildcard rule",
+                    "predicted_outcome": "ok",
+                    "observed_outcome": "blocked",
+                    "verdict": "Rejected",
+                },
+            )
+            # 6 high-risk entries (5 Rejected = 83%, 1 Accepted)
+            for i in range(6):
+                append_entry(
+                    ledger_ok,
+                    {
+                        "problem_id": "HIGH_PID",
+                        "model": "<your-model>",
+                        "context": "c",
+                        "target": "firestore.rules, src/h1.py, src/h2.py",
+                        "rationale": f"Repeat risky rules edit {i}",
+                        "predicted_outcome": "ok",
+                        "observed_outcome": "blocked" if i < 5 else "ok",
+                        "verdict": "Rejected" if i < 5 else "Accepted",
+                    },
+                )
+
+            cal_ok = calibrate_risk_advisor(proj_ok)
+            self.assertEqual(cal_ok["calibration_status"], "calibrated")
+            self.assertEqual(cal_ok["warnings"], [])
+            self.assertTrue(any("consistent with current thresholds" in s for s in cal_ok["suggestions"]))
+
 
 if __name__ == "__main__":
     unittest.main()
