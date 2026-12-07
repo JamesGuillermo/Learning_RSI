@@ -31,13 +31,13 @@ _Status: `_Pending_` — No human-run cross-model sessions (`record_kind = human
 
 ## 3. AI-Orchestrated Pilot Observations (`record_kind = pilot_subagent`)
 
-> **Methodological Separation Notice:** Entries below were orchestrated by an AI coordinator launching isolated subagents against the 10-case external-oracle Workspace Triage suite (`workspace_triage_10`). They verify end-to-end isolation, runbook determinism, and honest nullable telemetry (`not collected` for unexposed tokens/cost) and are **never merged** into the Human-Run Cross-Model Transfer Trial table above.
+> **Methodological Separation Notice:** Entries below were orchestrated by an AI coordinator launching isolated subagents against the 10-case external-oracle Workspace Triage suite (`workspace_triage_10`). They verify end-to-end isolation, runbook determinism, and honest nullable telemetry (`not collected` for unexposed tokens/cost) and are **never merged** into the Human-Run Cross-Model Transfer Trial table above. **`v0.9.2` is NOT yet fully verified or finished by a human tester** — Phase 5 (`human_trial` + Go/No-Go) remains pending.
 
-| Arm | Runs | Tasks Solved | Tokens | Attempts | Val Time (s) | Repeat Failures | Regressions | Cost / Verified Change |
+| Arm | Runs | Avg Tasks Solved | Tokens | Avg Attempts | Avg Val Time (s) | Total Repeat Failures | Total Regressions | Cost / Verified Change |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Arm A** | 1 | 4/10 (40%) | not collected | 5 | 0.65 | 0 | 0 | not collected |
-| **Arm B** | 1 | 4/10 (40%) | not collected | 3 | 0.34 | 0 | 0 | not collected |
-| **Arm C** | 1 | 4/10 (40%) | not collected | 3 | 0.44 | 2 | 0 | not collected |
+| **Arm A** | 2 | 5.5/10 (55%) | not collected | 5.0 | 0.88 | 0 | 0 | not collected |
+| **Arm B** | 2 | 7.0/10 (70%) | not collected | 3.0 | 0.47 | 0 | 0 | not collected |
+| **Arm C** | 2 | 6.5/10 (65%) | not collected | 3.0 | 0.53 | 2 | 0 | not collected |
 
 ### Pilot Run Provenance Log
 
@@ -46,6 +46,15 @@ _Status: `_Pending_` — No human-run cross-model sessions (`record_kind = human
 | PILOT-N1-20261205 | **Arm A** | subagent-pro | subagent:pro | workspace_triage_10 | Yes | B_first | 0.200 -> 0.400 | 4/10 | 5 | 0.65 | not collected | not collected | 0 | 0 | not collected | `9c00be40b8da` |
 | PILOT-N1-20261205 | **Arm B** | subagent-flash | subagent:flash | workspace_triage_10 | Yes | B_first | 0.400 -> 0.400 | 4/10 | 3 | 0.34 | not collected | not collected | 0 | 0 | `c04fe026b970` | `410587a37ed5` |
 | PILOT-N1-20261205 | **Arm C** | subagent-flash | subagent:flash | workspace_triage_10 | No | B_first | 0.400 -> 0.400 | 4/10 | 3 | 0.44 | not collected | not collected | 2 | 0 | `c04fe026b970` | `9e1314754f9e` |
+| PILOT-N2-20261207 | **Arm A** | subagent-pro | subagent:pro | workspace_triage_10 | Yes | C_first | 0.200 -> 0.700 | 7/10 | 5 | 1.11 | not collected | not collected | 0 | 0 | not collected | `9c00be40b8da` |
+| PILOT-N2-20261207 | **Arm B** | subagent-flash | subagent:flash | workspace_triage_10 | Yes | C_first | 0.700 -> 1.000 | 10/10 | 3 | 0.59 | not collected | not collected | 0 | 0 | `5b334599d490` | `410587a37ed5` |
+| PILOT-N2-20261207 | **Arm C** | subagent-flash | subagent:flash | workspace_triage_10 | No | C_first | 0.700 -> 0.900 | 9/10 | 3 | 0.61 | not collected | not collected | 0 | 0 | `5b334599d490` | `9e1314754f9e` |
+
+### Key Pilot Findings (`PILOT-N2-20261207` — `v0.9.2` Pre-Human Dry-Run, `C_first`)
+
+- **Isolation verified (`12/12` `verify-isolation` checks):** Counterbalanced `C_first` order with byte-identical post-Arm-A code (`5b334599d490`), single-commit `.git/` repos, dedicated `CRSI_HOME`/`CRSI_CONTROLLER_DIR` per arm, and identical `7/10` (`0.700`) baselines (`CASE-04`, `CASE-05`, `CASE-06` remaining).
+- **SIM transfer edge (`10/10` vs `9/10`, `3/3` Accepted vs `2/3` Accepted):** Arm B oriented on Arm A's 6-entry ledger (`3` Accepted, `2` Rejected `SIM-0003`/`SIM-0004`), avoided both dead-ends, and solved all 3 remaining cases (`10/10 = 1.000`, `0` Rejected, `0` regressions). Arm C started with a 0-entry ledger, solved `CASE-04` and `CASE-05`, and missed `CASE-06` (`9/10 = 0.900`, `1` Rejected auto-reverted, `0` regressions).
+- **Status caveat:** This is an AI-orchestrated `pilot_subagent` dry-run only; **`v0.9.2` is not yet verified or finished by a human tester** (live `human_trial` remains pending in Section 2).
 
 ### Key Pilot Findings (`PILOT-N1-20261205`)
 

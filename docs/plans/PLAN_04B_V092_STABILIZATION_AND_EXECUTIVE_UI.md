@@ -90,6 +90,8 @@
 
 ## Phase 5 — Guided Side-by-Side Human Proof (`v0.9.2` Go/No-Go Gate Before Plan 05)
 
+> **WIP Status (`2026-12-08`, NOT YET HUMAN-VERIFIED):** Phases `1`–`4` are complete and an automated `pilot_subagent` dry-run (`PILOT-N2-20261207`, `C_first`, Arm B `10/10` vs Arm C `9/10`, strictly separate from `human_trial`) is logged in `examples/real_transfer_trial/RESULTS.md`. **This `v0.9.2` branch is NOT yet verified or finished by the human tester** — `5.1`–`5.4` remain `[ ]` pending the creator's live human trial, and no `v0.9.2` tag has been created.
+
 **Goal:** Run 1 simple, guided, honest side-by-side human comparison (With CRSI vs. Without CRSI) and inspect the real dataset on the new Executive Dashboard before deciding on **Plan 05 (System-1 / Jev fast decision layer)**.
 
 ### Checklist

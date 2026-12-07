@@ -4,6 +4,6 @@
   "current_phase": "5",
   "phase_title": "Guided Side-by-Side Human Proof (v0.9.2 Go/No-Go Gate Before Plan 05)",
   "status": "pending",
-  "notes": "Phase 4 complete (SIM-0100): Added 5W1H Pre-Build Grill Check to Box 1 and compact gist add + gist export workflow to Box 2b in START_PROMPT.md and init_project.py (799/811L); full 5/5 gate (score=1.000, 63.3s) and harness_eval 6/6 passed.",
+  "notes": "WIP / NOT YET HUMAN-VERIFIED: Phases 1-4 complete (SIM-0097..SIM-0100) + pre-human pilot_subagent dry-run PILOT-N2-20261207 (C_first: Arm B 10/10 vs Arm C 9/10). Phase 5 (5.1-5.4 human_trial & v0.9.2 Go/No-Go) still pending live human tester run; no v0.9.2 tag yet.",
   "updated_at": "2026-12-07T23:47:01+08:00"
 }

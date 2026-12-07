@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T23:46:33+08:00`
-- **Totals:** 100 entries (81 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-08T00:04:09+08:00`
+- **Totals:** 101 entries (82 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -108,6 +108,7 @@
 | SIM-0098 | `V092_PHASE2_EXECUTIVE_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, crsi_kit/ui_server.py, tests/test_v092_executive_ui.py` | Implement v0.9.2 Phase 2 Executive Dashboard default tab in crsi-ui (ui_dashboard.py 318L, executive_dashboard.js 372L, pure inline SVG charts, Health Card, 4 KPIs, filterable 1-Line Story Table, Rules & Gist Replay + CSV/MD exports), preserve Classic ComfyUI Pipeline tab with use_ml=False default, keep ui_server.py at 800L (<=804), and add tests/test_v092_executive_ui.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0099 | `V092_PHASE3_EVAL_SPEED` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `eval_suite/eval.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/test_v092_eval_speed.py` | Parallelize independent tasks/arms in run_ab_benchmark.py and add bounded module-level parallel unit_tests + concurrent readiness_sim in eval_suite/eval.py (with test_v092_eval_speed.py) to cut Windows full eval runtime from 247.0s toward <=60s with zero weakened assertions | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0100 | `V092_PHASE4_START_PROMPT_5W1H_GIST_EXPORT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `START_PROMPT.md, crsi_kit/init_project.py, tests/test_v092_start_prompt_and_harness.py` | Phase 4 (4.1-4.3): Add 5W1H Pre-Build Grill Check to Box 1 and compact gist add + gist export replay workflow to Box 2b in START_PROMPT.md and crsi_kit/init_project.py (shrunk 811->799 lines), plus tests/test_v092_start_prompt_and_harness.py and harness_eval 6/6 verification | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0101 | `V092_PHASE5_PILOT_N2_PRE_HUMAN_WIP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, examples/real_transfer_trial/RESULTS.md` | Record v0.9.2 pre-human pilot_subagent dry-run PILOT-N2-20261207 (C_first: Arm B 10/10 vs Arm C 9/10) in RESULTS.md and mark Phase 5 as WIP / NOT YET HUMAN-VERIFIED in PLAN_04B and ACTIVE_PLAN.json | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

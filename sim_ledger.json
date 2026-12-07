@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T23:46:33+08:00",
+  "updated_at": "2026-12-08T00:04:09+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3403,6 +3403,40 @@
       "files_changed": 3,
       "lines_added": 81,
       "lines_removed": 32,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0101",
+      "timestamp": "2026-12-08T00:04:09+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_PHASE5_PILOT_N2_PRE_HUMAN_WIP",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, examples/real_transfer_trial/RESULTS.md",
+      "change_category": "docs",
+      "rationale": "Record v0.9.2 pre-human pilot_subagent dry-run PILOT-N2-20261207 (C_first: Arm B 10/10 vs Arm C 9/10) in RESULTS.md and mark Phase 5 as WIP / NOT YET HUMAN-VERIFIED in PLAN_04B and ACTIVE_PLAN.json",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000, 0 blocking failures) with strict separation between pilot_subagent and pending human_trial",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 61354,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 17,
+      "lines_removed": 6,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
