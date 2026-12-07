@@ -49,14 +49,14 @@
 **Goal:** Make `crsi-ui` instantly absorbable for humans in 5 seconds while preserving the classic ComfyUI node pipeline untouched as a second tab.
 
 ### Checklist
-- [ ] **2.1 Executive Dashboard as Default Tab:**
-  - Top 5-line **Health Card** (`eval_suite/eval.py --fast-only --card` status).
+- [x] **2.1 Executive Dashboard as Default Tab (`SIM-0098`):**
+  - Top 5-line **Health Card** (`eval_suite/eval.py --fast-only --card` status via instant derived card + 1-click `POST /api/actions/health-card` + background warm-up).
   - **4 KPI Cards:** Current Score, **Code-Only** Acceptance Rate (with Docs/Plan count shown separately), Repeat Rejections & Honest Post-Hoc Fix Count, and Context Tokens Saved (`Full Ledger vs crsi-status Brief`).
-  - **Visual Charts (zero external CDNs, pure SVG):** Score Progression, Accepted vs. Rejected, Ledger vs. Brief Token Savings, and Category Breakdown (`code` vs `tests` vs `docs`).
-  - **Filterable `1-Line Story Table`** (filter by Model, Verdict, Category, Problem ID).
-  - **Active Conditional Rules (`crsi_rules.jsonl`) & Conversation/Gist Replay Panel** (searchable, filterable by kind/epistemic status, showing `open_question` threads for human brainstorming).
-- [ ] **2.2 Preserve Classic ComfyUI Pipeline:** Keep the existing 6-node ComfyUI live SSE pipeline, diffs, and Pre-Edit Risk Advisor 100% intact under a **`Pipeline (Classic)`** tab.
-- [ ] **2.3 Security & UI Tests:** Preserve all session-token, CSRF, and DNS-rebinding guards (`test_v085_phase3_web_studio_security.py`) and add Executive Dashboard endpoint/rendering tests.
+  - **Visual Charts (zero external CDNs, pure SVG):** Score Progression, Accepted vs. Rejected, Ledger vs. Brief Token Savings, and Category Breakdown (`code` vs `tests` vs `eval` vs `docs` vs `mixed`).
+  - **Filterable `1-Line Story Table`** (filter by Model, Verdict, Category, Problem ID + Metrics CSV export).
+  - **Active Conditional Rules (`crsi_rules.jsonl`) & Conversation/Gist Replay Panel** (searchable, filterable by kind/epistemic status, showing `open_question` threads + Gists CSV/MD exports) in modular `crsi_kit/ui_dashboard.py` (318L) and `crsi_kit/ui_assets/executive_dashboard.js` (372L).
+- [x] **2.2 Preserve Classic ComfyUI Pipeline (`SIM-0098`):** Kept the existing 6-node ComfyUI live SSE pipeline, diffs, and Pre-Edit Risk Advisor 100% intact under **`Pipeline (Classic)`** tab (defaulting `/api/advise` `use_ml=False` unless toggled on; `crsi_kit/ui_server.py` shrunk to 800L `<= 804`).
+- [x] **2.3 Security & UI Tests (`SIM-0098`):** Preserved all session-token, CSRF, and DNS-rebinding guards (`tests/test_v085_phase3_web_studio_security.py`, `tests/test_ui_and_sync.py`) and added `tests/test_v092_executive_ui.py` (`5/5` gate, `score=1.000`).
 
 **Exit Criteria:** Opening `crsi-ui` lands on the clean Executive Dashboard by default, switching to `Pipeline (Classic)` works identically to `v0.9.1`, and all UI + security tests pass (`5/5` gate).
 

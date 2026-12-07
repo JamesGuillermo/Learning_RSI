@@ -30,6 +30,13 @@ from crsi_kit.risk_advisor import assess_edit_risk
 from crsi_kit.sim_store import VALID_VERDICTS, load_ledger
 from crsi_kit.stack_detector import recommend_eval_command
 from crsi_kit.status import build_status, probe_tools
+from crsi_kit.ui_dashboard import (
+    dashboard_fingerprint_extras,
+    handle_dashboard_get,
+    handle_dashboard_post,
+    inject_dashboard_assets,
+    run_fast_health_card,
+)
 from crsi_kit.workspace_sync import export_community_lessons
 
 DEFAULT_HOST = "127.0.0.1"
@@ -49,39 +56,13 @@ _HTML_CSP = (
     "form-action 'self'"
 )
 
-_FALLBACK_HTML = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CRSI Studio (API Ready)</title>
-  <style>
-    body {{ font-family: system-ui, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 16px; color: #1e293b; }}
-    pre {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; overflow: auto; }}
-  </style>
-</head>
-<body>
-  <h1>CRSI Studio Local Server v{__version__}</h1>
-  <p>Live SSE backend is active on localhost. Full visual pipeline UI lands in Phase 3.</p>
-  <pre id="out">Connecting to /api/stream ...</pre>
-  <script>
-    window.__CRSI_TOKEN__ = "{TOKEN_PLACEHOLDER}";
-    const out = document.getElementById("out");
-    const es = new EventSource("/api/stream");
-    es.addEventListener("state", (ev) => {{
-      const state = JSON.parse(ev.data);
-      out.textContent = JSON.stringify({{
-        project: state.project_name,
-        stacks: state.status.stacks,
-        ledger_total: state.status.ledger.total || 0,
-        snapshot_active: state.status.snapshot.active,
-        recent_events: state.events.length
-      }}, null, 2);
-    }});
-  </script>
-</body>
-</html>
-"""
+_FALLBACK_HTML = (
+    f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/><title>CRSI Studio v{__version__}</title></head>"
+    f"<body><h1>CRSI Studio Local Server v{__version__}</h1><pre id='out'>Connecting...</pre>"
+    f"<script>window.__CRSI_TOKEN__=\"{TOKEN_PLACEHOLDER}\";"
+    "new EventSource('/api/stream').addEventListener('state',e=>{"
+    "document.getElementById('out').textContent=e.data;});</script></body></html>\n"
+)
 
 
 def _file_stat_sig(path: Path) -> tuple[bool, int, int]:
@@ -92,7 +73,10 @@ def _file_stat_sig(path: Path) -> tuple[bool, int, int]:
         return (False, 0, 0)
 
 
-def compute_state_fingerprint(project_dir: str | Path) -> tuple[Any, ...]:
+def compute_state_fingerprint(
+    project_dir: str | Path,
+    home_dir: str | Path | None = None,
+) -> tuple[Any, ...]:
     """Fast stat-only fingerprint for SSE change detection (zero external deps)."""
     root = Path(project_dir).resolve()
     sig: list[Any] = [
@@ -100,6 +84,7 @@ def compute_state_fingerprint(project_dir: str | Path) -> tuple[Any, ...]:
         _file_stat_sig(root / STATE_FILENAME),
         _file_stat_sig(root / EVENTS_FILENAME),
         _file_stat_sig(root / "START_PROMPT.md"),
+        dashboard_fingerprint_extras(root, home_dir=home_dir),
     ]
     state_file = root / STATE_FILENAME
     if state_file.exists():
@@ -228,7 +213,7 @@ def collect_ui_state(
 def _load_index_html(session_token: str) -> bytes:
     asset = UI_ASSETS_DIR / "index.html"
     template = asset.read_text(encoding="utf-8") if asset.exists() else _FALLBACK_HTML
-    rendered = template.replace(TOKEN_PLACEHOLDER, session_token)
+    rendered = inject_dashboard_assets(template, UI_ASSETS_DIR).replace(TOKEN_PLACEHOLDER, session_token)
     return rendered.encode("utf-8")
 
 
@@ -297,6 +282,7 @@ class CRSIStudioServer(ThreadingHTTPServer):
         self.poll_interval = max(0.05, float(poll_interval))
         self.stop_event = threading.Event()
         self.cached_tools: dict[str, dict[str, Any]] = {}
+        self.cached_health_card: dict[str, Any] | None = None
         super().__init__(server_address, _CRSIRequestHandler)
 
         if probe:
@@ -313,6 +299,10 @@ class CRSIStudioServer(ThreadingHTTPServer):
             self.cached_tools = probe_tools()
         except Exception:  # noqa: BLE001
             self.cached_tools = {}
+        try:
+            self.cached_health_card = run_fast_health_card(self.project_dir)
+        except Exception:  # noqa: BLE001
+            self.cached_health_card = None
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         exc = sys.exc_info()[1]
@@ -543,8 +533,8 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
             inc_raw = (qs.get("include_global") or ["1"])[0].strip().lower()
             include_global = (not local_only) and (inc_raw not in ("0", "false", "no"))
             no_ml = (qs.get("no_ml") or ["0"])[0].strip().lower() in ("1", "true", "yes")
-            use_ml_raw = (qs.get("use_ml") or ["1"])[0].strip().lower()
-            use_ml = (not no_ml) and (use_ml_raw not in ("0", "false", "no"))
+            use_ml_raw = (qs.get("use_ml") or ["0"])[0].strip().lower()
+            use_ml = (not no_ml) and (use_ml_raw in ("1", "true", "yes"))
             report = assess_edit_risk(
                 self.server.project_dir,
                 targets=raw_targets,
@@ -559,6 +549,9 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/stream":
             self._handle_sse()
+            return
+
+        if handle_dashboard_get(self, path, parsed):
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {path}"})
@@ -697,6 +690,9 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if handle_dashboard_post(self, path):
+            return
+
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown action: {path}"})
 
     def _handle_sse(self) -> None:
@@ -716,7 +712,7 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
 
         try:
             while not self.server.stop_event.is_set():
-                fp = compute_state_fingerprint(self.server.project_dir)
+                fp = compute_state_fingerprint(self.server.project_dir, home_dir=self.server.home_dir)
                 tools_count = len(self.server.cached_tools)
                 if fp != last_fp or tools_count != last_tools_count:
                     state = collect_ui_state(

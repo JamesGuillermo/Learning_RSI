@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T22:42:20+08:00",
+  "updated_at": "2026-12-07T23:01:08+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3301,6 +3301,40 @@
       "files_changed": 7,
       "lines_added": 773,
       "lines_removed": 32,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0098",
+      "timestamp": "2026-12-07T23:01:08+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_PHASE2_EXECUTIVE_UI",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, crsi_kit/ui_server.py, tests/test_v092_executive_ui.py",
+      "change_category": "mixed",
+      "rationale": "Implement v0.9.2 Phase 2 Executive Dashboard default tab in crsi-ui (ui_dashboard.py 318L, executive_dashboard.js 372L, pure inline SVG charts, Health Card, 4 KPIs, filterable 1-Line Story Table, Rules & Gist Replay + CSV/MD exports), preserve Classic ComfyUI Pipeline tab with use_ml=False default, keep ui_server.py at 800L (<=804), and add tests/test_v092_executive_ui.py",
+      "predicted_outcome": "Full 5/5 self-eval passes (score=1.000) with zero blocking failures, module size ratchet green, and all UI + security tests passing",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 206641,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 1342,
+      "lines_removed": 45,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

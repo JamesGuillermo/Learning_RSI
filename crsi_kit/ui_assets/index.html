@@ -502,6 +502,18 @@
     .risk-pill.high { background: var(--red-soft); color: var(--red); }
     .risk-list { margin: 6px 0 0 18px; padding: 0; }
     .risk-list li { margin-bottom: 3px; }
+    .pill.danger { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+    .tab-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .tab-pane { display: flex; flex-direction: column; gap: 16px; }
+    .health-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); }
+    .health-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .health-pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--card-alt); border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; line-height: 1.45; white-space: pre-wrap; }
+    .kpi-sub { font-size: 0.74rem; color: var(--muted); margin-top: 4px; }
+    .exec-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .exec-filters select, .exec-filters input[type="search"] { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-alt); color: var(--ink); font-size: 0.8rem; }
+    .exec-filters input[type="search"] { flex: 1; min-width: 180px; }
+    .gist-open-q { margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: var(--amber-soft); border-left: 3px solid var(--amber); font-size: 0.78rem; }
+    .risk-ml-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); margin-top: 6px; cursor: pointer; }
 
     @media (max-width: 960px) {
       .two-col { grid-template-columns: 1fr; }
@@ -530,13 +542,19 @@
       </div>
     </header>
 
-    <div class="action-bar" id="action-bar">
-      <button id="btn-run-eval" class="btn primary live-only" type="button">▶ Run Safety Check</button>
-      <button id="btn-copy-prompt" class="btn" type="button">📋 Copy Plan-First Prompt</button>
-      <button id="btn-export-comm" class="btn" type="button">🌍 Export Safe Lessons</button>
-      <button id="btn-open-file" class="btn" type="button">📂 Load JSON / CSV</button>
-      <input id="file-picker" type="file" accept=".json,.csv" style="display:none;" />
-      <span id="action-toast" class="toast"></span>
+    <div class="tab-bar">
+      <div class="seg" role="tablist" aria-label="CRSI Studio Views">
+        <button id="tab-btn-executive" class="active" role="tab" type="button">Executive Dashboard</button>
+        <button id="tab-btn-classic" role="tab" type="button">Pipeline (Classic)</button>
+      </div>
+      <div class="action-bar" id="action-bar">
+        <button id="btn-run-eval" class="btn primary live-only" type="button">▶ Run Safety Check</button>
+        <button id="btn-copy-prompt" class="btn" type="button">📋 Copy Plan-First Prompt</button>
+        <button id="btn-export-comm" class="btn" type="button">🌍 Export Safe Lessons</button>
+        <button id="btn-open-file" class="btn" type="button">📂 Load JSON / CSV</button>
+        <input id="file-picker" type="file" accept=".json,.csv" style="display:none;" />
+        <span id="action-toast" class="toast"></span>
+      </div>
     </div>
 
     <div id="dropzone" class="dropzone">
@@ -547,6 +565,100 @@
 
     <div id="snapshot-banner" class="banner"></div>
 
+    <div id="tab-pane-executive" class="tab-pane">
+      <section class="health-card" id="exec-health-card">
+        <div class="health-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:0.95rem;">Workspace Health Card</strong>
+            <span id="exec-health-badge" class="pill warn">IDLE</span>
+            <span id="exec-health-meta" class="hint"></span>
+          </div>
+          <button id="btn-exec-health" class="btn primary live-only" type="button">⚡ Run Fast Health Check</button>
+        </div>
+        <pre id="exec-health-lines" class="health-pre">Loading health status...</pre>
+      </section>
+
+      <section class="kpi-grid" id="exec-kpi-grid">
+        <div class="kpi"><div class="kpi-label">Current Score</div><div id="exec-kpi-score" class="kpi-val blue">-</div><div id="exec-kpi-score-sub" class="kpi-sub">-</div></div>
+        <div class="kpi"><div class="kpi-label">Code-Only Acceptance Rate</div><div id="exec-kpi-code-rate" class="kpi-val green">-</div><div id="exec-kpi-code-sub" class="kpi-sub">Docs/Plan tracked separately</div></div>
+        <div class="kpi"><div class="kpi-label">Repeat Rejections / Post-Hoc Fixes</div><div id="exec-kpi-repeats" class="kpi-val amber">0 / 0</div><div id="exec-kpi-repeats-sub" class="kpi-sub">Honest regression tracking</div></div>
+        <div class="kpi"><div class="kpi-label">Context Tokens Saved</div><div id="exec-kpi-tokens" class="kpi-val purple">0.0%</div><div id="exec-kpi-tokens-sub" class="kpi-sub">Full Ledger vs crsi-status Brief</div></div>
+      </section>
+
+      <section class="two-col">
+        <div class="panel"><h3><span>Score Progression</span><span class="hint">Pure inline SVG</span></h3><div id="exec-chart-score"></div></div>
+        <div class="panel"><h3><span>Accepted vs. Rejected</span><span class="hint">Verdict split</span></h3><div id="exec-chart-verdicts"></div></div>
+      </section>
+
+      <section class="two-col">
+        <div class="panel"><h3><span>Ledger vs. Brief Token Savings</span><span class="hint">Cumulative est. tokens</span></h3><div id="exec-chart-tokens"></div></div>
+        <div class="panel"><h3><span>Category Breakdown</span><span class="hint">code · tests · eval · docs · mixed</span></h3><div id="exec-chart-categories"></div></div>
+      </section>
+
+      <section class="panel" id="exec-story-panel">
+        <h3>
+          <span>1-Line Story Table</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="exec-story-count" class="hint">0 run(s)</span>
+            <button id="btn-export-metrics-csv" class="btn live-only" type="button">⬇ Export Metrics CSV</button>
+          </span>
+        </h3>
+        <div class="exec-filters">
+          <select id="story-filter-model" aria-label="Filter by Model"><option value="ALL">All Models</option></select>
+          <select id="story-filter-verdict" aria-label="Filter by Verdict">
+            <option value="ALL">All Verdicts</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Baseline">Baseline</option>
+          </select>
+          <select id="story-filter-category" aria-label="Filter by Category">
+            <option value="ALL">All Categories</option>
+            <option value="code">code</option>
+            <option value="tests">tests</option>
+            <option value="eval">eval</option>
+            <option value="docs">docs</option>
+            <option value="mixed">mixed</option>
+          </select>
+          <input id="story-filter-search" type="search" placeholder="Filter by Problem ID, target, or rationale..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Category</th><th>Verdict</th><th>Model</th><th>Problem ID</th><th>Score (Δ)</th><th>1-Line Story</th></tr>
+            </thead>
+            <tbody id="exec-story-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="panel" id="exec-rules-panel">
+          <h3><span>Active Conditional Rules (<code>crsi_rules.jsonl</code>)</span><span id="exec-rules-count" class="pill">0 active</span></h3>
+          <div id="exec-rules-list" class="list-cards" style="max-height:380px;overflow-y:auto;"></div>
+        </div>
+        <div class="panel" id="exec-gists-panel">
+          <h3>
+            <span>Conversation &amp; Gist Replay</span>
+            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="exec-gists-count" class="hint">0 gist(s)</span>
+              <button id="btn-export-gists-csv" class="btn live-only" type="button">⬇ CSV</button>
+              <button id="btn-export-gists-md" class="btn live-only" type="button">⬇ MD</button>
+            </span>
+          </h3>
+          <div class="exec-filters">
+            <input id="gist-filter-search" type="search" placeholder="Search gists, concepts, open questions..." />
+            <select id="gist-filter-kind" aria-label="Filter by Kind"><option value="ALL">All Kinds</option></select>
+            <select id="gist-filter-epistemic" aria-label="Filter by Epistemic Status"><option value="ALL">All Epistemic</option></select>
+            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input id="gist-filter-open" type="checkbox" /> Open Qs
+            </label>
+          </div>
+          <div id="exec-gists-list" class="list-cards" style="max-height:340px;overflow-y:auto;"></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="tab-pane-classic" class="tab-pane" style="display:none;">
     <section class="canvas-card">
       <div class="canvas-head">
         <h2 id="pipeline-heading">Live AI Safety Pipeline</h2>
@@ -601,6 +713,10 @@
         <input id="risk-problem" type="text" placeholder="Problem ID (optional)" />
         <button id="btn-check-risk" class="btn primary" type="submit">Check Risk</button>
       </form>
+      <label class="risk-ml-toggle">
+        <input id="risk-use-ml" type="checkbox" />
+        <span>Enable experimental ML risk blending (off by default until holdout-calibrated)</span>
+      </label>
       <div id="risk-output" class="risk-result"></div>
     </section>
 
@@ -638,6 +754,7 @@
         </div>
       </div>
     </section>
+    </div>
   </div>
 
   <script>
@@ -962,6 +1079,8 @@
         if (target) params.set("target", target);
         if (rationale) params.set("rationale", rationale);
         if (problemId) params.set("problem_id", problemId);
+        const mlToggle = document.getElementById("risk-use-ml");
+        if (mlToggle && mlToggle.checked) params.set("use_ml", "1");
         const resp = await fetch("/api/advise?" + params.toString(), {
           headers: { "X-CRSI-Token": window.__CRSI_TOKEN__ },
           credentials: "same-origin"
@@ -1074,6 +1193,9 @@
         notesBox.textContent = notes.lines.join("\n");
       } else {
         notesBox.style.display = "none";
+      }
+      if (typeof refreshExecDashboard === "function") {
+        refreshExecDashboard(state);
       }
     }
 
@@ -1383,6 +1505,8 @@
           : "● Reconnecting...";
       };
     }
+
+/* __CRSI_EXEC_DASHBOARD_JS__ */
 
     connectLive();
   </script>
