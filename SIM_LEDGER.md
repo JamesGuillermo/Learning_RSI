@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T18:20:52+08:00`
-- **Totals:** 92 entries (73 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T18:42:44+08:00`
+- **Totals:** 93 entries (74 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -100,6 +100,7 @@
 | SIM-0090 | `PLAN04_V091_DOCS_AND_QA_RECORD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Antigravity | `SIMPLE_GUIDE.md, START_PROMPT.md, docs/COGNITIVE_MEMORY_ARCHITECTURE.md, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04_UNIFIED_RETRIEVAL_AND_PROOF.md, examples/cognitive_transfer_bench/RESULTS.md` | Align SIMPLE_GUIDE, START_PROMPT, UPGRADE_GUIDE, COGNITIVE_MEMORY_ARCHITECTURE, 00_MASTER_ROADMAP, PLAN_04, ACTIVE_PLAN, and RESULTS.md with v0.9.1 and record Independent Automated Agent QA GO (cce9636 / SIM-0089) | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0091 | `V092_STEP1_HONEST_CALIBRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/risk_advisor.py, tests/test_risk_ml_and_harness.py` | Detect inverted risk buckets, untested high-risk thresholds, and non-beating or zero-recall ML holdout in calibrate_risk_advisor() and surface calibration_status/warnings instead of falsely claiming thresholds are consistent | 4/4 self-eval (full) checks passed (score=1.000) |
 | SIM-0092 | `V092_STEP2_VERIFICATION_AND_RATCHET` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `.github/workflows/ci.yml, eval_suite/eval.py, tests/test_v092_verification_gate.py` | Add module-size ratchet and 5-line --card output to eval_suite/eval.py, wire retrieval benchmarks and ruff examples into CI, and add fault-injection verification tests | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0093 | `V092_STEP3_DE_SPAGHETTI_CLI_SPLIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, eval_suite/eval.py` | Extract CLI parsing and handlers from loop_runner.py (-282 lines) and sim_store.py (-865 lines) into thin <=360-line modules (loop_cli.py, sim_cli.py, sim_cli_parser.py, sim_memory_cli.py), re-export main for 100% compatibility, and tighten module-size ratchet caps | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

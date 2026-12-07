@@ -28,8 +28,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULT_NEW_MODULE_LINE_CAP = 500
 LEGACY_MODULE_LINE_CAPS: dict[str, int] = {
-    "loop_runner.py": 2775,
-    "sim_store.py": 2143,
+    "loop_runner.py": 2493,
+    "sim_store.py": 1278,
     "memory_index.py": 2058,
     "rule_store.py": 1612,
     "status.py": 1429,
