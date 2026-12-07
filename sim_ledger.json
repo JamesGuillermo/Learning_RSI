@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-07T22:17:07+08:00",
+  "updated_at": "2026-12-07T22:42:20+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3268,6 +3268,39 @@
       "files_changed": 4,
       "lines_added": 107,
       "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0097",
+      "timestamp": "2026-12-07T22:42:20+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN04B_PHASE1_METRICS_GIST_EXPORT_V092",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/metrics.py, crsi_kit/risk_advisor.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, tests/test_v092_metrics_and_gist_export.py",
+      "rationale": "Phase 1 (v0.9.2): add crsi_kit/metrics.py (<=350L) with deterministic change_category classification, bug-free post_hoc_fix_count, flat CSV/JSON metrics export, token-efficient crsi-sim gist export (--md/--csv), calibrated-only/opt-in ML risk gating, and unit tests",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), all module size caps satisfied, Code vs Docs metrics separated cleanly, 0 post_hoc_fix false positives",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 7 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 235348,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 7,
+      "lines_added": 773,
+      "lines_removed": 32,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

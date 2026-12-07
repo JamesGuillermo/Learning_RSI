@@ -219,24 +219,8 @@ def _markdown_path_for(ledger_path: Path) -> Path:
 
 
 _DUP_STOPWORDS = {
-    "the",
-    "and",
-    "for",
-    "with",
-    "from",
-    "into",
-    "that",
-    "this",
-    "add",
-    "fix",
-    "use",
-    "set",
-    "get",
-    "update",
-    "change",
-    "edit",
-    "modify",
-    "file",
+    "the", "and", "for", "with", "from", "into", "that", "this", "add",
+    "fix", "use", "set", "get", "update", "change", "edit", "modify", "file",
 }
 
 
@@ -670,6 +654,9 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
         if not isinstance(env_ctx, dict):
             env_ctx = build_env_context(device_alias=entry.get("device_alias"))
 
+        from crsi_kit.metrics import VALID_CHANGE_CATEGORIES, classify_change_category
+        raw_cat = str(entry.get("change_category") or "").strip().lower()
+        change_cat = raw_cat if raw_cat in VALID_CHANGE_CATEGORIES else classify_change_category(entry["target"])
         record = {
             "id": entry_id,
             "timestamp": entry.get("timestamp") or _now_iso(),
@@ -679,6 +666,7 @@ def append_entry(ledger_path: str | Path, entry: dict[str, Any]) -> dict[str, An
             "model": str(entry["model"]).strip(),
             "context": str(entry["context"]).strip(),
             "target": str(entry["target"]).strip(),
+            "change_category": change_cat,
             "rationale": str(entry["rationale"]).strip(),
             "predicted_outcome": str(entry["predicted_outcome"]).strip(),
             "observed_outcome": str(entry["observed_outcome"]).strip(),

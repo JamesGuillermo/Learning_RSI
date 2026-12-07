@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-07T22:17:07+08:00`
-- **Totals:** 96 entries (77 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-07T22:42:20+08:00`
+- **Totals:** 97 entries (78 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -104,6 +104,7 @@
 | SIM-0094 | `V092_STEP4_DOGFOOD_RULES_AND_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, crsi_rules.jsonl` | Dogfood 4 provenance-backed Conditional Rules (RULE-0001..0004 from SIM-0018/0023/0024/0010) in crsi_rules.jsonl and add Maintainer/Contributor quick-start row to README.md | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0095 | `V092_FEYNMAN_80_20_VISUAL_GUIDE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md` | Add 80/20 Feynman guide (docs/CRSI_80_20_FEYNMAN_GUIDE.md) with Mermaid flowcharts and interactive offline visual handbook (docs/CRSI_80_20_FEYNMAN_GUIDE.html) explaining system architecture, execution flow, data landing, and 10-minute human test | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0096 | `V092_PLAN_AND_SANDBOX_HYGIENE` | **Accepted** | 0.400 -> 1.000 | +0.600 | Gemini 4 Neon | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, tests/test_hygiene.py` | Create agent-checkable v0.9.2 plan (docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md) aligned to creator /grill-me answers including token-efficient Conversation-Gist Replay, point ACTIVE_PLAN.json to Phase 1, and isolate human_test_perfomed_by_the_creator_of_this_system in .gitignore and tests/test_hygiene.py | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0097 | `PLAN04B_PHASE1_METRICS_GIST_EXPORT_V092` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/metrics.py, crsi_kit/risk_advisor.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/sim_memory_cli.py, crsi_kit/sim_store.py, tests/test_v092_metrics_and_gist_export.py` | Phase 1 (v0.9.2): add crsi_kit/metrics.py (<=350L) with deterministic change_category classification, bug-free post_hoc_fix_count, flat CSV/JSON metrics export, token-efficient crsi-sim gist export (--md/--csv), calibrated-only/opt-in ML risk gating, and unit tests | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

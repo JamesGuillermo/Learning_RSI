@@ -31,14 +31,14 @@
 **Goal:** Give reporting-analyst-grade, non-misleading datasets for both **project changes** (`sim_ledger.json`) and **human-readable conversation replay** (`gists.jsonl`), while keeping AI token usage minimal.
 
 ### Checklist
-- [ ] **1.1 Auto-categorize every SIM run (`change_category`):** Deterministically classify target files into `code | tests | eval | docs | mixed` so doc/plan updates are still tracked without inflating **Code Acceptance Rate**.
-- [ ] **1.2 Bug-free `post_hoc_fix_count`:** Detect genuine post-acceptance bug-fix follow-ups on previously accepted targets without false positives on feature names containing `"FIX"` (e.g., `PHASE7_POST_HOC_FIX_METRIC`).
-- [ ] **1.3 Flat Analytics Dataset Export (`crsi_kit/metrics.py`, `<= 350` lines):** Export 1-row-per-run CSV/JSON (`id, timestamp, problem_id, change_category, verdict, model, baseline_score, candidate_score, score_delta, eval_duration_ms, is_post_hoc_fix, ledger_tokens_est, status_brief_tokens_est, tokens_saved_pct`) via CLI (`crsi-sim metrics [--csv <path>] [--json]`).
-- [ ] **1.4 Token-Efficient Conversation & Idea Replay Log (Human-Readable + Dataset):**
-  - Extend `crsi-sim gist` with a compact, human-readable Markdown table renderer + CSV export (`crsi-sim gist export --csv / --md`) capturing **5W1H context** (`who/when/where/what/why/how` via compact fields/tags, `<= 400`-char compressed summary, `open_question`, `epistemic_status`, `recurrence_count`).
+- [x] **1.1 Auto-categorize every SIM run (`change_category`, `SIM-0097`):** Deterministically classify target files into `code | tests | eval | docs | mixed` so doc/plan updates are still tracked without inflating **Code Acceptance Rate**.
+- [x] **1.2 Bug-free `post_hoc_fix_count` (`SIM-0097`):** Detect genuine post-acceptance bug-fix follow-ups on previously accepted targets without false positives on feature names containing `"FIX"` (e.g., `PHASE7_POST_HOC_FIX_METRIC`).
+- [x] **1.3 Flat Analytics Dataset Export (`crsi_kit/metrics.py`, 347 lines `<= 350`, `SIM-0097`):** Export 1-row-per-run CSV/JSON (`id, timestamp, problem_id, change_category, verdict, model, baseline_score, candidate_score, score_delta, eval_duration_ms, is_post_hoc_fix, ledger_tokens_est, status_brief_tokens_est, tokens_saved_pct`) via CLI (`crsi-sim metrics [--csv <path>] [--json]`).
+- [x] **1.4 Token-Efficient Conversation & Idea Replay Log (`SIM-0097`):**
+  - Extended `crsi-sim gist` with a compact, human-readable Markdown table renderer + CSV export (`crsi-sim gist export --csv / --md`) capturing **5W1H context** (`who/when/where/what/why/how` via compact fields/tags, `<= 400`-char compressed summary, `open_question`, `epistemic_status`, `recurrence_count`).
   - Gives humans a clean, browsable replay of past brainstorming/decisions without maintaining a bloated manual `CONVERSATION_LOG.md`, while `crsi-status` pulls only top relevance-weighted entries under `--context-budget`.
-- [ ] **1.5 Gate uncalibrated ML blending off by default:** Require explicit opt-in (`--use-ml`) or verified calibration before `ml_advisor` blends into deterministic `assess_edit_risk()` scores.
-- [ ] **1.6 Unit tests + `5/5` CRSI gate:** Add `tests/test_v092_metrics_and_gist_export.py` covering category separation, zero false-positive `post_hoc_fix`, CSV/MD escaping, and ML default gating.
+- [x] **1.5 Gate uncalibrated ML blending off by default (`SIM-0097`):** Require explicit opt-in (`--use-ml` in CLI / `use_ml=True`) or verified holdout calibration (`is_ml_holdout_calibrated`) before `ml_advisor` blends into deterministic `assess_edit_risk()` scores.
+- [x] **1.6 Unit tests + `5/5` CRSI gate (`SIM-0097`):** Added `tests/test_v092_metrics_and_gist_export.py` covering category separation, zero false-positive `post_hoc_fix`, CSV/MD escaping, and ML default gating (`5/5`, `score=1.000`).
 
 **Exit Criteria:** `crsi-sim metrics --json` separates Code vs. Docs acceptance rates cleanly, `post_hoc_fix_count` has `0` false positives, `crsi-sim gist export` renders a token-efficient human replay table + CSV, and `5/5` gate passes.
 

@@ -226,7 +226,7 @@ def assess_edit_risk(
     include_global: bool = True,
     ledger_name: str = "sim_ledger.json",
     home_dir: str | Path | None = None,
-    use_ml: bool = True,
+    use_ml: bool | None = None,
 ) -> dict[str, Any]:
     """Assess pre-edit risk with transparent reasons, matched history, and actionable recommendations."""
     root = Path(project_dir).resolve()
@@ -362,22 +362,17 @@ def assess_edit_risk(
         signals["accepted_precedent_credit"] = -0.05
         score = max(0.0, score - 0.05)
 
-    # Optional Phase 3 statistical/ML blend hook (safe no-op if ml_advisor not yet installed or < 25 entries)
     ml_signal: dict[str, Any] | None = None
-    if use_ml:
+    should_blend_ml = bool(use_ml)
+    if use_ml is None:
+        from crsi_kit.metrics import is_ml_holdout_calibrated
+        should_blend_ml = is_ml_holdout_calibrated(local_entries)
+    if should_blend_ml:
         try:
             from crsi_kit.ml_advisor import predict_rejection_risk
-
-            ml_signal = predict_rejection_risk(
-                local_entries,
-                targets=norm_targets,
-                rationale=clean_rationale,
-                problem_id=clean_pid,
-            )
+            ml_signal = predict_rejection_risk(local_entries, targets=norm_targets, rationale=clean_rationale, problem_id=clean_pid)
             if ml_signal and ml_signal.get("available"):
                 ml_prob = float(ml_signal.get("historical_rejection_probability", ml_signal["predicted_reject_prob"]))
-                # Blend conservatively (75% deterministic rules + 25% experimental historical probability),
-                # never reducing a hard duplicate-rejection warning below high risk.
                 blended = 0.75 * min(1.0, score) + 0.25 * ml_prob
                 if duplicate_ids:
                     blended = max(blended, score)

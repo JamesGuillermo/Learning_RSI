@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             problem_id=args.problem_id,
             include_global=not args.local_only,
             ledger_name=ledger_path.name,
-            use_ml=not args.no_ml,
+            use_ml=bool(args.use_ml and not args.no_ml),
         )
         if args.as_json:
             print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -202,6 +202,42 @@ def main(argv: list[str] | None = None) -> int:
                 )
             for s in rep["suggestions"]:
                 print(f"  * {s}")
+        return 0
+    if args.command == "metrics":
+        from crsi_kit.metrics import compute_ledger_metrics, export_metrics_csv
+
+        ledger_path = Path(args.ledger).resolve()
+        rep = compute_ledger_metrics(
+            ledger_path.parent,
+            ledger_name=ledger_path.name,
+            status_budget=args.context_budget,
+        )
+        if args.csv_path is not None:
+            csv_text = export_metrics_csv(rep["rows"], output_path=None if args.csv_path == "-" else args.csv_path)
+            if args.csv_path == "-":
+                print(csv_text, end="")
+            elif args.as_json:
+                print(json.dumps({"exported_csv": str(Path(args.csv_path).resolve()), "rows": len(rep["rows"])}, indent=2))
+            else:
+                print(f"Exported {len(rep['rows'])} row(s) to {Path(args.csv_path).resolve()}")
+            return 0
+        if args.as_json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            s = rep["summary"]
+            c_rate = f"{s['code_acceptance_rate']:.0%}" if s["code_acceptance_rate"] is not None else "n/a"
+            d_rate = f"{s['docs_acceptance_rate']:.0%}" if s["docs_acceptance_rate"] is not None else "n/a"
+            print(
+                f"CRSI Metrics ({s['total_entries']} entries: {s['accepted']} Accepted, "
+                f"{s['rejected']} Rejected, {s['baseline']} Baseline)"
+            )
+            print(f"  - Code Acceptance: {c_rate} ({s['code_accepted']}/{s['code_runs']})")
+            print(f"  - Docs Acceptance: {d_rate} ({s['docs_accepted']}/{s['docs_runs']})")
+            print(f"  - Post-Hoc Fixes:  {s['post_hoc_fix_count']} | Repeat Rejections: {s['repeat_rejection_count']}")
+            print(
+                f"  - Token Savings:   {s['tokens_saved_pct']:.1f}% "
+                f"(ledger ~{s['ledger_tokens_est']} vs brief ~{s['status_brief_tokens_est']} tokens)"
+            )
         return 0
     if args.command == "plan":
         from crsi_kit.plan_store import clear_active_plan, load_active_plan, set_active_plan

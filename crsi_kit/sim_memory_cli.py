@@ -352,6 +352,40 @@ def _handle_gist_cli(args: argparse.Namespace) -> int:
                 for err in report["errors"]:
                     print(f"  line {err['line']} [{err['code']}]: {err['message']}", file=sys.stderr)
             return 0 if report["valid"] else 1
+
+        if args.gist_action == "export":
+            from crsi_kit.metrics import export_gists_csv, export_gists_markdown
+
+            items = load_gists(
+                kind=args.kind,
+                status=args.status,
+                epistemic_status=args.epistemic,
+                store_path=store_path,
+            )
+            if args.csv_path is None and args.md_path is None and args.as_json:
+                print(json.dumps({"count": len(items), "gists": items}, indent=2, ensure_ascii=False))
+                return 0
+            exported: dict[str, object] = {"count": len(items)}
+            md_target = args.md_path if (args.md_path is not None or args.csv_path is None) else None
+            if md_target is not None:
+                md_text = export_gists_markdown(items, output_path=None if md_target == "-" else md_target)
+                if md_target == "-":
+                    print(md_text, end="")
+                else:
+                    exported["markdown"] = str(Path(md_target).resolve())
+            if args.csv_path is not None:
+                csv_text = export_gists_csv(items, output_path=None if args.csv_path == "-" else args.csv_path)
+                if args.csv_path == "-":
+                    print(csv_text, end="")
+                else:
+                    exported["csv"] = str(Path(args.csv_path).resolve())
+            if "markdown" in exported or "csv" in exported:
+                if args.as_json:
+                    print(json.dumps(exported, indent=2, ensure_ascii=False))
+                else:
+                    parts = [f"{k}={v}" for k, v in exported.items() if k in ("markdown", "csv")]
+                    print(f"Exported {len(items)} gist(s): {', '.join(parts)}")
+            return 0
     except (GistJournalError, KeyError, FileNotFoundError, ValueError) as exc:
         return _fail(str(exc))
 

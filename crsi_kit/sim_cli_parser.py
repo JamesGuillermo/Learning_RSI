@@ -41,7 +41,8 @@ def _build_cli() -> argparse.ArgumentParser:
     p_advise.add_argument("--rationale", required=True, help="Planned change rationale")
     p_advise.add_argument("--problem-id", default=None, help="Optional problem_id")
     p_advise.add_argument("--local-only", action="store_true", help="Skip cross-project ~/.crsi/lessons.jsonl")
-    p_advise.add_argument("--no-ml", action="store_true", help="Disable optional statistical/ML risk blending")
+    p_advise.add_argument("--use-ml", action="store_true", help="Opt in to experimental statistical/ML risk blending")
+    p_advise.add_argument("--no-ml", action="store_true", help="Disable optional statistical/ML risk blending (default)")
     p_advise.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
     sub.add_parser("render", help="Regenerate SIM_LEDGER.md from sim_ledger.json")
@@ -75,6 +76,11 @@ def _build_cli() -> argparse.ArgumentParser:
 
     p_cal = sub.add_parser("calibrate", help="Report empirical rejection rates per risk level across historical SIM entries")
     p_cal.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_met = sub.add_parser("metrics", help="Compute honest Code vs. Docs metrics and export 1-row-per-run analytics dataset")
+    p_met.add_argument("--csv", nargs="?", const="-", default=None, dest="csv_path", help="Export flat CSV to stdout or <path>")
+    p_met.add_argument("--context-budget", type=int, default=800, help="Status brief token budget for savings estimate (default: 800)")
+    p_met.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
     p_plan = sub.add_parser("plan", help="Manage the active roadmap/plan pointer surfaced by crsi-status across chat windows")
     plan_sub = p_plan.add_subparsers(dest="plan_action", required=True)
@@ -285,4 +291,18 @@ def _build_cli() -> argparse.ArgumentParser:
     p_gist_val = gist_sub.add_parser("validate", help="Validate $CRSI_HOME/.crsi/gists.jsonl integrity")
     p_gist_val.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
     p_gist_val.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_gist_exp = gist_sub.add_parser("export", help="Export Conversation & Idea Replay log as compact Markdown table or CSV")
+    p_gist_exp.add_argument("--csv", nargs="?", const="-", default=None, dest="csv_path", help="Export flat CSV to stdout or <path>")
+    p_gist_exp.add_argument("--md", nargs="?", const="-", default=None, dest="md_path", help="Export Markdown replay table to stdout or <path>")
+    p_gist_exp.add_argument("--kind", default=None, help="Filter by gist kind")
+    p_gist_exp.add_argument(
+        "--status",
+        default="active",
+        choices=("active", "revised", "archived", "all"),
+        help="Filter by lifecycle status (default: active)",
+    )
+    p_gist_exp.add_argument("--epistemic", default=None, help="Filter by epistemic_status")
+    p_gist_exp.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
+    p_gist_exp.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
     return parser
