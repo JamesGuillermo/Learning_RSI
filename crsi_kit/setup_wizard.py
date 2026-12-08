@@ -70,6 +70,15 @@ crsi-init .
   crsi-sim gist recall "<question or theme>"
   ```
 - Keep strict epistemic separation: use `crsi-sim rule` (`crsi_rules.jsonl`) for evaluator-backed `SIM-XXXX` guardrails and `crsi-sim gist` for personal mental models, curiosities, and preferences.
+
+## 6. Automatic Human Conversation Journal (Layer C, Every Substantive Turn)
+
+- At the end of **every substantive turn** (without waiting for the user to remind you), automatically record the turn for human backtracking & analytics:
+  ```bash
+  crsi-sim convo add --prompt "..." --prompt-what "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md
+  ```
+- Skip `--prompt-what` and non-constructable 5W1H fields on trivial turns (e.g., `"yes"`).
+- **Never** scan or dump the full conversation log into AI context; if past conversation context is explicitly needed, use weighted top-K retrieval: `crsi-sim convo query "<topic>" --limit 3`.
 """
 
 RULE_CONTENT = """# CRSI + Self-Improvement Memory (SIM) Global Protocol
@@ -82,6 +91,7 @@ When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.
 3. **Evaluate & Log Empirically:** Snapshot before editing, run the concrete test/evaluator command (`crsi-run`), keep only verified improvements (default `--gate auto`: no regression at a 1.0 baseline, strict improvement otherwise), and log **both** `Accepted` and `Rejected` attempts to `sim_ledger.json`.
 4. **Workspace Safety:** Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
 5. **Safe Upgrades:** When upgrading `crsi-kit` on any PC, never run `crsi-sim init --force`; update the package and run `crsi-sim upgrade` inside each project to retain 100% of canonical memory (`sim_ledger.json`, `AGENTS.md` Learned Rules, `~/.crsi/*`).
+6. **Automatic Conversation Journal (Layer C):** After **every substantive turn** (without being asked), automatically run `crsi-sim convo add --prompt "..." [--prompt-what "..."] --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md` so the human backtracking log and CRSI Studio `Conversation Journal` tab stay updated automatically. Never dump the full conversation log into AI context; use `crsi-sim convo query "<topic>" --limit 3` only when past conversation context is explicitly needed.
 """
 
 

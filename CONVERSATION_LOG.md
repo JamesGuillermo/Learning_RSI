@@ -55,3 +55,39 @@
   - **How:** Removed unused imports, added explicit as-reexports, verified ruff + crsi-run (SIM-0110), and pushed.
   - **Where:** crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py
 - **Trace:** tags: `ci, ruff, bugfix` · SIM: `SIM-0110` · files: `crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py`
+
+---
+
+## Conversation 4 (`CONV-0004` · `Learning_RSI` · effort: `low` · gemini-4-neon · 2026-12-08 14:11:31)
+- **My prompt:**
+  > Explain in Feynman technique the 6 nodes in Pipeline (Classic), why Step 1 is WARN and Step 2 is Waiting, and if there is anything to worry about.
+- **What? (Distilled question):** What do the 6 CRSI pipeline nodes mean, and are Step 1 WARN and Step 2 Waiting normal?
+- **Summarized response:**
+  - **Insight:** The 6 nodes act like a mechanic's safety checklist (Read SIM -> Duplicate Guard -> Snapshot -> Diff -> Eval -> Selector); Step 1 WARN just surfaces historical open Rejected reminders, and Step 2 Waiting means no duplicate trap was triggered.
+  - **Important things to know:** Latest score is 1.000 (5/5 checks passed, SIM-0110 Accepted); Step 1 WARN is informational for open historical Rejected entries, not an error; Step 2 IDLE/Waiting is normal when no duplicate-rejection trap is hit
+  - **Pareto 80/20:** Check Latest Score (1.000) and Step 6 (Accepted) first — Step 1 WARN and Step 2 Waiting are normal safety-guard states, not failures.
+- **5W1H Breakdown:**
+  - **Why:** Users should understand what each pipeline badge means so they do not mistake normal safety alerts for errors.
+  - **How:** Mapped all 6 pipeline nodes to a car-mechanic safety checklist analogy.
+  - **Where:** CRSI Studio -> Pipeline (Classic)
+  - **Who:** CRSI Studio users monitoring live runs.
+- **Trace:** tags: `pipeline_classic, feynman, studio_ui` · SIM: `SIM-0110`
+
+---
+
+## Conversation 5 (`CONV-0005` · `Learning_RSI` · effort: `medium` · gemini-4-neon · 2026-12-08 14:11:31)
+- **My prompt:**
+  > Make automatic Layer C conversation logging active globally in project templates and Antigravity skill/rules so users never have to remind agents, and log CONV-0004 and CONV-0005.
+- **What? (Distilled question):** How do we make agents automatically log every substantive turn across all projects without user reminders?
+- **Summarized response:**
+  - **Insight:** Adding Rule 6 to init_project.py (_render_rule_body) and setup_wizard.py (global Antigravity skill & rule) propagates automatic turn-logging to every crsi-init project and every Antigravity session.
+  - **Important things to know:** Updated crsi_kit/init_project.py and crsi_kit/setup_wizard.py via crsi-run (SIM-0111); Reinstalled global Antigravity skill and rule via crsi-setup --install-antigravity; Logged CONV-0004 and CONV-0005 and synced CONVERSATION_LOG.md
+  - **Pareto 80/20:** Put mandatory behaviors in BOTH crsi-init templates (AGENTS.md/.agents/.cursor/copilot) AND crsi-setup global rules so every agent follows them automatically.
+- **5W1H Breakdown:**
+  - **Why:** Manual reminders defeat automation and cause missed conversation records.
+  - **How:** Added mandatory auto-log Rule 6 to init_project.py and setup_wizard.py, verified via crsi-run (SIM-0111), and ran crsi-setup --install-antigravity.
+  - **Why this:** Ensures both Learning_RSI and every user's crsi-init project inherit automatic zero-bloat logging.
+  - **Why now:** User caught that CONV-0004 was not auto-logged and needed global propagation for all users.
+  - **Where:** crsi_kit/init_project.py, crsi_kit/setup_wizard.py, ~/.gemini/config/rules/crsi-sim-protocol.md
+  - **Who:** All CRSI users and AI coding agents.
+- **Trace:** tags: `automation, conversation_journal, rules, setup_wizard` · SIM: `SIM-0111` · files: `crsi_kit/init_project.py, crsi_kit/setup_wizard.py, CONVERSATION_LOG.md`
