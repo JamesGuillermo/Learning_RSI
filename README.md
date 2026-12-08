@@ -1,6 +1,8 @@
-# crsi-kit — Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM)
+# crsi-kit — Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM) (`v0.9.2`)
 
 An MIT-licensed, zero-dependency Python **external memory, evaluation, and recovery harness** implementing **CRSI + SIM** (`arXiv:2611.18856v1`) for external AI coding agents across **Antigravity**, **VS Code**, **Cursor**, **Gemini Web App**, **Google Workspace**, and full-stack web projects *(operates as a persistent feedback-loop controller around external models rather than modifying internal LLM weights)*.
+
+> **A Note from the Creator (Hobbyist & Curious Builder):** I am a tech-savvy hobbyist — **not** a professional AI researcher, software lab, or formal benchmark organization. I built `crsi-kit` to solve my own daily frustrations with AI coding assistants (forgetting rules across chats, repeating broken edits, burning tokens) and out of genuine curiosity. I am sharing it openly with honest numbers (including what is *not* proven yet) in case it helps other solo/budget-constrained builders too.
 
 ### Start Here — Pick Your Path (Don't Read Everything!)
 
@@ -8,10 +10,19 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 | :--- | :--- | :--- |
 | **Non-Coder (No Terminal / No Editor)** | [non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md) | 3 clicks: Google Sheet + Gemini Web prompt (+ optional offline browser viewer). |
 | **First-Time / Feeling Overwhelmed** | [SIMPLE_GUIDE.md](SIMPLE_GUIDE.md) | 2-minute plain-English overview — only **2 commands** to remember; AI handles the rest. |
+| **Visual Learner (80/20 Feynman Guide)** | [docs/CRSI_80_20_FEYNMAN_GUIDE.md](docs/CRSI_80_20_FEYNMAN_GUIDE.md) | Plain-English mental model + interactive offline HTML guide (`docs/CRSI_80_20_FEYNMAN_GUIDE.html`). |
 | **Developer (Daily Workflow)** | **10-Line Card** below | `crsi-init .` once → paste **Box 0** from `START_PROMPT.md` every new chat. |
 | **Maintainer / Contributor** | [AGENTS.md](AGENTS.md) | Run `python eval_suite/eval.py --fast-only --card` for a 5-line health card and route every edit through `crsi-run`. |
 | **Upgrading an Older Version / Another PC** | [docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md) | `git pull` + `pip install -e . --no-deps --no-build-isolation`, then `crsi-sim upgrade` (100% zero memory loss, automatic backup). |
-| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, and optional `v0.9.1` dual-layer cognitive memory, unified SQLite v3 retrieval & `crsi-status --global`. |
+| **Full Step-by-Step Reference** | [STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md) | Complete recipes by stack, multi-device transfer, `v0.9.2` Executive Dashboard, honest metrics, dual-layer cognitive memory & `crsi-status --global`. |
+
+---
+
+### Live Local Executive Dashboard (`crsi-ui` — `v0.9.2`, 100% Local & Zero CDNs)
+
+![CRSI Studio v0.9.2 Executive Dashboard](screenshots_images/executive_dashboard_v092.png)
+
+> Opens directly on the **Executive Dashboard** (5-line Health Card, **Code-Only** Acceptance Rate separated from Docs, Repeat Rejections & Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG charts, Active Conditional Rules, and Conversation/Gist Replay) while keeping the classic 6-node ComfyUI pipeline intact under **Pipeline (Classic)**.
 
 ---
 
@@ -43,7 +54,19 @@ Without memory across sessions, switching AI models or starting a new repository
 5. **Private Per-Account Cloud Sync + Sanitized Community Sharing:** Keeps personal Drive/Sheet IDs in `~/.crsi/profiles.json` (outside Git), merges multi-repo entries safely, provides resilient `crsi-sync push [--dry-run]`, and exports sanitized `COMMUNITY_LESSONS.md` (`--redact`, `--dry-run`; always review before public sharing).
 6. **ComfyUI-Inspired Local Web Studio (`crsi-ui`):** Launches a 100% free, zero-dependency browser GUI on `http://127.0.0.1:8765` showing a live 6-node safety pipeline via SSE, Simple & Under-the-Hood modes, Light/Dark ComfyUI themes, live before/after file diffs, BM25 memory search, an interactive Pre-Edit Risk Advisor (`/api/advise`), session-token authentication on all read/write endpoints plus Host/Origin/Fetch-Metadata DNS-rebinding & CSRF guards, and a zero-install drag-and-drop Offline Viewer (`crsi_kit/ui_assets/index.html`) for non-coders.
 7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Experimental `crsi-kit[ml]` Holdout Calibration & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using polarity-aware duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in experimental historical rejection probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a pure-Python Naive Bayes fallback (`stdlib_nb`), validated via temporal walk-forward holdout in `crsi-sim calibrate` — keeping core `crsi-kit` 100% zero-dependency.
-8. **Dual-Layer Cognitive Memory & Unified Retrieval (`v0.9.1` — Conditional Rules + Generalized Gists + `--global`):** Strictly separates evaluator-backed engineering **Conditional Rules** (`crsi_rules.jsonl` + `crsi-sim rule`, requiring real `SIM-XXXX` provenance, deterministic `salience`, explicit `exceptions` auto-surfaced on matching queries, and optional sanitized export to `$CRSI_HOME/.crsi/global_rules.jsonl`) from user-wide **Generalized Conversational Gists** (`$CRSI_HOME/.crsi/gists.jsonl` + `crsi-sim gist`, enforcing a hard `<= 400`-char Fuzzy-Trace compression cap, honest `epistemic_status`, deterministic recurrence/half-life decay, reconsolidation via `revise`, and working **with or without a Git repo**). Indexed together in a rebuildable SQLite Schema v3 cache (with pure-Python BM25 fallback) and surfaced calmly in both `crsi-status --query` and project-independent `crsi-status --global` (`0` stray files outside Git). See [docs/COGNITIVE_MEMORY_ARCHITECTURE.md](docs/COGNITIVE_MEMORY_ARCHITECTURE.md) and [examples/cognitive_transfer_bench/RESULTS.md](examples/cognitive_transfer_bench/RESULTS.md).
+8. **Dual-Layer Cognitive Memory & Unified Retrieval (`v0.9.1`–`v0.9.2` — Conditional Rules + Generalized Gists + `--global`):** Strictly separates evaluator-backed engineering **Conditional Rules** (`crsi_rules.jsonl` + `crsi-sim rule`, requiring real `SIM-XXXX` provenance, deterministic `salience`, explicit `exceptions` auto-surfaced on matching queries, and optional sanitized export to `$CRSI_HOME/.crsi/global_rules.jsonl`) from user-wide **Generalized Conversational Gists** (`$CRSI_HOME/.crsi/gists.jsonl` + `crsi-sim gist`, enforcing a hard `<= 400`-char Fuzzy-Trace compression cap, honest `epistemic_status`, deterministic recurrence/half-life decay, reconsolidation via `revise`, compact `crsi-sim gist export --md / --csv` replay, and working **with or without a Git repo**). Indexed together in a rebuildable SQLite Schema v3 cache (with pure-Python BM25 fallback) and surfaced calmly in both `crsi-status --query` and project-independent `crsi-status --global` (`0` stray files outside Git). See [docs/COGNITIVE_MEMORY_ARCHITECTURE.md](docs/COGNITIVE_MEMORY_ARCHITECTURE.md) and [examples/cognitive_transfer_bench/RESULTS.md](examples/cognitive_transfer_bench/RESULTS.md).
+9. **Honest Analytics, Executive Dashboard, 5W1H Pre-Build Alignment & 3.6x Faster Eval (`v0.9.2`):** Separates **Code** vs. **Docs** acceptance rates via `crsi-sim metrics [--json] [--csv]`, gates uncalibrated ML blending off by default (`--use-ml` opt-in), launches `crsi-ui` on the clean **Executive Dashboard** by default, adds a **5W1H Pre-Build Grill Check** (What/Why/Who/Where/When/How/Done Criteria) + compact Box 2b gist replay to `START_PROMPT.md`, enforces an anti-spaghetti module-size ratchet (`<= 500` lines for new modules), and parallelizes `eval_suite/eval.py` for a **3.61x speedup on Windows** (`247s -> ~68s`, `0` weakened assertions).
+
+### Honest Progress & Early Test Insights (`v0.9.2` — Work in Progress!)
+
+We publish real numbers with **zero sugar-coating**, including what is **not** proven yet:
+
+- **Real Self-Hosting Dogfooding (`Learning_RSI`, `104` ledger entries):** `81.6%` **Code-Only** Acceptance Rate (`71/87`, separated from `12/12` Docs/Plan runs), `1` repeat rejection, `6` honest post-hoc fixes, `97.9%` context tokens saved (`~37.8k` full ledger vs `~800`-token `crsi-status` brief), and `0` unreverted regressions left on disk. `crsi-sim calibrate` honestly flags that risk buckets and experimental ML holdout are currently `uncalibrated` (so ML blending stays off by default).
+- **AI-Orchestrated Pilot Transfer Dry-Runs (`record_kind = pilot_subagent`, strictly separate from human trials):**
+  - `PILOT-N1-20261205` (`B_first`, `workspace_triage_10`): Arm B (With SIM) avoided all 4 prior dead-ends (**`0` repeat rejections vs `2`** on Control Arm C; honest score tie `4/10` vs `4/10`).
+  - `PILOT-N2-20261207` (`C_first`, `v0.9.2`): Arm B (With SIM) solved **`10/10` (`3/3` Accepted, `0` Rejected)** vs Control Arm C **`9/10` (`2/3` Accepted, `1` Rejected)**.
+- **What is NOT Done Yet (Honest Caveat):** Live **human side-by-side proof (`record_kind = human_trial`)** is **deferred, not erased** ([PLAN_04B Phase 5](docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md)). Why? Because without an automated **No-CRSI Control Observer** (recording ms execution timing, error alerts, diffs, and repeat mistakes automatically), comparing With-CRSI vs. Without-CRSI by hand relies too heavily on manual stopwatches and subjective opinion.
+- **Next Roadmap (`PLAN_05A` -> `PLAN_05D`):** We are building a 4-plan **Scientific Proof & Measurement Framework** ([PLAN_05A](docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md) Passive Control Observer -> [PLAN_05B](docs/plans/PLAN_05B_IMPROVING_AND_LEARNING_METRICS.md) Improving & Learning formulas -> [PLAN_05C](docs/plans/PLAN_05C_UNDERSTANDING_AND_AUDIT_BENCHMARKS.md) Understanding & Abstention benchmarks -> [PLAN_05D](docs/plans/PLAN_05D_EXECUTIVE_PROOF_DASHBOARD_AND_HUMAN_TRIAL.md) Executive Proof Dashboard + automated live `human_trial`). See [examples/real_transfer_trial/RESULTS.md](examples/real_transfer_trial/RESULTS.md).
 
 ### Mechanism Simulation / Regression Benchmark (`examples/sim_ab_benchmark/run_ab_benchmark.py`)
 
@@ -149,8 +172,10 @@ If you don't use a terminal or code editor, open [non_coder_pack/README_NON_CODE
 │   ├── events.py               # Sanitized live telemetry (.crsi_events.jsonl) & unified snapshot diff previews
 │   ├── loop_runner.py          # Snapshot -> Tiered Eval -> Gate -> Auto-Revert / Worktree -> Telemetry Log
 │   ├── status.py               # crsi-status unified handoff briefing (--query, --context-budget, --global outside Git) & offline CLI probe
-│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search, /api/advise & token-protected actions
-│   ├── ui_assets/index.html    # Self-contained ComfyUI-inspired GUI & zero-install offline viewer
+│   ├── ui_server.py            # crsi-ui localhost HTTP+SSE server, /api/search, /api/advise, /api/dashboard & token-protected actions
+│   ├── ui_dashboard.py         # Executive Dashboard payload & SVG/KPI data aggregator (`v0.9.2`)
+│   ├── metrics.py              # Honest Code vs Docs acceptance rates, post-hoc fix detection & 5W1H Gist MD/CSV export (`v0.9.2`)
+│   ├── ui_assets/index.html    # Self-contained Executive Dashboard + Classic Pipeline GUI & zero-install offline viewer
 │   ├── stack_detector.py       # Auto-detect stacks, package managers (pnpm/yarn/bun/npm), & pytest/unittest
 │   ├── init_project.py         # Cross-IDE (--ide), safe AGENTS.md merge, hybrid behavioral eval_suite/eval.py
 │   ├── profiles.py             # Per-account cloud profiles in ~/.crsi/profiles.json

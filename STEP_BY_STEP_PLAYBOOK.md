@@ -1,4 +1,4 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.1`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.2`)
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -146,12 +146,15 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.9.1`)
+## Part 5: Optional Power-User Reference (`v0.9.2`)
 
-*You can ignore this table until you want extra speed, automation, or self-tuning!*
+*You can ignore this table until you want extra speed, automation, analytics, or self-tuning!*
 
 | Need | Command |
 | :--- | :--- |
+| **Honest analytics & CSV export (Code vs Docs)** | `crsi-sim metrics --json` · `crsi-sim metrics --csv metrics.csv` *(separates Code-Only vs Docs acceptance rates, honest `post_hoc_fix_count`, and context tokens saved)* |
+| **Compact Conversation / Gist Replay export** | `crsi-sim gist export --md` · `crsi-sim gist export --csv gists_replay.csv` *(token-efficient 5W1H replay table without bloated raw transcripts)* |
+| **5-line instant workspace health card** | `python eval_suite/eval.py --fast-only --card` *(also available as 1-click refresh in `crsi-ui` Executive Dashboard)* |
 | **Start of chat / model switch** | `crsi-status --query "<task>" --context-budget 800` *(unified Episodes + Conditional Rules w/ salience & exceptions + Exploratory Gists)* |
 | **Orient outside any code/Git repo** | `crsi-status --global --query "<topic>" --context-budget 600` *(reads `$CRSI_HOME/.crsi/` only; leaves `0` stray files in CWD)* |
 | **Search local + global memory (BM25)** | `crsi-sim search "<error or keyword>" --include-global` |

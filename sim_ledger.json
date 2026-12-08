@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T10:47:58+08:00",
+  "updated_at": "2026-12-08T11:07:38+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3539,6 +3539,40 @@
       "files_changed": 8,
       "lines_added": 287,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0105",
+      "timestamp": "2026-12-08T11:07:38+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V092_DOCS_SCREENSHOT_AND_HOBBYIST_NOTE",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, screenshots_images/executive_dashboard_v092.png, screenshots_images/image.png",
+      "change_category": "mixed",
+      "rationale": "Update README.md, SIMPLE_GUIDE.md, and STEP_BY_STEP_PLAYBOOK.md to v0.9.2, add honest Creator/Hobbyist note and early test insights, and embed privacy-redacted crsi-ui Executive Dashboard screenshot",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000, 0 blocking failures) with clean privacy hygiene",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 39967,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 2706,
+      "lines_removed": 2840,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
