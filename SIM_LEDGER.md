@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-08T14:30:26+08:00`
-- **Totals:** 112 entries (92 Accepted, 17 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-08T14:36:11+08:00`
+- **Totals:** 113 entries (93 Accepted, 17 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -120,6 +120,7 @@
 | SIM-0110 | `V093_RUFF_LINT_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py` | Remove unused imports and mark intentional re-exports in convo_store.py and test_v093_conversation_journal.py so GitHub CI ruff lint passes | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0111 | `V093_GLOBAL_AUTO_CONVO_RULE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/init_project.py, crsi_kit/setup_wizard.py` | Add mandatory automatic Layer C conversation turn-logging rule to crsi-init project templates (init_project.py) and global Antigravity skill/rule (setup_wizard.py) so users never have to remind agents | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0112 | `V093_HEALTH_CARD_JSON_AND_PLAYBOOK` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/ui_dashboard.py, STEP_BY_STEP_PLAYBOOK.md` | Fix run_fast_health_card false FAIL verdict on JSON eval_suite/eval.py output (failures: [] substring matched FAIL) and add Layer C Conversation Journal + WSL step-by-step guide to STEP_BY_STEP_PLAYBOOK.md | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0113 | `V093_PLAYBOOK_NO_OPEN_FLAG` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `STEP_BY_STEP_PLAYBOOK.md` | Fix crsi-ui CLI flag in STEP_BY_STEP_PLAYBOOK.md from --no-browser to --no-open | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

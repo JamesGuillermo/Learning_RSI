@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T14:30:26+08:00",
+  "updated_at": "2026-12-08T14:36:11+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3815,6 +3815,40 @@
       "files_changed": 2,
       "lines_added": 74,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0113",
+      "timestamp": "2026-12-08T14:36:11+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V093_PLAYBOOK_NO_OPEN_FLAG",
+      "stack_tags": [],
+      "model": "gemini-4-neon",
+      "context": "CRSI cycle",
+      "target": "STEP_BY_STEP_PLAYBOOK.md",
+      "change_category": "docs",
+      "rationale": "Fix crsi-ui CLI flag in STEP_BY_STEP_PLAYBOOK.md from --no-browser to --no-open",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000)",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 47973,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 3,
+      "lines_removed": 3,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

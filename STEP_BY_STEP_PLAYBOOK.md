@@ -174,7 +174,7 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Check risk advisor & ML holdout calibration** | `crsi-sim calibrate` *(compares rule baseline vs experimental temporal ML holdout)* |
 | **Prepare, verify & record live cross-model trial** | `python examples/real_transfer_trial/prepare_trial_workspaces.py init/fork-arms/verify-isolation --root <dir>` · `python examples/real_transfer_trial/record_trial.py record/summary/render-results` *(set `CRSI_HOME` & `CRSI_CONTROLLER_DIR` per arm)* |
 | **Inspect / clear content-hash eval cache** | `crsi-run cache status` · `crsi-run cache clear` |
-| **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe; use `crsi-ui --port 8766 --no-browser` in WSL) |
+| **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe; use `crsi-ui --port 8766 --no-open` in WSL) |
 | **Log / query / export Conversation Journal (Layer C)** | `crsi-sim convo add ... --sync-md` · `crsi-sim convo list [--all-projects]` · `crsi-sim convo query "<topic>" --limit 3` · `crsi-sim convo export --md CONVERSATION_LOG.md --csv conversations.csv` |
 | **Optional `scikit-learn` ML risk scorer (25+ entries)** | `pip install -e ".[ml]"` *(experimental secondary blend; base install stays 100% zero-dep with pure-Python `stdlib_nb` fallback)* |
 
@@ -206,9 +206,9 @@ The **Conversation Journal** (`$CRSI_HOME/.crsi/conversations.jsonl`) is strictl
    ```
 2. **Launch CRSI Studio from WSL without colliding with Windows port `8765`:**
    - Every `crsi-ui` launch prints a fresh one-time URL containing its session token (`http://127.0.0.1:<port>/?token=<random>`).
-   - If Windows `crsi-ui` is already using `8765`, run WSL on another port with `--no-browser` (avoids the harmless `gio: Operation not supported` warning):
+   - If Windows `crsi-ui` is already using `8765`, run WSL on another port with `--no-open` (avoids the harmless `gio: Operation not supported` warning):
      ```bash
-     crsi-ui --port 8766 --no-browser
+     crsi-ui --port 8766 --no-open
      ```
    - Copy-paste the printed `http://127.0.0.1:8766/?token=...` URL into Windows Chrome.
 3. **Optional — Share global memory (`conversations.jsonl` & `gists.jsonl`) between WSL and Windows:**

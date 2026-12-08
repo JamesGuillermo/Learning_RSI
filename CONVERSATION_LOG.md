@@ -127,3 +127,19 @@
   - **Where:** crsi_kit/ui_dashboard.py, STEP_BY_STEP_PLAYBOOK.md
   - **Who:** All crsi-init and WSL users.
 - **Trace:** tags: `bugfix, health_card, wsl, docs, conversation_journal` · SIM: `SIM-0112` · files: `crsi_kit/ui_dashboard.py, STEP_BY_STEP_PLAYBOOK.md`
+
+---
+
+## Conversation 8 (`CONV-0008` · `Learning_RSI` · effort: `low` · gemini-4-neon · 2026-12-08 14:36:30)
+- **My prompt:**
+  > crsi-ui --port 8766 --no-browser failed with unrecognized arguments, and OpenCode in WSL still said it does not auto-log.
+- **What? (Distilled question):** What is the right crsi-ui headless flag and why did OpenCode not see Rule 6 yet?
+- **Summarized response:**
+  - **Insight:** The crsi-ui flag is --no-open (not --no-browser), and OpenCode needed a fresh chat window after crsi-sim upgrade --refresh-templates updated AGENTS.md with Rule 6.
+  - **Important things to know:** Fixed --no-browser to --no-open in STEP_BY_STEP_PLAYBOOK.md (SIM-0113); crsi-sim upgrade --refresh-templates succeeded in Data_Analytics_Projects; open a new OpenCode chat so it loads the updated AGENTS.md
+  - **Pareto 80/20:** Use crsi-ui --port 8766 --no-open in WSL and always start a fresh chat window after refreshing AGENTS.md templates.
+- **5W1H Breakdown:**
+  - **Why:** Accurate CLI flags prevent user friction and new chats reload refreshed AGENTS.md rules.
+  - **How:** Replaced --no-browser with --no-open in STEP_BY_STEP_PLAYBOOK.md via crsi-run (SIM-0113) and pushed.
+  - **Where:** STEP_BY_STEP_PLAYBOOK.md
+- **Trace:** tags: `docs, wsl, crsi_ui` · SIM: `SIM-0113` · files: `STEP_BY_STEP_PLAYBOOK.md`
