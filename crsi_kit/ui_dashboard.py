@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from http import HTTPStatus
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -151,21 +152,49 @@ def run_fast_health_card(project_dir: str | Path, timeout: int = 30) -> dict[str
             timeout=timeout,
         )
         duration_ms = int((time.perf_counter() - t0) * 1000)
-        raw_lines = [ln.rstrip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
-        if not raw_lines:
+        raw_stdout = (proc.stdout or "").strip()
+        raw_lines = [ln.rstrip() for ln in raw_stdout.splitlines() if ln.strip()]
+        parsed_json: dict[str, Any] | None = None
+        if raw_stdout.startswith("{"):
+            try:
+                obj = json.loads(raw_stdout)
+                if isinstance(obj, dict):
+                    parsed_json = obj
+            except json.JSONDecodeError:
+                parsed_json = None
+
+        if parsed_json is not None:
+            blocking = list(parsed_json.get("blocking_failures") or [])
+            failures = list(parsed_json.get("failures") or [])
+            passed_ok = proc.returncode == 0 and not blocking and not failures
+            verdict = "PASS" if passed_ok else "FAIL"
+            score = float(parsed_json.get("score") or 0.0)
+            p_cnt = int(parsed_json.get("passed") or 0)
+            t_cnt = int(parsed_json.get("total") or 0)
+            summary_txt = str(parsed_json.get("summary") or f"{p_cnt}/{t_cnt} checks passed")
+            lines = [
+                f"VERDICT: {verdict} ({p_cnt}/{t_cnt} checks, score={score:.3f})",
+                "Mode: fast-only",
+                f"Summary: {summary_txt}",
+                f"Blocking: {', '.join(str(b) for b in blocking) if blocking else 'none'}",
+                f"Failures: {'; '.join(str(f) for f in failures[:3]) if failures else 'none'}",
+            ]
+        elif not raw_lines:
             err_tail = ((proc.stderr or "").strip().splitlines() or ["no output"])[-1][:180]
-            raw_lines = [
-                f"VERDICT: {'PASS' if proc.returncode == 0 else 'FAIL'} (exit={proc.returncode})",
+            verdict = "PASS" if proc.returncode == 0 else "FAIL"
+            lines = [
+                f"VERDICT: {verdict} (exit={proc.returncode})",
                 "Mode: fast-only",
                 "Checks: eval_suite/eval.py --fast-only --card",
                 "Blocking: none" if proc.returncode == 0 else "fast_eval_failed",
                 f"Failures: {err_tail}",
             ]
-        lines = raw_lines[:5]
-        verdict = "PASS" if proc.returncode == 0 and "FAIL" not in lines[0].upper() else "FAIL"
+        else:
+            lines = raw_lines[:5]
+            verdict = "PASS" if proc.returncode == 0 and not lines[0].upper().startswith("VERDICT: FAIL") else "FAIL"
         return {
             "source": "eval_fast_card",
-            "ok": proc.returncode == 0,
+            "ok": verdict == "PASS",
             "verdict": verdict,
             "exit_code": proc.returncode,
             "lines": lines,

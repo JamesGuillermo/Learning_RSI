@@ -174,8 +174,45 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 | **Check risk advisor & ML holdout calibration** | `crsi-sim calibrate` *(compares rule baseline vs experimental temporal ML holdout)* |
 | **Prepare, verify & record live cross-model trial** | `python examples/real_transfer_trial/prepare_trial_workspaces.py init/fork-arms/verify-isolation --root <dir>` · `python examples/real_transfer_trial/record_trial.py record/summary/render-results` *(set `CRSI_HOME` & `CRSI_CONTROLLER_DIR` per arm)* |
 | **Inspect / clear content-hash eval cache** | `crsi-run cache status` · `crsi-run cache clear` |
-| **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe) |
+| **Launch live local Web Studio** | `crsi-ui` (`http://127.0.0.1:8765`, 100% local & offline-safe; use `crsi-ui --port 8766 --no-browser` in WSL) |
+| **Log / query / export Conversation Journal (Layer C)** | `crsi-sim convo add ... --sync-md` · `crsi-sim convo list [--all-projects]` · `crsi-sim convo query "<topic>" --limit 3` · `crsi-sim convo export --md CONVERSATION_LOG.md --csv conversations.csv` |
 | **Optional `scikit-learn` ML risk scorer (25+ entries)** | `pip install -e ".[ml]"` *(experimental secondary blend; base install stays 100% zero-dep with pure-Python `stdlib_nb` fallback)* |
+
+---
+
+## Step-by-Step: Automatic Conversation Journal (Layer C) & WSL Setup
+
+The **Conversation Journal** (`$CRSI_HOME/.crsi/conversations.jsonl`) is strictly for **human backtracking & learning** — it is **never** dumped into `crsi-status` (zero AI token bloat), automatically replaces personal emails/paths/keys with safe samples (`you@example.com`, `<USER_HOME>`), and shows up in its own **Conversation Journal** tab in `crsi-ui` while keeping **Conversation & Gist Replay** intact.
+
+### A. Enable Automatic Turn Logging on Any Project
+1. **New project:** Run `crsi-init .` — it scaffolds `CONVERSATION_LOG.md`, asks whether to add it to `.gitignore` (`--gitignore-convo-log` or `--commit-convo-log` for non-interactive use), and writes **Rule 6** into `AGENTS.md`, `.agents/rules/crsi-sim.md`, `.github/copilot-instructions.md`, and `.cursor/rules/crsi-sim.mdc`.
+2. **Existing project (initialized before this update):** Run:
+   ```bash
+   crsi-sim upgrade --refresh-templates
+   ```
+   This updates your project's `AGENTS.md` / IDE rules with **Rule 6** (automatic `crsi-sim convo add ... --sync-md` after every substantive turn) without touching your `sim_ledger.json` memory.
+3. **Global Antigravity rule & skill (one-time per machine):**
+   ```bash
+   crsi-setup --install-antigravity
+   ```
+4. **Start any new agent chat (VS Code Copilot, OpenCode, Cursor, Antigravity):** Paste **Box 0** from `START_PROMPT.md` so the agent reads `AGENTS.md` and begins logging turns automatically going forward.
+
+### B. Using `crsi-kit` Inside WSL (Ubuntu) Alongside Windows
+1. **Install inside WSL with `pipx` (Ubuntu PEP 668 blocks global `pip`):**
+   ```bash
+   sudo apt update && sudo apt install -y pipx
+   pipx ensurepath && source ~/.bashrc
+   pipx install -e "<PATH_TO_LEARNING_RSI_ON_MNT_C>"
+   ```
+2. **Launch CRSI Studio from WSL without colliding with Windows port `8765`:**
+   - Every `crsi-ui` launch prints a fresh one-time URL containing its session token (`http://127.0.0.1:<port>/?token=<random>`).
+   - If Windows `crsi-ui` is already using `8765`, run WSL on another port with `--no-browser` (avoids the harmless `gio: Operation not supported` warning):
+     ```bash
+     crsi-ui --port 8766 --no-browser
+     ```
+   - Copy-paste the printed `http://127.0.0.1:8766/?token=...` URL into Windows Chrome.
+3. **Optional — Share global memory (`conversations.jsonl` & `gists.jsonl`) between WSL and Windows:**
+   - By default, WSL stores `~/.crsi/` inside Linux separately from Windows. To share one unified global journal across both, add `export CRSI_HOME="<YOUR_WINDOWS_HOME_VIA_MNT_C>"` to `~/.bashrc` and run `source ~/.bashrc`.
 
 ---
 

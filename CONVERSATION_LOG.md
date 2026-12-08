@@ -91,3 +91,39 @@
   - **Where:** crsi_kit/init_project.py, crsi_kit/setup_wizard.py, ~/.gemini/config/rules/crsi-sim-protocol.md
   - **Who:** All CRSI users and AI coding agents.
 - **Trace:** tags: `automation, conversation_journal, rules, setup_wizard` · SIM: `SIM-0111` · files: `crsi_kit/init_project.py, crsi_kit/setup_wizard.py, CONVERSATION_LOG.md`
+
+---
+
+## Conversation 6 (`CONV-0006` · `Learning_RSI` · effort: `low` · gemini-4-neon · 2026-12-08 14:19:15)
+- **My prompt:**
+  > Tried crsi-ui in a new WSL project folder and got Invalid session token in Chrome plus gio: Operation not supported. Where does the token come from and how to fix it?
+- **What? (Distilled question):** Why does WSL crsi-ui say Invalid session token and gio Operation not supported in Windows Chrome?
+- **Summarized response:**
+  - **Insight:** Windows crsi-ui was already occupying port 8765 with a different token, so Chrome sent the WSL token to the Windows server; WSL also lacks a GUI browser for gio.
+  - **Important things to know:** The session token is auto-generated per launch after ?token= in the printed URL; Use crsi-ui --port 8766 --no-browser in WSL when Windows crsi-ui is already on 8765 (or stop the Windows instance first); Passing --no-browser silences the harmless WSL gio warning
+  - **Pareto 80/20:** Never run two crsi-ui instances on the same port 8765 across Windows and WSL — pass --port 8766 --no-browser in WSL and open that exact printed URL.
+- **5W1H Breakdown:**
+  - **Why:** Port 8765 collision between Windows and WSL causes Chrome to hit the wrong server and reject the valid WSL token.
+  - **How:** Run crsi-ui --port 8766 --no-browser in WSL and open http://127.0.0.1:8766/?token=... in Windows Chrome.
+  - **Where:** WSL Ubuntu terminal + Windows Chrome (crsi-ui)
+  - **Who:** Windows + WSL users running multiple CRSI Studio instances.
+- **Trace:** tags: `wsl, crsi_ui, troubleshooting, port_collision`
+
+---
+
+## Conversation 7 (`CONV-0007` · `Learning_RSI` · effort: `medium` · gemini-4-neon · 2026-12-08 14:31:10)
+- **My prompt:**
+  > Tested CRSI in WSL Data_Analytics_Projects with OpenCode: why did the Workspace Health Card show FAIL at score=1.0, why did OpenCode not log conversations yet, and update the step-by-step guide.
+- **What? (Distilled question):** Why did a fresh crsi-init project show FAIL on the Health Card and 0 logged turns in WSL?
+- **Summarized response:**
+  - **Insight:** run_fast_health_card checked FAIL not in lines[0].upper(), which false-matched the JSON key failures: [] in crsi-init eval.py; Data_Analytics_Projects was initialized before Rule 6 was pushed.
+  - **Important things to know:** Fixed run_fast_health_card in crsi_kit/ui_dashboard.py to parse JSON eval output cleanly into a 5-line PASS/FAIL Health Card (SIM-0112); Added Step-by-Step Conversation Journal and WSL Setup guide to STEP_BY_STEP_PLAYBOOK.md; Existing projects pick up Rule 6 via crsi-sim upgrade --refresh-templates
+  - **Pareto 80/20:** Parse JSON evaluator output structurally instead of substring-matching FAIL, and run crsi-sim upgrade --refresh-templates in existing repos to activate automatic conversation logging.
+- **5W1H Breakdown:**
+  - **Why:** False FAIL badges erode trust in fresh crsi-init projects and users need clear steps for WSL + existing repos.
+  - **How:** Added JSON parsing in ui_dashboard.py, documented Layer C + WSL setup in STEP_BY_STEP_PLAYBOOK.md, verified via crsi-run (SIM-0112), and pushed.
+  - **Why this:** Eliminates false FAILs for every crsi-init user while keeping zero dependencies.
+  - **Why now:** Caught immediately during the creator's live WSL Data_Analytics_Projects test.
+  - **Where:** crsi_kit/ui_dashboard.py, STEP_BY_STEP_PLAYBOOK.md
+  - **Who:** All crsi-init and WSL users.
+- **Trace:** tags: `bugfix, health_card, wsl, docs, conversation_journal` · SIM: `SIM-0112` · files: `crsi_kit/ui_dashboard.py, STEP_BY_STEP_PLAYBOOK.md`
