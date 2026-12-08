@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-08T13:50:20+08:00`
-- **Totals:** 109 entries (89 Accepted, 17 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-08T13:57:23+08:00`
+- **Totals:** 110 entries (90 Accepted, 17 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -117,6 +117,7 @@
 | SIM-0107 | `HYGIENE_GIT_DIAGRAM_EXCLUDE` | **Accepted** | 0.400 -> 1.000 | +0.600 | gemini-4-hydrogen | `tests/test_hygiene.py` | Exclude git_diagram/ from privacy hygiene scan with --allow-eval-change | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0108 | `V093_CONVERSATION_JOURNAL` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `AGENTS.md, crsi_kit/convo_cli.py, crsi_kit/convo_export.py, crsi_kit/convo_store.py, crsi_kit/init_project.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/ui_assets/convo_journal.js, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html` | Implement Layer C Global Human Conversation Journal (convo_store, convo_export, convo_cli, crsi-init gitignore option, weighted relevance query, 5W1H + thinking_effort schema, and CRSI Studio Conversation Journal tab while preserving Gist Replay) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0109 | `V093_CONVO_TAB_RENDER_AND_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/ui_assets/convo_journal.js, README.md` | Fix escHtml helper name in convo_journal.js so Conversation Journal turn cards render live, and document Layer C Conversation Journal in README.md | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0110 | `V093_RUFF_LINT_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py` | Remove unused imports and mark intentional re-exports in convo_store.py and test_v093_conversation_journal.py so GitHub CI ruff lint passes | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

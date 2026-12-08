@@ -15,9 +15,7 @@ AI `crsi-status` token budgets:
 
 from __future__ import annotations
 
-import csv
 from datetime import datetime, timezone
-import io
 import json
 import math
 from pathlib import Path
@@ -25,18 +23,17 @@ import re
 from typing import Any
 
 from crsi_kit.convo_export import (
-    CONVO_MD_FILENAME,
-    export_conversations_csv,
-    export_conversations_markdown,
-    prompt_gitignore_convo_choice,
-    scaffold_convo_log,
+    CONVO_MD_FILENAME as CONVO_MD_FILENAME,
+    export_conversations_csv as export_conversations_csv,
+    export_conversations_markdown as export_conversations_markdown,
+    prompt_gitignore_convo_choice as prompt_gitignore_convo_choice,
+    scaffold_convo_log as scaffold_convo_log,
 )
 from crsi_kit.sim_store import (
     _normalize_tags,
     _now_iso,
     atomic_write_text,
     file_lock,
-    generate_multidevice_id,
     resolve_home_dir,
     sanitize_text,
 )

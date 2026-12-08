@@ -39,3 +39,19 @@
   - **Where:** crsi_kit/ui_assets/convo_journal.js, README.md, CONVERSATION_LOG.md
   - **Who:** CRSI Studio users reviewing live conversation records.
 - **Trace:** tags: `bugfix, studio_ui, docs, conversation_journal` · SIM: `SIM-0109` · files: `crsi_kit/ui_assets/convo_journal.js, README.md, CONVERSATION_LOG.md`
+
+---
+
+## Conversation 3 (`CONV-0003` · `Learning_RSI` · effort: `low` · gemini-4-neon · 2026-12-08 13:57:39)
+- **My prompt:**
+  > Why did GitHub CI ruff lint fail when local eval passed? Fix it and push.
+- **What? (Distilled question):** Why did GitHub CI fail ruff lint after local eval passed?
+- **Summarized response:**
+  - **Insight:** eval_suite/eval.py stays zero-dependency and skips ruff, so 8 F401 unused imports in convo_store.py and test_v093_conversation_journal.py were only caught by GitHub CI.
+  - **Important things to know:** Fixed all 8 F401 unused imports and marked explicit re-exports in convo_store.py (SIM-0110); Verified ruff check crsi_kit eval_suite tests examples passes with 0 errors
+  - **Pareto 80/20:** Always run ruff check crsi_kit eval_suite tests examples locally before pushing to GitHub CI.
+- **5W1H Breakdown:**
+  - **Why:** GitHub CI runs ruff lint in addition to zero-dep eval_suite/eval.py.
+  - **How:** Removed unused imports, added explicit as-reexports, verified ruff + crsi-run (SIM-0110), and pushed.
+  - **Where:** crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py
+- **Trace:** tags: `ci, ruff, bugfix` · SIM: `SIM-0110` · files: `crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py`

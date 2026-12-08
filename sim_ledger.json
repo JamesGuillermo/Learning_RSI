@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T13:50:20+08:00",
+  "updated_at": "2026-12-08T13:57:23+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3713,6 +3713,40 @@
       "files_changed": 2,
       "lines_added": 19,
       "lines_removed": 13,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0110",
+      "timestamp": "2026-12-08T13:57:23+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V093_RUFF_LINT_CLEANUP",
+      "stack_tags": [],
+      "model": "gemini-4-neon",
+      "context": "CRSI cycle",
+      "target": "crsi_kit/convo_store.py, tests/test_v093_conversation_journal.py",
+      "change_category": "mixed",
+      "rationale": "Remove unused imports and mark intentional re-exports in convo_store.py and test_v093_conversation_journal.py so GitHub CI ruff lint passes",
+      "predicted_outcome": "ruff check passes with 0 errors and all 5/5 full self-eval checks pass (score=1.000)",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_v093_conversation_journal.py]",
+      "eval_duration_ms": 46741,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 5,
+      "lines_removed": 9,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

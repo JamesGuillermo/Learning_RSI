@@ -12,7 +12,6 @@ from urllib.request import Request, urlopen
 from crsi_kit.convo_store import (
     add_conversation_turn,
     export_conversations_csv,
-    export_conversations_markdown,
     load_conversations,
     promote_turn_to_gist,
     query_conversations,
