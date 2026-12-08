@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T14:40:52+08:00",
+  "updated_at": "2026-12-08T15:11:29+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3883,6 +3883,43 @@
       "files_changed": 2,
       "lines_added": 3,
       "lines_removed": 3,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0115",
+      "timestamp": "2026-12-08T15:11:29+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V0921_DOCS_ROADMAP_ALIGN",
+      "stack_tags": [
+        "python",
+        "docs"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "README.md, SIMPLE_GUIDE.md, crsi_kit/__init__.py, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, pyproject.toml",
+      "change_category": "mixed",
+      "rationale": "Bump to v0.9.2.1 for Layer C Conversation Journal release, align 00_MASTER_ROADMAP.md, PLAN_05A (Layer C zero-leakage), and ACTIVE_PLAN.json with current achievements, and update README, SIMPLE_GUIDE, and UPGRADE_GUIDE for next-week handoff",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000) with zero hygiene or regression issues",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 42169,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 36,
+      "lines_removed": 25,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

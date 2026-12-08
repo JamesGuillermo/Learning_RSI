@@ -160,3 +160,41 @@
   - **Where:** crsi_kit/init_project.py, crsi_kit/setup_wizard.py
   - **Who:** All AI coding agents (OpenCode, Copilot, Cursor, Antigravity).
 - **Trace:** tags: `prompt_engineering, rules, opencode, conversation_journal` · SIM: `SIM-0114` · files: `crsi_kit/init_project.py, crsi_kit/setup_wizard.py`
+
+---
+
+## Conversation 10 (`CONV-0010` · `Learning_RSI` · effort: `low` · unknown · 2026-12-08 14:47:41)
+- **My prompt:**
+  > User shared an OpenCode/Nemotron transcript on ~/Data_Analytics_Projects asking why logging is not automatic after crsi-init and crsi-sim upgrade
+- **What? (Distilled question):** Clarify whether CRSI logging and data recording are automatic across sessions in ~/Data_Analytics_Projects
+- **Summarized response:**
+  - **Insight:** CRSI data persistence is permanent on disk once written, but triggering convo/ledger logging is rule-driven via AGENTS.md rather than a background daemon; OpenCode only loads AGENTS.md on a fresh session, and WSL may still have an older v0.9.2 install predating commit 7629d91.
+  - **Important things to know:** pyproject.toml still reports v0.9.2 across commits 9ad6ce0 and 7629d91; rule #6 in init_project.py instructs agents to self-author and run crsi-sim convo add without asking; sim_ledger.json only records entries on crsi-run evaluate.
+  - **Pareto 80/20:** Verify WSL crsi-kit is updated to commit 7629d91, confirm rule #6 is in ~/Data_Analytics_Projects/AGENTS.md, and start a fresh OpenCode chat so AGENTS.md is injected; for guaranteed enforcement on weaker models, an IDE Stop hook would be needed.
+- **5W1H Breakdown:**
+  - **Why:** User was confused by Nemotron stating nothing is automatic after running crsi-init and crsi-sim upgrade
+  - **How:** Checked crsi-status, pyproject.toml, git log, and crsi_kit/init_project.py rule #6 to distinguish disk persistence, agent-driven AGENTS.md automation, and OS/IDE hooks
+  - **Why this:** Directly explains the gap between user expectations and Nemotron's literal answer without guessing
+  - **Why now:** User is actively setting up CRSI on ~/Data_Analytics_Projects in WSL
+  - **Where:** crsi_kit/init_project.py and ~/Data_Analytics_Projects/AGENTS.md
+  - **Who:** User (James) and OpenCode/Nemotron agent in WSL
+- **Trace:** tags: `crsi-init, auto-logging, agents-md, opencode, wsl` · files: `crsi_kit/init_project.py, pyproject.toml`
+
+---
+
+## Conversation 11 (`CONV-0011` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-08 15:11:59)
+- **My prompt:**
+  > Push CONVERSATION_LOG.md and git_diagram without gitignoring them, align active plan/roadmap and user docs with Layer C achievements, bump/tag, pass CI, and push for next-week break
+- **What? (Distilled question):** Prepare clean v0.9.2.1 checkpoint release and next-week handoff on main
+- **Summarized response:**
+  - **Insight:** Bumped crsi-kit to v0.9.2.1, aligned 00_MASTER_ROADMAP.md, PLAN_05A (extending zero-leakage to Layer C conversations.jsonl/CONVERSATION_LOG.md), ACTIVE_PLAN.json, README, SIMPLE_GUIDE, and UPGRADE_GUIDE, verified 5/5 CRSI gate (SIM-0115), 6/6 harness_eval, ruff, and hygiene checks.
+  - **Important things to know:** SIM-0115 Accepted (score=1.000); 115 ledger entries; 83.0% code-only acceptance; 98.1% context tokens saved; CONVERSATION_LOG.md and git_diagram/ kept tracked (not gitignored); v0.9.2.1 tagged on main leaving v0.9.3 reserved for PLAN_05A.
+  - **Pareto 80/20:** Next week: run crsi-status and start PLAN_05A Phase 1 (crsi_kit/control_observer.py) with strict zero-leakage across Layers A, B, and C.
+- **5W1H Breakdown:**
+  - **Why:** User wanted a clean, documented, tagged, and pushed checkpoint before pausing until next week
+  - **How:** Routed all 8 version/plan/doc updates through crsi-run worktree start/evaluate (SIM-0115), verified ruff/harness_eval/hygiene, then committed with CONVERSATION_LOG.md and git_diagram/, tagged v0.9.2.1, and pushed to origin/main
+  - **Why this:** Using v0.9.2.1 distinguishes the Layer C Conversation Journal release from base v0.9.2 (helping WSL upgrade checks) while keeping v0.9.3 reserved for PLAN_05A
+  - **Why now:** User is stopping work until next week and wants everything cleanly archived and pushed
+  - **Where:** Learning_RSI main branch (v0.9.2.1)
+  - **Who:** User (James) and Antigravity agent
+- **Trace:** tags: `release, v0.9.2.1, roadmap, docs, handoff, layer-c` · files: `pyproject.toml, crsi_kit/__init__.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, docs/plans/ACTIVE_PLAN.json, README.md, SIMPLE_GUIDE.md, docs/UPGRADE_GUIDE.md, CONVERSATION_LOG.md`

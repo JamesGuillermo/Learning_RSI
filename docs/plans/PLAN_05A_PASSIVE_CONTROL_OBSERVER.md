@@ -1,6 +1,7 @@
 # Plan 05A — Passive No-CRSI Control Telemetry Observer & Paired Trial Comparator (`v0.9.3`)
 
-> **Why This Plan Comes First:** You cannot scientifically compare "With CRSI" vs. "Without CRSI" by hand — manual stopwatches and human opinions alone cannot prove measurable improvement. This plan builds a **zero-leakage Passive Control Observer** (`crsi-sim observe`) that automatically records logs, error alerts, execution timing (`ms`), diffs, repeat mistakes, and regressions during a **No-CRSI** session *without* injecting any CRSI memory, rules, or advice into the control agent.
+> **Why This Plan Comes First:** You cannot scientifically compare "With CRSI" vs. "Without CRSI" by hand — manual stopwatches and human opinions alone cannot prove measurable improvement. This plan builds a **zero-leakage Passive Control Observer** (`crsi-sim observe`) that automatically records logs, error alerts, execution timing (`ms`), diffs, repeat mistakes, and regressions during a **No-CRSI** session *without* injecting any CRSI memory (Layers A, B, or C), rules, or advice into the control agent.
+> **Baseline Entering Phase 1 (`v0.9.2.1`):** Layer A (`crsi_rules.jsonl`), Layer B (`gists.jsonl`), and Layer C (`conversations.jsonl` + `CONVERSATION_LOG.md` + `crsi-ui` Conversation Journal tab) are shipped and green (`5/5` gate). Next-week resume starts directly at **Phase 1.1** below via `crsi-status --query "control observer" --context-budget 800`.
 > **Hard Invariants:** 100% zero-dependency Python 3.11+ stdlib; every new module in `crsi_kit/` `<= 500` lines; legacy modules cannot grow (`eval_suite/eval.py` ratchet); every phase routed through `crsi-run` with `5/5` gate (`score=1.000`, `0` blocking failures) and `0` cheating.
 
 ---
@@ -9,7 +10,7 @@
 
 1. **Pre-Build 5W1H Alignment:** Before editing files, run `crsi-sim advise` and confirm **What, Why, Who, Where, When, How, and Done Criteria**.
 2. **Isolation & Gate:** Route every change through `crsi-run snapshot` (1–2 existing files) or `crsi-run worktree start --reuse-verified-head` (3+ or new files). Never hide `Rejected` runs or modify existing protected test files without `--allow-eval-change`.
-3. **Zero-Leakage Guarantee:** Passive Control Observer (`crsi-sim observe`) MUST NEVER read `sim_ledger.json`, `crsi_rules.jsonl`, or `gists.jsonl`, and MUST NEVER print hints, rules, or risk advice to stdout/stderr during a control session.
+3. **Zero-Leakage Guarantee:** Passive Control Observer (`crsi-sim observe`) MUST NEVER read `sim_ledger.json`, `crsi_rules.jsonl`, `gists.jsonl`, `conversations.jsonl`, or `CONVERSATION_LOG.md`, and MUST NEVER print hints, rules, or risk advice to stdout/stderr during a control session.
 4. **Update Checkboxes With Proof:** Tick `[x]` ONLY after `crsi-run` accepts (`5/5`, `score=1.000`), recording exact `SIM-XXXX` ID and commit SHA inline. Advance `docs/plans/ACTIVE_PLAN.json` after each phase.
 
 ---
@@ -22,7 +23,7 @@
 - [ ] **1.1 Define Observer Session & Event Schema (`crsi_kit/control_observer.py`, `<= 450` lines):**
   - Session metadata: `session_id`, `task_id`, `arm` (`control_no_crsi` | `treatment_crsi`), `model`, `started_at`, `ended_at`, `wall_clock_ms`, `git_start_sha`, `git_end_sha`, `observer_only: true`, `input_tokens` (nullable `None`, never silent `0`), `output_tokens` (nullable), `estimated_cost_usd` (nullable).
   - Event records: `event_id`, `timestamp`, `kind` (`cmd` | `test` | `alert` | `edit_checkpoint` | `manual_note`), `command`, `exit_code`, `duration_ms`, `failure_signatures` (sanitized via `sanitize_text`), `files_touched`, `lines_added`, `lines_removed`.
-- [ ] **1.2 Enforce Strict Zero-Leakage & Privacy Sanitization:** Ensure all paths/emails/secrets pass through `sanitize_text()`, atomic writes use Windows-safe locking/retry (`RULE-0001`), and zero CRSI memory files are opened or surfaced.
+- [ ] **1.2 Enforce Strict Zero-Leakage & Privacy Sanitization:** Ensure all paths/emails/secrets pass through `sanitize_text()`, atomic writes use Windows-safe locking/retry (`RULE-0001`), and zero CRSI memory files (`sim_ledger.json`, `crsi_rules.jsonl`, `gists.jsonl`, `conversations.jsonl`, `CONVERSATION_LOG.md`) are opened or surfaced.
 - [ ] **1.3 Unit Tests (`tests/test_v093_control_observer.py`):** Test session lifecycle, nullable token/cost preservation, privacy redaction, and zero-leakage assertions. Pass `5/5` CRSI gate.
 
 **Exit Criteria:** `crsi_kit/control_observer.py` (`<= 450` lines) passes `5/5` CRSI gate with `0` blocking failures and verified zero memory leakage.
@@ -67,6 +68,6 @@
 **Goal:** Prove the Passive Control Observer cannot cheat or leak CRSI memory, verify full CI parity (`ruff`, `unittest`, `harness_eval`, `eval_suite/eval.py`), and advance to **Plan 05B**.
 
 ### Checklist
-- [ ] **4.1 Adversarial Fault-Injection Tests (`tests/test_v093_observer_adversarial.py`):** Verify that even when `sim_ledger.json`, `crsi_rules.jsonl`, and `gists.jsonl` contain trap markers, `crsi-sim observe run` outputs `0` trap tokens and never reads those files.
+- [ ] **4.1 Adversarial Fault-Injection Tests (`tests/test_v093_observer_adversarial.py`):** Verify that even when `sim_ledger.json`, `crsi_rules.jsonl`, `gists.jsonl`, `conversations.jsonl`, and `CONVERSATION_LOG.md` contain trap markers, `crsi-sim observe run` outputs `0` trap tokens and never reads those files.
 - [ ] **4.2 Full Verification & CI Parity:** Pass `eval_suite/eval.py` (`5/5`, `score=1.000`), `harness_eval` (`6/6`), `ruff check crsi_kit eval_suite tests examples`, and `coverage >= 75%`.
 - [ ] **4.3 Bump to `0.9.3`, Advance `ACTIVE_PLAN.json` to `PLAN_05B` Phase `1`, Commit & Tag `v0.9.3` (only if user approves tagging).**

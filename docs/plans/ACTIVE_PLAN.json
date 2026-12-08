@@ -4,6 +4,6 @@
   "current_phase": "1",
   "phase_title": "Passive Control Session Schema & Append-Only Observer Store",
   "status": "pending",
-  "notes": "v0.9.2 released & tagged (Phases 1-4 complete, 5/5 gate + 6/6 harness_eval; PLAN_04B Phase 5 live human_trial preserved & deferred to PLAN_05D Phase 3). Execute Scientific Proof Roadmap sequentially: PLAN_05A -> PLAN_05B -> PLAN_05C -> PLAN_05D.",
-  "updated_at": "2026-12-08T10:47:00+08:00"
+  "notes": "v0.9.2.1 released & tagged (Layer C Human Conversation Journal + Studio tab + auto-convo rule #6 + WSL/Health Card fixes + roadmap alignment complete, 5/5 gate; PLAN_04B Phase 5 live human_trial preserved & deferred to PLAN_05D Phase 3). Ready to resume next week at PLAN_05A Phase 1 (zero-leakage across Layers A/B/C) -> PLAN_05B -> PLAN_05C -> PLAN_05D.",
+  "updated_at": "2026-12-08T15:10:00+08:00"
 }

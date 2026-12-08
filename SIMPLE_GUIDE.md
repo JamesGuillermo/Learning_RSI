@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v0.9.2`)
+# Start Here: The Super Simple Guide (`crsi-kit v0.9.2.1`)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. *(Built by a tech-curious hobbyist — not a formal AI lab — to solve real daily AI-coding frustrations and shared openly in case it helps you too!)* You pick **one** path below, push 1 or 2 buttons, and let the AI handle the rest behind the scenes.
@@ -49,7 +49,7 @@ crsi-init .
 3. Read the AI's 5-bullet summary, tell it your goal in plain English, and **approve one step at a time** — the AI runs the safety checks, backups, and Diary logging automatically!
 4. Before closing the chat, paste **Box 2 (Session-End Checklist)** so your Diary is saved with your code.
 
-*(Optional visual dashboard: run `crsi-ui` anytime to open the **`v0.9.2` Executive Dashboard** in your browser at `http://127.0.0.1:8765` — showing your Health Card, Code-Only Acceptance Rate, Tokens Saved, and Conversation/Gist Replay. Using `crsi-kit` for everyday research/curiosity chats outside any code folder? Run `crsi-status --global --query "<topic>"` — it leaves `0` stray files in your folder!)*
+*(Optional visual dashboard: run `crsi-ui` anytime — or `crsi-ui --no-open` in WSL — to open the **`v0.9.2.1` Executive Dashboard** in your browser at `http://127.0.0.1:8765`, showing your Health Card, Code-Only Acceptance Rate, Tokens Saved, Gist Replay, and the **Conversation Journal** tab. Using `crsi-kit` for everyday research/curiosity chats outside any code folder? Run `crsi-status --global --query "<topic>"` — it leaves `0` stray files in your folder!)*
 
 ---
 
@@ -84,7 +84,8 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 | **`sim_ledger.json`** | Machine-readable Diary (committed to Git so all PCs share it) | Automatic |
 | **`crsi_rules.jsonl`** *(optional)* | Verified Conditional Rules (with explicit `exceptions`) distilled from real SIM entries | Optional |
 | **`~/.crsi/gists.jsonl`** *(optional)* | Short (`<=400`-char) exploratory mental models & curiosities shared across chats — even outside Git repos | Optional |
-| **`AGENTS.md`** | Sticky notes on the wall so AI editors follow your rules | Automatic |
+| **`CONVERSATION_LOG.md`** & **`~/.crsi/conversations.jsonl`** | Human Conversation Journal (Layer C): privacy-redacted turn summaries (`What?`, `Insight`, `Pareto 80/20`, 5W1H) for human backtracking (never dumped into AI context) | Read anytime (commit or gitignore — your choice) |
+| **`AGENTS.md`** | Sticky notes on the wall so AI editors follow your rules (start a fresh chat after `crsi-init` / `crsi-sim upgrade --refresh-templates` so your IDE loads updated rules) | Automatic |
 | **`eval_suite/eval.py`** | The automatic safety quiz for your project | Automatic |
 | **`.crsi_worktrees/`** | Temporary isolated Git workspace used during multi-file checks (auto-deleted when done; isolates project files, not an OS security sandbox — if your editor highlights it red, close old tabs pointing inside it) | Never touch |
 | **`.crsi_index.sqlite` / `.crsi_events.jsonl`** | Disposable local search & live-UI caches (ignored by Git) | Never touch |

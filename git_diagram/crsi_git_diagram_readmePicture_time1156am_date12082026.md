@@ -1,0 +1,1 @@
+[![Architecture diagram of jamesguillermo/learning_rsi](https://gitdiagram.com/jamesguillermo/learning_rsi/diagram.png)](https://gitdiagram.com/jamesguillermo/learning_rsi?utm_source=readme&utm_medium=picture)

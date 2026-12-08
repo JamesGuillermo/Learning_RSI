@@ -10,8 +10,8 @@ AI assistants sometimes warn against upgrading because they confuse disposable c
 
 | Category | Exact Files | What Happens During an Upgrade? |
 | :--- | :--- | :--- |
-| **Permanent Project Memory** *(Commit to Git)* | `sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` (`<!-- CRSI-LEARNED-RULES:START -->`), `eval_suite/eval.py`, `crsi_rules.jsonl` | **Strictly preserved.** Schema upgrades are additive-only (never drop old entries or custom fields) and backed up automatically first. |
-| **Permanent Personal / PC Memory** *(Outside Git, in `~/.crsi/`)* | `~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`, `~/.crsi/environment.md`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl` | **Strictly preserved.** Updating the Python package never touches `~/.crsi/`. |
+| **Permanent Project Memory** *(Commit to Git)* | `sim_ledger.json`, `SIM_LEDGER.md`, `AGENTS.md` (`<!-- CRSI-LEARNED-RULES:START -->`), `eval_suite/eval.py`, `crsi_rules.jsonl`, `CONVERSATION_LOG.md` *(if committed)* | **Strictly preserved.** Schema upgrades are additive-only (never drop old entries or custom fields) and backed up automatically first. |
+| **Permanent Personal / PC Memory** *(Outside Git, in `~/.crsi/`)* | `~/.crsi/lessons.jsonl`, `~/.crsi/profiles.json`, `~/.crsi/device.json`, `~/.crsi/environment.md`, `~/.crsi/gists.jsonl`, `~/.crsi/global_rules.jsonl`, `~/.crsi/conversations.jsonl` | **Strictly preserved.** Updating the Python package never touches `~/.crsi/`. |
 | **Disposable Local Caches** *(Gitignored)* | `.crsi_index.sqlite`, `.crsi_eval_cache.json`, `.crsi_events.jsonl` | **Safe to clear & auto-rebuild.** Rebuilt cleanly from your permanent JSON/JSONL files whenever index schemas change. |
 
 ---
