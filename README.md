@@ -22,7 +22,7 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 
 ![CRSI Studio v0.9.2 Executive Dashboard](screenshots_images/executive_dashboard_v092.png)
 
-> Opens directly on the **Executive Dashboard** (5-line Health Card, **Code-Only** Acceptance Rate separated from Docs, Repeat Rejections & Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG charts, Active Conditional Rules, and Conversation/Gist Replay) while keeping the classic 6-node ComfyUI pipeline intact under **Pipeline (Classic)**.
+> Opens directly on the **Executive Dashboard** (5-line Health Card, **Code-Only** Acceptance Rate separated from Docs, Repeat Rejections & Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG charts, Active Conditional Rules, and Conversation/Gist Replay), adds a dedicated **Conversation Journal** tab for human turn-by-turn backtracking (`This Project` / `All Projects`, `thinking_effort`, 5W1H, MD/CSV export), and keeps the classic 6-node ComfyUI pipeline intact under **Pipeline (Classic)**.
 
 ---
 
@@ -56,6 +56,7 @@ Without memory across sessions, switching AI models or starting a new repository
 7. **Explainable Pre-Edit Risk Advisor (`crsi-sim advise`), Experimental `crsi-kit[ml]` Holdout Calibration & Reproducible `SIM vs no-SIM` Benchmark:** Scores planned edits (`low` / `medium` / `high`) *before* modifying files using polarity-aware duplicate-rejection overlap, target hotspots, BM25 history, sensitive-path rules, and multi-file scope. Once a ledger reaches 25+ labeled entries, blends in experimental historical rejection probabilities via optional `scikit-learn` (`pip install -e ".[ml]"`) or a pure-Python Naive Bayes fallback (`stdlib_nb`), validated via temporal walk-forward holdout in `crsi-sim calibrate` — keeping core `crsi-kit` 100% zero-dependency.
 8. **Dual-Layer Cognitive Memory & Unified Retrieval (`v0.9.1`–`v0.9.2` — Conditional Rules + Generalized Gists + `--global`):** Strictly separates evaluator-backed engineering **Conditional Rules** (`crsi_rules.jsonl` + `crsi-sim rule`, requiring real `SIM-XXXX` provenance, deterministic `salience`, explicit `exceptions` auto-surfaced on matching queries, and optional sanitized export to `$CRSI_HOME/.crsi/global_rules.jsonl`) from user-wide **Generalized Conversational Gists** (`$CRSI_HOME/.crsi/gists.jsonl` + `crsi-sim gist`, enforcing a hard `<= 400`-char Fuzzy-Trace compression cap, honest `epistemic_status`, deterministic recurrence/half-life decay, reconsolidation via `revise`, compact `crsi-sim gist export --md / --csv` replay, and working **with or without a Git repo**). Indexed together in a rebuildable SQLite Schema v3 cache (with pure-Python BM25 fallback) and surfaced calmly in both `crsi-status --query` and project-independent `crsi-status --global` (`0` stray files outside Git). See [docs/COGNITIVE_MEMORY_ARCHITECTURE.md](docs/COGNITIVE_MEMORY_ARCHITECTURE.md) and [examples/cognitive_transfer_bench/RESULTS.md](examples/cognitive_transfer_bench/RESULTS.md).
 9. **Honest Analytics, Executive Dashboard, 5W1H Pre-Build Alignment & 3.6x Faster Eval (`v0.9.2`):** Separates **Code** vs. **Docs** acceptance rates via `crsi-sim metrics [--json] [--csv]`, gates uncalibrated ML blending off by default (`--use-ml` opt-in), launches `crsi-ui` on the clean **Executive Dashboard** by default, adds a **5W1H Pre-Build Grill Check** (What/Why/Who/Where/When/How/Done Criteria) + compact Box 2b gist replay to `START_PROMPT.md`, enforces an anti-spaghetti module-size ratchet (`<= 500` lines for new modules), and parallelizes `eval_suite/eval.py` for a **3.61x speedup on Windows** (`247s -> ~68s`, `0` weakened assertions).
+10. **Layer C Human Conversation Journal (`crsi-sim convo` + Studio `Conversation Journal` Tab):** Keeps a structured, human-readable backtracking record globally in `$CRSI_HOME/.crsi/conversations.jsonl` (never auto-dumped into AI `crsi-status` context — zero token bloat). Automatically replaces personal emails/paths/keys with clean samples (`you@example.com`, `<USER_HOME>`), captures `thinking_effort` (`low | medium | high`), distilled `What?`, `Insight`, `Important Things to Know`, `Pareto 80/20`, and constructable `5W1H` (`why`, `how`, `why_this`, `why_now`, `where`, `who`), supports weighted top-K relevance lookup (`crsi-sim convo query "<topic>" --limit 3`), exports to `CONVERSATION_LOG.md` / CSV, promotes high-value turns into Layer B Gists (`crsi-sim convo promote CONV-0001`), and lets `crsi-init` scaffold `CONVERSATION_LOG.md` with your choice to gitignore or commit (`--gitignore-convo-log` / `--commit-convo-log`).
 
 ### Honest Progress & Early Test Insights (`v0.9.2` — Work in Progress!)
 
@@ -101,7 +102,9 @@ Initialize **any** existing or new repository (optionally filter rule files with
 
 ```bash
 cd /path/to/your-project
-crsi-init .                                # all IDE rules (merges safely into existing AGENTS.md)
+crsi-init .                                # all IDE rules (prompts whether to gitignore CONVERSATION_LOG.md)
+crsi-init . --gitignore-convo-log          # non-interactive: add CONVERSATION_LOG.md to .gitignore
+crsi-init . --commit-convo-log             # non-interactive: keep CONVERSATION_LOG.md committable
 crsi-init . --ide antigravity --skip-local-rule-if-global
 crsi-init . --ide vscode                   # AGENTS.md + Copilot instructions only
 crsi-init . --ide minimal                  # ledger + eval_suite/eval.py + .gitignore only
@@ -116,6 +119,9 @@ crsi-status --global --query "calm ux memory"                 # Works anywhere o
 crsi-sim search "supabase_rls_guard" --include-global         # search local + cross-project lessons
 crsi-sim advise --target supabase/migrations/001.sql --rationale "Add owner RLS policy"
 crsi-ui                    # opens http://127.0.0.1:8765 in your browser (100% free & local)
+crsi-sim convo add --prompt "..." --insight "..." --pareto "..." --thinking-effort medium --sync-md
+crsi-sim convo query "auth session" --limit 3                 # weighted relevance lookup (never dumps full log)
+crsi-sim convo export --md CONVERSATION_LOG.md --csv conversations.csv
 ```
 
 Run a safe CRSI cycle on any target file:

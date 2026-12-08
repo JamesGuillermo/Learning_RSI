@@ -305,4 +305,8 @@ def _build_cli() -> argparse.ArgumentParser:
     p_gist_exp.add_argument("--epistemic", default=None, help="Filter by epistemic_status")
     p_gist_exp.add_argument("--store", default=None, help="Optional explicit gist JSONL path")
     p_gist_exp.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    from crsi_kit.convo_cli import _register_convo_parser
+
+    _register_convo_parser(sub)
     return parser

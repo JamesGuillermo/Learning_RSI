@@ -293,6 +293,10 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_rule_cli(args, Path(args.ledger).resolve())
     if args.command == "gist":
         return _handle_gist_cli(args)
+    if args.command == "convo":
+        from crsi_kit.convo_cli import _handle_convo_cli
+
+        return _handle_convo_cli(args, Path(args.ledger).resolve())
     return 1
 
 

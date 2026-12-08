@@ -545,6 +545,7 @@
     <div class="tab-bar">
       <div class="seg" role="tablist" aria-label="CRSI Studio Views">
         <button id="tab-btn-executive" class="active" role="tab" type="button">Executive Dashboard</button>
+        <button id="tab-btn-convo" role="tab" type="button">Conversation Journal</button>
         <button id="tab-btn-classic" role="tab" type="button">Pipeline (Classic)</button>
       </div>
       <div class="action-bar" id="action-bar">
@@ -655,6 +656,40 @@
           </div>
           <div id="exec-gists-list" class="list-cards" style="max-height:340px;overflow-y:auto;"></div>
         </div>
+      </section>
+    </div>
+
+    <div id="tab-pane-convo" class="tab-pane" style="display:none;">
+      <section class="kpi-grid" id="convo-kpi-grid">
+        <div class="kpi"><div class="kpi-label">Logged Turns</div><div id="convo-kpi-total" class="kpi-val blue">0</div><div id="convo-kpi-scope-sub" class="kpi-sub">Project / Global</div></div>
+        <div class="kpi"><div class="kpi-label">Thinking Effort Split</div><div id="convo-kpi-effort" class="kpi-val purple">-</div><div class="kpi-sub">high / medium / low</div></div>
+        <div class="kpi"><div class="kpi-label">5W1H Coverage</div><div id="convo-kpi-5w1h" class="kpi-val green">0%</div><div class="kpi-sub">Turns with structured 5W1H</div></div>
+        <div class="kpi"><div class="kpi-label">Linked to SIM / Gist</div><div id="convo-kpi-linked" class="kpi-val amber">0</div><div class="kpi-sub">Traceable to runs or gists</div></div>
+      </section>
+      <section class="panel" id="convo-journal-panel">
+        <h3>
+          <span>Conversation Journal (Human Backtracking Record)</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="convo-count" class="hint">0 turn(s)</span>
+            <div class="seg" role="group" aria-label="Journal Scope">
+              <button id="convo-scope-project" class="active" type="button">This Project</button>
+              <button id="convo-scope-global" type="button">All Projects</button>
+            </div>
+            <button id="btn-export-convo-md" class="btn live-only" type="button">⬇ MD</button>
+            <button id="btn-export-convo-csv" class="btn live-only" type="button">⬇ CSV</button>
+          </span>
+        </h3>
+        <div class="exec-filters">
+          <input id="convo-filter-search" type="search" placeholder="Search prompts, What?, insight, 80/20, 5W1H, tags..." />
+          <select id="convo-filter-effort" aria-label="Filter by Thinking Effort">
+            <option value="ALL">All Efforts</option>
+            <option value="high">high</option>
+            <option value="medium">medium</option>
+            <option value="low">low</option>
+            <option value="unknown">unknown</option>
+          </select>
+        </div>
+        <div id="convo-journal-list" class="list-cards" style="max-height:620px;overflow-y:auto;"></div>
       </section>
     </div>
 
@@ -1507,6 +1542,7 @@
     }
 
 /* __CRSI_EXEC_DASHBOARD_JS__ */
+/* __CRSI_CONVO_JOURNAL_JS__ */
 
     connectLive();
   </script>

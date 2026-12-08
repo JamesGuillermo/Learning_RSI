@@ -19,6 +19,12 @@ import time
 from typing import Any
 from urllib.parse import parse_qs
 
+from crsi_kit.convo_store import (
+    conversations_path,
+    export_conversations_csv,
+    export_conversations_markdown,
+    load_conversations,
+)
 from crsi_kit.gist_store import gists_path, load_gists
 from crsi_kit.metrics import (
     VALID_CHANGE_CATEGORIES,
@@ -32,6 +38,7 @@ from crsi_kit.sim_store import load_ledger
 from crsi_kit.status import build_status
 
 EXEC_DASHBOARD_JS_PLACEHOLDER = "/* __CRSI_EXEC_DASHBOARD_JS__ */"
+CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
 
 
 def _stat_sig(path: Path) -> tuple[bool, int, int]:
@@ -51,14 +58,18 @@ def dashboard_fingerprint_extras(
     return (
         _stat_sig(rules_path_for(root)),
         _stat_sig(gists_path(home_dir)),
+        _stat_sig(conversations_path(home_dir)),
     )
 
 
 def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
-    """Inline `executive_dashboard.js` into `index.html` for 100% self-contained offline rendering."""
+    """Inline `executive_dashboard.js` and `convo_journal.js` into `index.html` for offline rendering."""
     js_path = assets_dir / "executive_dashboard.js"
     js_code = js_path.read_text(encoding="utf-8") if js_path.exists() else ""
-    return template_html.replace(EXEC_DASHBOARD_JS_PLACEHOLDER, js_code)
+    out = template_html.replace(EXEC_DASHBOARD_JS_PLACEHOLDER, js_code)
+    convo_js_path = assets_dir / "convo_journal.js"
+    convo_js = convo_js_path.read_text(encoding="utf-8") if convo_js_path.exists() else ""
+    return out.replace(CONVO_JOURNAL_JS_PLACEHOLDER, convo_js)
 
 
 def _fmt_pct(rate: float | None) -> str:
@@ -358,6 +369,67 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
             "text/markdown; charset=utf-8",
             md_text.encode("utf-8"),
             extra_headers=[("Content-Disposition", 'attachment; filename="CRSI_GIST_REPLAY.md"')],
+        )
+        return True
+
+    if path == "/api/conversations":
+        qs = parse_qs(parsed.query or "")
+        scope = (qs.get("scope") or ["project"])[0].strip().lower()
+        proj = None if scope == "global" else root.name
+        effort = (qs.get("effort") or [""])[0].strip().lower() or None
+        if effort == "all":
+            effort = None
+        tag = (qs.get("tag") or [""])[0].strip() or None
+        q = (qs.get("q") or [""])[0].strip().lower()
+        all_items = load_conversations(home_dir=home_dir)
+        items = load_conversations(project=proj, thinking_effort=effort, tag=tag, home_dir=home_dir)
+        if q:
+            items = [
+                it for it in items
+                if q in " ".join([
+                    str(it.get("prompt") or ""),
+                    str(it.get("prompt_what") or ""),
+                    str(it.get("insight") or ""),
+                    str(it.get("pareto_80_20") or ""),
+                    " ".join(it.get("tags") or []),
+                ]).lower()
+            ]
+        handler._send_json(
+            HTTPStatus.OK,
+            {
+                "project": root.name,
+                "scope": "global" if scope == "global" else "project",
+                "total_global": len(all_items),
+                "total_project": sum(1 for it in all_items if str(it.get("project") or "").lower() == root.name.lower()),
+                "count": len(items),
+                "conversations": list(reversed(items)),
+            },
+        )
+        return True
+
+    if path == "/api/export/conversations.md":
+        qs = parse_qs(parsed.query or "")
+        scope = (qs.get("scope") or ["project"])[0].strip().lower()
+        proj = None if scope == "global" else root.name
+        md_text = export_conversations_markdown(load_conversations(project=proj, home_dir=home_dir), project=proj)
+        handler._send_bytes(
+            HTTPStatus.OK,
+            "text/markdown; charset=utf-8",
+            md_text.encode("utf-8"),
+            extra_headers=[("Content-Disposition", 'attachment; filename="CONVERSATION_LOG.md"')],
+        )
+        return True
+
+    if path == "/api/export/conversations.csv":
+        qs = parse_qs(parsed.query or "")
+        scope = (qs.get("scope") or ["project"])[0].strip().lower()
+        proj = None if scope == "global" else root.name
+        csv_text = export_conversations_csv(load_conversations(project=proj, home_dir=home_dir))
+        handler._send_bytes(
+            HTTPStatus.OK,
+            "text/csv; charset=utf-8",
+            csv_text.encode("utf-8"),
+            extra_headers=[("Content-Disposition", 'attachment; filename="crsi_conversations.csv"')],
         )
         return True
 

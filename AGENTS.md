@@ -21,6 +21,9 @@ This repository develops `crsi-kit` **using `crsi-kit` itself**. Every code, tes
    - Never commit personal paths, emails, API keys, or Drive IDs (`tests/test_hygiene.py` is a hard `blocking_failures` gate).
 6. **Session-End Gist Distillation (Always Active for `Learning_RSI`):**
    - Before closing any chat on `Learning_RSI`, distill 1–2 abstract mental models, decisions, or open curiosity threads (`<=400` chars, no raw transcripts/private paths) via `crsi-sim gist add --kind ... --source-mode chat_distill` (or `gist revise` / `reinforce`) so the Conversation/Gist Replay log (`crsi-sim gist export --md` / `crsi-ui`) stays live. _(Other projects bootstrapped via `crsi-init` keep Box 2b opt-in by default.)_
+7. **Human Conversation Journal (Layer C, Forward-Only, Zero AI Bloat):**
+   - Log substantive new turns moving forward via `crsi-sim convo add --prompt "..." --prompt-what "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md` (skip `--prompt-what` and non-constructable 5W1H fields on trivial turns like `"yes"`).
+   - **Never** scan or dump the full conversation journal into AI context; if past conversation context is explicitly needed, use weighted relevance search (`crsi-sim convo query "<topic>" --limit 3`).
 <!-- CRSI-SIM:END -->
 
 <!-- CRSI-LEARNED-RULES:START -->

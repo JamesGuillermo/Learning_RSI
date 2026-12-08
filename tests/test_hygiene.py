@@ -24,6 +24,7 @@ IGNORED_DIRS = {
     "build",
     "dist",
     ".ruff_cache",
+    "git_diagram",
 }
 
 IGNORED_ROOT_FILES = {

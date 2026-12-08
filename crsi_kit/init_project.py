@@ -595,6 +595,7 @@ def bootstrap_project(
     ide: str = "all",
     skip_local_rule_if_global: bool = False,
     home_dir: str | Path | None = None,
+    gitignore_convo_log: bool = True,
 ) -> dict[str, Any]:
     """Initialize CRSI + SIM files inside any project directory with stack detection & IDE filtering."""
     if ide not in VALID_IDES:
@@ -649,6 +650,8 @@ def bootstrap_project(
         created["eval_template"] = str(eval_path)
 
     _ensure_gitignore(root)
+    from crsi_kit.convo_store import scaffold_convo_log
+    created["conversation_log"] = scaffold_convo_log(root, project_name=resolved_name, gitignore_convo_log=gitignore_convo_log)
     created["gitignore"] = str(root / ".gitignore")
     matching_lessons = query_global_lessons(stacks=detected_stacks, limit=5, home_dir=home_dir)
     if matching_lessons:
@@ -775,12 +778,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hooks", action="store_true", help="Install optional CRSI pre-commit hook (warn-only by default)")
     parser.add_argument("--hooks-strict", action="store_true", help="Install CRSI pre-commit hook in strict blocking mode")
     parser.add_argument("--uninstall-hooks", action="store_true", help="Remove CRSI managed block from Git pre-commit hook")
+    parser.add_argument("--gitignore-convo-log", action="store_true", help="Add CONVERSATION_LOG.md to .gitignore")
+    parser.add_argument("--commit-convo-log", action="store_true", help="Keep CONVERSATION_LOG.md committable (do not gitignore)")
     args = parser.parse_args(argv)
 
     if args.uninstall_hooks:
         print(json.dumps(uninstall_git_hook(args.target_dir), indent=2))
         return 0
 
+    from crsi_kit.convo_store import prompt_gitignore_convo_choice
+    gi_convo = prompt_gitignore_convo_choice(args.gitignore_convo_log, args.commit_convo_log)
     result = bootstrap_project(
         args.target_dir,
         project_name=args.name,
@@ -788,6 +795,7 @@ def main(argv: list[str] | None = None) -> int:
         stacks=args.stacks,
         ide=args.ide,
         skip_local_rule_if_global=args.skip_local_rule_if_global,
+        gitignore_convo_log=gi_convo,
     )
     if args.hooks or args.hooks_strict:
         result["git_hook"] = install_git_hook(args.target_dir, strict=args.hooks_strict)

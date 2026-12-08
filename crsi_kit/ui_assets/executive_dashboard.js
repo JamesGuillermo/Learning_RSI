@@ -12,15 +12,22 @@
     let gistOpenOnly = false;
 
     function setMainTab(tab) {
-      activeTab = tab === "classic" ? "classic" : "executive";
+      activeTab = (tab === "classic" || tab === "convo") ? tab : "executive";
       const execPane = document.getElementById("tab-pane-executive");
+      const convoPane = document.getElementById("tab-pane-convo");
       const classicPane = document.getElementById("tab-pane-classic");
       const btnExec = document.getElementById("tab-btn-executive");
+      const btnConvo = document.getElementById("tab-btn-convo");
       const btnClassic = document.getElementById("tab-btn-classic");
       if (execPane) execPane.style.display = activeTab === "executive" ? "flex" : "none";
+      if (convoPane) convoPane.style.display = activeTab === "convo" ? "flex" : "none";
       if (classicPane) classicPane.style.display = activeTab === "classic" ? "flex" : "none";
       if (btnExec) btnExec.classList.toggle("active", activeTab === "executive");
+      if (btnConvo) btnConvo.classList.toggle("active", activeTab === "convo");
       if (btnClassic) btnClassic.classList.toggle("active", activeTab === "classic");
+      if (activeTab === "convo" && typeof refreshConvoJournal === "function") {
+        refreshConvoJournal();
+      }
     }
 
     function fmtPct(rate) {
@@ -445,8 +452,10 @@
 
     function wireExecDashboardEvents() {
       const bExec = document.getElementById("tab-btn-executive");
+      const bConvo = document.getElementById("tab-btn-convo");
       const bClassic = document.getElementById("tab-btn-classic");
       if (bExec) bExec.addEventListener("click", () => setMainTab("executive"));
+      if (bConvo) bConvo.addEventListener("click", () => setMainTab("convo"));
       if (bClassic) bClassic.addEventListener("click", () => setMainTab("classic"));
       const bHealth = document.getElementById("btn-exec-health");
       if (bHealth) bHealth.addEventListener("click", handleRunHealthCard);

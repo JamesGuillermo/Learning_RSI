@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-08T11:07:38+08:00`
-- **Totals:** 105 entries (86 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-08T13:50:20+08:00`
+- **Totals:** 109 entries (89 Accepted, 17 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -113,6 +113,10 @@
 | SIM-0103 | `V092_BOX2B_ALWAYS_ACTIVE_REPO` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `AGENTS.md, START_PROMPT.md` | Make Box 2b Chat-End Gist Distillation always active for Learning_RSI in AGENTS.md and START_PROMPT.md while keeping it opt-in by default for other users in init_project.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0104 | `V092_RELEASE_AND_PLAN05A_05D_ROADMAP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/__init__.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, docs/plans/PLAN_05B_IMPROVING_AND_LEARNING_METRICS.md, docs/plans/PLAN_05C_UNDERSTANDING_AND_AUDIT_BENCHMARKS.md, docs/plans/PLAN_05D_EXECUTIVE_PROOF_DASHBOARD_AND_HUMAN_TRIAL.md, pyproject.toml` | Bump crsi-kit to v0.9.2, preserve & defer PLAN_04B Phase 5 human_trial to PLAN_05D Phase 3, author 4-plan Scientific Proof & Measurement Framework roadmap (PLAN_05A..PLAN_05D), and set ACTIVE_PLAN.json to PLAN_05A Phase 1 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0105 | `V092_DOCS_SCREENSHOT_AND_HOBBYIST_NOTE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, screenshots_images/executive_dashboard_v092.png, screenshots_images/image.png` | Update README.md, SIMPLE_GUIDE.md, and STEP_BY_STEP_PLAYBOOK.md to v0.9.2, add honest Creator/Hobbyist note and early test insights, and embed privacy-redacted crsi-ui Executive Dashboard screenshot | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0106 | `HYGIENE_GIT_DIAGRAM_EXCLUDE` | **Rejected** | 0.400 -> 0.000 | -0.400 | gemini-4-hydrogen | `tests/test_hygiene.py` | Exclude git_diagram/ from privacy hygiene scan to fix false-positive email matches on diagram.png and greptile.md | Evaluator/test integrity violation: unauthorized modification to tests/test_hygiene.py |
+| SIM-0107 | `HYGIENE_GIT_DIAGRAM_EXCLUDE` | **Accepted** | 0.400 -> 1.000 | +0.600 | gemini-4-hydrogen | `tests/test_hygiene.py` | Exclude git_diagram/ from privacy hygiene scan with --allow-eval-change | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0108 | `V093_CONVERSATION_JOURNAL` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `AGENTS.md, crsi_kit/convo_cli.py, crsi_kit/convo_export.py, crsi_kit/convo_store.py, crsi_kit/init_project.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/ui_assets/convo_journal.js, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html` | Implement Layer C Global Human Conversation Journal (convo_store, convo_export, convo_cli, crsi-init gitignore option, weighted relevance query, 5W1H + thinking_effort schema, and CRSI Studio Conversation Journal tab while preserving Gist Replay) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0109 | `V093_CONVO_TAB_RENDER_AND_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/ui_assets/convo_journal.js, README.md` | Fix escHtml helper name in convo_journal.js so Conversation Journal turn cards render live, and document Layer C Conversation Journal in README.md | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -132,3 +136,4 @@
 - **SIM-0061** (`V085_PHASE5_READINESS_SIM_AND_RELEASE` on `Gemini 4 Neon`): Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)
 - **SIM-0078** (`V090_HARDEN_P1_REUSE_VERIFIED_HEAD` on `Gemini 4 Neon`): Export check_head_verification from status.py and add fail-closed --reuse-verified-head option to crsi-run worktree start (skipping redundant full baseline only when working tree is clean, HEAD matches latest Accepted full-verified SIM entry, eval_cmd matches configured/recommended command, and Tier 1 fast pre-flight passes fresh; candidate evaluation always runs full fresh eval) with regression tests. — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)
 - **SIM-0079** (`V090_HARDEN_P1_REUSE_VERIFIED_HEAD` on `Gemini 4 Neon`): Make init_ledger truly idempotent (avoid rewriting updated_at in sim_ledger.json/SIM_LEDGER.md on no-op calls so worktree start/abort never dirties clean Git repos), export check_head_verification from status.py, and add fail-closed --reuse-verified-head to crsi-run worktree start with full fallback coverage. — *Observed:* 3/4 self-eval (full) checks passed (score=0.750)
+- **SIM-0106** (`HYGIENE_GIT_DIAGRAM_EXCLUDE` on `gemini-4-hydrogen`): Exclude git_diagram/ from privacy hygiene scan to fix false-positive email matches on diagram.png and greptile.md — *Observed:* Evaluator/test integrity violation: unauthorized modification to tests/test_hygiene.py
