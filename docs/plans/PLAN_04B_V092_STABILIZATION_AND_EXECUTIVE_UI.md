@@ -88,7 +88,9 @@
 
 ---
 
-## Phase 5 — Guided Side-by-Side Human Proof (`v0.9.2` Go/No-Go Gate Before Plan 05)
+## Phase 5 — Guided Side-by-Side Human Proof (`v0.9.2` Go/No-Go Gate Before Plan 05) — _DEFERRED (NOT ERASED)_
+
+> **Deferred by Creator (`2026-12-08`, NOT ERASED — Carried Forward to `PLAN_05D` Phase 3):** Phases `1`–`4` are complete, verified (`5/5` gate + `6/6` `harness_eval`), and tagged as **`v0.9.2`** for immediate use in other projects, with `PILOT-N2-20261207` (`pilot_subagent`, Arm B `10/10` vs Arm C `9/10`) logged separately in `examples/real_transfer_trial/RESULTS.md`. **Live `human_trial` (`5.1`–`5.4`) is explicitly DEFERRED (not erased and not falsely ticked)** until the automated **Passive No-CRSI Control Observer** and **Scientific Proof & Measurement Framework** (`PLAN_05A` -> `PLAN_05B` -> `PLAN_05C` -> `PLAN_05D`) are built, so both With-CRSI and Without-CRSI sessions generate objective ms-level telemetry, alerts, diffs, and statistical comparisons automatically.
 
 **Goal:** Run 1 simple, guided, honest side-by-side human comparison (With CRSI vs. Without CRSI) and inspect the real dataset on the new Executive Dashboard before deciding on **Plan 05 (System-1 / Jev fast decision layer)**.
 

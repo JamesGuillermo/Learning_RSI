@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-08T00:31:52+08:00`
-- **Totals:** 103 entries (84 Accepted, 16 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-08T10:47:58+08:00`
+- **Totals:** 104 entries (85 Accepted, 16 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -111,6 +111,7 @@
 | SIM-0101 | `V092_PHASE5_PILOT_N2_PRE_HUMAN_WIP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, examples/real_transfer_trial/RESULTS.md` | Record v0.9.2 pre-human pilot_subagent dry-run PILOT-N2-20261207 (C_first: Arm B 10/10 vs Arm C 9/10) in RESULTS.md and mark Phase 5 as WIP / NOT YET HUMAN-VERIFIED in PLAN_04B and ACTIVE_PLAN.json | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0102 | `V092_PLAN_SCIENTIFIC_PROOF_FRAMEWORK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md` | Add industry/open-source Scientific Proof & Measurement Framework (Improving vs Learning vs Understanding formulas, peer-reviewed standards, small-N statistical discipline, Go/No-Go rule, and human fact-check checklist) to PLAN_04B | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0103 | `V092_BOX2B_ALWAYS_ACTIVE_REPO` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `AGENTS.md, START_PROMPT.md` | Make Box 2b Chat-End Gist Distillation always active for Learning_RSI in AGENTS.md and START_PROMPT.md while keeping it opt-in by default for other users in init_project.py | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0104 | `V092_RELEASE_AND_PLAN05A_05D_ROADMAP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/__init__.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_04B_V092_STABILIZATION_AND_EXECUTIVE_UI.md, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, docs/plans/PLAN_05B_IMPROVING_AND_LEARNING_METRICS.md, docs/plans/PLAN_05C_UNDERSTANDING_AND_AUDIT_BENCHMARKS.md, docs/plans/PLAN_05D_EXECUTIVE_PROOF_DASHBOARD_AND_HUMAN_TRIAL.md, pyproject.toml` | Bump crsi-kit to v0.9.2, preserve & defer PLAN_04B Phase 5 human_trial to PLAN_05D Phase 3, author 4-plan Scientific Proof & Measurement Framework roadmap (PLAN_05A..PLAN_05D), and set ACTIVE_PLAN.json to PLAN_05A Phase 1 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
