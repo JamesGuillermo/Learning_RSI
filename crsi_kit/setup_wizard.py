@@ -73,7 +73,7 @@ crsi-init .
 
 ## 6. Automatic Human Conversation Journal (Layer C, Every Substantive Turn)
 
-- At the end of **every substantive turn** (without waiting for the user to remind you), automatically record the turn for human backtracking & analytics:
+- Before finishing **every substantive reply**, **YOU (the agent)** must author `--prompt-what`, `--insight`, `--facts`, `--pareto`, `--thinking-effort`, and constructable 5W1H fields yourself from your own answer and execute `crsi-sim convo add` via bash/shell — **never** ask the user for permission or ask them to write the insight/pareto:
   ```bash
   crsi-sim convo add --prompt "..." --prompt-what "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md
   ```
@@ -91,7 +91,7 @@ When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.
 3. **Evaluate & Log Empirically:** Snapshot before editing, run the concrete test/evaluator command (`crsi-run`), keep only verified improvements (default `--gate auto`: no regression at a 1.0 baseline, strict improvement otherwise), and log **both** `Accepted` and `Rejected` attempts to `sim_ledger.json`.
 4. **Workspace Safety:** Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.
 5. **Safe Upgrades:** When upgrading `crsi-kit` on any PC, never run `crsi-sim init --force`; update the package and run `crsi-sim upgrade` inside each project to retain 100% of canonical memory (`sim_ledger.json`, `AGENTS.md` Learned Rules, `~/.crsi/*`).
-6. **Automatic Conversation Journal (Layer C):** After **every substantive turn** (without being asked), automatically run `crsi-sim convo add --prompt "..." [--prompt-what "..."] --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md` so the human backtracking log and CRSI Studio `Conversation Journal` tab stay updated automatically. Never dump the full conversation log into AI context; use `crsi-sim convo query "<topic>" --limit 3` only when past conversation context is explicitly needed.
+6. **Automatic Conversation Journal (Layer C):** Before finishing **every substantive reply**, **YOU (the agent)** must author `--prompt-what`, `--insight`, `--facts`, `--pareto`, `--thinking-effort` (`low|medium|high`), and constructable 5W1H fields yourself from your own answer and execute `crsi-sim convo add --prompt "..." ... --sync-md` via your shell tool — **never** ask the user for permission or ask them to supply insight/pareto. Never dump the full conversation log into AI context; use `crsi-sim convo query "<topic>" --limit 3` only when past conversation context is explicitly needed.
 """
 
 

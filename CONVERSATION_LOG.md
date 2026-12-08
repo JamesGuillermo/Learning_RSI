@@ -143,3 +143,20 @@
   - **How:** Replaced --no-browser with --no-open in STEP_BY_STEP_PLAYBOOK.md via crsi-run (SIM-0113) and pushed.
   - **Where:** STEP_BY_STEP_PLAYBOOK.md
 - **Trace:** tags: `docs, wsl, crsi_ui` · SIM: `SIM-0113` · files: `STEP_BY_STEP_PLAYBOOK.md`
+
+---
+
+## Conversation 9 (`CONV-0009` · `Learning_RSI` · effort: `low` · gemini-4-neon · 2026-12-08 14:41:15)
+- **My prompt:**
+  > OpenCode read Rule 6 and knew crsi-sim convo add, but asked the user for permission and asked the user to supply insight/pareto instead of running it automatically.
+- **What? (Distilled question):** Why did OpenCode ask the user to supply insight/pareto instead of logging automatically?
+- **Summarized response:**
+  - **Insight:** Rule 6 did not explicitly state that the AI agent itself must author insight/facts/pareto/5W1H and execute crsi-sim convo add via shell before replying without asking permission.
+  - **Important things to know:** Sharpened Rule 6 in crsi_kit/init_project.py and crsi_kit/setup_wizard.py (SIM-0114); Reinstalled global Antigravity skill and rule via crsi-setup --install-antigravity
+  - **Pareto 80/20:** Write agent rules imperatively: specify that the agent authors the summary fields itself and runs the shell command without asking permission.
+- **5W1H Breakdown:**
+  - **Why:** Ambiguous rules cause cautious models like OpenCode to ask the user for fields instead of executing.
+  - **How:** Updated Rule 6 in init_project.py and setup_wizard.py via crsi-run (SIM-0114), reinstalled Antigravity rules, and pushed.
+  - **Where:** crsi_kit/init_project.py, crsi_kit/setup_wizard.py
+  - **Who:** All AI coding agents (OpenCode, Copilot, Cursor, Antigravity).
+- **Trace:** tags: `prompt_engineering, rules, opencode, conversation_journal` · SIM: `SIM-0114` · files: `crsi_kit/init_project.py, crsi_kit/setup_wizard.py`
