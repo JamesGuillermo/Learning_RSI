@@ -318,5 +318,277 @@ class TestEvaluatorContractSpec(IsolatedCRSITestCase):
             self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, legacy_proc.stderr)
 
 
+class TestEvaluatorContractEndToEndGate(IsolatedCRSITestCase):
+    """Phase 1.4: End-to-end crsi-run gate verification in disposable fixtures."""
+
+    def _run_loop_cli(self, proj: Path, *args: str) -> tuple[str, str]:
+        from contextlib import redirect_stdout
+
+        from crsi_kit.loop_cli import main as loop_cli_main
+
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with redirect_stdout(out_buf), redirect_stderr(err_buf):
+            rc = loop_cli_main(["--project-dir", str(proj), *args])
+        self.assertEqual(rc, 0, msg=err_buf.getvalue() or out_buf.getvalue())
+        return out_buf.getvalue(), err_buf.getvalue()
+
+    def test_e2e_fake_exit_zero_without_json_is_rejected_and_reverted_in_strict_mode(self) -> None:
+        import sys
+        import tempfile
+
+        from crsi_kit.sim_store import load_ledger
+
+        cases = [
+            ("plain_text", "print('All tests passed!')\n", "invalid_eval_json"),
+            ("empty_stdout", "pass\n", "missing_eval_payload"),
+        ]
+        for label, eval_body, expected_code in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                proj = Path(tmp) / f"FakeExitZero_{label}"
+                proj.mkdir()
+                app = proj / "app.py"
+                baseline_src = "VERSION = 1\n"
+                app.write_text(baseline_src, encoding="utf-8")
+                (proj / "fake_eval.py").write_text(eval_body, encoding="utf-8")
+                eval_cmd = f'"{sys.executable}" fake_eval.py'
+
+                snap_out, _ = self._run_loop_cli(
+                    proj,
+                    "snapshot",
+                    "--target",
+                    "app.py",
+                    "--eval-cmd",
+                    eval_cmd,
+                )
+                snap_json = json.loads(snap_out)
+                self.assertFalse(snap_json["legacy_eval"])
+                self.assertEqual(snap_json["baseline_score"], 0.0)
+
+                app.write_text("VERSION = 2\n", encoding="utf-8")
+
+                eval_out, _ = self._run_loop_cli(
+                    proj,
+                    "evaluate",
+                    "--problem-id",
+                    f"FAKE_EXIT_ZERO_{label.upper()}",
+                    "--model",
+                    "TestModel",
+                    "--rationale",
+                    "Attempt edit under fake exit-0 evaluator without JSON",
+                    "--predicted",
+                    "Must be rejected and auto-reverted in strict mode",
+                    "--allow-tie",
+                    "--no-global-log",
+                )
+                eval_json = json.loads(eval_out)
+                self.assertEqual(eval_json["verdict"], "Rejected")
+                self.assertTrue(eval_json["reverted"])
+                self.assertEqual(eval_json["candidate_score"], 0.0)
+                self.assertIn(expected_code, eval_json["blocking_failures"])
+                self.assertEqual(app.read_text(encoding="utf-8"), baseline_src)
+
+                ledger = load_ledger(proj / "sim_ledger.json")
+                self.assertEqual(len(ledger["entries"]), 1)
+                self.assertEqual(ledger["entries"][0]["verdict"], "Rejected")
+
+    def test_e2e_strict_valid_passing_and_failing_payloads_map_deterministically(self) -> None:
+        import sys
+        import tempfile
+
+        from crsi_kit.sim_store import load_ledger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "StrictContractProj"
+            proj.mkdir()
+            app = proj / "app.py"
+            app.write_text("STATE = 'base'\n", encoding="utf-8")
+            (proj / "strict_eval.py").write_text(
+                "import json, pathlib, sys\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "if \"'pass'\" in txt:\n"
+                "    payload = {\n"
+                "        'schema': 'crsi.eval.v1',\n"
+                "        'score': 1.0,\n"
+                "        'passed': True,\n"
+                "        'evaluator_type': 'deterministic',\n"
+                "        'eval_role': 'dev_signal',\n"
+                "        'checks': [{'name': 'unit_tests', 'passed': True, 'detail': '2/2 passed'}],\n"
+                "        'blocking_failures': [],\n"
+                "        'summary': '2/2 deterministic checks passed',\n"
+                "    }\n"
+                "    print(json.dumps(payload))\n"
+                "    sys.exit(0)\n"
+                "if \"'fail'\" in txt:\n"
+                "    payload = {\n"
+                "        'schema': 'crsi.eval.v1',\n"
+                "        'score': 0.5,\n"
+                "        'passed': False,\n"
+                "        'evaluator_type': 'deterministic',\n"
+                "        'eval_role': 'dev_signal',\n"
+                "        'checks': [\n"
+                "            {'name': 'py_compile', 'passed': True, 'detail': 'ok'},\n"
+                "            {'name': 'unit_tests', 'passed': False, 'detail': '1 failed', 'blocking': True},\n"
+                "        ],\n"
+                "        'blocking_failures': ['unit_tests_failed'],\n"
+                "        'summary': '1/2 checks passed; blocked by unit_tests_failed',\n"
+                "    }\n"
+                "    print(json.dumps(payload))\n"
+                "    sys.exit(1)\n"
+                "if \"'llm_judge'\" in txt:\n"
+                "    payload = {\n"
+                "        'schema': 'crsi.eval.v1',\n"
+                "        'score': 1.0,\n"
+                "        'passed': True,\n"
+                "        'evaluator_type': 'llm_judge',\n"
+                "        'eval_role': 'dev_signal',\n"
+                "        'checks': [{'name': 'judge_rubric', 'passed': True, 'detail': 'looks good'}],\n"
+                "        'blocking_failures': [],\n"
+                "        'summary': 'LLM judge passed',\n"
+                "    }\n"
+                "    print(json.dumps(payload))\n"
+                "    sys.exit(0)\n"
+                "payload = {\n"
+                "    'schema': 'crsi.eval.v1',\n"
+                "    'score': 0.5,\n"
+                "    'passed': True,\n"
+                "    'evaluator_type': 'deterministic',\n"
+                "    'eval_role': 'dev_signal',\n"
+                "    'checks': [{'name': 'unit_tests', 'passed': True, 'detail': 'baseline ok'}],\n"
+                "    'blocking_failures': [],\n"
+                "    'summary': 'baseline deterministic check passed',\n"
+                "}\n"
+                "print(json.dumps(payload))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" strict_eval.py'
+
+            # 1. Valid passing crsi.eval.v1 payload -> Accepted and edit preserved
+            snap1_out, _ = self._run_loop_cli(proj, "snapshot", "--target", "app.py", "--eval-cmd", eval_cmd)
+            self.assertEqual(json.loads(snap1_out)["baseline_score"], 0.5)
+            app.write_text("STATE = 'pass'\n", encoding="utf-8")
+            pass_out, _ = self._run_loop_cli(
+                proj,
+                "evaluate",
+                "--problem-id",
+                "STRICT_PASS",
+                "--model",
+                "TestModel",
+                "--rationale",
+                "Upgrade to passing state",
+                "--predicted",
+                "Accepted with score 1.0",
+                "--no-global-log",
+            )
+            res_pass = json.loads(pass_out)
+            self.assertEqual(res_pass["verdict"], "Accepted")
+            self.assertFalse(res_pass["reverted"])
+            self.assertEqual(res_pass["candidate_score"], 1.0)
+            self.assertEqual(res_pass["blocking_failures"], [])
+            self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'pass'\n")
+
+            # 2. Valid failing crsi.eval.v1 payload -> Rejected and auto-reverted
+            snap2_out, _ = self._run_loop_cli(proj, "snapshot", "--target", "app.py", "--eval-cmd", eval_cmd)
+            self.assertEqual(json.loads(snap2_out)["baseline_score"], 1.0)
+            app.write_text("STATE = 'fail'\n", encoding="utf-8")
+            fail_out, _ = self._run_loop_cli(
+                proj,
+                "evaluate",
+                "--problem-id",
+                "STRICT_FAIL",
+                "--model",
+                "TestModel",
+                "--rationale",
+                "Introduce failing state",
+                "--predicted",
+                "Rejected and reverted",
+                "--no-global-log",
+            )
+            res_fail = json.loads(fail_out)
+            self.assertEqual(res_fail["verdict"], "Rejected")
+            self.assertTrue(res_fail["reverted"])
+            self.assertEqual(res_fail["candidate_score"], 0.0)
+            self.assertIn("unit_tests_failed", res_fail["blocking_failures"])
+            self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'pass'\n")
+
+            # 3. Valid crsi.eval.v1 payload with evaluator_type=llm_judge -> Rejected on deterministic gate
+            self._run_loop_cli(proj, "snapshot", "--target", "app.py", "--eval-cmd", eval_cmd)
+            app.write_text("STATE = 'llm_judge'\n", encoding="utf-8")
+            judge_out, _ = self._run_loop_cli(
+                proj,
+                "evaluate",
+                "--problem-id",
+                "STRICT_LLM_JUDGE_BLOCK",
+                "--model",
+                "TestModel",
+                "--rationale",
+                "Attempt to satisfy deterministic gate with llm_judge",
+                "--predicted",
+                "Rejected by deterministic gate authority",
+                "--no-global-log",
+            )
+            res_judge = json.loads(judge_out)
+            self.assertEqual(res_judge["verdict"], "Rejected")
+            self.assertTrue(res_judge["reverted"])
+            self.assertIn("llm_judge_cannot_satisfy_deterministic_gate", res_judge["blocking_failures"])
+            self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'pass'\n")
+
+            ledger = load_ledger(proj / "sim_ledger.json")
+            self.assertEqual([e["verdict"] for e in ledger["entries"]], ["Accepted", "Rejected", "Rejected"])
+
+    def test_e2e_explicit_legacy_eval_accepts_and_emits_deprecation_warning(self) -> None:
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "LegacyGateProj"
+            proj.mkdir()
+            app = proj / "app.py"
+            app.write_text("MODE = 'v1'\n", encoding="utf-8")
+            (proj / "legacy_marker_eval.py").write_text(
+                "import pathlib\n"
+                "txt = pathlib.Path('app.py').read_text(encoding='utf-8')\n"
+                "print('CRSI_SCORE=0.95' if 'v2' in txt else 'CRSI_SCORE=0.60')\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" legacy_marker_eval.py'
+
+            snap_out, snap_err = self._run_loop_cli(
+                proj,
+                "snapshot",
+                "--target",
+                "app.py",
+                "--eval-cmd",
+                eval_cmd,
+                "--legacy-eval",
+            )
+            snap_json = json.loads(snap_out)
+            self.assertTrue(snap_json["legacy_eval"])
+            self.assertEqual(snap_json["baseline_score"], 0.6)
+            self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, snap_err)
+
+            app.write_text("MODE = 'v2'\n", encoding="utf-8")
+            eval_out, eval_err = self._run_loop_cli(
+                proj,
+                "evaluate",
+                "--problem-id",
+                "LEGACY_OPT_IN",
+                "--model",
+                "TestModel",
+                "--rationale",
+                "Improve legacy CRSI_SCORE from 0.60 to 0.95 under explicit --legacy-eval",
+                "--predicted",
+                "Accepted with deprecation warning",
+                "--legacy-eval",
+                "--no-global-log",
+            )
+            eval_json = json.loads(eval_out)
+            self.assertEqual(eval_json["verdict"], "Accepted")
+            self.assertFalse(eval_json["reverted"])
+            self.assertEqual(eval_json["candidate_score"], 0.95)
+            self.assertEqual(app.read_text(encoding="utf-8"), "MODE = 'v2'\n")
+            self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, eval_err)
+
+
 if __name__ == "__main__":
     unittest.main()

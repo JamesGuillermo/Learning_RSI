@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T15:29:46+08:00",
+  "updated_at": "2026-12-12T15:45:00+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4140,6 +4140,157 @@
       "files_changed": 6,
       "lines_added": 183,
       "lines_removed": 22,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0122",
+      "timestamp": "2026-12-12T15:39:27+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_PHASE14_E2E_GATE_VERIFY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "tests/test_evaluator_contract.py",
+      "change_category": "tests",
+      "rationale": "Add Phase 1.4 end-to-end crsi-run gate verification tests in disposable fixtures covering strict fake exit-0 rejection/revert, deterministic passing/failing/llm_judge mapping, and explicit --legacy-eval warning",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) in strict crsi.eval.v1 mode",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Auto-reverted to snapshot (gate=no-regress). Blocked by critical failure(s): nonzero_exit_code. [eval_changed=true: tests/test_evaluator_contract.py]",
+      "eval_duration_ms": 46156,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 1,
+      "lines_added": 280,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/40 module(s) failed (45.0s): test_v085_phase1_snapshot_ordering.py: exit=1 (8.0s): Ran 4 tests in 7.473s …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0123",
+      "timestamp": "2026-12-12T15:40:27+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_PHASE14_E2E_GATE_VERIFY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "tests/test_evaluator_contract.py",
+      "change_category": "tests",
+      "rationale": "Retry Phase 1.4 end-to-end crsi-run gate verification tests after unrelated transient parallel timeout flake in test_v085_phase1_snapshot_ordering.py (SIM-0122, verified 4/4 pass standalone)",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) in strict crsi.eval.v1 mode",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Auto-reverted to snapshot (gate=no-regress). Blocked by critical failure(s): nonzero_exit_code. [eval_changed=true: tests/test_evaluator_contract.py]",
+      "eval_duration_ms": 0,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 1,
+      "lines_added": 280,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/40 module(s) failed (45.0s): test_v085_phase1_snapshot_ordering.py: exit=1 (8.0s): Ran 4 tests in 7.473s …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0124",
+      "timestamp": "2026-12-12T15:42:51+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_PHASE14_E2E_GATE_VERIFY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "tests/test_evaluator_contract.py",
+      "change_category": "tests",
+      "rationale": "Run Phase 1.4 end-to-end crsi-run gate verification tests uncached (resolving SIM-0122 transient parallel timeout flake and SIM-0123 cached replay)",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) in strict crsi.eval.v1 mode",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Auto-reverted to snapshot (gate=no-regress). Blocked by critical failure(s): nonzero_exit_code. [eval_changed=true: tests/test_evaluator_contract.py]",
+      "eval_duration_ms": 46589,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 1,
+      "lines_added": 280,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/40 module(s) failed (45.4s): test_v085_phase1_snapshot_ordering.py: exit=1 (7.6s): Ran 4 tests in 7.080s …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0125",
+      "timestamp": "2026-12-12T15:45:00+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_PHASE14_E2E_GATE_VERIFY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "tests/test_evaluator_contract.py",
+      "change_category": "tests",
+      "rationale": "Add Phase 1.4 end-to-end crsi-run gate verification tests using loop_cli.main() in disposable fixtures (halving Windows subprocess contention while exercising real evaluator subprocesses, strict fake exit-0 rejection/revert, deterministic passing/failing/llm_judge mapping, and explicit --legacy-eval warning)",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) in strict crsi.eval.v1 mode",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_evaluator_contract.py]",
+      "eval_duration_ms": 44542,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 272,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

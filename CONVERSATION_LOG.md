@@ -249,3 +249,18 @@
   - **Why:** Ensure newly initialized projects and Learning_RSI itself satisfy strict crsi.eval.v1 by default without --legacy-eval.
   - **How:** Routed through crsi-run worktree with --allow-eval-change; preserved passed_checks/total_checks extension fields and kept init_project.py within its 811-line ratchet cap.
   - **Where:** crsi_kit/init_project.py, eval_suite/eval.py, tests/test_init_and_workflows.py, tests/test_evaluator_contract.py, tests/test_v092_eval_speed.py, tests/test_v092_verification_gate.py
+
+---
+
+## Conversation 16 (`CONV-0016` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 15:45:21)
+- **My prompt:**
+  > Execute Phase 1.4 ONLY (End-to-End Gate Verification) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Verify strict crsi.eval.v1 and --legacy-eval gates end-to-end in disposable fixtures and close Plan 1
+- **Summarized response:**
+  - **Insight:** End-to-end crsi-run gate verification confirmed strict fail-closed rejection and auto-revert on fake exit-0 evaluators, deterministic Accepted/Rejected mapping for passing/failing/llm_judge payloads, and explicit --legacy-eval deprecation warnings; invoking loop_cli.main() in-process avoided Windows parallel subprocess contention on sibling 1s timeout tests.
+  - **Important things to know:** SIM-0125 Accepted (5/5 full self-eval checks, score=1.000, legacy_eval=false); 28/28 focused tests passed; Plan 1 (1.1-1.4) marked Done and ACTIVE_PLAN.json advanced to Plan 2 Phase 2.1.
+  - **Pareto 80/20:** Test full CLI gate lifecycles via loop_cli.main() with real evaluator subprocesses to verify fail-closed contracts without saturating Windows parallel test workers.
+- **5W1H Breakdown:**
+  - **Why:** Close Plan 1 with concrete end-to-end proof before moving to Plan 2 OS execution trust boundaries
+  - **How:** Added TestEvaluatorContractEndToEndGate in tests/test_evaluator_contract.py routed through strict crsi-run snapshot/evaluate
+  - **Where:** tests/test_evaluator_contract.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md

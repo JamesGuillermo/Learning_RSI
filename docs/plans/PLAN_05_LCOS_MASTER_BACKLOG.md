@@ -55,8 +55,8 @@ Human decision needed:
 | Priority | Plan | Horizon | Goal | Depends On | Status |
 | --- | --- | --- | --- | --- | --- |
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
-| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.4`) |
-| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Blocked |
+| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
+| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Active (`2.1`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
@@ -130,7 +130,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Update `init_project.py` (and `stack_detector.py` if coupled) so newly initialized projects emit the strict JSON schema. Add migration warning when legacy evaluators run.
   - **Acceptance:** Newly scaffolded project passes strict contract; legacy warning tested.
 
-- [ ] **Phase 1.4 — End-to-End Gate Verification** `[VERIFICATION]`
+- [x] **Phase 1.4 — End-to-End Gate Verification** `[VERIFICATION]`
   - **Tasks:** Add an end-to-end test proving a fake evaluator exiting `0` without valid JSON is **Rejected**, and valid passing/failing payloads map deterministically.
   - **Acceptance:** Human verifies strict and legacy behavior in disposable fixtures.
 
