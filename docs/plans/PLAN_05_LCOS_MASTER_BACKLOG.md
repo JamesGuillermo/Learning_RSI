@@ -1,0 +1,380 @@
+# Plan 05 LCOS Master Execution Backlog
+
+> **Status:** Active Execution Plan (Human-Gated). Reading this file does NOT authorize implementation.
+> **Repository Baseline:** `crsi-kit 0.9.2.1`, commit `6d9c898` (`2026-12-08`).
+> **Target Agent:** Gemini Neon Medium (Antigravity).
+> **Product Vision (V1 — Horizon 1):** Local-first Developer/Researcher Cognitive Hub providing centralized persistent memory, fail-closed independent verification, reversible execution, and human-auditable proof for external coding agents.
+> **Product Vision (V2 — Horizon 2, Strictly Post-Plan 11 Go Gate):** Multi-project LCOS control plane, agent-agnostic CLI/MCP hub, optional offline `Ollama`/`llama.cpp` runner, and evidence-gated hybrid retrieval.
+
+---
+
+## 1. Non-Negotiable Agent Execution Contract (READ FIRST)
+
+Every Antigravity / Neon Medium run MUST obey all rules below:
+
+1. **One Phase Only:** Execute **exactly one sub-phase** (e.g., `0.1`, `1.1`, `1.2`) per session. **STOP immediately** after delivering the Phase Completion Report. Never auto-advance to the next phase.
+2. **Minimal Context Loading:** Read only:
+   - `AGENTS.md` and `.agents/rules/crsi-sim.md`
+   - `docs/plans/ACTIVE_PLAN.json`
+   - The active phase section in this file
+   - The exact files listed in that phase and their direct callers
+3. **Strict Edit Scope:** One cohesive behavior per phase. Touch at most **1–3 production files** plus focused tests/docs. If a phase requires >3 production files, STOP and propose a split before editing.
+4. **Read-Only `/how` Trace Before Big Edits:** Before editing any legacy file over 40 KB (`loop_runner.py`, `memory_index.py`, `status.py`, `rule_store.py`, `git_isolation.py`, `sim_store.py`, `gist_store.py`), output a brief read-only trace of entry points, state ownership, and unverified paths.
+5. **Plan Before Edit:** Before modifying any file, post a concise plan listing exact files, intended behavior, risks, and tests. Wait for human approval whenever the phase is tagged `[HUMAN GATE]`.
+6. **New Module Discipline:** Single responsibility, generally under 450 lines. Never split files solely to hit a line count.
+7. **Deterministic-First Rule:** Never add an LLM call, background daemon, or new agent role when deterministic Python + SQLite FTS5 solves the task reliably.
+8. **No Weakened Gates:** Never skip, delete, or loosen an existing test assertion to make a check pass. A test failure is evidence to diagnose.
+9. **Test & Privacy Isolation:** Preserve `CRSI_HOME` and `CRSI_CONTROLLER_DIR` isolation in all tests. Never read, print, or export private global conversation logs.
+10. **Frozen Scope Quarantine:** Do **NOT** modify, refactor, or include in context selection:
+    - `experiments/latent_bridge/`
+    - `non_coder_pack/`
+    - `workflows/` (Google Workspace packs)
+11. **License & Dependency Gate:** No new dependency, model, cloud provider, sandbox backend, schema migration, release, or Git tag without explicit human approval. Core LCOS allows permissive open-source licenses only (MIT, Apache-2.0, BSD, PSF; LGPL permitted only for optional OS-level CLI tools like Linux `bwrap`). Closed-source apps (e.g., LM Studio desktop app) and archived legacy servers (e.g., Letta V1) are prohibited as core dependencies.
+12. **Honest Telemetry & Claims:** Unknown values MUST stay `null` (never `0` or `"pass"`). Tag all benchmark evidence with its tier: `mechanism_test`, `dev_signal`, `held_out_single_run`, `held_out_repeated_runs`, or `paired_human_trial`.
+13. **Self-Hosting Hygiene:** Follow `AGENTS.md` branch/worktree rules and record SIM outcomes only after tests actually run. Never claim success for an unrun or failed command.
+
+### Required Phase Completion Report (Paste At End of Every Run)
+
+```text
+Phase / objective:
+Evidence tier (N/A / mechanism_test / dev_signal / held_out_single_run / held_out_repeated_runs / paired_human_trial):
+Files planned / files changed:
+Behavior changed:
+Tests run (exact commands) / results:
+Manual verification evidence:
+Metrics before -> after (or "not measured" with reason):
+Known limitations / regressions:
+SIM ID and commit:
+Human decision needed:
+```
+
+---
+
+## 2. Priority Order & Phase Status Tracker
+
+| Priority | Plan | Horizon | Goal | Depends On | Status |
+| --- | --- | --- | --- | --- | --- |
+| P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[ ]` Active (`0.1`) |
+| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Blocked |
+| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Blocked |
+| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
+| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
+| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
+| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
+| P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
+| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
+| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
+| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
+| P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
+| Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
+
+---
+
+## 3. Proposed Plan 0.2 Human Decision Defaults (To Ratify As ADRs)
+
+These defaults are proposed for human approval in Phase `0.2`. Do not treat them as active until committed in `docs/adr/`.
+
+| # | Decision | Proposed Default |
+| --- | --- | --- |
+| 1 | **OS & Sandbox Policy** | Linux + Windows CI. Linux: fail-closed `bubblewrap` (`bwrap`) sandbox option. Windows: explicit `--trusted-exec` (optional restricted Python worker); fail closed if OS filesystem/network sandbox is requested without a verified backend. |
+| 2 | **Evaluator JSON Cutover** | Strict versioned JSON is default immediately for new/updated projects; legacy exit-0/`CRSI_SCORE` parsing available only behind explicit `--legacy-eval` + warning for 1 minor release. |
+| 3 | **Token Telemetry** | Store provider-reported tokens/cost when exposed; otherwise store `null` alongside a clearly separate `estimated_tokens` channel. |
+| 4 | **Experiment Size** | 10–12 matched tasks x 2–3 repeated runs across 3 arms (Arm A: No-CRSI Control, Arm B: SQLite FTS5-Only, Arm C: Full CRSI) on pinned model/provider. |
+| 5 | **Conversation Privacy** | Strictly local-only (`project_private` / `user_profile`); never auto-exported or committed to Git; explicit opt-in sanitized export only. |
+| 6 | **Refactoring Target** | Start only with `loop_runner.py` after Plans 1–3 tests exist; consider `memory_index.py` only if Plan 4/7 coupling proves it necessary. |
+| 7 | **Support Target (V1)** | Local alpha developer/researcher workbench (CPU-only viable, zero mandatory paid APIs). |
+| 8 | **Supply-Chain Ownership** | Creator owns release tags and periodic CI pin updates; keep core runtime dependencies near-zero (Python stdlib + SQLite). |
+
+---
+
+## 4. Horizon 1 — Trust, Measurement, Efficiency & Human Audit (Plans 0–11)
+
+### Plan 0 — Baseline, Scope Quarantine, and Grill-Me ADRs (P0)
+
+**Goal:** Capture verifiable ground truth for commit `6d9c898`, freeze non-core directories, and lock human trust/measurement decisions before changing any runtime code.
+**Files:** `pyproject.toml`, `AGENTS.md`, `README.md`, `docs/plans/ACTIVE_PLAN.json`, `.github/workflows/ci.yml`, `eval_suite/eval.py`, `crsi_kit/loop_runner.py`.
+
+- [ ] **Phase 0.1 — Reproducible Baseline Capture** `[READ-ONLY]`
+  - **Tasks:** Run full unit tests (`pytest`), fast/full project evaluator (`eval_suite/eval.py`), lint, coverage, readiness sim, and note GitHub Actions status for `6d9c898`. Record OS, Python version, commit SHA, exact commands, exit codes, durations, pass/fail counts, and host isolation. Mark unrun jobs `UNVERIFIED` (never "pass").
+  - **Output:** Write baseline report to `docs/plans/BASELINE_6d9c898.md` (no runtime code changes).
+  - **Stop Condition:** Human compares baseline against README/CI claims.
+
+- [ ] **Phase 0.2 — Ratify Trust & Architecture ADRs** `[HUMAN GATE]`
+  - **Tasks:** Draft concise ADRs from Section 3 defaults: `docs/adr/0001-trust-boundary.md`, `docs/adr/0002-memory-authority.md`, and `docs/GLOSSARY.md`.
+  - **Acceptance:** Human explicitly approves OS/sandbox rules, strict evaluator cutover, privacy defaults, and V1 support target.
+
+- [ ] **Phase 0.3 — Freeze Pre-Registered Measurement Protocol** `[HUMAN GATE]`
+  - **Tasks:** Write `docs/plans/MEASUREMENT_PROTOCOL.md` defining: collected vs. `null` telemetry, 3 comparison arms (Arm A: Zero-Memory Control, Arm B: SQLite FTS5-Only, Arm C: Full CRSI), 2–3 attempt repeatability, pinned model/version/snapshot capture, and pre-registered task list.
+  - **Acceptance:** Human approves protocol before any Plan 5–6 benchmark runs.
+
+- [ ] **Phase 0.4 — Scope Quarantine Manifest** `[DOCS ONLY]`
+  - **Tasks:** Document `experiments/latent_bridge/`, `non_coder_pack/`, and `workflows/` as frozen non-core directories in `docs/adr/0003-scope-quarantine.md` so Horizon-1 agents exclude them from refactors and context retrieval.
+  - **Acceptance:** Clear boundary recorded; no files deleted yet.
+
+---
+
+### Plan 1 — Fail-Closed Evaluator Result Contract (P1)
+
+**Goal:** Ensure evaluator acceptance means "declared independent checks passed," never "process exited zero."
+**Files:** `crsi_kit/loop_runner.py`, `crsi_kit/stack_detector.py`, `crsi_kit/init_project.py`, `tests/test_core_safety.py`, `tests/test_evaluator_contract.py`, `README.md`, `STEP_BY_STEP_PLAYBOOK.md`.
+
+- [ ] **Phase 1.1 — Specify Strict Evaluator JSON Schema** `[HUMAN GATE]` `[DOCS + TESTS ONLY]`
+  - **Tasks:** Define versioned JSON contract: `schema`, finite `score` in `[0.0, 1.0]`, `passed` (bool), `evaluator_type` (`"deterministic" | "human" | "llm_judge"`), `eval_role` (`"dev_signal" | "held_out"`), `checks`, `blocking_failures`, `summary`. Document legacy `--legacy-eval` behavior and warning.
+  - **Acceptance:** Human approves schema and migration window.
+
+- [ ] **Phase 1.2 — Implement Fail-Closed Parser Validation** `[IMPLEMENTATION]`
+  - **Tasks:** Perform `/how` trace on `parse_eval_output()` in `loop_runner.py`. Reject absent payloads, malformed JSON, multiple JSON objects, `NaN`/`Infinity`, out-of-range scores, nonzero exits, contradictory `passed`/score/blocking failures, and `llm_judge` attempting to satisfy a deterministic gate. Remove silent `exit 0 -> 1.0` fallback in strict mode. Add `tests/test_evaluator_contract.py`.
+  - **Acceptance:** All malformed/contradictory cases fail closed; legacy mode works only when explicitly enabled with warning.
+
+- [ ] **Phase 1.3 — Update Generated Evaluator Templates** `[IMPLEMENTATION]`
+  - **Tasks:** Update `init_project.py` (and `stack_detector.py` if coupled) so newly initialized projects emit the strict JSON schema. Add migration warning when legacy evaluators run.
+  - **Acceptance:** Newly scaffolded project passes strict contract; legacy warning tested.
+
+- [ ] **Phase 1.4 — End-to-End Gate Verification** `[VERIFICATION]`
+  - **Tasks:** Add an end-to-end test proving a fake evaluator exiting `0` without valid JSON is **Rejected**, and valid passing/failing payloads map deterministically.
+  - **Acceptance:** Human verifies strict and legacy behavior in disposable fixtures.
+
+---
+
+### Plan 2 — OS-Honest Evaluator Execution Trust Boundary (P1)
+
+**Goal:** Eliminate implicit `shell=True` execution; make trusted mode explicit and sandbox mode fail closed with honest Linux vs. Windows guarantees.
+**Files:** `crsi_kit/loop_runner.py`, `crsi_kit/loop_cli.py`, `crsi_kit/stack_detector.py`, new `crsi_kit/sandbox_adapter.py`, `tests/test_core_safety.py`, `tests/test_evaluator_execution_policy.py`, `SECURITY.md` (if approved).
+
+- [ ] **Phase 2.1 — Threat Model & Platform Matrix** `[HUMAN GATE]` `[DOCS/PROTOTYPE ONLY]`
+  - **Tasks:** Document attacker capabilities, trusted inputs, Linux `bwrap` guarantees (empty tmpfs root, RO system binds, RW workspace bind, `--unshare-all`, `--die-with-parent`, resource/timeout caps; fail closed if user namespaces unavailable), and Windows honesty (Job Objects enforce resource/process-tree limits only, NOT filesystem/network isolation; require explicit `--trusted-exec` or fail closed when OS sandbox is requested).
+  - **Acceptance:** Human approves platform matrix and backend choice.
+
+- [ ] **Phase 2.2 — Explicit Trusted-Mode UX & Safe `argv` Default** `[IMPLEMENTATION]`
+  - **Tasks:** Update `loop_cli.py` and `loop_runner.py` to avoid `shell=True` by default, require explicit `--trusted-exec` (with visible warning in status/logs) for shell-dependent or unsandboxed commands, and never silently downgrade from sandbox to trusted mode.
+  - **Acceptance:** Mode and guarantees appear clearly in CLI/log output.
+
+- [ ] **Phase 2.3 — Single-Purpose Sandbox Adapter** `[IMPLEMENTATION]`
+  - **Tasks:** Implement approved backend in `crsi_kit/sandbox_adapter.py` (<450 lines) enforcing configured working directory, filesystem/env/network isolation (where OS guarantees exist), timeout, output cap, and child-process cleanup.
+  - **Acceptance:** Unit tests verify fail-closed behavior whenever backend is missing or blocked.
+
+- [ ] **Phase 2.4 — Adversarial Execution Fixtures** `[VERIFICATION]`
+  - **Tasks:** In disposable temp fixtures only (`tests/test_evaluator_execution_policy.py`), test env-secret read, outside-workspace read/write, network egress attempt, child-process escape, stdout flood, and timeout.
+  - **Acceptance:** Human reviews threat model and adversarial test outputs.
+
+---
+
+### Plan 3 — Recovery, Manifest Integrity, and Multi-Project Locking (P1)
+
+**Goal:** Guarantee byte-exact recovery across large files, mid-operation crashes, and concurrent sessions while keeping independent projects unblocked.
+**Files:** `crsi_kit/loop_runner.py`, `crsi_kit/controller_store.py`, `crsi_kit/git_isolation.py`, `tests/test_worktree_and_cache.py`, `tests/test_v085_phase2_crash_consistency.py`, `tests/test_v086_hard_crash_recovery.py`.
+
+- [ ] **Phase 3.1 — Inventory Durable State Transitions & Critical Paths** `[READ-ONLY]`
+  - **Tasks:** Trace all snapshot/restore/cache/ledger transitions and classify files requiring unconditional SHA-256 (evaluators, tests, configs, caches, controller state).
+  - **Acceptance:** Classification documented; no code modified.
+
+- [ ] **Phase 3.2 — Large-File Fingerprint Regression Fix** `[IMPLEMENTATION]`
+  - **Tasks:** Enforce unconditional SHA-256 on all safety-critical files regardless of the 20 MiB threshold. Add regression test mutating content above 20 MiB with preserved size and `mtime_ns`; prove detection and cache invalidation trigger. Benchmark hashing overhead.
+  - **Acceptance:** Regression test fails before fix, passes after; non-critical fast fingerprints never labeled integrity proof.
+
+- [ ] **Phase 3.3 — Fault-Injected Crash-Point Recovery** `[VERIFICATION]`
+  - **Tasks:** Kill child processes at snapshot init, backup promotion, restore, ledger write, and cleanup; verify exact byte hashes after recovery and zero unrelated file deletion.
+  - **Acceptance:** All crash points recover cleanly with hash verification.
+
+- [ ] **Phase 3.4 — Per-Project Cross-Process Locking** `[IMPLEMENTATION]`
+  - **Tasks:** Implement deterministic per-project locks with stale-lock diagnostics so concurrent sessions on Project A serialize or fail cleanly, while Project B runs independently without contention. Keep shared global SQLite index updates atomic.
+  - **Acceptance:** Multi-process tests pass for same-project conflict and cross-project independence.
+
+---
+
+### Plan 4 — CoALA 4x3 Memory Provenance, Corruption, and Privacy Firewall (P1)
+
+**Goal:** Enforce canonical file vs. derived SQLite boundaries, fail loud on corruption, and lock cross-project privacy and promotion rules.
+**Files:** `crsi_kit/sim_store.py`, `crsi_kit/rule_store.py`, `crsi_kit/gist_store.py`, `crsi_kit/convo_store.py`, `crsi_kit/memory_index.py`, `crsi_kit/workspace_sync.py`, `docs/COGNITIVE_MEMORY_ARCHITECTURE.md`, focused tests.
+
+- [ ] **Phase 4.1 — CoALA 4x3 Data Authority Table** `[DOCS ONLY]` `[HUMAN GATE]`
+  - **Tasks:** Document exact canonical source, derived views, retention, privacy class, and promotion rules mapping all stores onto:
+    - **Type:** `working` | `episodic` (runs, SIM episodes, private convos) | `semantic` (facts, ADRs, exploratory gists) | `procedural` (SIM-backed rules, verified workflows)
+    - **Scope:** `project_private` | `user_profile` | `global_candidate` | `global_verified`
+    - **Versioning:** Non-destructive `superseded_by` links; canonical human-readable files + rebuildable derived SQLite FTS5 index.
+  - **Acceptance:** Human approves authority table and privacy boundaries.
+
+- [ ] **Phase 4.2 — Fail-Loud Conversation Journal Quarantine** `[IMPLEMENTATION]`
+  - **Tasks:** Update `convo_store.py` so `load_conversations()` never silently skips malformed JSON lines or missing `turn_id` rows. Report exact line numbers and quarantine corrupt lines into a sidecar recovery artifact.
+  - **Acceptance:** Corruption fixtures prove exact reporting and non-destructive preservation.
+
+- [ ] **Phase 4.3 — Adversarial Privacy & Redaction Export Fixtures** `[IMPLEMENTATION]`
+  - **Tasks:** Test API keys, tokens, emails, home paths, Drive URLs, prompt text, and project identifiers across export/sync paths. Enforce opt-in exports and document redaction limits.
+  - **Acceptance:** Adversarial fixtures pass; raw conversations remain strictly local by default.
+
+- [ ] **Phase 4.4 — Cross-Project Promotion Firewall & Rebuild Integrity** `[VERIFICATION]`
+  - **Tasks:** Enforce that no `project_private` record enters `global_verified` without secret scrubbing, verifiable provenance, and explicit approval gate. Verify lineage links (conversation/decision/SIM/rule/gist) and prove SQLite FTS5 index rebuild leaves canonical files bit-identical.
+  - **Acceptance:** Firewall and rebuild tests pass; human inspects sample sanitized export.
+
+---
+
+### Plan 5 — Passive Control Observer and Matched Paired Sessions (P2)
+
+**Goal:** Observe No-CRSI Control (Arm A), FTS5-Only (Arm B), and Full CRSI (Arm C) runs without leakage or fabricated telemetry.
+**Files:** new `crsi_kit/control_observer.py`, new `crsi_kit/trial_compare.py`, `crsi_kit/sim_cli_parser.py`, `crsi_kit/sim_cli.py`, `examples/real_transfer_trial/`, focused tests.
+
+- [ ] **Phase 5.1 — Observer Schema & Isolated Storage** `[IMPLEMENTATION]`
+  - **Tasks:** Build append-only JSONL observer schema under isolated `$CRSI_HOME`/output dir with explicit nullable token/cost fields and zero memory-layer reads in control mode.
+- [ ] **Phase 5.2 — Non-Interfering Command Wrapper** `[IMPLEMENTATION]`
+  - **Tasks:** Preserve exact stdout/stderr/exit code to caller; log monotonic timing, exit code, diff stats, and sanitized failure signatures (never persist raw stdout/stderr without explicit opt-in).
+- [ ] **Phase 5.3 — Deterministic Repeat-Error & Regression Signatures** `[IMPLEMENTATION]`
+  - **Tasks:** Implement transparent error normalization and tests guarding against false duplicate matches.
+- [ ] **Phase 5.4 — Matched Paired Comparator** `[IMPLEMENTATION]`
+  - **Tasks:** Match runs strictly by task, protocol, model/version, provider, and repository snapshot; label evidence tier (`human_trial`, `pilot_subagent`, `mechanism_test`, `independent_qa`).
+- [ ] **Phase 5.5 — Zero-Leakage Trap Audit** `[VERIFICATION]`
+  - **Tasks:** Plant unique trap markers in every memory store; prove zero reads or output leakage in Arm A (Control) and full `CRSI_HOME` separation.
+
+---
+
+### Plan 6 — Claim-Indexed Compute Efficiency and Learning Metrics (P2)
+
+**Goal:** Measure true solve-rate gains, repeated-failure reduction, and net compute cost per solved task without statistical overclaiming.
+**Files:** `crsi_kit/metrics.py`, optional bounded `crsi_kit/proof_metrics.py`, `crsi_kit/control_observer.py`, `crsi_kit/trial_compare.py`, `examples/cognitive_transfer_bench/`, tests.
+
+- [ ] **Phase 6.1 — Metric Dictionary & Formula Review** `[HUMAN GATE]` `[DOCS + TEST VECTORS]`
+  - **Tasks:** Define numerator, denominator, `null` rules, eligibility, and caveats for all KPIs (including **cost-per-solved-task** and **repeatability run count**). Human approves before coding.
+- [ ] **Phase 6.2 — Dual-Channel Cost Contract** `[IMPLEMENTATION]`
+  - **Tasks:** Keep `actual_tokens` / `actual_cost_usd` (`null` if unavailable) strictly separate from `estimated_tokens`; compute `token_estimate_error` only when both exist and `actual > 0`.
+- [ ] **Phase 6.3 — Descriptive Learning Metrics** `[IMPLEMENTATION]`
+  - **Tasks:** Compute verified solve rate, repeat-rejection avoidance, post-hoc rework rate, unreverted regression rate, and paired deltas, always displaying raw counts and denominators.
+- [ ] **Phase 6.4 — Conservative Statistical Summary** `[IMPLEMENTATION]`
+  - **Tasks:** Implement reviewed calculations verified against hand-derived test vectors. Auto-tag small-N or single-run batches as `"descriptive / insufficient evidence"`.
+- [ ] **Phase 6.5 — Matched 3-Arm Benchmark Runs** `[BENCHMARK]`
+  - **Tasks:** Execute pre-registered matched tasks across Arms A, B, and C (2–3 attempts per task, pinned model/snapshot); publish raw data and exclusions. Human hand-verifies at least one row.
+
+---
+
+### Plan 7 — Relevance-Ranked Repository Context & `/how` Map (P2)
+
+**Goal:** Cut irrelevant file reads using deterministic repository analysis without hiding necessary files.
+**Files:** new `crsi_kit/repository_context.py`, `crsi_kit/status.py` (or dedicated CLI subcommand), `crsi_kit/stack_detector.py`, labeled fixture repos, focused tests.
+
+- [ ] **Phase 7.1 — Labeled Dependency Benchmark Fixtures** `[IMPLEMENTATION]`
+  - **Tasks:** Create small fixture repos covering direct targets, static imports/symbols, direct tests, config files, distractors, and dynamic/plugin dependencies with ground-truth necessary-file labels.
+- [ ] **Phase 7.2 — Deterministic Read-Only Context Ranker** `[IMPLEMENTATION]`
+  - **Tasks:** Build `repository_context.py` (<450 lines) with bounded traversal excluding vendor/generated/quarantined directories and explainable non-arbitrary scoring rules (no change to existing `crsi-status` output yet).
+- [ ] **Phase 7.3 — `/how`-Style Human & Agent Suggestion Output** `[IMPLEMENTATION]`
+  - **Tasks:** Emit top ranked files with deterministic reasons, estimated byte/token budget, explicit **"untraced / dynamic dependency risk"** warning, and one expand command. Advisory only; no silent file suppression.
+- [ ] **Phase 7.4 — Recall & Context Efficiency Benchmark** `[BENCHMARK]`
+  - **Tasks:** Measure necessary-file recall (inspect false negatives first), irrelevant-file rate, bytes read, and task success vs. manual/full-tree exploration.
+- [ ] **Phase 7.5 — Constraint Gate Decision** `[HUMAN GATE]`
+  - **Tasks:** Keep advisory-only unless held-out necessary-file recall clears human-approved threshold.
+
+---
+
+### Plan 8 — Deterministic Operations & P-Stack `/no-prose` Pruning (P3)
+
+**Goal:** Shift repeated bookkeeping into pure Python and prune unverified prompt prose into automated checks.
+**Files:** `crsi_kit/eval_cache.py`, `sim_store.py`, `metrics.py`, `plan_store.py`, `AGENTS.md`, `START_PROMPT.md`, `.agents/rules/crsi-sim.md`, tests.
+
+- [ ] **Phase 8.1 — Telemetry-Backed Friction Inventory** `[READ-ONLY]`
+  - **Tasks:** Use Plan 5–6 observer logs to list actual repeated manual/agent operations; reject unmeasured optimization ideas.
+- [ ] **Phase 8.2 — Extract Pure Deterministic Operations** `[IMPLEMENTATION]`
+  - **Tasks:** Extract one high-value pure function per sub-run (duplicate-rejection check, cache key/invalidation, rule promotion eligibility, plan validation) with compatibility wrappers.
+- [ ] **Phase 8.3 — Canonical Serialization & Stable Ordering** `[IMPLEMENTATION]`
+  - **Tasks:** Enforce documented sort keys, canonical JSON, and consistent `null`/error contracts with golden tests on public interfaces.
+- [ ] **Phase 8.4 — Efficiency Verification** `[VERIFICATION]`
+  - **Tasks:** Compare before/after runtime, tool calls, and assertions; retain only changes that preserve quality and improve speed/reliability.
+- [ ] **Phase 8.5 — P-Stack `/no-prose` Audit of Agent Instructions** `[VERIFICATION]` `[HUMAN GATE]`
+  - **Tasks:** Audit `AGENTS.md`, `START_PROMPT.md`, and `.agents/rules/crsi-sim.md`. Convert every enforceable rule into deterministic Python checks/tests; run a small blinded ablation to remove remaining prose that burns tokens without improving outcomes.
+
+---
+
+### Plan 9 — Responsibility-Driven Core Decomposition (P3)
+
+**Goal:** Reduce coupling in high-risk monoliths along durable LCOS subsystem boundaries with zero behavioral drift.
+**Files:** `crsi_kit/loop_runner.py` (first target), later `memory_index.py` only if measured coupling demands it; compatibility re-exports preserved.
+
+- [ ] **Phase 9.1 — Public Contract Characterization** `[READ-ONLY / TESTS]`
+  - **Tasks:** Lock characterization tests covering CLI commands, gates, timeouts, evaluator parsing, restore order, events, and ledger writes before moving code.
+- [ ] **Phase 9.2 — Extract `evaluator_contract.py`** `[IMPLEMENTATION]`
+  - **Tasks:** Move Plan 1 parser/validator cleanly; preserve public imports.
+- [ ] **Phase 9.3 — Extract `recovery_manager.py`** `[IMPLEMENTATION]`
+  - **Tasks:** Move snapshot/restore/lock responsibility after verifying crash tests remain green.
+- [ ] **Phase 9.4 — Extract Gate / Persistence Boundary** `[IMPLEMENTATION]`
+  - **Tasks:** Separate verdict evaluation from ledger/event persistence; confirm identical outputs on fixtures.
+- [ ] **Phase 9.5 — Measured Next-Module Review** `[HUMAN GATE]`
+  - **Tasks:** Decide whether to extract `memory_facade.py` from `memory_index.py` based on defect/change frequency, not byte size alone.
+
+---
+
+### Plan 10 — OOD Transfer, Cross-Project Isolation, and Blind Human Audit (P3)
+
+**Goal:** Test whether memory genuinely transfers to unfamiliar repos, abstains on exceptions, blocks cross-project leaks, and improves human-judged quality.
+**Files:** `examples/cognitive_transfer_bench/`, held-out cross-repo fixtures, `crsi_kit/metrics.py` / proof module, protocol docs.
+
+- [ ] **Phase 10.1 — Pre-Register Held-Out Transfer Suite** `[HUMAN GATE]`
+- [ ] **Phase 10.2 — OOD Transfer Evaluation** (different filenames/identifiers/domains + inapplicable cases; report correctness and false-application rate) `[BENCHMARK]`
+- [ ] **Phase 10.3 — Exceptions, Abstention & Cross-Project Firewall Test** (active, contested, superseded, exception-matched rules + adversarial test proving Project B cannot read Project A `project_private` data) `[VERIFICATION]`
+- [ ] **Phase 10.4 — Blind Human Audit Rubric** (score correctness, evidence use, maintainability, causal explanation before unblinding arms; preserve "not assessable") `[HUMAN GATE]`
+- [ ] **Phase 10.5 — Independent Replication** (second repo/model condition; keep negative/inconclusive results visible) `[BENCHMARK]`
+
+---
+
+### Plan 11 — Proof UI, Human Approval Queue, CI, and Go/No-Go Gate (P3)
+
+**Goal:** Deliver an auditable local UI with human-in-the-loop approvals, user data ownership controls, verified CI/licenses, and an honest paired human trial.
+**Files:** `crsi_kit/ui_dashboard.py`, `crsi_kit/ui_server.py`, `crsi_kit/ui_assets/`, `examples/real_transfer_trial/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`.
+
+- [ ] **Phase 11.1 — Auditable Scorecard Export First** (CSV/JSON/Markdown with raw counts, `null`s, evidence tier, and source links before UI charts) `[IMPLEMENTATION]`
+- [ ] **Phase 11.2 — Proof UI + Human Approval Queue + Data Ownership** (render only validated report metrics; add `global_candidate -> global_verified` approve/reject queue and one-click inspect/export/supersede/delete memory controls) `[IMPLEMENTATION]`
+- [ ] **Phase 11.3 — Localhost Security & Accessibility Audit** (verify strict `127.0.0.1` bind, per-session token, Host/Origin/Fetch-Metadata CSRF checks, keyboard/contrast/offline behavior) `[VERIFICATION]`
+- [ ] **Phase 11.4 — Real Counterbalanced Paired Human Trial** (human-run only; matched tasks, isolated homes, honest win/tie/loss reporting) `[HUMAN GATE]`
+- [ ] **Phase 11.5 — CI, License & Supply-Chain Audit** (verify actual passing Windows/Linux Python 3.11–3.13 runs, least-privilege workflow permissions, and permissive third-party dependency licenses) `[VERIFICATION]`
+- [ ] **Phase 11.6 — Horizon-1 Go/No-Go Release Decision** `[HUMAN GATE]` (Explicit human approval required before version bump, Git tag, or unlocking Plan 12).
+
+---
+
+## 5. Horizon 2 — LCOS Control-Plane Evolution (Plan 12 — LOCKED UNTIL PLAN 11 GO)
+
+> **HARD LOCK:** Do NOT start any Plan 12 phase unless `docs/plans/ACTIVE_PLAN.json` explicitly records Plan 11.6 `GO` approval.
+
+- [ ] **Phase 12.1 — Central Project Registry & Per-Project Policy Engine** (elevate `controller_store.py` + `workspace_sync.py` into clean workspace registration, tool/permission ACLs, and cross-project subscriptions).
+- [ ] **Phase 12.2 — Agent-Agnostic Local MCP + CLI Hub** (expose stable `memory_facade`, `repository_context`, and `evaluator_contract` over lightweight local stdio MCP so Antigravity, Cursor, Claude Code, Codex, or local runners share one cognitive core).
+- [ ] **Phase 12.3 — Optional Offline Local Model Adapter (`Ollama` / `llama.cpp`)** (thin OpenAI-compatible HTTP client supporting `OLLAMA_NO_CLOUD=1` and CPU-first GGUF for offline batch memory consolidation; external cloud APIs strictly opt-in per project).
+- [ ] **Phase 12.4 — Evidence-Gated Hybrid Vector Search (`sqlite-vec` + `fastembed` + RRF)** (add ONLY if Plan 6/10 benchmarks show measurable paraphrased-query recall gaps FTS5 cannot close; keep zero-ML FTS5 default for low-RAM machines).
+- [ ] **Phase 12.5 — Repository Cleanup & Scope Separation** (extract frozen `experiments/latent_bridge/`, `non_coder_pack/`, and `workflows/` into companion repos; trim multi-MB PNGs).
+
+---
+
+## 6. Determinism Rules (Apply to Every Phase)
+
+1. Sort unordered candidates/rows with a documented stable key.
+2. Inject clocks and RNGs in tests; record seeds whenever randomness is used.
+3. Persist `null` / `"not_collected"` for missing measurements—never substitute `0` or `"pass"`.
+4. Separate deterministic facts, model rationale, and human judgment in every schema.
+5. Version all serialized schemas and maintain backward-read compatibility or tested migrations.
+6. No network calls in core retrieval/evaluation unless explicitly opted in.
+7. Every cache must declare its key inputs, invalidate on relevant mutations, and match uncached results.
+8. Measure baseline before optimizing; compare identical tasks, environment, and assertions after.
+9. Fail loudly with actionable diagnostics; no broad `except Exception` hiding corruption.
+10. Never label estimated, inferred, or self-reported numbers as `"measured"`.
+
+---
+
+## 7. Human-Visible KPI Dictionary
+
+| KPI | Definition | Source | Caveat |
+| --- | --- | --- | --- |
+| Verified solve rate | Tasks passing fixed independent evaluator / eligible tasks | Evaluator JSON + manifest | Evaluator may be incomplete |
+| Repeat-rejection rate | Repeated rejected approaches / reuse opportunities | Paired logs + SIM IDs | Needs explicit duplicate rule |
+| False-application rate | Inapplicable rule applied / inapplicable cases | Held-out exception suite | Depends on labeled scope |
+| Necessary-file recall | Necessary files suggested or read / labeled necessary files | Labeled fixture + trace | Inspect false negatives first |
+| Irrelevant-file rate | Irrelevant files read / total files read | Instrumented file trace | File count != token count |
+| Actual token & USD cost | Provider-reported tokens & cost (else `null` + separate estimate) | Provider/harness telemetry | Cannot see hidden IDE traffic |
+| Cost per solved task | Total measured cost / verified solved tasks | Paired benchmark logs | Compare pinned models only |
+| Token estimate error | `abs(actual - estimate) / actual` where both exist & `actual > 0` | Matched telemetry | Never compute if `actual` is `null`/0 |
+| Wall time | Start-to-finish monotonic elapsed seconds | Observer clock | Machine/network variance |
+| Rework rate | Follow-up fixes caused by accepted change / accepted changes | Linked events + human tag | Partial manual attribution |
+| Recovery integrity | Exact target bytes restored / injected fault cases | SHA-256 crash tests | Bounded to tested fault modes |
+| Human audit agreement | Blinded reviewer score distribution & agreement | Blind rubric records | Rubric is structured judgment |
+
+---
+
+## 8. Human 10-Minute Review Card (Run After Every Phase)
+
+1. Confirm changed files match the approved phase plan (<=3 production files).
+2. Read the diff personally for any evaluator, memory, security, permission, or migration edit.
+3. Run the phase's focused test and verify it fails nonzero when deliberately broken in a disposable fixture.
+4. Check exported JSON/CSV/UI output: confirm unmeasured fields stay `null`, never `0`.
+5. Verify the Agent Phase Completion Report has exact commands, real exit codes, SIM ID, and commit SHA before approving the next phase.
