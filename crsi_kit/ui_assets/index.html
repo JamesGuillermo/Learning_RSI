@@ -712,7 +712,54 @@
           <div class="kpi"><div class="kpi-label">Live Scan Speed</div><div id="arch-kpi-scan" class="kpi-val purple">0 ms</div><div class="kpi-sub">Works on unpushed repos</div></div>
         </div>
         <div id="arch-circular-alert" class="banner" style="display:none;margin-top:10px;"></div>
-        <div class="exec-filters" style="margin-top:10px;">
+      </section>
+
+      <section class="panel" id="arch-plan-map-section">
+        <h3>
+          <span>1. Plan 05 Progress Map</span>
+          <span class="hint">Auto-synced live from <code>PLAN_05_LCOS_MASTER_BACKLOG.md</code> + <code>ACTIVE_PLAN.json</code></span>
+        </h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.78rem;margin:6px 0 8px;">
+          <span class="pill live">■ Green = Done</span>
+          <span class="pill warn">■ Amber = Active / Next</span>
+          <span class="pill">■ Slate = Queued / Blocked</span>
+          <span class="pill" style="border-style:dashed;">■ Dashed = Horizon-2 Locked</span>
+          <span class="hint">Arrow (A ──▶ B) = Plan B depends on Plan A</span>
+        </div>
+        <div id="arch-plan-svg" style="overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:#0f172a;padding:8px;"></div>
+      </section>
+
+      <section class="panel" id="arch-diagram-section">
+        <h3>
+          <span>2. Local Architecture Diagram (GitDiagram-Style)</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-arch-arrows" class="btn" type="button">Arrows: All (Dimmed)</button>
+            <button id="btn-arch-clear" class="btn" type="button">Clear Selection</button>
+          </span>
+        </h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.78rem;margin:6px 0 8px;align-items:center;">
+          <span class="pill live">▢ Green = Leaf / Safe (clean boundary)</span>
+          <span class="pill stack">▢ Blue = Core Hub (high fan-in/out)</span>
+          <span class="pill warn">▢ Amber = Monolith (&gt;500L, Plan 9 target)</span>
+          <span class="pill warn" style="border-color:#dc2626;color:#f87171;">▢ Red / Dashed = Circular import pair</span>
+          <span class="hint">Click any box: <strong>Amber arrow</strong> = Depends on · <strong>Green arrow</strong> = Used by (blast radius)</span>
+        </div>
+        <div id="arch-diagram-svg" style="overflow:auto;border-radius:10px;border:1px solid var(--border);background:#0f172a;padding:8px;"></div>
+      </section>
+
+      <section class="panel" id="arch-inspector-section">
+        <h3><span>Module Inspector &amp; Blast Radius</span><span class="hint">Click any module in the diagram or cards below</span></h3>
+        <div id="arch-inspector"></div>
+      </section>
+
+      <section class="panel" id="arch-hotspots-section">
+        <h3><span>3. AST-Extracted Dependency Tree &amp; Coupling Hotspots</span><span class="hint">Auto-computed live (0 LLM tokens)</span></h3>
+        <div id="arch-hotspots-body" style="font-size:0.84rem;line-height:1.55;"></div>
+      </section>
+
+      <section class="panel">
+        <h3><span>4. Interactive Module Cards (Filter &amp; Search)</span><span class="hint">4-Box Pareto Subsystems</span></h3>
+        <div class="exec-filters" style="margin-top:6px;">
           <input id="arch-filter-search" type="search" placeholder="Filter modules by name or plain-English role..." />
           <select id="arch-filter-badge" aria-label="Filter by Pareto Badge">
             <option value="ALL">All Pareto Roles</option>
@@ -724,10 +771,6 @@
         </div>
       </section>
       <section id="arch-subsystem-grid" class="two-col"></section>
-      <section class="panel">
-        <h3><span>Module Inspector &amp; Blast Radius</span><span class="hint">Amber = Depends on · Green = Used by · Red = Circular</span></h3>
-        <div id="arch-inspector"></div>
-      </section>
     </div>
 
     <div id="tab-pane-classic" class="tab-pane" style="display:none;">

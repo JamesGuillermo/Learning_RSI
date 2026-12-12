@@ -2,19 +2,14 @@
 
 100% Python 3.11+ stdlib (< 300 lines, zero internal crsi_kit deps):
 - Scans local Python modules while pruning frozen/vendor directories
-- Extracts docstrings (plain-English role), line counts, internal imports, fan-in/out
-- Detects circular coupling (direct mutual pairs + Tarjan SCC), Pareto badges & 4-box subsystems
-- Emits structured JSON, standalone SVG, and self-contained offline interactive HTML
+- Extracts docstrings, line counts, internal imports, fan-in/out, and circular pairs
+- Reads live Plan 05 progress table and emits JSON, directed-arrow SVG, and offline HTML
 """
 
 from __future__ import annotations
 
-import ast
-import html as html_lib
-import json
-import os
+import ast, html as html_lib, json, os, re, time
 from pathlib import Path
-import time
 from typing import Any
 
 EXCLUDED_DIR_NAMES = frozenset({
@@ -36,6 +31,7 @@ _SUBSYSTEM_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 _FILE_PARSE_CACHE: dict[str, tuple[int, int, int, str, list[tuple[int, str, list[str]]], str | None]] = {}
 
+
 def _is_excluded_rel(rel_posix: str) -> bool:
     return any(p in EXCLUDED_DIR_NAMES for p in rel_posix.split("/")) or any(
         rel_posix == pref or rel_posix.startswith(pref + "/") for pref in EXCLUDED_REL_PREFIXES
@@ -45,27 +41,20 @@ def _classify_subsystem(short_name: str) -> str:
     low = short_name.lower()
     return next((k for k, kws in _SUBSYSTEM_KEYWORDS if any(kw in low for kw in kws)), "analytics_sync")
 
-
 def _iter_python_files(root: Path, scan_root: Path) -> list[Path]:
     found: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(scan_root):
         cur = Path(dirpath)
         dirnames[:] = [d for d in sorted(dirnames) if not _is_excluded_rel((cur / d).relative_to(root).as_posix())]
-        found.extend(
-            cur / f for f in sorted(filenames)
-            if f.endswith(".py") and not _is_excluded_rel((cur / f).relative_to(root).as_posix())
-        )
+        found.extend(cur / f for f in sorted(filenames) if f.endswith(".py") and not _is_excluded_rel((cur / f).relative_to(root).as_posix()))
     return found
 
 def _module_name_for(root: Path, fpath: Path) -> str:
     parts = list(fpath.relative_to(root).with_suffix("").parts)
     return ".".join(parts[:-1] if parts and parts[-1] == "__init__" else parts) or fpath.stem
 
-
 def _collect_raw_imports(tree: ast.AST) -> list[tuple[int, str, list[str]]]:
-    """Walk only statement containers (never expression leaves) to collect Import/ImportFrom."""
-    out: list[tuple[int, str, list[str]]] = []
-    stack: list[ast.AST] = [tree]
+    out, stack = [], [tree]
     while stack:
         node = stack.pop()
         if isinstance(node, ast.Import):
@@ -74,11 +63,10 @@ def _collect_raw_imports(tree: ast.AST) -> list[tuple[int, str, list[str]]]:
             out.append((node.level, node.module or "", [a.name for a in node.names]))
         else:
             for attr in ("body", "orelse", "finalbody", "handlers", "cases"):
-                children = getattr(node, attr, None)
-                if isinstance(children, list):
-                    stack.extend(children)
+                ch = getattr(node, attr, None)
+                if isinstance(ch, list):
+                    stack.extend(ch)
     return out
-
 
 def _parse_file_cached(fpath: Path, rel_path: str) -> tuple[int, str, list[tuple[int, str, list[str]]], str | None]:
     key = str(fpath)
@@ -95,13 +83,11 @@ def _parse_file_cached(fpath: Path, rel_path: str) -> tuple[int, str, list[tuple
         tree = ast.parse(src, filename=rel_path)
         doc = (ast.get_docstring(tree) or "").strip()
         role = next((ln.strip() for ln in doc.splitlines() if ln.strip()), "No module docstring.")[:160]
-        raw_imports = _collect_raw_imports(tree)
-        res = (len(src.splitlines()), role, raw_imports, None)
+        res = (len(src.splitlines()), role, _collect_raw_imports(tree), None)
     except (OSError, SyntaxError) as exc:
         res = (0, f"Parse error: {exc}", [], str(exc))
     _FILE_PARSE_CACHE[key] = (mtime_ns, size, *res)
     return res
-
 
 def _resolve_imports(raw_imports: list[tuple[int, str, list[str]]], mod_name: str, is_pkg_init: bool, known: set[str]) -> list[str]:
     pkg_parts = mod_name.split(".") if is_pkg_init else mod_name.split(".")[:-1]
@@ -174,6 +160,25 @@ def _read_active_plan(root: Path) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
 
+def _read_plan_progress(root: Path, active_plan: dict[str, Any] | None) -> list[dict[str, Any]]:
+    md_path = (root / ((active_plan or {}).get("plan_path") or "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md")).resolve()
+    if not md_path.is_file():
+        return []
+    cur_major, items = str((active_plan or {}).get("current_phase") or "").split(".")[0], []
+    try:
+        for line in md_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            cols = [c.strip() for c in line.strip("|").split("|")] if line.startswith("|") else []
+            if len(cols) < 6 or not (cols[1].startswith("**Plan ") or cols[1].startswith("**Side-Quest")):
+                continue
+            pid, goal, status_txt = cols[1].replace("**", "").strip(), cols[3].replace("`", ""), cols[5].replace("`", "")
+            deps = [f"Plan {i}" for m in re.finditer(r"(\d+)\s*[–-]\s*(\d+)|(\d+)", cols[4]) for i in (range(int(m.group(1)), int(m.group(2)) + 1) if m.group(1) else [int(m.group(3))])]
+            low = status_txt.lower()
+            state = "done" if ("[x]" in low or "done" in low) else ("active" if ("active" in low or (cur_major and pid == f"Plan {cur_major}")) else ("queued" if ("blocked" in low or "queued" in low) else ("locked" if "locked" in low else "queued")))
+            items.append({"id": pid, "goal": goal[:84], "depends_on": list(dict.fromkeys(deps)), "status_text": status_txt, "state": state})
+    except OSError:
+        return []
+    return items
+
 
 def build_arch_graph(project_dir: str | Path, package_dir: str | None = None) -> dict[str, Any]:
     """Deterministically scan local Python modules and return structured architecture graph."""
@@ -183,10 +188,7 @@ def build_arch_graph(project_dir: str | Path, package_dir: str | None = None) ->
     py_files = _iter_python_files(root, scan_root) if scan_root.exists() else []
     file_meta = [(_module_name_for(root, fp), fp, fp.relative_to(root).as_posix()) for fp in py_files]
     known = {m for m, _, _ in file_meta}
-    parsed: dict[str, dict[str, Any]] = {}
-    adj: dict[str, list[str]] = {}
-    used_by: dict[str, list[str]] = {m: [] for m in known}
-
+    parsed, adj, used_by = {}, {}, {m: [] for m in known}
     for mod_id, fpath, rel_path in file_meta:
         lines, role, raw_imports, parse_err = _parse_file_cached(fpath, rel_path)
         deps = _resolve_imports(raw_imports, mod_id, fpath.name == "__init__.py", known)
@@ -194,32 +196,21 @@ def build_arch_graph(project_dir: str | Path, package_dir: str | None = None) ->
         for dep in deps:
             used_by[dep].append(mod_id)
         label = mod_id.rsplit(".", 1)[-1]
-        parsed[mod_id] = {
-            "id": mod_id, "label": label, "rel_path": rel_path, "lines": lines,
-            "role": role, "subsystem": _classify_subsystem(label), "depends_on": deps, "parse_error": parse_err,
-        }
-
+        parsed[mod_id] = {"id": mod_id, "label": label, "rel_path": rel_path, "lines": lines, "role": role, "subsystem": _classify_subsystem(label), "depends_on": deps, "parse_error": parse_err}
     node_ids = sorted(parsed.keys())
     sccs = _find_sccs(node_ids, adj)
-    mutual_pairs: set[tuple[str, str]] = {
-        (min(u, v), max(u, v)) for u in node_ids for v in adj.get(u, ()) if u in adj.get(v, ())
-    }
+    mutual_pairs = {(min(u, v), max(u, v)) for u in node_ids for v in adj.get(u, ()) if u in adj.get(v, ())}
     mutual_nodes = {m for pair in mutual_pairs for m in pair}
     nodes, edges = [], []
-
     for mod_id in node_ids:
         rec = parsed[mod_id]
         callers = sorted(set(used_by.get(mod_id, [])))
         fan_in, fan_out = len(callers), len(rec["depends_on"])
-        badges = [b for b, cond in (
-            ("Circular", mod_id in mutual_nodes),
-            ("Monolith", rec["lines"] > 500),
-            ("Core Hub", fan_in >= 5 or (fan_in + fan_out >= 8)),
-        ) if cond] or ["Leaf / Safe"]
+        badges = [b for b, cond in (("Circular", mod_id in mutual_nodes), ("Monolith", rec["lines"] > 500), ("Core Hub", fan_in >= 5 or (fan_in + fan_out >= 8))) if cond] or ["Leaf / Safe"]
         nodes.append({**rec, "used_by": callers, "fan_in": fan_in, "fan_out": fan_out, "badges": badges, "primary_badge": badges[0]})
         for dep in rec["depends_on"]:
             edges.append({"source": mod_id, "target": dep, "circular": (min(mod_id, dep), max(mod_id, dep)) in mutual_pairs})
-
+    active_plan = _read_active_plan(root)
     return {
         "schema": "crsi.arch_graph.v1", "project_name": root.name,
         "scan_root": scan_root.relative_to(root).as_posix() if scan_root != root else ".",
@@ -228,65 +219,74 @@ def build_arch_graph(project_dir: str | Path, package_dir: str | None = None) ->
         "nodes": nodes, "edges": edges, "circular_groups": sccs,
         "circular_pairs": [list(p) for p in sorted(mutual_pairs)],
         "summary": {
-            "module_count": len(nodes), "edge_count": len(edges),
-            "circular_pair_count": len(mutual_pairs),
+            "module_count": len(nodes), "edge_count": len(edges), "circular_pair_count": len(mutual_pairs),
             "monolith_count": sum(1 for n in nodes if "Monolith" in n["badges"]),
             "core_hub_count": sum(1 for n in nodes if "Core Hub" in n["badges"]),
             "total_lines": sum(int(n["lines"]) for n in nodes),
         },
-        "active_plan": _read_active_plan(root),
+        "active_plan": active_plan, "plan_progress": _read_plan_progress(root, active_plan),
     }
 
 
 def render_arch_graph_svg(graph: dict[str, Any]) -> str:
-    """Render a standalone zero-dependency 4-box Pareto SVG architecture map."""
+    """Render a standalone zero-dependency GitDiagram-style SVG with directed arrows & legend."""
     e = lambda s: html_lib.escape(str(s), quote=True)  # noqa: E731
     badge_fill = {"Circular": "#dc2626", "Monolith": "#d97706", "Core Hub": "#2563eb", "Leaf / Safe": "#059669"}
     by_sub: dict[str, list[dict[str, Any]]] = {k: [] for k, _, _ in SUBSYSTEMS}
     for n in graph.get("nodes") or []:
         by_sub.setdefault(str(n.get("subsystem") or "analytics_sync"), []).append(n)
-    col_w, gap, pad, top = 460, 20, 20, 74
-    row_h = [max(160, 56 + 30 * max(len(by_sub[SUBSYSTEMS[r * 2][0]]), len(by_sub[SUBSYSTEMS[r * 2 + 1][0]]))) for r in (0, 1)]
+    col_w, gap, pad, top = 460, 40, 20, 96
+    row_h = [max(160, 56 + 32 * max(len(by_sub[SUBSYSTEMS[r * 2][0]]), len(by_sub[SUBSYSTEMS[r * 2 + 1][0]]))) for r in (0, 1)]
     width, height = pad * 2 + col_w * 2 + gap, top + row_h[0] + gap + row_h[1] + pad
     summary, plan = graph.get("summary") or {}, graph.get("active_plan") or {}
     plan_txt = f" | Plan Phase {plan.get('current_phase')} ({plan.get('status')})" if plan.get("current_phase") else ""
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="font-family:system-ui,sans-serif;background:#f8fafc">',
-        f'<text x="{pad}" y="30" font-size="18" font-weight="700" fill="#0f172a">{e(graph.get("project_name", "Project"))} — Architecture Map</text>',
-        f'<text x="{pad}" y="52" font-size="12" fill="#475569">{int(summary.get("module_count", 0))} modules · {int(summary.get("edge_count", 0))} edges · {int(summary.get("circular_pair_count", 0))} circular pairs{e(plan_txt)}</text>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" style="font-family:system-ui,sans-serif;background:#0f172a">',
+        '<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"/></marker>'
+        '<marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#f87171"/></marker></defs>',
+        f'<text x="{pad}" y="28" font-size="18" font-weight="700" fill="#f8fafc">{e(graph.get("project_name", "Project"))} — Architecture &amp; Dependency Graph</text>',
+        f'<text x="{pad}" y="48" font-size="12" fill="#94a3b8">{int(summary.get("module_count", 0))} modules · {int(summary.get("edge_count", 0))} edges · {int(summary.get("circular_pair_count", 0))} circular pairs{e(plan_txt)}</text>',
+        f'<text x="{pad}" y="72" font-size="11" fill="#cbd5e1">Legend: Green=Leaf/Safe · Blue=Core Hub · Amber=Monolith (&gt;500L) · Red=Circular · Arrow (A → B) = A imports B</text>',
     ]
+    pos, node_svg = {}, []
     for idx, (sub_id, title, color) in enumerate(SUBSYSTEMS):
         r, c = divmod(idx, 2)
         bx, by, bh = pad + c * (col_w + gap), top + (0 if r == 0 else row_h[0] + gap), row_h[r]
-        parts.append(f'<rect x="{bx}" y="{by}" width="{col_w}" height="{bh}" rx="12" fill="#ffffff" stroke="{e(color)}" stroke-width="1.5"/>')
+        parts.append(f'<rect x="{bx}" y="{by}" width="{col_w}" height="{bh}" rx="12" fill="#111827" stroke="{e(color)}" stroke-width="1.5"/>')
         parts.append(f'<text x="{bx + 14}" y="{by + 24}" font-size="13" font-weight="700" fill="{e(color)}">{e(title)} ({len(by_sub[sub_id])})</text>')
         for i, node in enumerate(by_sub[sub_id]):
-            ny, pb = by + 38 + i * 30, str(node.get("primary_badge") or "Leaf / Safe")
-            parts.append(f'<rect x="{bx + 12}" y="{ny}" width="{col_w - 24}" height="24" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>')
-            parts.append(f'<text x="{bx + 20}" y="{ny + 16}" font-size="11.5" font-weight="600" fill="#0f172a">{e(node.get("label", ""))}</text>')
-            parts.append(f'<text x="{bx + col_w - 118}" y="{ny + 16}" font-size="10.5" fill="#475569">{int(node.get("lines", 0))}L · in:{int(node.get("fan_in", 0))} out:{int(node.get("fan_out", 0))}</text>')
-            parts.append(f'<rect x="{bx + col_w - 92}" y="{ny + 4}" width="74" height="16" rx="8" fill="{badge_fill.get(pb, "#475569")}"/>')
-            parts.append(f'<text x="{bx + col_w - 55}" y="{ny + 15}" font-size="9.5" text-anchor="middle" fill="#ffffff">{e(pb)}</text>')
-    parts.append("</svg>")
-    return "\n".join(parts)
+            ny, pb = by + 38 + i * 32, str(node.get("primary_badge") or "Leaf / Safe")
+            pos[str(node.get("id"))] = (bx + 12, bx + col_w - 12, ny + 12)
+            node_svg.append(f'<rect x="{bx + 12}" y="{ny}" width="{col_w - 24}" height="24" rx="6" fill="#1e293b" stroke="{badge_fill.get(pb, "#475569")}" stroke-width="1.2"/>')
+            node_svg.append(f'<text x="{bx + 20}" y="{ny + 16}" font-size="11.5" font-weight="600" fill="#f8fafc">{e(node.get("label", ""))}</text>')
+            node_svg.append(f'<text x="{bx + col_w - 118}" y="{ny + 16}" font-size="10" fill="#94a3b8">{int(node.get("lines", 0))}L · in:{int(node.get("fan_in", 0))} out:{int(node.get("fan_out", 0))}</text>')
+            node_svg.append(f'<rect x="{bx + col_w - 92}" y="{ny + 4}" width="74" height="16" rx="8" fill="{badge_fill.get(pb, "#475569")}"/>')
+            node_svg.append(f'<text x="{bx + col_w - 55}" y="{ny + 15}" font-size="9.5" text-anchor="middle" fill="#ffffff">{e(pb)}</text>')
+    for edge in graph.get("edges") or []:
+        p1, p2 = pos.get(str(edge.get("source"))), pos.get(str(edge.get("target")))
+        if not (p1 and p2):
+            continue
+        x1, x2 = (p1[1], p2[0]) if p1[1] < p2[0] else ((p1[0], p2[1]) if p2[1] < p1[0] else (p1[1], p2[1]))
+        cx, circ = ((x1 + x2) // 2 if x1 != x2 else x1 + 26), bool(edge.get("circular"))
+        stroke, dash, mk, op = ("#f87171", ' stroke-dasharray="4 3"', "arr-c", "0.75") if circ else ("#64748b", "", "arr", "0.28")
+        parts.append(f'<path d="M{x1},{p1[2]} Q{cx},{(p1[2] + p2[2]) // 2} {x2},{p2[2]}" fill="none" stroke="{stroke}" stroke-width="{1.4 if circ else 1.0}" opacity="{op}"{dash} marker-end="url(#{mk})"/>')
+    return "\n".join(parts + node_svg + ["</svg>"])
 
 
 def render_arch_graph_html(graph: dict[str, Any]) -> str:
     """Render a self-contained offline interactive HTML snapshot (zero external deps)."""
     title = html_lib.escape(f"{graph.get('project_name', 'Project')} — Interactive Architecture Map", quote=True)
-    safe_json = json.dumps(graph, ensure_ascii=False).replace("</", "<\\/")
-    svg = render_arch_graph_svg(graph)
+    safe_json, svg = json.dumps(graph, ensure_ascii=False).replace("</", "<\\/"), render_arch_graph_svg(graph)
     return (
         f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>{title}</title>'
-        "<style>body{font-family:system-ui,sans-serif;margin:20px;background:#f8fafc;color:#0f172a}"
+        "<style>body{font-family:system-ui,sans-serif;margin:20px;background:#0f172a;color:#f8fafc}"
         ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:14px 0}"
-        ".box{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px}"
-        ".mod{display:flex;justify-content:space-between;padding:6px 8px;margin:4px 0;border-radius:6px;border:1px solid #e2e8f0;cursor:pointer;font-size:13px}"
-        ".mod.sel{background:#dbeafe;border-color:#2563eb}.mod.dep{background:#fef3c7;border-color:#d97706}.mod.used{background:#dcfce7;border-color:#16a34a}"
-        ".insp{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-top:14px}</style></head>"
-        f'<body><h1>{title}</h1><div id="grid" class="grid"></div>'
+        ".box{background:#111827;border:1px solid #334155;border-radius:10px;padding:12px}"
+        ".mod{display:flex;justify-content:space-between;padding:6px 8px;margin:4px 0;border-radius:6px;border:1px solid #334155;cursor:pointer;font-size:13px}"
+        ".mod.sel{background:#1d4ed8;border-color:#60a5fa}.mod.dep{background:#78350f;border-color:#f59e0b}.mod.used{background:#064e3b;border-color:#10b981}"
+        ".insp{background:#111827;border:1px solid #334155;border-radius:10px;padding:14px;margin-top:14px}</style></head>"
+        f'<body><h1>{title}</h1><div style="overflow:auto;border-radius:10px">{svg}</div><div id="grid" class="grid"></div>'
         '<div id="insp" class="insp">Click any module to inspect its role and blast radius.</div>'
-        f'<details style="margin-top:16px"><summary>Static SVG Overview</summary>{svg}</details>'
         f'<script>const G={safe_json};const esc=s=>String(s||"").replace(/[&<>"\']/g,c=>({{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}}[c]));'
         'let sel=null;function draw(){const g=document.getElementById("grid"),cur=G.nodes.find(n=>n.id===sel);'
         'const deps=new Set(cur?cur.depends_on:[]),used=new Set(cur?cur.used_by:[]);'

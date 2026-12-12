@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T20:28:37+08:00",
+  "updated_at": "2026-12-12T20:47:43+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4541,6 +4541,78 @@
       "files_changed": 8,
       "lines_added": 745,
       "lines_removed": 15,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0133",
+      "timestamp": "2026-12-12T20:44:08+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index.html, tests/test_arch_graph_ui.py",
+      "change_category": "mixed",
+      "rationale": "Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG (parsed dynamically from PLAN_05_LCOS_MASTER_BACKLOG.md), GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py under 300 lines and zero contradictions with Plans 3-12.",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) with zero regressions.",
+      "observed_outcome": "Evaluator/test integrity violation in worktree: tests/test_arch_graph_ui.py",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded worktree (integrity tampered: tests/test_arch_graph_ui.py). Pass --allow-eval-change if intentional.",
+      "eval_duration_ms": 0,
+      "eval_exit_code": null,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 4,
+      "lines_added": 421,
+      "lines_removed": 75,
+      "failure_signatures": [
+        "test_tampered"
+      ],
+      "blocking_failures": [
+        "test_tampered"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0134",
+      "timestamp": "2026-12-12T20:47:43+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index.html, tests/test_arch_graph_ui.py",
+      "change_category": "mixed",
+      "rationale": "Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG, GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py at 299 lines (<300) and verifying against HEAD tests.",
+      "predicted_outcome": "All 5/5 full self-eval checks and HEAD test verification pass (score=1.000).",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 40177,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 417,
+      "lines_removed": 76,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

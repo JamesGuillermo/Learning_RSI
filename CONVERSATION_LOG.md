@@ -335,3 +335,14 @@
 - **5W1H Breakdown:**
   - **Why:** Make crsi_kit architecture, blast radius, and circular imports inspectable locally on unpushed repos before Plan 3/7/9/11
   - **How:** Built crsi_kit/arch_graph.py, wired 3 read-only routes in ui_dashboard.py, added ui_assets/arch_map.js tab, verified in isolated worktree
+
+---
+
+## Conversation 22 (`CONV-0022` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 20:47:52)
+- **My prompt:**
+  > Upgrade Architecture Map to match screenshots 4-6 (Plan 05 Progress Map, GitDiagram-style directed SVG with clear shape/color legend, and Coupling Hotspots) aligned with future plans
+- **What? (Distilled question):** Add visual node-and-arrow SVG diagrams and plain-English legends without contradicting Plans 3-12
+- **Summarized response:**
+  - **Insight:** Parsing PLAN_05_LCOS_MASTER_BACKLOG.md dynamically for the Plan 05 DAG and rendering GitDiagram-style directed SVG arrows live from AST keeps future plans (3-12) 100% auto-synced with zero hardcoded layout or status.
+  - **Important things to know:** SIM-0134 Accepted (5/5 full self-eval, score=1.000); arch_graph.py=299 lines (<300); ui_dashboard.py=495/500 & ui_server.py=800/804 untouched; ACTIVE_PLAN.json stays at 3.1
+  - **Pareto 80/20:** Live SVG node-and-arrow diagrams + clear shape/color legends turn raw AST data into an instant executive mental model.

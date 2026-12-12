@@ -108,6 +108,8 @@ class TestArchGraphAndUI(IsolatedCRSITestCase):
 
             self.assertIn("<svg ", svg)
             self.assertIn("xss_mod", svg)
+            self.assertIn("<marker id=\"arr\"", svg)
+            self.assertIn("Legend:", svg)
             self.assertNotIn("<script>", svg)
             self.assertNotIn("https://", svg)
 
@@ -173,6 +175,10 @@ class TestArchGraphAndUI(IsolatedCRSITestCase):
                 self.assertNotIn(ARCH_MAP_JS_PLACEHOLDER, rendered_index)
                 self.assertIn("tab-btn-arch", rendered_index)
                 self.assertIn("tab-pane-arch", rendered_index)
+                self.assertIn("arch-plan-svg", rendered_index)
+                self.assertIn("arch-diagram-svg", rendered_index)
+                self.assertIn("arch-hotspots-body", rendered_index)
+                self.assertIn("renderGitDiagramSvg", rendered_index)
                 self.assertIn("refreshArchMap", rendered_index)
             finally:
                 server.shutdown()
@@ -186,6 +192,14 @@ class TestArchGraphAndUI(IsolatedCRSITestCase):
         self.assertGreaterEqual(g["summary"]["module_count"], 25)
         self.assertLess(g["scan_ms"], 200.0)
         self.assertTrue(all("experiments/latent_bridge" not in n["rel_path"] for n in g["nodes"]))
+        plan_states = {p["id"]: p["state"] for p in g["plan_progress"]}
+        self.assertEqual(plan_states.get("Plan 0"), "done")
+        self.assertEqual(plan_states.get("Side-Quest 2.5"), "done")
+        self.assertEqual(plan_states.get("Plan 3"), "active")
+        self.assertEqual(plan_states.get("Plan 4"), "queued")
+        self.assertEqual(plan_states.get("Plan 12"), "locked")
+        svg = render_arch_graph_svg(g)
+        self.assertIn("<path ", svg)
 
 
 if __name__ == "__main__":
