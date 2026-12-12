@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T20:18:29+08:00",
+  "updated_at": "2026-12-12T20:28:37+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4507,6 +4507,40 @@
       "files_changed": 2,
       "lines_added": 24,
       "lines_removed": 5,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0132",
+      "timestamp": "2026-12-12T20:28:37+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_SIDEQUEST_25_ARCH_GRAPH_UI",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_arch_graph_ui.py",
+      "change_category": "mixed",
+      "rationale": "Implement Side-Quest 2.5: zero-token deterministic AST architecture/dependency graph (crsi_kit/arch_graph.py, 297 lines, zero internal deps), authenticated read-only JSON and standalone SVG/HTML export endpoints in ui_dashboard.py (495 lines), interactive 4-box Pareto Architecture Map tab in crsi-ui, focused tests in tests/test_arch_graph_ui.py, and advance ACTIVE_PLAN.json to Plan 3 Phase 3.1.",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) with zero hygiene or size-ratchet regressions.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 43137,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 745,
+      "lines_removed": 15,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

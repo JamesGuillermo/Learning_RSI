@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-12T20:18:29+08:00`
-- **Totals:** 131 entries (106 Accepted, 22 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-12T20:28:37+08:00`
+- **Totals:** 132 entries (107 Accepted, 22 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -139,6 +139,7 @@
 | SIM-0129 | `PLAN2_PHASE23_SANDBOX_ADAPTER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sandbox_adapter.py, tests/test_sandbox_adapter.py` | Implement Phase 2.3 single-purpose crsi_kit/sandbox_adapter.py (<450 lines) with Linux bwrap preflight probe (CVE-2026-87766 warning if <0.12.0, userns fail-closed), bwrap argv builder with venv RO bind ordering, honest Win32 Job Object lifecycle (KILL_ON_JOB_CLOSE + explicit AssignProcessToJobObject failure logging), and deadlock-free bounded stdout/stderr capture (4 MiB default); wire into loop_cli.py and loop_runner.py with focused unit tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0130 | `PLAN2_PHASE24_ADVERSARIAL_FIXTURES` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `SECURITY.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_evaluator_execution_policy.py` | Add Plan 2 Phase 2.4 disposable adversarial execution fixtures (T1-T6) in tests/test_evaluator_execution_policy.py plus root SECURITY.md and advance ACTIVE_PLAN.json to Plan 3 Phase 3.1 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0131 | `PLAN05_SIDEQUEST_25_PLAN_INTEGRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json` | Integrate Side-Quest 2.5 (zero-token interactive AST architecture and dependency map in crsi-ui) into docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md and docs/plans/ACTIVE_PLAN.json before Plan 3 Phase 3.1, aligning with Plans 7, 9, and 11 | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0132 | `PLAN05_SIDEQUEST_25_ARCH_GRAPH_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_arch_graph_ui.py` | Implement Side-Quest 2.5: zero-token deterministic AST architecture/dependency graph (crsi_kit/arch_graph.py, 297 lines, zero internal deps), authenticated read-only JSON and standalone SVG/HTML export endpoints in ui_dashboard.py (495 lines), interactive 4-box Pareto Architecture Map tab in crsi-ui, focused tests in tests/test_arch_graph_ui.py, and advance ACTIVE_PLAN.json to Plan 3 Phase 3.1. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

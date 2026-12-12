@@ -12,21 +12,28 @@
     let gistOpenOnly = false;
 
     function setMainTab(tab) {
-      activeTab = (tab === "classic" || tab === "convo") ? tab : "executive";
+      activeTab = (tab === "classic" || tab === "convo" || tab === "arch") ? tab : "executive";
       const execPane = document.getElementById("tab-pane-executive");
+      const archPane = document.getElementById("tab-pane-arch");
       const convoPane = document.getElementById("tab-pane-convo");
       const classicPane = document.getElementById("tab-pane-classic");
       const btnExec = document.getElementById("tab-btn-executive");
+      const btnArch = document.getElementById("tab-btn-arch");
       const btnConvo = document.getElementById("tab-btn-convo");
       const btnClassic = document.getElementById("tab-btn-classic");
       if (execPane) execPane.style.display = activeTab === "executive" ? "flex" : "none";
+      if (archPane) archPane.style.display = activeTab === "arch" ? "flex" : "none";
       if (convoPane) convoPane.style.display = activeTab === "convo" ? "flex" : "none";
       if (classicPane) classicPane.style.display = activeTab === "classic" ? "flex" : "none";
       if (btnExec) btnExec.classList.toggle("active", activeTab === "executive");
+      if (btnArch) btnArch.classList.toggle("active", activeTab === "arch");
       if (btnConvo) btnConvo.classList.toggle("active", activeTab === "convo");
       if (btnClassic) btnClassic.classList.toggle("active", activeTab === "classic");
       if (activeTab === "convo" && typeof refreshConvoJournal === "function") {
         refreshConvoJournal();
+      }
+      if (activeTab === "arch" && typeof refreshArchMap === "function") {
+        refreshArchMap();
       }
     }
 
@@ -452,9 +459,11 @@
 
     function wireExecDashboardEvents() {
       const bExec = document.getElementById("tab-btn-executive");
+      const bArch = document.getElementById("tab-btn-arch");
       const bConvo = document.getElementById("tab-btn-convo");
       const bClassic = document.getElementById("tab-btn-classic");
       if (bExec) bExec.addEventListener("click", () => setMainTab("executive"));
+      if (bArch) bArch.addEventListener("click", () => setMainTab("arch"));
       if (bConvo) bConvo.addEventListener("click", () => setMainTab("convo"));
       if (bClassic) bClassic.addEventListener("click", () => setMainTab("classic"));
       const bHealth = document.getElementById("btn-exec-health");

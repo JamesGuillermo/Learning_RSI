@@ -321,3 +321,17 @@
 - **5W1H Breakdown:**
   - **Why:** Close Plan 2 execution trust boundary with repeatable adversarial verification before Plan 3 recovery work
   - **How:** Routed through crsi-run worktree with isolated CRSI_HOME/CRSI_CONTROLLER_DIR and loopback-only T3 socket
+
+---
+
+## Conversation 21 (`CONV-0021` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 20:28:49)
+- **My prompt:**
+  > Execute Side-Quest 2.5 ONLY (Zero-Token Interactive Architecture & Dependency Map in crsi-ui)
+- **What? (Distilled question):** Build zero-token stdlib AST dependency/architecture graph and interactive crsi-ui tab with SVG/HTML export
+- **Summarized response:**
+  - **Insight:** Delegating /api/arch and SVG/HTML exports through ui_dashboard.py kept ui_server.py at 0 lines added while inheriting all loopback/CSRF/auth security guards; statement-only AST walking + stat cache achieved 3.5ms warm scans.
+  - **Important things to know:** arch_graph.py=297 lines (0 internal deps); ui_dashboard.py=495/500 lines; 6 direct mutual circular pairs detected in crsi_kit; 15/15 focused tests + 5/5 full self-eval passed (SIM-0132)
+  - **Pareto 80/20:** 20% AST statement walk + 4-box Pareto grouping delivers 80% architecture visibility and blast-radius proof with 0 LLM tokens.
+- **5W1H Breakdown:**
+  - **Why:** Make crsi_kit architecture, blast radius, and circular imports inspectable locally on unpushed repos before Plan 3/7/9/11
+  - **How:** Built crsi_kit/arch_graph.py, wired 3 read-only routes in ui_dashboard.py, added ui_assets/arch_map.js tab, verified in isolated worktree

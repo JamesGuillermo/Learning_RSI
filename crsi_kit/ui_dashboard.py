@@ -20,6 +20,7 @@ import time
 from typing import Any
 from urllib.parse import parse_qs
 
+from crsi_kit.arch_graph import build_arch_graph, render_arch_graph_html, render_arch_graph_svg
 from crsi_kit.convo_store import (
     conversations_path,
     export_conversations_csv,
@@ -40,6 +41,7 @@ from crsi_kit.status import build_status
 
 EXEC_DASHBOARD_JS_PLACEHOLDER = "/* __CRSI_EXEC_DASHBOARD_JS__ */"
 CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
+ARCH_MAP_JS_PLACEHOLDER = "/* __CRSI_ARCH_MAP_JS__ */"
 
 
 def _stat_sig(path: Path) -> tuple[bool, int, int]:
@@ -64,13 +66,16 @@ def dashboard_fingerprint_extras(
 
 
 def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
-    """Inline `executive_dashboard.js` and `convo_journal.js` into `index.html` for offline rendering."""
-    js_path = assets_dir / "executive_dashboard.js"
-    js_code = js_path.read_text(encoding="utf-8") if js_path.exists() else ""
-    out = template_html.replace(EXEC_DASHBOARD_JS_PLACEHOLDER, js_code)
-    convo_js_path = assets_dir / "convo_journal.js"
-    convo_js = convo_js_path.read_text(encoding="utf-8") if convo_js_path.exists() else ""
-    return out.replace(CONVO_JOURNAL_JS_PLACEHOLDER, convo_js)
+    """Inline dashboard, journal, and architecture map JS into `index.html` for offline rendering."""
+    out = template_html
+    for placeholder, fname in (
+        (EXEC_DASHBOARD_JS_PLACEHOLDER, "executive_dashboard.js"),
+        (CONVO_JOURNAL_JS_PLACEHOLDER, "convo_journal.js"),
+        (ARCH_MAP_JS_PLACEHOLDER, "arch_map.js"),
+    ):
+        asset_path = assets_dir / fname
+        out = out.replace(placeholder, asset_path.read_text(encoding="utf-8") if asset_path.exists() else "")
+    return out
 
 
 def _fmt_pct(rate: float | None) -> str:
@@ -462,6 +467,21 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
         )
         return True
 
+    if path == "/api/arch":
+        handler._send_json(HTTPStatus.OK, build_arch_graph(root))
+        return True
+    if path == "/api/export/architecture.svg":
+        handler._send_bytes(
+            HTTPStatus.OK, "image/svg+xml; charset=utf-8", render_arch_graph_svg(build_arch_graph(root)).encode("utf-8"),
+            extra_headers=[("Content-Disposition", 'attachment; filename="crsi_architecture.svg"')],
+        )
+        return True
+    if path == "/api/export/architecture.html":
+        handler._send_bytes(
+            HTTPStatus.OK, "text/html; charset=utf-8", render_arch_graph_html(build_arch_graph(root)).encode("utf-8"),
+            extra_headers=[("Content-Disposition", 'attachment; filename="crsi_architecture.html"')], is_html=True,
+        )
+        return True
     return False
 
 

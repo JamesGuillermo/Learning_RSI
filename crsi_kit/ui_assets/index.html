@@ -545,6 +545,7 @@
     <div class="tab-bar">
       <div class="seg" role="tablist" aria-label="CRSI Studio Views">
         <button id="tab-btn-executive" class="active" role="tab" type="button">Executive Dashboard</button>
+        <button id="tab-btn-arch" role="tab" type="button">Architecture Map</button>
         <button id="tab-btn-convo" role="tab" type="button">Conversation Journal</button>
         <button id="tab-btn-classic" role="tab" type="button">Pipeline (Classic)</button>
       </div>
@@ -690,6 +691,42 @@
           </select>
         </div>
         <div id="convo-journal-list" class="list-cards" style="max-height:620px;overflow-y:auto;"></div>
+      </section>
+    </div>
+
+    <div id="tab-pane-arch" class="tab-pane" style="display:none;">
+      <section class="panel">
+        <h3>
+          <span>Zero-Token Interactive Architecture &amp; Dependency Map</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span id="arch-plan-badge" class="pill stack">Loading plan...</span>
+            <button id="btn-arch-refresh" class="btn live-only" type="button">↻ Refresh Live Scan</button>
+            <button id="btn-export-arch-svg" class="btn live-only" type="button">⬇ Export SVG</button>
+            <button id="btn-export-arch-html" class="btn live-only" type="button">⬇ Export HTML</button>
+          </span>
+        </h3>
+        <div class="kpi-grid" style="margin-top:8px;">
+          <div class="kpi"><div class="kpi-label">Scanned Modules</div><div id="arch-kpi-modules" class="kpi-val blue">0</div><div class="kpi-sub">Pure local AST (0 LLM tokens)</div></div>
+          <div class="kpi"><div class="kpi-label">Internal Edges</div><div id="arch-kpi-edges" class="kpi-val green">0</div><div class="kpi-sub">Direct imports</div></div>
+          <div class="kpi"><div class="kpi-label">Circular Pairs</div><div id="arch-kpi-circular" class="kpi-val amber">0</div><div class="kpi-sub">Direct mutual cycles</div></div>
+          <div class="kpi"><div class="kpi-label">Live Scan Speed</div><div id="arch-kpi-scan" class="kpi-val purple">0 ms</div><div class="kpi-sub">Works on unpushed repos</div></div>
+        </div>
+        <div id="arch-circular-alert" class="banner" style="display:none;margin-top:10px;"></div>
+        <div class="exec-filters" style="margin-top:10px;">
+          <input id="arch-filter-search" type="search" placeholder="Filter modules by name or plain-English role..." />
+          <select id="arch-filter-badge" aria-label="Filter by Pareto Badge">
+            <option value="ALL">All Pareto Roles</option>
+            <option value="Circular">Circular</option>
+            <option value="Monolith">Monolith (&gt;500L)</option>
+            <option value="Core Hub">Core Hub</option>
+            <option value="Leaf / Safe">Leaf / Safe</option>
+          </select>
+        </div>
+      </section>
+      <section id="arch-subsystem-grid" class="two-col"></section>
+      <section class="panel">
+        <h3><span>Module Inspector &amp; Blast Radius</span><span class="hint">Amber = Depends on · Green = Used by · Red = Circular</span></h3>
+        <div id="arch-inspector"></div>
       </section>
     </div>
 
@@ -1543,6 +1580,7 @@
 
 /* __CRSI_EXEC_DASHBOARD_JS__ */
 /* __CRSI_CONVO_JOURNAL_JS__ */
+/* __CRSI_ARCH_MAP_JS__ */
 
     connectLive();
   </script>
