@@ -293,3 +293,17 @@
   - **Why:** Eliminate implicit shell injection and make unsandboxed host execution explicit and auditable before building the OS sandbox adapter in Phase 2.3.
   - **How:** Isolated Git worktree cycle (crsi-run worktree start --reuse-verified-head -> edit -> worktree evaluate -> SIM-0128 Accepted).
   - **Where:** crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/git_isolation.py, tests/test_execution_policy_ux.py
+
+---
+
+## Conversation 19 (`CONV-0019` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 16:44:50)
+- **My prompt:**
+  > Execute Phase 2.3 ONLY (Single-Purpose Sandbox Adapter) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Build crsi_kit/sandbox_adapter.py (<450 lines), wire into loop_cli.py and loop_runner.py, add unit tests, evaluate via crsi-run worktree, and advance plan to Phase 2.4.
+- **Summarized response:**
+  - **Insight:** Extracting OS sandbox probing, Win32 Job Object KILL_ON_JOB_CLOSE setup, and deadlock-free pipe draining into one stdlib module shrinks loop_runner.py while enforcing strict fail-closed semantics.
+  - **Important things to know:** SIM-0129 Accepted (5/5 full self-eval, score=1.000); sandbox_adapter.py=442 lines, loop_cli.py=500 lines, loop_runner.py=2434 lines; 14 new unit tests + hygiene pass.
+  - **Pareto 80/20:** Deliver the single-purpose sandbox adapter with deterministic preflight, ordered venv RO binds, honest Win32 Job Object cleanup, and bounded draining without touching Phase 2.4 scope.
+- **5W1H Breakdown:**
+  - **Why:** Enforce OS-honest evaluator execution boundaries with zero silent downgrade and prevent pipe-buffer deadlocks or OOM from runaway evaluators.
+  - **How:** Isolated worktree session (--reuse-verified-head), new crsi_kit/sandbox_adapter.py, minimal wiring in loop_cli.py and loop_runner.py, focused unit tests.

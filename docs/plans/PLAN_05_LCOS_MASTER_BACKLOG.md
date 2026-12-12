@@ -56,7 +56,7 @@ Human decision needed:
 | --- | --- | --- | --- | --- | --- |
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
 | P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
-| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Active (`2.3`) |
+| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Active (`2.4`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
@@ -149,7 +149,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Update `loop_cli.py` and `loop_runner.py` to avoid `shell=True` by default, require explicit `--trusted-exec` (with visible warning in status/logs) for shell-dependent or unsandboxed commands, and never silently downgrade from sandbox to trusted mode.
   - **Acceptance:** Mode and guarantees appear clearly in CLI/log output.
 
-- [ ] **Phase 2.3 — Single-Purpose Sandbox Adapter** `[IMPLEMENTATION]`
+- [x] **Phase 2.3 — Single-Purpose Sandbox Adapter** `[IMPLEMENTATION]`
   - **Tasks:** Implement approved backend in `crsi_kit/sandbox_adapter.py` (<450 lines) enforcing configured working directory, filesystem/env/network isolation (where OS guarantees exist), timeout, output cap, and child-process cleanup.
   - **Acceptance:** Unit tests verify fail-closed behavior whenever backend is missing or blocked.
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -112,15 +111,16 @@ def resolve_execution_policy(
 def _require_runnable_policy(project_dir: str | Path | None = None, **kwargs: Any) -> dict[str, Any]:
     policy = resolve_execution_policy(project_dir, **kwargs)
     if policy["execution_mode"] == EXECUTION_MODE_SANDBOX:
-        reason = (
-            "Win32 Job Objects enforce process-tree/timeout limits only and do NOT isolate FS/net "
-            "(no verified Windows OS sandbox in V1)."
-            if os.name == "nt"
-            else "no verified OS sandbox backend is active in this build (Linux bwrap adapter lands in Plan 2 Phase 2.3)."
-        )
-        raise ExecutionPolicyError(
-            f"Sandbox unavailable (fail-closed): {reason} Refusing to silently downgrade to host-argv or --trusted-exec."
-        )
+        from crsi_kit.sandbox_adapter import probe_sandbox
+
+        probe = probe_sandbox()
+        if not probe.available:
+            raise ExecutionPolicyError(
+                f"Sandbox unavailable (fail-closed): {probe.reason} Refusing to silently downgrade to host-argv or --trusted-exec."
+            )
+        policy["sandbox_backend"], policy["isolation_guarantees"] = probe.backend, dict(probe.isolation_guarantees)
+        if probe.warning:
+            policy["execution_warning"] = probe.warning
     return policy
 
 

@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-12T16:31:35+08:00`
-- **Totals:** 128 entries (103 Accepted, 22 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-12T16:44:28+08:00`
+- **Totals:** 129 entries (104 Accepted, 22 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -136,6 +136,7 @@
 | SIM-0126 | `PLAN2_PHASE21_THREAT_MODEL` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/EXECUTION_THREAT_MODEL.md` | Draft Plan 2 Phase 2.1 OS-honest evaluator execution threat model and platform matrix (docs/EXECUTION_THREAT_MODEL.md) grounded in loop_runner.py/loop_cli.py /how trace and ADR 0001; docs-only draft awaiting human ratification. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0127 | `PLAN2_PHASE21_THREAT_MODEL_REVISIONS` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon | `docs/EXECUTION_THREAT_MODEL.md` | Apply 4 human-review adjustments to docs/EXECUTION_THREAT_MODEL.md: rename host-argv (unsandboxed) consistently across §§5/6.2/8.3, add tighten-only [tool.crsi] precedence invariant, harden Linux bwrap venv binds & LGPL-2.1-or-later v0.12+ / CVE-2026-87766 preflight warning, and require deadlock-free pipe draining on output cap. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0128 | `PLAN2_PHASE22_EXECUTION_POLICY_UX` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, tests/test_execution_policy_ux.py` | Implement Plan 2 Phase 2.2: switch default evaluator execution to host-argv (shell=False) with quote-aware shell-metacharacter rejection, add mutually exclusive --trusted-exec and --sandbox CLI flags across snapshot/evaluate/worktree/baseline, enforce tighten-only [tool.crsi] execution_mode precedence, fail closed on --sandbox with zero silent downgrade, emit visible NO FS/net isolation banners and execution provenance across stderr/JSON/events, and add focused UX unit tests. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0129 | `PLAN2_PHASE23_SANDBOX_ADAPTER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sandbox_adapter.py, tests/test_sandbox_adapter.py` | Implement Phase 2.3 single-purpose crsi_kit/sandbox_adapter.py (<450 lines) with Linux bwrap preflight probe (CVE-2026-87766 warning if <0.12.0, userns fail-closed), bwrap argv builder with venv RO bind ordering, honest Win32 Job Object lifecycle (KILL_ON_JOB_CLOSE + explicit AssignProcessToJobObject failure logging), and deadlock-free bounded stdout/stderr capture (4 MiB default); wire into loop_cli.py and loop_runner.py with focused unit tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

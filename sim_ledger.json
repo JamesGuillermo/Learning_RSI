@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T16:31:35+08:00",
+  "updated_at": "2026-12-12T16:44:28+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4401,6 +4401,44 @@
       "files_changed": 4,
       "lines_added": 769,
       "lines_removed": 161,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0129",
+      "timestamp": "2026-12-12T16:44:28+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN2_PHASE23_SANDBOX_ADAPTER",
+      "stack_tags": [
+        "python",
+        "security",
+        "sandbox"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 2 Phase 2.3 — Single-Purpose Sandbox Adapter",
+      "target": "crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/sandbox_adapter.py, tests/test_sandbox_adapter.py",
+      "change_category": "mixed",
+      "rationale": "Implement Phase 2.3 single-purpose crsi_kit/sandbox_adapter.py (<450 lines) with Linux bwrap preflight probe (CVE-2026-87766 warning if <0.12.0, userns fail-closed), bwrap argv builder with venv RO bind ordering, honest Win32 Job Object lifecycle (KILL_ON_JOB_CLOSE + explicit AssignProcessToJobObject failure logging), and deadlock-free bounded stdout/stderr capture (4 MiB default); wire into loop_cli.py and loop_runner.py with focused unit tests.",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) including module_size_ratchet, privacy_hygiene, ruff lint, and new test_sandbox_adapter.py tests.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 39392,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 846,
+      "lines_removed": 90,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

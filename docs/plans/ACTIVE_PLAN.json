@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "2.3",
-  "phase_title": "Single-Purpose Sandbox Adapter",
+  "current_phase": "2.4",
+  "phase_title": "Adversarial Execution Fixtures",
   "status": "pending",
-  "notes": "Plan 2 Phase 2.2 completed (SIM-0128): default host-argv (shell=False) with quote-aware shell-metacharacter rejection, mutually exclusive --trusted-exec/--sandbox CLI flags across snapshot/evaluate/worktree/baseline, tighten-only [tool.crsi] execution_mode precedence, fail-closed --sandbox with zero silent downgrade, mandatory NO FS/net isolation banner & provenance across stderr/JSON/events, and 9 focused UX unit tests. Next: Plan 2 Phase 2.3 [IMPLEMENTATION] building crsi_kit/sandbox_adapter.py (<450 lines).",
-  "updated_at": "2026-12-12T16:32:00+08:00"
+  "notes": "Plan 2 Phase 2.3 completed (SIM-0129): added single-purpose crsi_kit/sandbox_adapter.py (442 lines, zero-dep stdlib) implementing Linux bwrap preflight probe (CVE-2026-87766 warning if <0.12.0, userns fail-closed), bwrap argv builder with in-workspace .venv RO bind ordering after --bind <cwd>, honest Win32 Job Object lifecycle (JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE + explicit AssignProcessToJobObject failure logging), and deadlock-free bounded stdout/stderr capture (4 MiB default); wired into loop_cli.py (500 lines) and loop_runner.py (2434 lines) with 14 focused unit tests in tests/test_sandbox_adapter.py. Next: Plan 2 Phase 2.4 [VERIFICATION] building disposable adversarial fixtures in tests/test_evaluator_execution_policy.py.",
+  "updated_at": "2026-12-12T16:45:00+08:00"
 }

@@ -13,10 +13,8 @@ from pathlib import Path
 import re
 import shlex
 import shutil
-import signal
 import subprocess
 import sys
-import tempfile
 import time
 from typing import Any, Callable
 
@@ -45,6 +43,14 @@ from crsi_kit.loop_cli import (
     _load_repo_execution_mode,
     _require_runnable_policy,
     resolve_execution_policy,
+)
+from crsi_kit.sandbox_adapter import (
+    MAX_EVAL_OUTPUT_BYTES,
+    SandboxUnavailableError,
+    WindowsJobObject,
+    build_bwrap_command,
+    run_bounded_capture,
+    terminate_process_tree,
 )
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
@@ -112,69 +118,23 @@ def _coerce_text(value: str | bytes | None) -> str:
 
 
 def _create_win_job() -> Any:
-    """Create a Win32 Job Object so timeouts terminate shell=True child trees cleanly."""
-    if os.name != "nt":
-        return None
-    try:
-        import ctypes
-
-        k32 = ctypes.windll.kernel32
-        k32.CreateJobObjectW.restype = ctypes.c_void_p
-        return k32.CreateJobObjectW(None, None)
-    except Exception:  # noqa: BLE001
-        return None
+    """Create a Win32 Job Object (with KILL_ON_JOB_CLOSE) for process-tree cleanup."""
+    job = WindowsJobObject()
+    return job if job.handle else None
 
 
 def _assign_win_job(job: Any, proc: subprocess.Popen[Any]) -> bool:
-    if not job or os.name != "nt":
-        return False
-    try:
-        import ctypes
-
-        k32 = ctypes.windll.kernel32
-        k32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-        return bool(k32.AssignProcessToJobObject(job, int(proc._handle)))  # noqa: SLF001
-    except Exception:  # noqa: BLE001
-        return False
+    return job.assign(proc) if isinstance(job, WindowsJobObject) else False
 
 
 def _close_win_job(job: Any) -> None:
-    if not job or os.name != "nt":
-        return
-    try:
-        import ctypes
-
-        k32 = ctypes.windll.kernel32
-        k32.CloseHandle.argtypes = [ctypes.c_void_p]
-        k32.CloseHandle(job)
-    except Exception:  # noqa: BLE001
-        pass
+    if isinstance(job, WindowsJobObject):
+        job.close()
 
 
 def _terminate_process_tree(proc: subprocess.Popen[Any], win_job: Any = None, job_assigned: bool = False) -> None:
     """Terminate a timed-out evaluator and its entire child process tree cleanly."""
-    if os.name == "nt":
-        if win_job and job_assigned:
-            try:
-                import ctypes
-
-                k32 = ctypes.windll.kernel32
-                k32.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-                k32.TerminateJobObject(win_job, 124)
-            except Exception:  # noqa: BLE001
-                pass
-        try:
-            proc.kill()
-        except OSError:
-            pass
-    else:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
-            try:
-                proc.kill()
-            except OSError:
-                pass
+    terminate_process_tree(proc, win_job=win_job, job_assigned=job_assigned)
 
 
 def _find_unquoted_shell_metacharacters(eval_cmd: str) -> list[str]:
@@ -259,6 +219,7 @@ def run_evaluator(
     execution_mode: str | None = None,
     trusted_exec: bool = False,
     sandbox: bool = False,
+    max_output_bytes: int = MAX_EVAL_OUTPUT_BYTES,
 ) -> EvalResult:
     """Execute the evaluator command in cwd with explicit execution policy and process-tree timeout protection."""
     policy = _require_runnable_policy(cwd, trusted_exec=trusted_exec, sandbox=sandbox, execution_mode=execution_mode)
@@ -273,6 +234,11 @@ def run_evaluator(
         use_shell, popen_target = True, str(eval_cmd)
     else:
         popen_target = _parse_eval_argv(eval_cmd)
+    if policy["execution_mode"] == EXECUTION_MODE_SANDBOX:
+        try:
+            popen_target = build_bwrap_command(popen_target, cwd=cwd)
+        except SandboxUnavailableError as exc:
+            raise ExecutionPolicyError(f"Sandbox unavailable (fail-closed): {exc}") from exc
     _emit_execution_banner(policy)
 
     env = os.environ.copy()
@@ -280,36 +246,43 @@ def run_evaluator(
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     popen_kwargs: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
 
-    win_job = _create_win_job()
+    win_job = WindowsJobObject()
     t0 = time.perf_counter()
     try:
-        with tempfile.TemporaryFile(mode="w+b") as out_f, tempfile.TemporaryFile(mode="w+b") as err_f:
-            try:
-                proc = subprocess.Popen(popen_target, cwd=str(cwd), shell=use_shell, stdout=out_f, stderr=err_f, env=env, **popen_kwargs)
-            except (FileNotFoundError, PermissionError) as exc:
-                return EvalResult(0.0, 127, f"Evaluator executable failed to launch: {exc}", "", str(exc), ["evaluator_exec_error"], ["evaluator_exec_error"], max(0, int(round((time.perf_counter() - t0) * 1000))), passed=False, legacy_eval=legacy_eval)
-            job_assigned = _assign_win_job(win_job, proc)
-            timed_out = False
-            try:
-                proc.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-                _terminate_process_tree(proc, win_job=win_job, job_assigned=job_assigned)
-                try:
-                    proc.wait(timeout=2)
-                except subprocess.TimeoutExpired:
-                    pass
-            out_f.seek(0)
-            err_f.seek(0)
-            stdout = out_f.read().decode("utf-8", errors="replace")
-            stderr = err_f.read().decode("utf-8", errors="replace")
+        try:
+            proc = subprocess.Popen(
+                popen_target,
+                cwd=str(cwd),
+                shell=use_shell,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=env,
+                **popen_kwargs,
+            )
+        except (FileNotFoundError, PermissionError) as exc:
+            return EvalResult(0.0, 127, f"Evaluator executable failed to launch: {exc}", "", str(exc), ["evaluator_exec_error"], ["evaluator_exec_error"], max(0, int(round((time.perf_counter() - t0) * 1000))), passed=False, legacy_eval=legacy_eval)
+        job_assigned = win_job.assign(proc)
+        capture = run_bounded_capture(
+            proc,
+            timeout=timeout,
+            max_output_bytes=max_output_bytes,
+            win_job=win_job,
+            job_assigned=job_assigned,
+        )
     finally:
-        _close_win_job(win_job)
+        win_job.close()
+
+    if capture.stdout_truncated or capture.stderr_truncated:
+        streams = [s for s, flag in (("stdout", capture.stdout_truncated), ("stderr", capture.stderr_truncated)) if flag]
+        print(
+            f"[crsi-run] WARNING: Evaluator {'/'.join(streams)} truncated at {max_output_bytes} bytes.",
+            file=sys.stderr,
+        )
 
     duration_ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
-    if timed_out:
-        return EvalResult(0.0, 124, f"Evaluator timed out after {timeout}s", stdout, stderr, failure_signatures=["evaluator_timeout"], duration_ms=duration_ms)
-    parsed = parse_eval_output(stdout, stderr, proc.returncode, legacy_eval=legacy_eval, required_gate=required_gate)
+    if capture.timed_out:
+        return EvalResult(0.0, 124, f"Evaluator timed out after {timeout}s", capture.stdout, capture.stderr, failure_signatures=["evaluator_timeout"], duration_ms=duration_ms)
+    parsed = parse_eval_output(capture.stdout, capture.stderr, capture.returncode if capture.returncode is not None else 1, legacy_eval=legacy_eval, required_gate=required_gate)
     parsed.duration_ms = duration_ms
     return parsed
 
