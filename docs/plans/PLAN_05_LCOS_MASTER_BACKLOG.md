@@ -58,7 +58,7 @@ Human decision needed:
 | P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
-| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Active (`3.1`) |
+| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Active (`3.2`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
@@ -183,9 +183,9 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Guarantee byte-exact recovery across large files, mid-operation crashes, and concurrent sessions while keeping independent projects unblocked.
 **Files:** `crsi_kit/loop_runner.py`, `crsi_kit/controller_store.py`, `crsi_kit/git_isolation.py`, `tests/test_worktree_and_cache.py`, `tests/test_v085_phase2_crash_consistency.py`, `tests/test_v086_hard_crash_recovery.py`.
 
-- [ ] **Phase 3.1 — Inventory Durable State Transitions & Critical Paths** `[READ-ONLY]`
+- [x] **Phase 3.1 — Inventory Durable State Transitions & Critical Paths** `[READ-ONLY]`
   - **Tasks:** Trace all snapshot/restore/cache/ledger transitions and classify files requiring unconditional SHA-256 (evaluators, tests, configs, caches, controller state).
-  - **Acceptance:** Classification documented; no code modified.
+  - **Acceptance:** Classification documented in `docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md`; no runtime code modified.
 
 - [ ] **Phase 3.2 — Large-File Fingerprint Regression Fix** `[IMPLEMENTATION]`
   - **Tasks:** Enforce unconditional SHA-256 on all safety-critical files regardless of the 20 MiB threshold. Add regression test mutating content above 20 MiB with preserved size and `mtime_ns`; prove detection and cache invalidation trigger. Benchmark hashing overhead.

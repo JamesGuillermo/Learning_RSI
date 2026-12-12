@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-12T20:47:43+08:00`
-- **Totals:** 134 entries (108 Accepted, 23 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T07:29:22+08:00`
+- **Totals:** 135 entries (109 Accepted, 23 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -142,6 +142,7 @@
 | SIM-0132 | `PLAN05_SIDEQUEST_25_ARCH_GRAPH_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_dashboard.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_arch_graph_ui.py` | Implement Side-Quest 2.5: zero-token deterministic AST architecture/dependency graph (crsi_kit/arch_graph.py, 297 lines, zero internal deps), authenticated read-only JSON and standalone SVG/HTML export endpoints in ui_dashboard.py (495 lines), interactive 4-box Pareto Architecture Map tab in crsi-ui, focused tests in tests/test_arch_graph_ui.py, and advance ACTIVE_PLAN.json to Plan 3 Phase 3.1. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0133 | `PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon | `crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index.html, tests/test_arch_graph_ui.py` | Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG (parsed dynamically from PLAN_05_LCOS_MASTER_BACKLOG.md), GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py under 300 lines and zero contradictions with Plans 3-12. | Evaluator/test integrity violation in worktree: tests/test_arch_graph_ui.py |
 | SIM-0134 | `PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index.html, tests/test_arch_graph_ui.py` | Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG, GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py at 299 lines (<300) and verifying against HEAD tests. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0135 | `PLAN3_PHASE3_1_STATE_INVENTORY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md` | Document Plan 3 Phase 3.1 read-only inventory of durable state transitions, crash windows, lock boundaries, and Class A unconditional SHA-256 vs Class B stat-fingerprint classification in docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md and advance ACTIVE_PLAN.json to Phase 3.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

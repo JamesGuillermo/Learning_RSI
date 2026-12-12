@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "3.1",
-  "phase_title": "Plan 3 Phase 3.1: Inventory Durable State Transitions & Critical Paths",
+  "current_phase": "3.2",
+  "phase_title": "Plan 3 Phase 3.2: Large-File Fingerprint Regression Fix",
   "status": "pending",
-  "notes": "Side-Quest 2.5 completed: added zero-token deterministic AST architecture/dependency graph (crsi_kit/arch_graph.py, <300 lines, 0 internal deps), read-only authenticated JSON + SVG/HTML export endpoints in crsi_kit/ui_dashboard.py, interactive Architecture Map tab in crsi-ui, and tests/test_arch_graph_ui.py. Next: Plan 3 Phase 3.1 (READ-ONLY inventory of durable state transitions & critical paths requiring unconditional SHA-256).",
-  "updated_at": "2026-12-12T20:28:00+08:00"
+  "notes": "Plan 3 Phase 3.1 (READ-ONLY) completed: documented all snapshot/restore/cache/ledger/worktree durable state transitions, crash windows, lock boundaries, and Class A (unconditional SHA-256) vs. Class B (explicitly tagged non-cryptographic stat) classification in docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md with zero runtime code edits. Next: Plan 3 Phase 3.2 (enforce unconditional SHA-256 on safety-critical files regardless of 20 MiB cap + regression test preserving size and mtime_ns + hashing overhead benchmark).",
+  "updated_at": "2026-12-13T07:28:00+08:00"
 }
