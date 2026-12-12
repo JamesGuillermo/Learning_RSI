@@ -93,8 +93,11 @@ def _run_module_size_ratchet(root: Path) -> tuple[bool, str]:
 
 def format_verification_card(result: dict[str, object]) -> str:
     """Render a concise 5-line human-readable verification card."""
-    passed = int(result.get("passed") or 0)
-    total = int(result.get("total") or 0)
+    raw_passed = result.get("passed_checks")
+    if raw_passed is None:
+        raw_passed = result.get("passed")
+    total = int(result.get("total_checks") or result.get("total") or 0)
+    passed = (total if raw_passed else 0) if isinstance(raw_passed, bool) else int(raw_passed or 0)
     score = float(result.get("score") or 0.0)
     mode = str(result.get("mode") or "unknown")
     blocking = list(result.get("blocking_failures") or [])
@@ -199,7 +202,7 @@ def run_self_eval(
     blocking_failures: list[str] = []
 
     def _record(name: str, ok: bool, detail: str, *, blocking: bool = False) -> None:
-        checks.append({"name": name, "passed": ok, "detail": detail})
+        checks.append({"name": name, "passed": bool(ok), "detail": str(detail), "blocking": bool(blocking)})
         if not ok:
             failures.append(f"{name}: {detail}")
             if blocking:
@@ -255,19 +258,25 @@ def run_self_eval(
                 )
                 _record("readiness_sim", ok, detail)
 
-    passed = sum(1 for c in checks if c["passed"])
+    passed_checks = sum(1 for c in checks if c["passed"])
     total = len(checks)
-    score = round(passed / total, 4) if total else 1.0
+    score = round(passed_checks / total, 4) if total else 1.0
+    all_passed = passed_checks == total and not blocking_failures
     mode = "fast-only" if fast_only else ("unit-only" if skip_readiness else "full")
     return {
+        "schema": "crsi.eval.v1",
         "score": score,
-        "passed": passed,
+        "passed": all_passed,
+        "evaluator_type": "deterministic",
+        "eval_role": "dev_signal",
+        "checks": checks,
+        "blocking_failures": blocking_failures,
+        "summary": f"{passed_checks}/{total} self-eval ({mode}) checks passed (score={score:.3f})",
+        "passed_checks": passed_checks,
+        "total_checks": total,
         "total": total,
         "mode": mode,
-        "checks": checks,
         "failures": failures,
-        "blocking_failures": blocking_failures,
-        "summary": f"{passed}/{total} self-eval ({mode}) checks passed (score={score:.3f})",
     }
 
 
@@ -291,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         print(format_verification_card(result))
     else:
         print(json.dumps(result, ensure_ascii=False))
-    return 0 if result["passed"] == result["total"] and not result["blocking_failures"] else 1
+    return 0 if result["passed"] is True and not result["blocking_failures"] else 1
 
 
 if __name__ == "__main__":

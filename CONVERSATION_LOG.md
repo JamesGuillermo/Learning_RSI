@@ -234,3 +234,18 @@
   - **Insight:** Extracting eval_contract.py kept loop_runner.py and git_isolation.py under module size caps while enforcing fail-closed parsing by default across all entrypoints; routing existing legacy test fixtures via explicit legacy_eval=True kept 40/40 unit tests and 65/65 readiness_sim checks green without weakening assertions.
   - **Important things to know:** SIM-0118 rejected 2/40 test modules (quoting and missing --legacy-eval on worktree CLI test); SIM-0119 accepted 5/5 full self-eval (score=1.000) and promoted 16 files.
   - **Pareto 80/20:** Strict crsi.eval.v1 default + explicit --legacy-eval plumbing delivers immediate fail-closed safety without pulling Phase 1.3 templates into Phase 1.2.
+
+---
+
+## Conversation 15 (`CONV-0015` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 15:30:20)
+- **My prompt:**
+  > Execute Phase 1.3 ONLY (Update Generated Evaluator Templates) from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Upgrade crsi-init generated evaluator template and repository self-evaluator to strict crsi.eval.v1 JSON with tests
+- **Summarized response:**
+  - **Insight:** Upgrading both _STACK_EVAL_TEMPLATE in init_project.py (810/811 lines) and eval_suite/eval.py to crsi.eval.v1 eliminates --legacy-eval for newly scaffolded projects and for Learning_RSI self-hosting from Phase 1.4 onward.
+  - **Important things to know:** SIM-0120 caught test_v092_eval_speed.py asserting legacy integer passed == total; SIM-0121 resolved it and passed 5/5 full self-eval checks (score=1.000, 40 test modules).
+  - **Pareto 80/20:** 20% schema change (boolean passed + checks[] + schema='crsi.eval.v1') delivers 80% of strict fail-closed self-hosting readiness.
+- **5W1H Breakdown:**
+  - **Why:** Ensure newly initialized projects and Learning_RSI itself satisfy strict crsi.eval.v1 by default without --legacy-eval.
+  - **How:** Routed through crsi-run worktree with --allow-eval-change; preserved passed_checks/total_checks extension fields and kept init_project.py within its 811-line ratchet cap.
+  - **Where:** crsi_kit/init_project.py, eval_suite/eval.py, tests/test_init_and_workflows.py, tests/test_evaluator_contract.py, tests/test_v092_eval_speed.py, tests/test_v092_verification_gate.py

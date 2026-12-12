@@ -29,7 +29,8 @@ class TestVerificationGateAndFaultInjection(IsolatedCRSITestCase):
 
             res = run_self_eval(root, fast_only=True)
             self.assertLess(res["score"], 1.0)
-            self.assertLess(res["passed"], res["total"])
+            self.assertIs(res["passed"], False)
+            self.assertLess(res["passed_checks"], res["total_checks"])
             self.assertTrue(any("py_compile" in f for f in res["failures"]))
 
     def test_fault_injection_oversized_new_module_fails_ratchet(self) -> None:

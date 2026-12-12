@@ -454,6 +454,64 @@ class TestInitAndWorkflows(IsolatedCRSITestCase):
             self.assertFalse((min_repo / ".cursor").exists())
             self.assertFalse((min_repo / ".github").exists())
 
+    def test_generated_eval_template_passes_strict_crsi_eval_v1_without_legacy_flag(self) -> None:
+        from crsi_kit.loop_runner import evaluate_and_select, run_evaluator, snapshot_baseline
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "StrictStarterProj"
+            (proj / "tests").mkdir(parents=True)
+            (proj / "app.py").write_text("def greet():\n    return 'hello'\n", encoding="utf-8")
+            (proj / "tests" / "test_app.py").write_text(
+                "import unittest\n"
+                "from app import greet\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_greet(self): self.assertEqual(greet(), 'hello')\n",
+                encoding="utf-8",
+            )
+
+            created = bootstrap_project(proj, ide="minimal")
+            eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
+
+            # 1. Strict run_evaluator (legacy_eval=False default) accepts generated template
+            strict_res = run_evaluator(eval_cmd, proj)
+            self.assertEqual(strict_res.schema, "crsi.eval.v1")
+            self.assertEqual(strict_res.score, 1.0)
+            self.assertIs(strict_res.passed, True)
+            self.assertEqual(strict_res.evaluator_type, "deterministic")
+            self.assertEqual(strict_res.eval_role, "dev_signal")
+            self.assertEqual(strict_res.blocking_failures, [])
+            self.assertFalse(strict_res.legacy_eval)
+
+            raw_payload = json.loads(strict_res.stdout.strip())
+            self.assertEqual(raw_payload["schema"], "crsi.eval.v1")
+            self.assertIs(raw_payload["passed"], True)
+            self.assertTrue(Path(created["eval_template"]).is_file())
+            self.assertTrue(len(raw_payload["checks"]) >= 2)
+
+            # 2. Full crsi-run snapshot -> edit -> evaluate succeeds without --legacy-eval
+            snap = snapshot_baseline(proj, targets=["app.py"], eval_cmd=eval_cmd)
+            self.assertEqual(snap["baseline_score"], 1.0)
+            self.assertFalse(snap["legacy_eval"])
+
+            (proj / "app.py").write_text("def greet():\n    # clean edit\n    return 'hello'\n", encoding="utf-8")
+            eval_out = evaluate_and_select(
+                proj,
+                problem_id="PHASE13_STRICT_TEMPLATE",
+                model="TestModel",
+                rationale="Verify newly scaffolded project passes strict crsi.eval.v1",
+                predicted_outcome="Accepted at score 1.0 without legacy_eval",
+            )
+            self.assertEqual(eval_out["verdict"], "Accepted")
+            self.assertEqual(eval_out["candidate_score"], 1.0)
+
+            # 3. Blocking failure in scaffolded template fails closed in strict mode
+            fake_secret = "sk-" + ("Q" * 24)
+            (proj / "leak.py").write_text(f'TOKEN = "{fake_secret}"\n', encoding="utf-8")
+            blocked_res = run_evaluator(eval_cmd, proj)
+            self.assertEqual(blocked_res.score, 0.0)
+            self.assertIs(blocked_res.passed, False)
+            self.assertIn("secret_hygiene", blocked_res.blocking_failures)
+
 
 if __name__ == "__main__":
     unittest.main()

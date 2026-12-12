@@ -58,7 +58,8 @@ class TestV092EvalSpeed(IsolatedCRSITestCase):
                 self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
                 payload = json.loads(proc.stdout.strip().splitlines()[-1])
                 self.assertEqual(payload["score"], 1.0)
-                self.assertEqual(payload["passed"], payload["total"])
+                self.assertIs(payload["passed"], True)
+                self.assertEqual(payload["passed_checks"], payload["total_checks"])
                 unit_check = next(c for c in payload["checks"] if c["name"] == "unit_tests")
                 self.assertTrue(unit_check["passed"])
                 if workers == 2:

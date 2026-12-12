@@ -55,7 +55,7 @@ Human decision needed:
 | Priority | Plan | Horizon | Goal | Depends On | Status |
 | --- | --- | --- | --- | --- | --- |
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
-| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.3`) |
+| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.4`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Blocked |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
@@ -126,7 +126,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Perform `/how` trace on `parse_eval_output()` in `loop_runner.py`. Reject absent payloads, malformed JSON, multiple JSON objects, `NaN`/`Infinity`, out-of-range scores, nonzero exits, contradictory `passed`/score/blocking failures, and `llm_judge` attempting to satisfy a deterministic gate. Remove silent `exit 0 -> 1.0` fallback in strict mode. Add `tests/test_evaluator_contract.py`.
   - **Acceptance:** All malformed/contradictory cases fail closed; legacy mode works only when explicitly enabled with warning.
 
-- [ ] **Phase 1.3 — Update Generated Evaluator Templates** `[IMPLEMENTATION]`
+- [x] **Phase 1.3 — Update Generated Evaluator Templates** `[IMPLEMENTATION]`
   - **Tasks:** Update `init_project.py` (and `stack_detector.py` if coupled) so newly initialized projects emit the strict JSON schema. Add migration warning when legacy evaluators run.
   - **Acceptance:** Newly scaffolded project passes strict contract; legacy warning tested.
 

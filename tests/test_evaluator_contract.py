@@ -227,6 +227,96 @@ class TestEvaluatorContractSpec(IsolatedCRSITestCase):
         self.assertTrue(res_exit0.legacy_eval)
         self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, err_buf.getvalue())
 
+    def test_self_eval_emits_strict_crsi_eval_v1_payload(self) -> None:
+        import subprocess
+        import sys
+
+        repo_root = Path(__file__).resolve().parent.parent
+        proc = subprocess.run(
+            [sys.executable, str(repo_root / "eval_suite" / "eval.py"), "--fast-only"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+        res = parse_eval_output(proc.stdout, proc.stderr, proc.returncode, legacy_eval=False)
+        self.assertEqual(res.schema, SCHEMA_VERSION)
+        self.assertEqual(res.score, 1.0)
+        self.assertIs(res.passed, True)
+        self.assertEqual(res.evaluator_type, "deterministic")
+        self.assertEqual(res.eval_role, "dev_signal")
+        self.assertEqual(res.blocking_failures, [])
+        self.assertFalse(res.legacy_eval)
+
+    def test_crsi_run_legacy_eval_emits_warning_and_strict_rejects_legacy_script(self) -> None:
+        import subprocess
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "LegacyEvalProj"
+            proj.mkdir()
+            (proj / "legacy_eval.py").write_text(
+                "import json\n"
+                "print(json.dumps({'score': 1.0, 'passed': 1, 'total': 1, 'summary': 'legacy ok'}))\n",
+                encoding="utf-8",
+            )
+            eval_cmd = f'"{sys.executable}" legacy_eval.py'
+
+            # Strict mode (default) rejects legacy unversioned JSON
+            strict_proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "crsi_kit.loop_cli",
+                    "--project-dir",
+                    str(proj),
+                    "baseline",
+                    "--target",
+                    "legacy_eval.py",
+                    "--model",
+                    "TestModel",
+                    "--eval-cmd",
+                    eval_cmd,
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=True,
+            )
+            strict_json = json.loads(strict_proc.stdout)
+            self.assertEqual(strict_json["baseline_score"], 0.0)
+            self.assertIn("missing_required_field:schema", strict_json["blocking_failures"])
+
+            # Explicit --legacy-eval accepts legacy JSON and emits deprecation warning to stderr
+            legacy_proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "crsi_kit.loop_cli",
+                    "--project-dir",
+                    str(proj),
+                    "baseline",
+                    "--target",
+                    "legacy_eval.py",
+                    "--model",
+                    "TestModel",
+                    "--eval-cmd",
+                    eval_cmd,
+                    "--legacy-eval",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=True,
+            )
+            legacy_json = json.loads(legacy_proc.stdout)
+            self.assertEqual(legacy_json["baseline_score"], 1.0)
+            self.assertEqual(legacy_json["blocking_failures"], [])
+            self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, legacy_proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

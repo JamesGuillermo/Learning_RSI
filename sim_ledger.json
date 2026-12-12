@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T15:08:26+08:00",
+  "updated_at": "2026-12-12T15:29:46+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4066,6 +4066,80 @@
       "files_changed": 16,
       "lines_added": 812,
       "lines_removed": 535,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0120",
+      "timestamp": "2026-12-12T15:26:39+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN1_PHASE13_EVAL_TEMPLATES",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/init_project.py, eval_suite/eval.py, tests/test_evaluator_contract.py, tests/test_init_and_workflows.py",
+      "change_category": "mixed",
+      "rationale": "Upgrade crsi-init generated evaluator template and repo self-evaluator eval_suite/eval.py to emit strict crsi.eval.v1 JSON, keeping init_project.py within 811-line cap and preserving legacy card/warning tests",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.0), newly scaffolded projects pass strict crsi.eval.v1 without --legacy-eval, and legacy evaluators emit deprecation warning",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.8,
+      "score_delta": -0.2,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 49593,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 4,
+      "lines_added": 178,
+      "lines_removed": 20,
+      "failure_signatures": [
+        "unit_tests: 1/40 module(s) failed (48.5s): test_v092_eval_speed.py: exit=1 (1.4s): Ran 2 tests in 1.070s |  | FAILED (f…"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0121",
+      "timestamp": "2026-12-12T15:29:46+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN1_PHASE13_EVAL_TEMPLATES",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/init_project.py, eval_suite/eval.py, tests/test_evaluator_contract.py, tests/test_init_and_workflows.py, tests/test_v092_eval_speed.py, tests/test_v092_verification_gate.py",
+      "change_category": "mixed",
+      "rationale": "Resolve SIM-0120: upgrade crsi-init evaluator template and eval_suite/eval.py to strict crsi.eval.v1 JSON AND align test_v092_eval_speed.py and test_v092_verification_gate.py assertions from legacy integer passed to strict boolean passed plus passed_checks/total_checks",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.0), all 40 test modules pass, newly scaffolded projects pass strict crsi.eval.v1 without --legacy-eval, and legacy evaluators emit deprecation warning",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 50926,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 183,
+      "lines_removed": 22,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
