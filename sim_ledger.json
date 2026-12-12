@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T15:45:00+08:00",
+  "updated_at": "2026-12-12T15:58:57+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4290,6 +4290,44 @@
       "reverted": false,
       "files_changed": 1,
       "lines_added": 272,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0126",
+      "timestamp": "2026-12-12T15:58:57+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN2_PHASE21_THREAT_MODEL",
+      "stack_tags": [
+        "python",
+        "docs",
+        "security"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 2 Phase 2.1 [HUMAN GATE] [DOCS/PROTOTYPE ONLY]",
+      "target": "docs/EXECUTION_THREAT_MODEL.md",
+      "change_category": "docs",
+      "rationale": "Draft Plan 2 Phase 2.1 OS-honest evaluator execution threat model and platform matrix (docs/EXECUTION_THREAT_MODEL.md) grounded in loop_runner.py/loop_cli.py /how trace and ADR 0001; docs-only draft awaiting human ratification.",
+      "predicted_outcome": "Full strict crsi.eval.v1 suite and hygiene gate pass with score 1.000; docs/EXECUTION_THREAT_MODEL.md promoted cleanly with zero runtime code changes.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 42512,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 231,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
