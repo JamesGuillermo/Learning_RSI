@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-08T15:11:29+08:00",
+  "updated_at": "2026-12-12T14:23:22+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3920,6 +3920,44 @@
       "files_changed": 8,
       "lines_added": 36,
       "lines_removed": 25,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0116",
+      "timestamp": "2026-12-12T14:23:22+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN0_DOCS_GATES_02_04",
+      "stack_tags": [
+        "docs",
+        "adr",
+        "plan0"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/GLOSSARY.md, docs/adr/0001-trust-boundary.md, docs/adr/0002-memory-authority.md, docs/adr/0003-scope-quarantine.md, docs/plans/MEASUREMENT_PROTOCOL.md",
+      "change_category": "docs",
+      "rationale": "Draft Plan 0 docs-only Human Gate artifacts (ADR 0001 trust boundary, ADR 0002 memory authority, GLOSSARY, MEASUREMENT_PROTOCOL, ADR 0003 scope quarantine) pending human ratification",
+      "predicted_outcome": "All 5 docs-only files pass privacy_hygiene and full self-eval (score=1.000) with zero runtime code changes",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 35990,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 333,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

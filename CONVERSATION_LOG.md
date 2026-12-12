@@ -198,3 +198,14 @@
   - **Where:** Learning_RSI main branch (v0.9.2.1)
   - **Who:** User (James) and Antigravity agent
 - **Trace:** tags: `release, v0.9.2.1, roadmap, docs, handoff, layer-c` · files: `pyproject.toml, crsi_kit/__init__.py, docs/plans/00_MASTER_ROADMAP.md, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, docs/plans/ACTIVE_PLAN.json, README.md, SIMPLE_GUIDE.md, docs/UPGRADE_GUIDE.md, CONVERSATION_LOG.md`
+
+---
+
+## Conversation 12 (`CONV-0012` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 14:23:38)
+- **My prompt:**
+  > Draft Plan 0 Human Gate docs (Phases 0.2, 0.3, 0.4): ADR 0001 trust boundary, ADR 0002 memory authority, GLOSSARY, MEASUREMENT_PROTOCOL, ADR 0003 scope quarantine
+- **What? (Distilled question):** Draft all 5 Plan 0 documentation artifacts for human review before committing and advancing to Phase 1.1
+- **Summarized response:**
+  - **Insight:** Routed all 5 docs-only drafts through crsi-run worktree (SIM-0116, score=1.000) while preserving the Human Gate by holding commit, backlog checkoffs, and ACTIVE_PLAN.json pointer advance until explicit review.
+  - **Important things to know:** Created docs/adr/0001-trust-boundary.md, docs/adr/0002-memory-authority.md, docs/GLOSSARY.md, docs/plans/MEASUREMENT_PROTOCOL.md, and docs/adr/0003-scope-quarantine.md; 5/5 full self-eval checks passed.
+  - **Pareto 80/20:** All Plan 0 docs are ready for human review/edit; reply to ratify, commit, check off Phases 0.1-0.4, and advance ACTIVE_PLAN.json to Phase 1.1.

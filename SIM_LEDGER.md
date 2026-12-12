@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-08T15:11:29+08:00`
-- **Totals:** 115 entries (95 Accepted, 17 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-12T14:23:22+08:00`
+- **Totals:** 116 entries (96 Accepted, 17 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -123,6 +123,7 @@
 | SIM-0113 | `V093_PLAYBOOK_NO_OPEN_FLAG` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `STEP_BY_STEP_PLAYBOOK.md` | Fix crsi-ui CLI flag in STEP_BY_STEP_PLAYBOOK.md from --no-browser to --no-open | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0114 | `V093_AGENT_SELF_AUTHOR_CONVO_RULE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon | `crsi_kit/init_project.py, crsi_kit/setup_wizard.py` | Clarify Rule 6 in init_project.py and setup_wizard.py so agents (OpenCode, Copilot, Cursor, Antigravity) author insight/pareto/5W1H themselves and run crsi-sim convo add via shell without asking the user | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0115 | `V0921_DOCS_ROADMAP_ALIGN` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `README.md, SIMPLE_GUIDE.md, crsi_kit/__init__.py, docs/UPGRADE_GUIDE.md, docs/plans/00_MASTER_ROADMAP.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05A_PASSIVE_CONTROL_OBSERVER.md, pyproject.toml` | Bump to v0.9.2.1 for Layer C Conversation Journal release, align 00_MASTER_ROADMAP.md, PLAN_05A (Layer C zero-leakage), and ACTIVE_PLAN.json with current achievements, and update README, SIMPLE_GUIDE, and UPGRADE_GUIDE for next-week handoff | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0116 | `PLAN0_DOCS_GATES_02_04` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/GLOSSARY.md, docs/adr/0001-trust-boundary.md, docs/adr/0002-memory-authority.md, docs/adr/0003-scope-quarantine.md, docs/plans/MEASUREMENT_PROTOCOL.md` | Draft Plan 0 docs-only Human Gate artifacts (ADR 0001 trust boundary, ADR 0002 memory authority, GLOSSARY, MEASUREMENT_PROTOCOL, ADR 0003 scope quarantine) pending human ratification | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

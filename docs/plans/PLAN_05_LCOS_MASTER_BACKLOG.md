@@ -54,8 +54,8 @@ Human decision needed:
 
 | Priority | Plan | Horizon | Goal | Depends On | Status |
 | --- | --- | --- | --- | --- | --- |
-| P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[ ]` Active (`0.1`) |
-| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Blocked |
+| P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
+| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.1`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Blocked |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
@@ -94,20 +94,20 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Capture verifiable ground truth for commit `6d9c898`, freeze non-core directories, and lock human trust/measurement decisions before changing any runtime code.
 **Files:** `pyproject.toml`, `AGENTS.md`, `README.md`, `docs/plans/ACTIVE_PLAN.json`, `.github/workflows/ci.yml`, `eval_suite/eval.py`, `crsi_kit/loop_runner.py`.
 
-- [ ] **Phase 0.1 — Reproducible Baseline Capture** `[READ-ONLY]`
+- [x] **Phase 0.1 — Reproducible Baseline Capture** `[READ-ONLY]`
   - **Tasks:** Run full unit tests (`pytest`), fast/full project evaluator (`eval_suite/eval.py`), lint, coverage, readiness sim, and note GitHub Actions status for `6d9c898`. Record OS, Python version, commit SHA, exact commands, exit codes, durations, pass/fail counts, and host isolation. Mark unrun jobs `UNVERIFIED` (never "pass").
   - **Output:** Write baseline report to `docs/plans/BASELINE_6d9c898.md` (no runtime code changes).
   - **Stop Condition:** Human compares baseline against README/CI claims.
 
-- [ ] **Phase 0.2 — Ratify Trust & Architecture ADRs** `[HUMAN GATE]`
+- [x] **Phase 0.2 — Ratify Trust & Architecture ADRs** `[HUMAN GATE]`
   - **Tasks:** Draft concise ADRs from Section 3 defaults: `docs/adr/0001-trust-boundary.md`, `docs/adr/0002-memory-authority.md`, and `docs/GLOSSARY.md`.
   - **Acceptance:** Human explicitly approves OS/sandbox rules, strict evaluator cutover, privacy defaults, and V1 support target.
 
-- [ ] **Phase 0.3 — Freeze Pre-Registered Measurement Protocol** `[HUMAN GATE]`
+- [x] **Phase 0.3 — Freeze Pre-Registered Measurement Protocol** `[HUMAN GATE]`
   - **Tasks:** Write `docs/plans/MEASUREMENT_PROTOCOL.md` defining: collected vs. `null` telemetry, 3 comparison arms (Arm A: Zero-Memory Control, Arm B: SQLite FTS5-Only, Arm C: Full CRSI), 2–3 attempt repeatability, pinned model/version/snapshot capture, and pre-registered task list.
   - **Acceptance:** Human approves protocol before any Plan 5–6 benchmark runs.
 
-- [ ] **Phase 0.4 — Scope Quarantine Manifest** `[DOCS ONLY]`
+- [x] **Phase 0.4 — Scope Quarantine Manifest** `[DOCS ONLY]`
   - **Tasks:** Document `experiments/latent_bridge/`, `non_coder_pack/`, and `workflows/` as frozen non-core directories in `docs/adr/0003-scope-quarantine.md` so Horizon-1 agents exclude them from refactors and context retrieval.
   - **Acceptance:** Clear boundary recorded; no files deleted yet.
 
