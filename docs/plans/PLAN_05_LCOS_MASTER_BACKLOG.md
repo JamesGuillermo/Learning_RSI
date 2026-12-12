@@ -56,8 +56,8 @@ Human decision needed:
 | --- | --- | --- | --- | --- | --- |
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
 | P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
-| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Active (`2.4`) |
-| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
+| P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
+| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Active (`3.1`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
@@ -153,7 +153,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Implement approved backend in `crsi_kit/sandbox_adapter.py` (<450 lines) enforcing configured working directory, filesystem/env/network isolation (where OS guarantees exist), timeout, output cap, and child-process cleanup.
   - **Acceptance:** Unit tests verify fail-closed behavior whenever backend is missing or blocked.
 
-- [ ] **Phase 2.4 — Adversarial Execution Fixtures** `[VERIFICATION]`
+- [x] **Phase 2.4 — Adversarial Execution Fixtures** `[VERIFICATION]`
   - **Tasks:** In disposable temp fixtures only (`tests/test_evaluator_execution_policy.py`), test env-secret read, outside-workspace read/write, network egress attempt, child-process escape, stdout flood, and timeout.
   - **Acceptance:** Human reviews threat model and adversarial test outputs.
 

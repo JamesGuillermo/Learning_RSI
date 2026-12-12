@@ -307,3 +307,17 @@
 - **5W1H Breakdown:**
   - **Why:** Enforce OS-honest evaluator execution boundaries with zero silent downgrade and prevent pipe-buffer deadlocks or OOM from runaway evaluators.
   - **How:** Isolated worktree session (--reuse-verified-head), new crsi_kit/sandbox_adapter.py, minimal wiring in loop_cli.py and loop_runner.py, focused unit tests.
+
+---
+
+## Conversation 20 (`CONV-0020` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 16:53:35)
+- **My prompt:**
+  > Execute Plan 2 Phase 2.4 adversarial execution fixtures and include SECURITY.md
+- **What? (Distilled question):** Verify T1-T6 threats in disposable temp fixtures and publish root SECURITY.md
+- **Summarized response:**
+  - **Insight:** Strict crsi.eval.v1 requires non-empty checks with name/passed/detail fields; Windows cmd.exe /c strips outer quotes when both start and end are quoted
+  - **Important things to know:** Added tests/test_evaluator_execution_policy.py (7/7 passing) and SECURITY.md; SIM-0130 Accepted (5/5 full self-eval, score=1.000); Plan 2 Done, advanced ACTIVE_PLAN.json to Plan 3 Phase 3.1
+  - **Pareto 80/20:** Platform-aware disposable adversarial tests verify real Win32 Job Object orphan kill, bounded pipe drain, and fail-closed sandbox behavior without host side effects
+- **5W1H Breakdown:**
+  - **Why:** Close Plan 2 execution trust boundary with repeatable adversarial verification before Plan 3 recovery work
+  - **How:** Routed through crsi-run worktree with isolated CRSI_HOME/CRSI_CONTROLLER_DIR and loopback-only T3 socket

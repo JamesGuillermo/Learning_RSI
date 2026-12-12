@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T16:44:28+08:00",
+  "updated_at": "2026-12-12T16:53:19+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4439,6 +4439,40 @@
       "files_changed": 4,
       "lines_added": 846,
       "lines_removed": 90,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0130",
+      "timestamp": "2026-12-12T16:53:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN2_PHASE24_ADVERSARIAL_FIXTURES",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "SECURITY.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_evaluator_execution_policy.py",
+      "change_category": "mixed",
+      "rationale": "Add Plan 2 Phase 2.4 disposable adversarial execution fixtures (T1-T6) in tests/test_evaluator_execution_policy.py plus root SECURITY.md and advance ACTIVE_PLAN.json to Plan 3 Phase 3.1",
+      "predicted_outcome": "All 7 adversarial execution fixtures, hygiene checks, and full self-eval pass with score=1.000 and zero regressions",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 38772,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 539,
+      "lines_removed": 7,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
