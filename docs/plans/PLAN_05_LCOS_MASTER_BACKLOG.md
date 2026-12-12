@@ -57,7 +57,8 @@ Human decision needed:
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
 | P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
-| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Active (`3.1`) |
+| SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[ ]` Active (`2.5`) |
+| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Queued (`3.1`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
@@ -156,6 +157,24 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 - [x] **Phase 2.4 — Adversarial Execution Fixtures** `[VERIFICATION]`
   - **Tasks:** In disposable temp fixtures only (`tests/test_evaluator_execution_policy.py`), test env-secret read, outside-workspace read/write, network egress attempt, child-process escape, stdout flood, and timeout.
   - **Acceptance:** Human reviews threat model and adversarial test outputs.
+
+---
+
+### Side-Quest 2.5 — Zero-Token Interactive Architecture & Dependency Map in `crsi-ui` (Routed Pre-Plan 3)
+
+**Goal:** Provide an always-current, 0-LLM-token, Pareto-friendly visual map of `crsi_kit` architecture, plain-English module roles, upstream/downstream blast radius, circular coupling alerts, and live Plan 05 progress directly inside `crsi-ui` — working 100% locally on unpushed repositories.
+**Blends With Future Plans:**
+- **Plan 7 (Relevance-Ranked Repo Context & `/how` Map):** Reuses the deterministic stdlib `ast` import/blast-radius graph in `crsi_kit/arch_graph.py` as the read-only static dependency foundation.
+- **Plan 9 (Core Monolith Decomposition):** Gives live before/after visual proof when splitting `loop_runner.py` and `memory_index.py` and eliminating circular imports.
+- **Plan 11 (Proof UI & Human Approval Queue):** Lives natively inside `crsi-ui` alongside auditable scorecards and approval workflows with one-click standalone SVG/HTML export.
+**Files:** new `crsi_kit/arch_graph.py` (<300 lines, 100% stdlib `ast`, zero internal deps), minimal wiring in `crsi_kit/ui_server.py` and `crsi_kit/ui_dashboard.py` (or `crsi_kit/ui_assets/`), new `tests/test_arch_graph_ui.py`.
+
+- [ ] **Phase 2.5 — Zero-Token AST Architecture Graph & Interactive `crsi-ui` Tab** `[IMPLEMENTATION]`
+  - **Tasks:**
+    - Build single-purpose `crsi_kit/arch_graph.py` (<300 lines, zero internal deps) to deterministically scan local Python modules via `ast` (excluding frozen/vendor dirs: `experiments/latent_bridge/`, `non_coder_pack/`, `workflows/`, `.venv/`, `.crsi_worktrees/`), compute line counts, fan-in/fan-out, circular pairs, Pareto role badges (`Leaf / Safe`, `Core Hub`, `Monolith`, `Circular`), 4-box subsystem grouping (CLI/UI, Execution/Isolation, Memory/SIM, Analytics/Sync), and live `docs/plans/ACTIVE_PLAN.json` progress.
+    - Expose a read-only JSON + standalone SVG/HTML endpoint in `crsi_kit/ui_server.py` (strictly local loopback, honoring existing `crsi-ui` security headers) and render an interactive zero-dependency Architecture Map tab in `crsi-ui` where clicking any module shows its plain-English docstring, Pareto badge, highlighted "Depends on" vs. "Used by (blast radius)" edges, and one-click SVG/HTML export.
+    - Add focused tests in `tests/test_arch_graph_ui.py` verifying deterministic AST extraction, frozen-dir exclusion, circular-edge detection, `crsi-ui` endpoint response, and zero external dependencies.
+  - **Acceptance:** `crsi-ui` auto-updates the interactive graph live from local unpushed files in <200ms with 0 LLM tokens; all existing `crsi-ui` security tests, `tests/test_arch_graph_ui.py`, and `tests/test_hygiene.py` pass; then advance `ACTIVE_PLAN.json` directly to Plan 3, Phase `3.1`.
 
 ---
 

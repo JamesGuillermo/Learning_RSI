@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T16:53:19+08:00",
+  "updated_at": "2026-12-12T20:18:29+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4473,6 +4473,40 @@
       "files_changed": 4,
       "lines_added": 539,
       "lines_removed": 7,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0131",
+      "timestamp": "2026-12-12T20:18:29+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN05_SIDEQUEST_25_PLAN_INTEGRATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json",
+      "change_category": "docs",
+      "rationale": "Integrate Side-Quest 2.5 (zero-token interactive AST architecture and dependency map in crsi-ui) into docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md and docs/plans/ACTIVE_PLAN.json before Plan 3 Phase 3.1, aligning with Plans 7, 9, and 11",
+      "predicted_outcome": "Plan doc integration passes full self-eval and hygiene gates with score=1.000 and zero regressions",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 39074,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 24,
+      "lines_removed": 5,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
