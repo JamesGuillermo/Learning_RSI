@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T14:23:22+08:00",
+  "updated_at": "2026-12-12T14:42:40+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3958,6 +3958,40 @@
       "files_changed": 5,
       "lines_added": 333,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0117",
+      "timestamp": "2026-12-12T14:42:40+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN1_PHASE1_1_EVALUATOR_CONTRACT_SPEC",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 05 LCOS Master Backlog Phase 1.1",
+      "target": "docs/EVALUATOR_CONTRACT.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_evaluator_contract.py",
+      "change_category": "mixed",
+      "rationale": "Specify strict crsi.eval.v1 evaluator JSON schema, fail-closed validation/contradiction/gate-authority rules, and --legacy-eval 1-minor-release migration window in docs/EVALUATOR_CONTRACT.md with executable spec test vectors in tests/test_evaluator_contract.py.",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) including new evaluator contract spec tests and privacy hygiene gate.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 40786,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 486,
+      "lines_removed": 6,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

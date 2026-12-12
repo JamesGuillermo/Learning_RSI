@@ -209,3 +209,17 @@
   - **Insight:** Routed all 5 docs-only drafts through crsi-run worktree (SIM-0116, score=1.000) while preserving the Human Gate by holding commit, backlog checkoffs, and ACTIVE_PLAN.json pointer advance until explicit review.
   - **Important things to know:** Created docs/adr/0001-trust-boundary.md, docs/adr/0002-memory-authority.md, docs/GLOSSARY.md, docs/plans/MEASUREMENT_PROTOCOL.md, and docs/adr/0003-scope-quarantine.md; 5/5 full self-eval checks passed.
   - **Pareto 80/20:** All Plan 0 docs are ready for human review/edit; reply to ratify, commit, check off Phases 0.1-0.4, and advance ACTIVE_PLAN.json to Phase 1.1.
+
+---
+
+## Conversation 13 (`CONV-0013` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 14:42:53)
+- **My prompt:**
+  > Execute Phase 1.1 ONLY from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md (Specify Strict Evaluator JSON Schema)
+- **What? (Distilled question):** Define the versioned strict evaluator JSON contract (crsi.eval.v1), fail-closed validation rules, gate authority constraints, and --legacy-eval migration window with executable spec test vectors.
+- **Summarized response:**
+  - **Insight:** Specifying strict boolean passed vs legacy integer passed early surfaced that eval_suite/eval.py itself uses legacy integer passed and must be migrated in Phases 1.2-1.3 without breaking self-hosting.
+  - **Important things to know:** Created docs/EVALUATOR_CONTRACT.md and tests/test_evaluator_contract.py (9 spec vector tests) via isolated crsi-run worktree; 5/5 full self-eval checks passed (SIM-0117, score=1.000).
+  - **Pareto 80/20:** Docs + executable spec test vectors lock the contract before touching loop_runner.py (>40 KB), preventing ambiguity in Phase 1.2.
+- **5W1H Breakdown:**
+  - **Why:** Prevent silent exit-0 -> pass fallbacks and enforce fail-closed verification per ADR 0001.
+  - **How:** Routed new docs and spec tests through crsi-run worktree evaluate with full 5/5 self-eval verification.

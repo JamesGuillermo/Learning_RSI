@@ -55,7 +55,7 @@ Human decision needed:
 | Priority | Plan | Horizon | Goal | Depends On | Status |
 | --- | --- | --- | --- | --- | --- |
 | P0 | **Plan 0** | H1 | Baseline capture, scope quarantine & Grill-Me ADRs | None | `[x]` Done (`0.1`–`0.4`) |
-| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.1`) |
+| P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[ ]` Active (`1.2`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[ ]` Blocked |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Blocked |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
@@ -118,7 +118,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Ensure evaluator acceptance means "declared independent checks passed," never "process exited zero."
 **Files:** `crsi_kit/loop_runner.py`, `crsi_kit/stack_detector.py`, `crsi_kit/init_project.py`, `tests/test_core_safety.py`, `tests/test_evaluator_contract.py`, `README.md`, `STEP_BY_STEP_PLAYBOOK.md`.
 
-- [ ] **Phase 1.1 — Specify Strict Evaluator JSON Schema** `[HUMAN GATE]` `[DOCS + TESTS ONLY]`
+- [x] **Phase 1.1 — Specify Strict Evaluator JSON Schema** `[HUMAN GATE]` `[DOCS + TESTS ONLY]`
   - **Tasks:** Define versioned JSON contract: `schema`, finite `score` in `[0.0, 1.0]`, `passed` (bool), `evaluator_type` (`"deterministic" | "human" | "llm_judge"`), `eval_role` (`"dev_signal" | "held_out"`), `checks`, `blocking_failures`, `summary`. Document legacy `--legacy-eval` behavior and warning.
   - **Acceptance:** Human approves schema and migration window.
 
