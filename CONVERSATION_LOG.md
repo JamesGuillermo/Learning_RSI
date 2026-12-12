@@ -374,3 +374,17 @@
 - **5W1H Breakdown:**
   - **Why:** Close the >20 MiB silent integrity fallback identified in Phase 3.1.
   - **How:** Added _requires_unconditional_sha256() and tagged manifest entries in _capture_manifest(), bumped eval cache schema to v3, and verified via crsi-run worktree.
+
+---
+
+## Conversation 25 (`CONV-0025` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 07:50:09)
+- **My prompt:**
+  > Execute Plan 3, Phase 3.3 ONLY (Fault-Injected Crash-Point Recovery) [VERIFICATION]
+- **What? (Distilled question):** Verify subprocess crash-point recovery across all 5 durable transition boundaries and harden any exposed partial-write or recovery gaps
+- **Summarized response:**
+  - **Insight:** Real subprocess hard-kill injection exposed a genuine file_lock() deadlock where dead-PID locks waited 30s stale_seconds (> 5s timeout) and validated atomic_copy_file() against mid-file partial writes.
+  - **Important things to know:** SIM-0137 accepted (5/5 checks, score=1.000); added atomic_copy_file() in sim_store.py (1274/1278), wired controller_store.py (732/732) and loop_runner.py (2488/2493), fixed immediate dead-PID reclamation in file_lock(), and added 5 subprocess crash tests in tests/test_plan3_crash_point_recovery.py.
+  - **Pareto 80/20:** Two surgical primitives (atomic_copy_file + immediate dead-PID lock reclamation) plus 5 real-subprocess crash tests closed both Crash Window B and post-kill lockouts within existing line ratchets.
+- **5W1H Breakdown:**
+  - **Why:** Ensure CRSI recovers byte-identically without torn files, stale-lock deadlocks, or unrelated deletions after abrupt process kills.
+  - **How:** Routed 3 production files + 1 new strict-mode test file through crsi-run worktree and verified full self-eval.

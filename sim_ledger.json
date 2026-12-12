@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T07:37:49+08:00",
+  "updated_at": "2026-12-13T07:49:48+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4681,6 +4681,42 @@
       "files_changed": 3,
       "lines_added": 289,
       "lines_removed": 13,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0137",
+      "timestamp": "2026-12-13T07:49:48+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN3_PHASE3_3_CRASH_POINT_RECOVERY",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, tests/test_plan3_crash_point_recovery.py",
+      "change_category": "mixed",
+      "rationale": "Add atomic_copy_file restore hardening in sim_store/controller_store/loop_runner, fix immediate dead-PID stale-lock reclamation in file_lock, and add strict subprocess fault-injection recovery tests covering all 5 crash points.",
+      "predicted_outcome": "All 5/5 strict self-eval checks pass (score=1.000) with all 5 crash-point recovery tests passing and zero module_size_ratchet regressions.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 43339,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 738,
+      "lines_removed": 38,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -55,6 +55,7 @@ from crsi_kit.sandbox_adapter import (
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
     append_entry,
+    atomic_copy_file,
     atomic_write_text,
     check_duplicate_rejection,
     init_ledger,
@@ -1175,7 +1176,7 @@ def _restore_targets_from_stage(
                 needs_restore = True
         if needs_restore:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(staged_src, dest)
+            atomic_copy_file(staged_src, dest, copy_fn=shutil.copy2)
             restored.append(rel)
     return restored
 
@@ -1238,7 +1239,7 @@ def _restore_targets(project_root: Path, backup_map: dict[str, str]) -> list[str
     restored: list[str] = []
     for rel_path, src, dest in validated:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        atomic_copy_file(src, dest, copy_fn=shutil.copy2)
         restored.append(rel_path)
     return restored
 

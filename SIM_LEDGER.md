@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T07:37:49+08:00`
-- **Totals:** 136 entries (110 Accepted, 23 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T07:49:48+08:00`
+- **Totals:** 137 entries (111 Accepted, 23 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -144,6 +144,7 @@
 | SIM-0134 | `PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index.html, tests/test_arch_graph_ui.py` | Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG, GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py at 299 lines (<300) and verifying against HEAD tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0135 | `PLAN3_PHASE3_1_STATE_INVENTORY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md` | Document Plan 3 Phase 3.1 read-only inventory of durable state transitions, crash windows, lock boundaries, and Class A unconditional SHA-256 vs Class B stat-fingerprint classification in docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md and advance ACTIVE_PLAN.json to Phase 3.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0136 | `PLAN3_PHASE3_2_LARGE_FILE_FINGERPRINT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/eval_cache.py, crsi_kit/loop_runner.py, tests/test_plan3_large_file_fingerprint.py` | Enforce unconditional streaming SHA-256 on all Class A safety-critical files in _capture_manifest regardless of 20 MiB cap, tag Class B >20 MiB stat fingerprints as stat_unverified, bump eval cache schema to v3, and add >20 MiB same-size/same-mtime_ns regression tests. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0137 | `PLAN3_PHASE3_3_CRASH_POINT_RECOVERY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/controller_store.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, tests/test_plan3_crash_point_recovery.py` | Add atomic_copy_file restore hardening in sim_store/controller_store/loop_runner, fix immediate dead-PID stale-lock reclamation in file_lock, and add strict subprocess fault-injection recovery tests covering all 5 crash points. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

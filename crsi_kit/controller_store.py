@@ -25,7 +25,7 @@ import shutil
 import stat
 from typing import Any
 
-from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_write_text, resolve_home_dir
+from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_copy_file, atomic_write_text, resolve_home_dir
 
 CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
 KEY_FILENAME = "controller.key"
@@ -620,7 +620,7 @@ def _restore_targets_from_controller_body(
     restored: list[str] = []
     for rel, src, dest in staged:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        atomic_copy_file(src, dest, copy_fn=shutil.copy2)
         restored.append(rel)
     return restored
 

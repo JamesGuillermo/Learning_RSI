@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime
 import difflib
 import json
@@ -413,42 +413,50 @@ def _escape_md(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ").strip()
 
 
+def _replace_with_retry(src: Path, dst: Path) -> None:
+    """Atomically swap `src` onto `dst`, retrying transient Windows PermissionError."""
+    for attempt in range(20):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(min(0.05, 0.01 * (attempt + 1)))
+
+
+def atomic_copy_file(src: str | Path, dest: str | Path, *, copy_fn: Any = None) -> Path:
+    """Copy `src` to `dest` atomically via a same-directory temp file and os.replace()."""
+    target = Path(dest)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp")
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        (copy_fn or shutil.copy2)(Path(src), tmp_path)
+        with suppress(OSError), tmp_path.open("r+b") as fh:
+            os.fsync(fh.fileno())
+        _replace_with_retry(tmp_path, target)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return target
+
+
 def atomic_write_text(path: str | Path, content: str, encoding: str = "utf-8") -> Path:
     """Write text atomically via a same-directory temporary file and os.replace()."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path: Path | None = None
+    fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            dir=str(target.parent),
-            prefix=f".{target.name}.",
-            suffix=".tmp",
-            encoding=encoding,
-            delete=False,
-        ) as fh:
-            tmp_path = Path(fh.name)
+        with os.fdopen(fd, "w", encoding=encoding) as fh:
             fh.write(content)
             fh.flush()
-            try:
+            with suppress(OSError):
                 os.fsync(fh.fileno())
-            except OSError:
-                pass
-
-        last_err: OSError | None = None
-        for attempt in range(20):
-            try:
-                os.replace(tmp_path, target)
-                tmp_path = None
-                break
-            except PermissionError as exc:
-                last_err = exc
-                time.sleep(min(0.05, 0.01 * (attempt + 1)))
-        if tmp_path is not None and last_err is not None:
-            raise last_err
+        _replace_with_retry(tmp_path, target)
     finally:
-        if tmp_path is not None:
-            tmp_path.unlink(missing_ok=True)
+        tmp_path.unlink(missing_ok=True)
     return target
 
 
@@ -534,12 +542,12 @@ def file_lock(
             raise
         except FileExistsError:
             try:
-                age = time.time() - lpath.stat().st_mtime
-                if age >= stale_seconds:
-                    owner_pid = _read_lock_pid(lpath)
-                    if owner_pid is None or not _is_pid_alive(owner_pid):
-                        lpath.unlink(missing_ok=True)
-                        continue
+                owner_pid = _read_lock_pid(lpath)
+                if (owner_pid is not None and not _is_pid_alive(owner_pid)) or (
+                    owner_pid is None and (time.time() - lpath.stat().st_mtime) >= stale_seconds
+                ):
+                    lpath.unlink(missing_ok=True)
+                    continue
             except OSError:
                 continue
             if time.monotonic() >= deadline:
