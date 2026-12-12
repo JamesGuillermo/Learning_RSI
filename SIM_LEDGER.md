@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-12T15:58:57+08:00`
-- **Totals:** 126 entries (101 Accepted, 22 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-12T16:10:15+08:00`
+- **Totals:** 127 entries (102 Accepted, 22 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -134,6 +134,7 @@
 | SIM-0124 | `PLAN05_PHASE14_E2E_GATE_VERIFY` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon (Medium) | `tests/test_evaluator_contract.py` | Run Phase 1.4 end-to-end crsi-run gate verification tests uncached (resolving SIM-0122 transient parallel timeout flake and SIM-0123 cached replay) | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0125 | `PLAN05_PHASE14_E2E_GATE_VERIFY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `tests/test_evaluator_contract.py` | Add Phase 1.4 end-to-end crsi-run gate verification tests using loop_cli.main() in disposable fixtures (halving Windows subprocess contention while exercising real evaluator subprocesses, strict fake exit-0 rejection/revert, deterministic passing/failing/llm_judge mapping, and explicit --legacy-eval warning) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0126 | `PLAN2_PHASE21_THREAT_MODEL` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/EXECUTION_THREAT_MODEL.md` | Draft Plan 2 Phase 2.1 OS-honest evaluator execution threat model and platform matrix (docs/EXECUTION_THREAT_MODEL.md) grounded in loop_runner.py/loop_cli.py /how trace and ADR 0001; docs-only draft awaiting human ratification. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0127 | `PLAN2_PHASE21_THREAT_MODEL_REVISIONS` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon | `docs/EXECUTION_THREAT_MODEL.md` | Apply 4 human-review adjustments to docs/EXECUTION_THREAT_MODEL.md: rename host-argv (unsandboxed) consistently across §§5/6.2/8.3, add tighten-only [tool.crsi] precedence invariant, harden Linux bwrap venv binds & LGPL-2.1-or-later v0.12+ / CVE-2026-87766 preflight warning, and require deadlock-free pipe draining on output cap. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

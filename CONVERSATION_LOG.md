@@ -264,3 +264,17 @@
   - **Why:** Close Plan 1 with concrete end-to-end proof before moving to Plan 2 OS execution trust boundaries
   - **How:** Added TestEvaluatorContractEndToEndGate in tests/test_evaluator_contract.py routed through strict crsi-run snapshot/evaluate
   - **Where:** tests/test_evaluator_contract.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md
+
+---
+
+## Conversation 17 (`CONV-0017` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 15:59:10)
+- **My prompt:**
+  > Execute Phase 2.1 ONLY (Threat Model & Platform Matrix) from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md; draft docs/EXECUTION_THREAT_MODEL.md only, no SECURITY.md, pause before ratification.
+- **What? (Distilled question):** Draft the OS-honest evaluator execution threat model and platform matrix (docs/EXECUTION_THREAT_MODEL.md) grounded in loop_runner.py/loop_cli.py /how trace and pause at HUMAN GATE before ratifying or advancing ACTIVE_PLAN.json.
+- **Summarized response:**
+  - **Insight:** Current run_evaluator() uses shell=True, full os.environ copy, unbounded stdout/stderr tempfiles, and silent Win32 Job Object fallback; Plan 2 splits safe argv default, fail-closed Linux bwrap, and explicit Windows --trusted-exec with zero silent downgrade.
+  - **Important things to know:** SIM-0126 Accepted (5/5 full eval, score=1.000); docs/EXECUTION_THREAT_MODEL.md drafted (231 lines); SECURITY.md deferred until post-implementation; ACTIVE_PLAN.json intentionally kept at Phase 2.1 pending human review.
+  - **Pareto 80/20:** Drafted the complete 6-threat model, platform matrix, bwrap preflight spec, and Windows honesty spec in docs/EXECUTION_THREAT_MODEL.md while keeping runtime code untouched and pausing cleanly at the Phase 2.1 human gate.
+- **5W1H Breakdown:**
+  - **Why:** Prevent overclaiming OS isolation on Windows and eliminate implicit shell=True before writing Phase 2.2-2.3 code.
+  - **How:** Read-only /how trace of loop_runner.py and loop_cli.py, followed by isolated crsi-run worktree creation and full strict eval verification.

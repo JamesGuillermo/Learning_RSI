@@ -1,6 +1,6 @@
 # Evaluator Execution Threat Model & Platform Matrix
 
-- **Status:** Draft — Awaiting Human Ratification (Plan 2, Phase `2.1` `[HUMAN GATE]`)
+- **Status:** Accepted (Ratified by Human — Plan 2, Phase `2.1`)
 - **Date:** 2026-12-12
 - **Plan Reference:** `docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md` (Plan 2, Phases `2.1`–`2.4`)
 - **ADR Reference:** `docs/adr/0001-trust-boundary.md` (§2.1 OS & Sandbox Execution Policy, §2.3 Near-Zero Core Dependencies & License Gate)
@@ -16,7 +16,7 @@ This document locks down:
 
 1. What inputs are trusted vs. untrusted.
 2. What a compromised candidate patch, dependency, or evaluator can attempt (attacker capabilities).
-3. The exact execution modes (`argv` default, `--sandbox`, `--trusted-exec`) and the **zero silent downgrade** rule.
+3. The exact execution modes (`host-argv` (unsandboxed) default, `--sandbox`, `--trusted-exec`) and the **zero silent downgrade** rule.
 4. The **Platform Isolation Matrix** and approved V1 backend choice (Linux `bubblewrap` / `bwrap` vs. honest Windows `--trusted-exec` with Win32 Job Objects).
 5. The concrete interface and adversarial-test handoff for Phases `2.2`–`2.4`.
 
@@ -67,7 +67,7 @@ Assume an attacker (or a buggy/prompt-injected autonomous agent) controls candid
 | **T3** | **Network egress** | Opening TCP/UDP sockets or HTTP requests during evaluation | Exfiltrating workspace data/secrets or pulling remote payloads | Linux `bwrap`: `--unshare-all` (no `--share-net`; loopback-only isolated netns). Windows: explicit non-guarantee under `--trusted-exec`; `--sandbox` fails closed. | Network egress attempt test |
 | **T4** | **Child-process escape / orphan persistence** | Forking a detached/background daemon (`setsid`, double-fork, or detached Windows child) that outlives timeout | Persistent background execution or resource drain after evaluator exits | Linux `bwrap`: `--unshare-pid` + `--die-with-parent` + process-group `SIGKILL`. Windows: Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) + `TerminateJobObject`. | Child-process escape test |
 | **T5** | **Stdout / stderr flood** | Emitting tens/hundreds of MB to stdout/stderr | Memory exhaustion (OOM) or disk-fill DoS | Hard byte cap on captured stdout and stderr across all platforms (`MAX_EVAL_OUTPUT_BYTES`), truncating cleanly and failing closed if JSON payload is invalidated. | Stdout flood test |
-| **T6** | **Implicit shell injection** | Shell metacharacters (`;`, `&&`, `\|`, `$(...)`, backticks, redirects) in `eval_cmd` or config strings | Arbitrary command chaining outside intended evaluator executable | Default execution uses `argv` (`shlex.split` / platform-safe tokenization with `shell=False`). Shell metacharacters are rejected unless explicit `--trusted-exec` (with shell opt-in) is passed. | Policy rejection unit test + timeout test |
+| **T6** | **Implicit shell injection** | Shell metacharacters (`;`, `&&`, `\|`, `$(...)`, backticks, redirects) in `eval_cmd` or config strings | Arbitrary command chaining outside intended evaluator executable | Default `host-argv` (unsandboxed) execution uses `argv` (`shlex.split` / platform-safe tokenization with `shell=False`). Shell metacharacters are rejected unless explicit `--trusted-exec` (with shell opt-in) is passed. | Policy rejection unit test + timeout test |
 
 ### Out-of-Scope Threats (Explicitly Documented)
 
@@ -84,15 +84,16 @@ Plan 2 introduces explicit, mutually exclusive execution policies with **zero si
 
 | Mode | How Selected | `shell=True` Allowed? | OS FS/Net Isolation | Behavior When Isolation Unavailable | Visibility Requirement |
 | --- | --- | --- | --- | --- | --- |
-| **Safe `argv` (Default)** | Default when neither `--sandbox` nor `--trusted-exec` is passed (and no shell metacharacters are needed) | **No** (`shell=False`) | None on host unless `--sandbox` requested | Rejects shell metacharacters (pipes, `&&`, `;`, subshells) with clear remediation message pointing to `argv` form or `--trusted-exec`. | Emits execution mode + host guarantee level in CLI/status/event log. |
-| **Sandboxed (`--sandbox`)** | Explicit `--sandbox` flag (or `[tool.crsi]` `execution_mode = "sandbox"`) | **No** (`shell=False`) | **Required** (Linux `bwrap` only in V1) | **FAIL CLOSED** immediately (exit nonzero / Rejected verdict, zero subprocess execution). **Never** silently falls back to `--trusted-exec`. | Emits `execution_mode=sandbox`, `backend=bwrap`, active guarantees. |
-| **Trusted (`--trusted-exec`)** | Explicit `--trusted-exec` flag | Only when command requires shell syntax (or explicit shell opt-in); still prefers `argv` when possible | **None** (host user privileges; timeout + process-tree + output cap only) | N/A (operator explicitly accepted host-level execution). | Mandatory visible warning in stderr/CLI output, JSON result, and event log stating **NO filesystem or network isolation**. |
+| **`host-argv` (unsandboxed)** _(Default)_ | Default when neither `--sandbox` nor `--trusted-exec` is passed (for `shell=False` commands) | **No** (`shell=False`) | **None** (host user privileges; timeout + process-tree + output cap only) | Rejects shell metacharacters (pipes, `&&`, `;`, subshells) with clear remediation message pointing to `argv` form or explicit `--trusted-exec`. | Mandatory visible `"NO FS/net isolation"` banner in stderr/CLI output, JSON status, and event log. |
+| **Sandboxed (`--sandbox`)** | Explicit `--sandbox` flag (or `[tool.crsi]` `execution_mode = "sandbox"`) | **No** (`shell=False`) | **Required** (Linux `bwrap` only in V1) | **FAIL CLOSED** immediately (exit nonzero / Rejected verdict, zero subprocess execution). **Never** silently falls back to `host-argv` or `--trusted-exec`. | Emits `execution_mode=sandbox`, `backend=bwrap`, active guarantees. |
+| **Trusted (`--trusted-exec`)** | Explicit `--trusted-exec` CLI flag (required for any `shell=True` command, or when explicitly opting into unsandboxed execution in strict mode) | Only when command requires shell syntax (or explicit shell opt-in); still prefers `argv` when possible | **None** (host user privileges; timeout + process-tree + output cap only) | N/A (operator explicitly accepted host-level execution). | Mandatory visible warning in stderr/CLI output, JSON result, and event log stating **NO filesystem or network isolation**. |
 
 ### Non-Negotiable Policy Invariants
 
-1. **No Implicit `shell=True`:** `run_evaluator()` MUST NOT invoke `shell=True` by default.
-2. **No Silent Downgrade:** If `--sandbox` is requested on Windows, macOS, or a Linux host where `bwrap` or unprivileged user namespaces are unavailable, `crsi-kit` MUST fail closed with an explicit diagnostic reason and NEVER downgrade to `--trusted-exec`.
-3. **Mode Provenance in State & Logs:** Snapshot/worktree session state, CLI output, and structured event logs MUST record `execution_mode`, `sandbox_backend` (or `null`), and `isolation_guarantees` so post-hoc audits never confuse a trusted run with a sandboxed run.
+1. **No Implicit `shell=True`:** `run_evaluator()` MUST NOT invoke `shell=True` by default; `host-argv` (unsandboxed) executes `shell=False` only, and any `shell=True` command requires explicit `--trusted-exec`.
+2. **No Silent Downgrade:** If `--sandbox` is requested on Windows, macOS, or a Linux host where `bwrap` or unprivileged user namespaces are unavailable, `crsi-kit` MUST fail closed with an explicit diagnostic reason and NEVER downgrade to `host-argv` or `--trusted-exec`.
+3. **Repo-Config Precedence (Tighten-Only):** Repo-local `[tool.crsi]` configuration in `pyproject.toml` may **only tighten** execution policy (e.g., setting `execution_mode = "sandbox"`) and can **NEVER** enable `--trusted-exec` or `shell=True`.
+4. **Mode Provenance in State & Logs:** Snapshot/worktree session state, CLI output, and structured event logs MUST record `execution_mode`, `sandbox_backend` (or `null`), and `isolation_guarantees` so post-hoc audits never confuse a `host-argv` or `--trusted-exec` run with a sandboxed run.
 
 ---
 
@@ -100,18 +101,18 @@ Plan 2 introduces explicit, mutually exclusive execution policies with **zero si
 
 ### 6.1 Approved V1 Backend Choice
 
-- **Linux:** `bubblewrap` (`bwrap`) — optional OS-level CLI binary (LGPL-2.0+, permitted by ADR 0001 §2.3 for optional OS-level CLI tools; adds **zero** Python runtime dependencies and keeps base `crsi-kit` 100% Python 3.11+ stdlib).
-- **Windows:** **No fake OS sandbox in V1.** Enforce process-tree termination, timeout, and output caps via Win32 Job Objects + explicit `--trusted-exec` with visible warnings. Any request for `--sandbox` on Windows MUST fail closed.
-- **macOS / Other POSIX:** Unverified for OS sandboxing in V1 (`sandbox-exec` is deprecated by Apple). `--sandbox` MUST fail closed; `--trusted-exec` enforces safe `argv`, process-group `SIGKILL` on timeout, and output caps with visible warnings.
+- **Linux:** `bubblewrap` (`bwrap`) — optional OS-level CLI binary (`LGPL-2.1-or-later`, v0.12+ recommended; permitted by ADR 0001 §2.3 for optional OS-level CLI tools; adds **zero** Python runtime dependencies and keeps base `crsi-kit` 100% Python 3.11+ stdlib).
+- **Windows:** **No fake OS sandbox in V1.** Enforce process-tree termination, timeout, and output caps via Win32 Job Objects; `host-argv` (unsandboxed) is allowed by default for `shell=False` commands with a mandatory visible `"NO FS/net isolation"` banner, while `--trusted-exec` is explicitly required for any `shell=True` command (or strict-mode opt-in). Any request for `--sandbox` on Windows MUST fail closed.
+- **macOS / Other POSIX:** Unverified for OS sandboxing in V1 (`sandbox-exec` is deprecated by Apple). `--sandbox` MUST fail closed; `host-argv` (unsandboxed) and `--trusted-exec` enforce process-group `SIGKILL` on timeout and output caps with mandatory visible `"NO FS/net isolation"` warnings.
 
 ### 6.2 Platform Matrix
 
-| Platform | Approved V1 Backend | FS Isolation | Net Isolation | Env Scrubbing | PID / Process-Tree Cleanup | Output Cap & Timeout | `--sandbox` Behavior | `--trusted-exec` Behavior |
+| Platform | Approved V1 Backend | FS Isolation | Net Isolation | Env Scrubbing | PID / Process-Tree Cleanup | Output Cap & Timeout | `--sandbox` Behavior | `host-argv` (Default) / `--trusted-exec` Behavior |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Linux (with `bwrap` + userns)** | `bubblewrap` (`bwrap`) | **Yes** (`--tmpfs /`, RO system binds, RW `<cwd>` only) | **Yes** (`--unshare-all`, no `--share-net`) | **Yes** (`--clearenv` + allowlist) | **Yes** (`--unshare-pid`, `--die-with-parent`, `SIGKILL` pgid) | **Yes** | Enforces `bwrap` isolation | Allowed with visible "NO FS/net isolation" warning |
-| **Linux (no `bwrap` or userns blocked)** | None | **No** | **No** | N/A | N/A | N/A | **FAIL CLOSED** (preflight error, zero execution) | Allowed with visible warning; process-group `SIGKILL` + output cap |
-| **Windows (CI & local)** | None (Win32 Job Objects for process-tree/timeout only) | **No** (honest non-guarantee) | **No** (honest non-guarantee) | **No** (unless opt-in scrubbed) | **Yes** (Win32 Job Object + `TerminateJobObject`) | **Yes** | **FAIL CLOSED** (honest error: Windows Job Objects do not isolate FS/net) | Required for unsandboxed runs; visible warning in CLI/logs |
-| **macOS / Other POSIX** | None in V1 | **No** | **No** | **No** | **Yes** (`start_new_session=True` + `os.killpg`) | **Yes** | **FAIL CLOSED** (no verified V1 backend) | Allowed with visible warning |
+| **Linux (with `bwrap` + userns)** | `bubblewrap` (`bwrap`) | **Yes** (`--tmpfs /`, RO system binds, RW `<cwd>` only) | **Yes** (`--unshare-all`, no `--share-net`) | **Yes** (`--clearenv` + allowlist) | **Yes** (`--unshare-pid`, `--die-with-parent`, `SIGKILL` pgid) | **Yes** | Enforces `bwrap` isolation | `host-argv` (`shell=False`) allowed by default with visible `"NO FS/net isolation"` banner; `--trusted-exec` required for `shell=True` (or strict-mode opt-in) |
+| **Linux (no `bwrap` or userns blocked)** | None | **No** | **No** | N/A | N/A | N/A | **FAIL CLOSED** (preflight error, zero execution) | `host-argv` (`shell=False`) allowed with visible `"NO FS/net isolation"` banner; `--trusted-exec` required for `shell=True`; process-group `SIGKILL` + output cap |
+| **Windows (CI & local)** | None (Win32 Job Objects for process-tree/timeout only) | **No** (honest non-guarantee) | **No** (honest non-guarantee) | **No** (unless opt-in scrubbed) | **Yes** (Win32 Job Object + `TerminateJobObject`) | **Yes** | **FAIL CLOSED** (honest error: Windows Job Objects do not isolate FS/net) | `host-argv` (`shell=False`) allowed by default with mandatory visible `"NO FS/net isolation"` banner; `--trusted-exec` explicitly required for `shell=True` (or strict-mode unsandboxed opt-in) |
+| **macOS / Other POSIX** | None in V1 | **No** | **No** | **No** | **Yes** (`start_new_session=True` + `os.killpg`) | **Yes** | **FAIL CLOSED** (no verified V1 backend) | `host-argv` (`shell=False`) allowed with visible `"NO FS/net isolation"` banner; `--trusted-exec` required for `shell=True` |
 
 ---
 
@@ -139,15 +140,18 @@ bwrap
   --ro-bind /usr /usr      # Read-only system binaries & libraries (only existing paths bound)
   --ro-bind /bin /bin      # (or symlinked /bin -> /usr/bin where applicable)
   --ro-bind /lib /lib      # (plus /lib64 if present on host)
-  --ro-bind <venv_root> <venv_root>  # Optional RO bind ONLY for active Python interpreter/venv prefix if outside /usr
+  --ro-bind <base_prefix> <base_prefix>  # If active Python sys.base_prefix is outside /usr
+  --ro-bind <venv_root> <venv_root>      # If active venv is outside <cwd> and /usr
   --bind <cwd> <cwd>       # Single read-write mount: the target workspace or worktree
+  --ro-bind <cwd>/.venv <cwd>/.venv      # If active venv is inside <cwd>, bind RO AFTER --bind <cwd> so it is not shadowed
   --chdir <cwd>
   -- <argv...>
 ```
 
-Notes on minimal binds:
+Notes on minimal binds & Python virtual environments:
 - Never bind `$HOME`, `$CRSI_HOME`, `$CRSI_CONTROLLER_DIR`, `/etc/shadow`, or host `/tmp`.
 - Only bind host paths that actually exist (e.g., `/lib64` if present, `/etc/alternatives` or minimal `/etc/ld.so.cache` if required by dynamic linker — never full writable `/etc`).
+- **Active Python venv handling:** When running inside a Python virtual environment, `sandbox_adapter.py` MUST also RO-bind `sys.base_prefix` (if outside `/usr`), prepend `<venv_root>/bin` to `PATH` (or invoke absolute interpreter paths), and apply any in-workspace `.venv` RO bind **after** `--bind <cwd> <cwd>` so the RW workspace mount does not shadow the RO venv protection.
 - Do **not** pass `--share-net`.
 - Pass explicit `--setenv` only for a strict allowlist (`PATH`, `CI`, `PYTHONDONTWRITEBYTECODE`, `HOME=/tmp`, `TMPDIR=/tmp`, `LANG=C.UTF-8`, plus any explicitly declared non-secret runtime vars).
 
@@ -155,7 +159,7 @@ Notes on minimal binds:
 
 Before running any evaluator under `--sandbox` on Linux, `sandbox_adapter.py` MUST run a deterministic preflight check:
 
-1. **Binary check:** Locate `bwrap` via `shutil.which("bwrap")`. If missing -> fail closed (`sandbox_unavailable: bwrap binary not found on PATH`).
+1. **Binary & version check:** Locate `bwrap` via `shutil.which("bwrap")`. If missing -> fail closed (`sandbox_unavailable: bwrap binary not found on PATH`). Run `bwrap --version` and parse the semantic version: if `< 0.12.0`, emit a visible security warning (without hard-failing CI) citing `CVE-2026-87766` and recommending `bubblewrap >= 0.12.0` (`LGPL-2.1-or-later`).
 2. **User-namespace & capability probe:** Execute a lightweight probe (short timeout, e.g., 5s):
    `bwrap --unshare-all --die-with-parent --tmpfs / --ro-bind /usr /usr --ro-bind /bin /bin -- /bin/true`
    (adjusting RO binds for merged-`/usr` vs. split-`/bin` hosts).
@@ -181,16 +185,18 @@ Windows is a first-class CI and local development platform for `crsi-kit`, so it
    - **No registry or credential isolation:** User-scoped environment variables and credential stores remain accessible unless explicitly scrubbed.
 3. **Operational rules on Windows:**
    - Requesting `--sandbox` on Windows MUST **fail closed** with an explicit message explaining that Windows Job Objects do not provide filesystem/network isolation and no verified Windows OS sandbox backend is enabled in V1.
-   - Running evaluators on Windows requires explicit `--trusted-exec` (or safe `argv` mode where clearly labeled as non-sandboxed), with a visible warning in CLI output and logs.
+   - `host-argv` (unsandboxed) is allowed by default for `shell=False` commands with a mandatory visible `"NO FS/net isolation"` banner in CLI output, JSON status, and event logs.
+   - `--trusted-exec` is explicitly required for any `shell=True` command (or when explicitly opting into unsandboxed execution in strict mode), also emitting the mandatory visible warning.
    - **Implementation hardening note for Phase 2.2/2.3:** Configure `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` via `SetInformationJobObject` on the Win32 Job Object and log/handle `AssignProcessToJobObject` failure explicitly rather than silently swallowing it.
 
 ---
 
 ## 9. Output Cap, Timeout, and Process-Tree Termination Contract
 
-Applies uniformly across **all** platforms and execution modes (`argv`, `--sandbox`, `--trusted-exec`):
+Applies uniformly across **all** platforms and execution modes (`host-argv`, `--sandbox`, `--trusted-exec`):
 
-- **Hard output cap:** Cap captured stdout and stderr independently (e.g., default `MAX_EVAL_OUTPUT_BYTES = 4 * 1024 * 1024` / 4 MiB per stream, configurable for tests) during streaming/reading so a malicious or runaway evaluator cannot OOM the runner or exhaust disk.
+- **Hard output cap (deadlock-free drain):** Cap captured stdout and stderr independently (e.g., default `MAX_EVAL_OUTPUT_BYTES = 4 * 1024 * 1024` / 4 MiB per stream, configurable for tests) during streaming/reading so a malicious or runaway evaluator cannot OOM the runner or exhaust disk.
+  - Once stdout or stderr reaches `MAX_EVAL_OUTPUT_BYTES`, the capture reader MUST **continue draining and discarding excess bytes** until EOF (rather than stopping reads on a live pipe) so the evaluator cannot block on a full OS pipe buffer and deadlock until timeout.
   - Record `stdout_truncated: bool` and `stderr_truncated: bool` in metadata/logs.
   - If truncation corrupts the JSON payload, strict `crsi.eval.v1` parsing naturally fails closed (Rejected).
 - **Hard timeout:** Enforce `--timeout` (Tier 2, default 300s) and `--fast-timeout` (Tier 1, default 30s). On expiry, terminate the entire process tree (POSIX `SIGKILL` to process group + `bwrap --die-with-parent`; Windows `TerminateJobObject` + `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), return exit code `124` and `failure_signatures=["evaluator_timeout"]`.
@@ -202,9 +208,10 @@ Applies uniformly across **all** platforms and execution modes (`argv`, `--sandb
 This threat model directly governs the next three sub-phases of Plan 2:
 
 - **Phase 2.2 (`loop_cli.py` + `loop_runner.py`):**
-  - Replace implicit `shell=True` with safe `argv` execution by default.
+  - Replace implicit `shell=True` with `host-argv` (unsandboxed, `shell=False`) execution by default.
   - Add `--trusted-exec` and `--sandbox` CLI flags (mutually exclusive) across `snapshot`, `evaluate`, `worktree start`, `worktree evaluate`, and `baseline`.
-  - Print visible execution-mode and non-isolation warnings in CLI output, JSON status, and event logs.
+  - Enforce tighten-only `[tool.crsi]` config precedence (repo config can request `sandbox`, never `--trusted-exec` or `shell=True`).
+  - Print visible execution-mode and `"NO FS/net isolation"` warnings in CLI output, JSON status, and event logs.
   - Enforce zero silent downgrade when `--sandbox` is requested without a verified backend.
 - **Phase 2.3 (new `crsi_kit/sandbox_adapter.py`, <450 lines):**
   - Single-purpose module exposing preflight capability probing, Linux `bwrap` command builder, Windows Job Object lifecycle (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), bounded stdout/stderr capture, and fail-closed error types.
@@ -225,7 +232,7 @@ This threat model directly governs the next three sub-phases of Plan 2:
 
 Before advancing `docs/plans/ACTIVE_PLAN.json` to Phase `2.2`, human review confirms:
 
-- [ ] Trusted vs. untrusted input boundary (§3) and 6-threat catalog (§4) are complete and accurate.
-- [ ] Approved V1 backend choice (§6.1): Linux `bubblewrap` (`bwrap`) optional OS CLI + honest Windows `--trusted-exec` (Win32 Job Objects for process-tree/timeout only, `--sandbox` fails closed).
-- [ ] Zero silent downgrade rule (§5) and mandatory visible `--trusted-exec` warnings are approved.
-- [ ] Handoff contract for Phases `2.2`–`2.4` (§10) matches desired CLI UX and test scope.
+- [x] Trusted vs. untrusted input boundary (§3) and 6-threat catalog (§4) are complete and accurate.
+- [x] Approved V1 backend choice (§6.1): Linux `bubblewrap` (`bwrap`) optional OS CLI + honest Windows `--trusted-exec` (Win32 Job Objects for process-tree/timeout only, `--sandbox` fails closed).
+- [x] Zero silent downgrade rule (§5) and mandatory visible `--trusted-exec` warnings are approved.
+- [x] Handoff contract for Phases `2.2`–`2.4` (§10) matches desired CLI UX and test scope.

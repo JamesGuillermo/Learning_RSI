@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "2.1",
-  "phase_title": "Threat Model & Platform Matrix",
+  "current_phase": "2.2",
+  "phase_title": "Explicit Trusted-Mode UX & Safe argv Default",
   "status": "pending",
-  "notes": "Plan 1 complete (Phase 1.4 verified, SIM-0125): end-to-end crsi-run gate tests in disposable fixtures prove strict fake exit-0 rejection/auto-revert, deterministic passing/failing/llm_judge mapping, and explicit --legacy-eval warning. Next: Plan 2 Phase 2.1 [HUMAN GATE] [DOCS/PROTOTYPE ONLY] OS-honest evaluator execution threat model & platform matrix.",
-  "updated_at": "2026-12-12T15:46:00+08:00"
+  "notes": "Plan 2 Phase 2.1 ratified by human (SIM-0126/SIM-0127): docs/EXECUTION_THREAT_MODEL.md locks host-argv (unsandboxed) default with mandatory NO FS/net isolation banner, explicit --trusted-exec for shell=True, tighten-only [tool.crsi] precedence, fail-closed Linux bwrap (LGPL-2.1-or-later v0.12+, CVE-2026-87766 warning, venv RO binds), honest Windows Job Objects, and deadlock-free output cap draining. Next: Plan 2 Phase 2.2 [IMPLEMENTATION] in loop_cli.py and loop_runner.py.",
+  "updated_at": "2026-12-12T16:14:00+08:00"
 }

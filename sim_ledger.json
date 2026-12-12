@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T15:58:57+08:00",
+  "updated_at": "2026-12-12T16:10:15+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4329,6 +4329,44 @@
       "files_changed": 1,
       "lines_added": 231,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0127",
+      "timestamp": "2026-12-12T16:10:15+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN2_PHASE21_THREAT_MODEL_REVISIONS",
+      "stack_tags": [
+        "python",
+        "docs",
+        "security"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 2 Phase 2.1 [HUMAN GATE] pre-ratification revisions",
+      "target": "docs/EXECUTION_THREAT_MODEL.md",
+      "change_category": "docs",
+      "rationale": "Apply 4 human-review adjustments to docs/EXECUTION_THREAT_MODEL.md: rename host-argv (unsandboxed) consistently across §§5/6.2/8.3, add tighten-only [tool.crsi] precedence invariant, harden Linux bwrap venv binds & LGPL-2.1-or-later v0.12+ / CVE-2026-87766 preflight warning, and require deadlock-free pipe draining on output cap.",
+      "predicted_outcome": "Full strict crsi.eval.v1 suite passes (5/5, score=1.000) and updated docs/EXECUTION_THREAT_MODEL.md promotes cleanly.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=improve).",
+      "eval_duration_ms": 41898,
+      "eval_exit_code": 0,
+      "gate": "improve",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 32,
+      "lines_removed": 25,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
