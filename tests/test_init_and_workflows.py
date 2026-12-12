@@ -225,9 +225,9 @@ class TestInitAndWorkflows(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
 
-            # 3. crsi-run snapshot -> edit -> crsi-run evaluate
+            # 3. crsi-run snapshot -> edit -> crsi-run evaluate (legacy eval script requires explicit --legacy-eval)
             subprocess.run(
-                ["crsi-run", "--project-dir", str(proj), "snapshot", "--target", "app.py", "--eval-cmd", "python eval_suite/eval.py"],
+                ["crsi-run", "--project-dir", str(proj), "snapshot", "--target", "app.py", "--eval-cmd", "python eval_suite/eval.py", "--legacy-eval"],
                 capture_output=True,
                 text=True,
                 check=True,

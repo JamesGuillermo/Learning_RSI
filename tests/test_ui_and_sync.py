@@ -212,6 +212,7 @@ class TestUiAndSync(IsolatedCRSITestCase):
                 stack_tags=["supabase"],
                 auto_export=True,
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             self.assertTrue(res["global_lesson_recorded"])
             self.assertTrue(Path(res["sync_export"]["csv_path"]).exists())
@@ -318,6 +319,7 @@ class TestUiAndSync(IsolatedCRSITestCase):
                 eval_cmd,
                 problem_id="UI_STAGE_TEST",
                 rationale="Verify diff capture",
+                legacy_eval=True,
             )
             target.write_text("VALUE = 2\nEXTRA = True\n", encoding="utf-8")
             out = evaluate_and_select(
@@ -345,7 +347,7 @@ class TestUiAndSync(IsolatedCRSITestCase):
             self.assertIn("+VALUE = 2", diff_entry["diff"])
 
             # 3. Abort emits decision/aborted
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             abort_snapshot(proj)
             after_abort = read_events(proj, limit=5)
             self.assertEqual(after_abort[-1]["stage"], "decision")
@@ -368,7 +370,7 @@ class TestUiAndSync(IsolatedCRSITestCase):
             bootstrap_project(proj, project_name="StudioProj", ide="minimal", home_dir=fake_home)
 
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             target.write_text("V = 2\n", encoding="utf-8")
 
             server = create_server(proj, port=0, home_dir=fake_home, probe=False, poll_interval=0.05)
@@ -518,6 +520,16 @@ class TestUiAndSync(IsolatedCRSITestCase):
                     "candidate_score": 1.0,
                     "verdict": "Accepted",
                 },
+            )
+            (proj / "eval_suite" / "eval.py").write_text(
+                "import json\n"
+                "print(json.dumps({"
+                "'schema': 'crsi.eval.v1', 'score': 1.0, 'passed': True, "
+                "'evaluator_type': 'deterministic', 'eval_role': 'dev_signal', "
+                "'checks': [{'name': 'smoke', 'passed': True, 'detail': 'ok'}], "
+                "'blocking_failures': [], 'summary': '1/1 passed'"
+                "}))\n",
+                encoding="utf-8",
             )
             eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
             snapshot_baseline(proj, ["app.py"], eval_cmd)

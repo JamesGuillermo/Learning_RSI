@@ -712,6 +712,7 @@ def create_worktree_session(
     replace: bool = False,
     reuse_verified_head: bool = False,
     controller_dir: str | Path | None = None,
+    legacy_eval: bool = False,
 ) -> dict[str, Any]:
     """Create an isolated detached Git worktree and capture baseline evaluation inside it."""
     root, head_sha = _require_git_project_root(project_dir)
@@ -794,30 +795,21 @@ def create_worktree_session(
 
         baseline_manifest = _capture_manifest(wt_path)
         main_manifest = _capture_manifest(root)
-        fast_baseline = (
-            run_evaluator(clean_fast_cmd, wt_path, timeout=int(fast_timeout))
-            if clean_fast_cmd
-            else None
-        )
+        fast_baseline = run_evaluator(clean_fast_cmd, wt_path, timeout=int(fast_timeout), legacy_eval=legacy_eval) if clean_fast_cmd else None
         baseline_reused = False
         baseline_verified_sim_id: str | None = None
         baseline_reuse_fallback: str | None = None
         if reuse_verified_head:
             reused_res, verified_sid, fallback_reason = _try_reuse_verified_head_baseline(
-                root,
-                eval_cmd,
-                fast_baseline,
-                pre_head_verification=pre_head_verification,
+                root, eval_cmd, fast_baseline, pre_head_verification=pre_head_verification
             )
             if reused_res is not None:
-                baseline = reused_res
-                baseline_reused = True
-                baseline_verified_sim_id = verified_sid
+                baseline, baseline_reused, baseline_verified_sim_id = reused_res, True, verified_sid
             else:
                 baseline_reuse_fallback = fallback_reason
-                baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
+                baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval)
         else:
-            baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout)
+            baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval)
 
         state = {
             "created_at": _now_iso(),
@@ -828,6 +820,7 @@ def create_worktree_session(
             "fast_eval_cmd": clean_fast_cmd,
             "timeout": int(timeout),
             "fast_timeout": int(fast_timeout),
+            "legacy_eval": bool(legacy_eval),
             "baseline_score": baseline.score,
             "baseline_summary": baseline.summary,
             "baseline_exit_code": baseline.exit_code,
@@ -1040,6 +1033,7 @@ def evaluate_worktree_session(
     force_promote: bool = False,
     verify_against_head_tests: bool = False,
     controller_dir: str | Path | None = None,
+    legacy_eval: bool | None = None,
 ) -> dict[str, Any]:
     """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
     root = Path(project_dir).resolve()
@@ -1172,24 +1166,18 @@ def evaluate_worktree_session(
                 trusted_paths=trusted_closure,
             )
             eval_cwd = verify_dir
+        eff_legacy = bool(state.get("legacy_eval", False)) if legacy_eval is None else bool(legacy_eval)
         if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
             eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
-            fast_res = run_evaluator(fast_eval_cmd, eval_cwd, timeout=eff_fast_timeout)
-            if _fast_eval_regressed(
-                fast_res,
-                state.get("fast_baseline_score"),
-                state.get("fast_baseline_exit_code"),
-                state.get("fast_baseline_blocking_failures"),
-            ):
-                eval_tier = "fast"
-                short_circuited = True
-                candidate = fast_res
+            fast_res = run_evaluator(fast_eval_cmd, eval_cwd, timeout=eff_fast_timeout, legacy_eval=eff_legacy)
+            if _fast_eval_regressed(fast_res, state.get("fast_baseline_score"), state.get("fast_baseline_exit_code"), state.get("fast_baseline_blocking_failures")):
+                eval_tier, short_circuited, candidate = "fast", True, fast_res
             else:
                 eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-                candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout)
+                candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy)
         else:
             eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-            candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout)
+            candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy)
     finally:
         if verify_dir is not None:
             _rmtree_with_retry(verify_dir, attempts=4)
@@ -1202,7 +1190,7 @@ def evaluate_worktree_session(
             if effective_gate == "no-regress"
             else candidate.score > baseline_score
         )
-        passed_gate = improved and candidate.exit_code == 0 and not candidate.blocking_failures
+        passed_gate = improved and candidate.exit_code == 0 and not candidate.blocking_failures and candidate.passed is not False
 
     verdict = "Accepted" if passed_gate else "Rejected"
     promoted_files: list[str] = []

@@ -58,7 +58,7 @@ class TestMemoryAndStatus(IsolatedCRSITestCase):
             append_entry(ledger, {**base, "problem_id": "STILL_OPEN", "rationale": "Bad idea", "verdict": "Rejected"})
 
             eval_cmd = f'"{sys.executable}" -c "print(1)"'
-            snapshot_baseline(root, ["app.py"], eval_cmd)
+            snapshot_baseline(root, ["app.py"], eval_cmd, legacy_eval=True)
 
             executed: list[str] = []
 
@@ -213,7 +213,7 @@ class TestMemoryAndStatus(IsolatedCRSITestCase):
             )
             eval_cmd = f'"{sys.executable}" eval.py'
 
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("X = 'BAD'\nY = 2\n", encoding="utf-8")
             rej = evaluate_and_select(
                 proj,
@@ -244,7 +244,7 @@ class TestMemoryAndStatus(IsolatedCRSITestCase):
             self.assertIn("auth_guard", lessons[0]["failure_signatures"])
 
             # 3. Accepted cycle records clean metrics and upgraded schema_version 1.2
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("X = 'GOOD'\n", encoding="utf-8")
             acc = evaluate_and_select(
                 proj,
@@ -270,7 +270,7 @@ class TestMemoryAndStatus(IsolatedCRSITestCase):
 
             # 4. Non-zero non-JSON failure extracts sanitized stderr tail as failure_signature
             sample_win = "C:\\" + "Users\\PrivateUser\\repo"
-            r_err = parse_eval_output("", f"Traceback...\nValueError: bad path {sample_win} for bob@example.com\n", 1)
+            r_err = parse_eval_output("", f"Traceback...\nValueError: bad path {sample_win} for bob@example.com\n", 1, legacy_eval=True)
             self.assertEqual(len(r_err.failure_signatures), 1)
             self.assertIn("[USER_HOME]", r_err.failure_signatures[0])
             self.assertIn("[REDACTED_EMAIL]", r_err.failure_signatures[0])
@@ -467,7 +467,7 @@ class TestMemoryAndStatus(IsolatedCRSITestCase):
 
             # Create an active pending snapshot so Warnings has high-priority alert
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
 
             st = build_status(
                 proj,

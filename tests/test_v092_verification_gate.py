@@ -72,7 +72,7 @@ class TestVerificationGateAndFaultInjection(IsolatedCRSITestCase):
             )
             eval_cmd = f'"{sys.executable}" check_calc.py'
 
-            snap = snapshot_baseline(proj, targets=["calc.py"], eval_cmd=eval_cmd)
+            snap = snapshot_baseline(proj, targets=["calc.py"], eval_cmd=eval_cmd, legacy_eval=True)
             self.assertEqual(snap["baseline_score"], 1.0)
 
             # Inject deliberate bug into target while leaving unrelated file untouched

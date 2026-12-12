@@ -65,7 +65,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             slow_cmd = f'"{sys.executable}" slow_check.py'
 
             # 1. Tier 1 failure short-circuits: slow_check.py is NEVER executed & target auto-reverts
-            st = snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd)
+            st = snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd, legacy_eval=True)
             self.assertIn("fast_check.py", st["evaluator_hashes"])
             self.assertIn("slow_check.py", st["evaluator_hashes"])
             self.assertEqual(get_snapshot_status(proj)["fast_eval_cmd"], fast_cmd)
@@ -99,6 +99,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
                 predicted_outcome="Accepted at 1.0",
                 fast_eval_cmd=fast_cmd,
                 global_log=False,
+                legacy_eval=True,
             )
             self.assertEqual(ok["verdict"], "Accepted")
             self.assertEqual(ok["eval_tier"], "full")
@@ -107,7 +108,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             self.assertEqual(app.read_text(encoding="utf-8"), "STATE = 'GOOD'\n")
 
             # 3. Tampering with fast_check.py mid-cycle is blocked by evaluator integrity guard
-            snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd)
+            snapshot_baseline(proj, ["app.py"], slow_cmd, fast_eval_cmd=fast_cmd, legacy_eval=True)
             fast_eval.write_text("import json; print(json.dumps({'score': 1.0}))\n", encoding="utf-8")
             tamper = evaluate_and_select(
                 proj,
@@ -184,12 +185,12 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             eval_cmd = f'"{sys.executable}" count_eval.py'
 
             # 1. First snapshot populates cache (runs=1, miss); abort & re-snapshot hits cache (runs STILL 1!)
-            s1 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            s1 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True, legacy_eval=True)
             self.assertFalse(s1["baseline_cache_hit"])
             self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 1)
             abort_snapshot(proj)
 
-            s2 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            s2 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True, legacy_eval=True)
             self.assertTrue(s2["baseline_cache_hit"])
             self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 1)
 
@@ -208,7 +209,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 2)
 
             # New snapshot on VAL = 2 hits cache (runs STILL 2!), no-op evaluate also hits cache (runs STILL 2!)
-            s3 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True)
+            s3 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=True, legacy_eval=True)
             self.assertTrue(s3["baseline_cache_hit"])
             res2 = evaluate_and_select(
                 proj,
@@ -223,7 +224,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 2)
 
             # 3. Default (use_cache=False) always executes evaluator fresh
-            s4 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=False)
+            s4 = snapshot_baseline(proj, ["app.py"], eval_cmd, use_cache=False, legacy_eval=True)
             self.assertFalse(s4["baseline_cache_hit"])
             self.assertEqual(int(counter_file.read_text(encoding="utf-8")), 3)
             abort_snapshot(proj)
@@ -272,7 +273,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             non_git = root / "NotAGitRepo"
             non_git.mkdir()
             with self.assertRaises(RuntimeError):
-                create_worktree_session(non_git, f'"{sys.executable}" -c "print(1)"')
+                create_worktree_session(non_git, f'"{sys.executable}" -c "print(1)"', legacy_eval=True)
 
             # 2. Initialize real temp Git repo with an initial commit
             repo = root / "WorktreeRepo"
@@ -302,7 +303,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             eval_cmd = f'"{sys.executable}" eval.py'
 
             # 2a. Rejected multi-file edit inside worktree leaves main untouched
-            s_rej = create_worktree_session(repo, eval_cmd)
+            s_rej = create_worktree_session(repo, eval_cmd, legacy_eval=True)
             wt_rej = Path(s_rej["worktree_path"])
             self.assertTrue(get_worktree_status(repo)["active"])
             (wt_rej / "a.py").write_text("VAL = 'BAD'\n", encoding="utf-8")
@@ -322,7 +323,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             self.assertEqual((repo / "a.py").read_text(encoding="utf-8"), "VAL = 1\n")
 
             # 2b. Accepted multi-file edit promotes BOTH modified and new files back to main
-            s_ok = create_worktree_session(repo, eval_cmd)
+            s_ok = create_worktree_session(repo, eval_cmd, legacy_eval=True)
             wt_ok = Path(s_ok["worktree_path"])
             (wt_ok / "a.py").write_text("VAL = 2\n", encoding="utf-8")
             (wt_ok / "helper.py").write_text("def help_fn(): return 42\n", encoding="utf-8")
@@ -343,7 +344,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
             self.assertEqual(ok["sim_entry"]["files_changed"], 2)
 
             # 2c. Conflict detection refuses to overwrite concurrent main-tree edit + abort cleans up
-            s_conf = create_worktree_session(repo, eval_cmd)
+            s_conf = create_worktree_session(repo, eval_cmd, legacy_eval=True)
             wt_conf = Path(s_conf["worktree_path"])
             (wt_conf / "a.py").write_text("VAL = 2\n# wt edit\n", encoding="utf-8")
             (repo / "a.py").write_text("VAL = 2\n# concurrent main edit\n", encoding="utf-8")
@@ -724,6 +725,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
                         "worktree",
                         "start",
                         "--reuse-verified-head",
+                        "--legacy-eval",
                     ]
                 )
             self.assertEqual(rc, 0)
@@ -760,6 +762,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
                 other_cmd,
                 reuse_verified_head=True,
                 controller_dir=ctrl_dir,
+                legacy_eval=True,
             )
             self.assertFalse(st_mismatch["baseline_reused_verified_head"])
             self.assertEqual(st_mismatch["baseline_reuse_fallback_reason"], "eval_cmd_mismatch")
@@ -773,6 +776,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
                 fast_eval_cmd=bad_fast,
                 reuse_verified_head=True,
                 controller_dir=ctrl_dir,
+                legacy_eval=True,
             )
             self.assertFalse(st_fast_fail["baseline_reused_verified_head"])
             self.assertEqual(st_fast_fail["baseline_reuse_fallback_reason"], "fast_preflight_failed")
@@ -787,6 +791,7 @@ class TestWorktreeAndCache(IsolatedCRSITestCase):
                 fast_eval_cmd=fast_cmd,
                 reuse_verified_head=True,
                 controller_dir=ctrl_dir,
+                legacy_eval=True,
             )
             self.assertFalse(st_dirty["baseline_reused_verified_head"])
             self.assertEqual(st_dirty["baseline_reuse_fallback_reason"], "dirty_working_tree")

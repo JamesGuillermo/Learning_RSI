@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T14:42:40+08:00",
+  "updated_at": "2026-12-12T15:08:26+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -3992,6 +3992,80 @@
       "files_changed": 4,
       "lines_added": 486,
       "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0118",
+      "timestamp": "2026-12-12T15:03:40+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN1_PHASE1_2_FAIL_CLOSED_PARSER",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 1 Phase 1.2: Implement Fail-Closed Parser Validation",
+      "target": "crsi_kit/eval_contract.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, examples/readiness_sim/run_readiness_sim.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/test_core_safety.py, tests/test_evaluator_contract.py, tests/test_init_and_workflows.py, tests/test_memory_and_status.py",
+      "change_category": "mixed",
+      "rationale": "Implement strict crsi.eval.v1 fail-closed parser in crsi_kit/eval_contract.py, wire explicit --legacy-eval opt-in with deprecation warning across loop_runner, loop_cli, and git_isolation, wire tests/test_evaluator_contract.py directly to parse_eval_output, and route existing legacy test fixtures via explicit legacy_eval=True without weakening assertions",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (py_compile, module_size_ratchet, privacy_hygiene, unit_tests, readiness_sim) with strict fail-closed parsing active by default",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.8,
+      "score_delta": -0.2,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 36367,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 16,
+      "lines_added": 812,
+      "lines_removed": 535,
+      "failure_signatures": [
+        "unit_tests: 2/40 module(s) failed (35.0s): test_risk_ml_and_harness.py: exit=1 (8.3s): Ran 8 tests in 8.057s |  | FAILE…"
+      ],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0119",
+      "timestamp": "2026-12-12T15:08:26+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN1_PHASE1_2_FAIL_CLOSED_PARSER",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 1 Phase 1.2: Implement Fail-Closed Parser Validation",
+      "target": "crsi_kit/eval_contract.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, examples/readiness_sim/run_readiness_sim.py, examples/sim_ab_benchmark/run_ab_benchmark.py, tests/test_core_safety.py, tests/test_evaluator_contract.py, tests/test_init_and_workflows.py, tests/test_memory_and_status.py",
+      "change_category": "mixed",
+      "rationale": "Fix test_risk_ml_and_harness quoting and test_worktree_and_cache --legacy-eval CLI flag so all 40/40 unit test modules and 65/65 readiness_sim checks pass with strict crsi.eval.v1 default parser",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) and changes promote cleanly",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 16 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 37871,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 16,
+      "lines_added": 812,
+      "lines_removed": 535,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

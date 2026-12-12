@@ -43,6 +43,11 @@ def _build_cli() -> argparse.ArgumentParser:
     p_snap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="Evaluator timeout in seconds")
     p_snap.add_argument("--problem-id", default=None, help="Optional problem_id for pre-edit SIM duplicate check")
     p_snap.add_argument("--rationale", default=None, help="Optional rationale for pre-edit SIM duplicate check")
+    p_snap.add_argument(
+        "--legacy-eval",
+        action="store_true",
+        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
+    )
 
     p_eval = sub.add_parser("evaluate", help="Evaluate edited targets, accept/revert, and log to SIM")
     p_eval.add_argument("--problem-id", required=True)
@@ -80,6 +85,12 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="When rejected, automatically remove newly created regular files outside --target",
     )
+    p_eval.add_argument(
+        "--legacy-eval",
+        action="store_true",
+        default=None,
+        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
+    )
 
     sub.add_parser("status", help="Show active snapshot status")
     p_abort = sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
@@ -110,6 +121,11 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip redundant full baseline eval when clean HEAD matches the latest Accepted full-verified SIM commit",
     )
+    p_wt_start.add_argument(
+        "--legacy-eval",
+        action="store_true",
+        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
+    )
 
     wt_sub.add_parser("status", help="Show active Git worktree session status")
     p_wt_abort = wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
@@ -139,6 +155,12 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="Run verification against an immutable HEAD copy of eval_suite/ and tests/ overlaid onto candidate code",
     )
+    p_wt_eval.add_argument(
+        "--legacy-eval",
+        action="store_true",
+        default=None,
+        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
+    )
 
     p_base = sub.add_parser("baseline", help="Run evaluator only and log a Baseline entry")
     p_base.add_argument("--target", required=True, help="Target file label")
@@ -147,6 +169,11 @@ def _build_cli() -> argparse.ArgumentParser:
     p_base.add_argument("--model", required=True)
     p_base.add_argument("--context", default="Initial baseline")
     p_base.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="Evaluator timeout in seconds")
+    p_base.add_argument(
+        "--legacy-eval",
+        action="store_true",
+        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
+    )
     return parser
 
 
@@ -181,6 +208,7 @@ def main(argv: list[str] | None = None) -> int:
             use_cache=args.cache_eval,
             cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
             controller_dir=ctrl_dir,
+            legacy_eval=args.legacy_eval,
         )
         # Omit large manifest map from stdout for readability
         printable = {k: v for k, v in state.items() if k != "manifest"}
@@ -209,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
             cleanup_unexpected_created=args.cleanup_unexpected_created,
             cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
             controller_dir=ctrl_dir,
+            legacy_eval=args.legacy_eval,
         )
         print(json.dumps(result, indent=2))
         return 0
@@ -245,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
                 replace=args.replace,
                 reuse_verified_head=args.reuse_verified_head,
                 controller_dir=ctrl_dir,
+                legacy_eval=args.legacy_eval,
             )
             printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
             print(json.dumps(printable, indent=2))
@@ -274,13 +304,14 @@ def main(argv: list[str] | None = None) -> int:
                 force_promote=args.force_promote,
                 verify_against_head_tests=args.verify_against_head_tests,
                 controller_dir=ctrl_dir,
+                legacy_eval=args.legacy_eval,
             )
             print(json.dumps(res, indent=2))
             return 0
 
     if args.command == "baseline":
         init_ledger(root)
-        res = run_evaluator(args.eval_cmd, root, timeout=args.timeout)
+        res = run_evaluator(args.eval_cmd, root, timeout=args.timeout, legacy_eval=args.legacy_eval)
         entry = append_entry(
             root / "sim_ledger.json",
             {

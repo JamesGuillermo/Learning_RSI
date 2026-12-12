@@ -399,7 +399,7 @@ def _setup_task_dir(base: Path, task: BenchmarkTask) -> tuple[Path, str, str | N
 def _run_no_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
     repo, eval_cmd, _fast_cmd = _setup_task_dir(root / "no_sim", task)
     target = repo / task.target_rel
-    baseline_score = run_evaluator(eval_cmd, repo).score
+    baseline_score = run_evaluator(eval_cmd, repo, legacy_eval=True).score
     full_eval_calls = 1
 
     seen_failed_labels: set[str] = set()
@@ -421,7 +421,7 @@ def _run_no_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
 
             # Stateless arm edits directly on disk without snapshot/auto-revert or blocking-failure gate
             target.write_text(prop.content, encoding="utf-8")
-            res = run_evaluator(eval_cmd, repo)
+            res = run_evaluator(eval_cmd, repo, legacy_eval=True)
             full_eval_calls += 1
             passed = res.score >= 1.0 and res.exit_code == 0 and not res.blocking_failures
             if passed:
@@ -430,7 +430,7 @@ def _run_no_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
             seen_failed_labels.add(prop.label)
 
     # Verify actual file state left on disk at end of benchmark
-    final_res = run_evaluator(eval_cmd, repo)
+    final_res = run_evaluator(eval_cmd, repo, legacy_eval=True)
     final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
     unreverted = 0 if final_ok else (1 if (final_res.score < baseline_score or bool(final_res.blocking_failures)) else 0)
     return {
@@ -485,7 +485,7 @@ def _run_crsi_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
     ctrl_dir = root / "_ctrl" / task.problem_id
     ledger = init_ledger(repo, project_name=task.problem_id, stacks=list(task.stack_tags))
     target = repo / task.target_rel
-    baseline_score = run_evaluator(eval_cmd, repo).score
+    baseline_score = run_evaluator(eval_cmd, repo, legacy_eval=True).score
     full_eval_calls = 1
     fast_short_circuits = 0
     duplicates_blocked = 0
@@ -525,6 +525,7 @@ def _run_crsi_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
                 problem_id=task.problem_id,
                 rationale=prop.rationale,
                 controller_dir=ctrl_dir,
+                legacy_eval=True,
             )
             if not snap.get("baseline_cache_hit"):
                 full_eval_calls += 1
@@ -549,7 +550,7 @@ def _run_crsi_sim_task(task: BenchmarkTask, root: Path) -> dict[str, Any]:
                 break
             seen_failed_labels.add(prop.label)
 
-    final_res = run_evaluator(eval_cmd, repo)
+    final_res = run_evaluator(eval_cmd, repo, legacy_eval=True)
     final_ok = final_res.score >= 1.0 and final_res.exit_code == 0 and not final_res.blocking_failures
     unreverted = 0 if final_ok else (1 if (final_res.score < baseline_score or bool(final_res.blocking_failures)) else 0)
     return {

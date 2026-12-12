@@ -301,8 +301,17 @@ class TestRiskMlAndHarness(IsolatedCRSITestCase):
             self.assertEqual(after.count(f"**[{e_acc['id']} "), 1)
             self.assertIn(f"**[{e_rej['id']} ", after)
 
-            # 3. Harness evaluator passes healthy harness + optional executor hook
-            ok_rep = evaluate_harness(proj, executor_cmd=f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"')
+            # 3. Harness evaluator passes healthy harness + optional executor hook (strict crsi.eval.v1)
+            ok_rep = evaluate_harness(
+                proj,
+                executor_cmd=(
+                    f'"{sys.executable}" -c "import json; print(json.dumps('
+                    "{'schema': 'crsi.eval.v1', 'score': 1.0, 'passed': True, "
+                    "'evaluator_type': 'deterministic', 'eval_role': 'dev_signal', "
+                    "'checks': [{'name': 'smoke', 'passed': True, 'detail': 'ok'}], "
+                    "'blocking_failures': [], 'summary': '1/1 passed'}))\""
+                ),
+            )
             self.assertEqual(ok_rep["score"], 1.0)
             self.assertEqual(ok_rep["blocking_failures"], [])
 

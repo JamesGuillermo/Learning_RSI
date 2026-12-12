@@ -206,6 +206,7 @@ def run_simulation() -> dict[str, object]:
                 stack_tags=["supabase", "typescript"],
                 auto_export=True,
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             timings_s["full_cycle"] = time.perf_counter() - t1
             assert ok_cycle["verdict"] == "Accepted" and ok_cycle["gate"] == "no-regress", ok_cycle
@@ -225,6 +226,7 @@ def run_simulation() -> dict[str, object]:
                 predicted_outcome="Expect rejection",
                 stack_tags=["typescript"],
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             assert bad_cycle["verdict"] == "Rejected" and bad_cycle["reverted"] is True, bad_cycle
             assert FAKE_SECRET_KEY not in (web_repo / "src" / "app.ts").read_text(encoding="utf-8")
@@ -257,6 +259,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Flip plus to minus",
                 predicted_outcome="Should fail unittest",
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             assert rej["verdict"] == "Rejected" and rej["reverted"] is True
             assert "a + b" in (py_repo / "calc.py").read_text(encoding="utf-8")
@@ -274,6 +277,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Add multiply helper",
                 predicted_outcome="Unittest passes",
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             assert acc["verdict"] == "Accepted"
             return "same-second .pyc regression caught + valid edit accepted"
@@ -300,6 +304,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Broken syntax edit",
                 predicted_outcome="Rejected by node --check",
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             assert bad["verdict"] == "Rejected" and bad["reverted"] is True
             good = run_cycle(
@@ -314,6 +319,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Add bye helper",
                 predicted_outcome="Passes node --check",
                 home_dir=fake_home,
+                legacy_eval=True,
             )
             assert good["verdict"] == "Accepted"
             return "broken Code.gs auto-reverted + valid edit accepted"
@@ -332,7 +338,7 @@ def run_simulation() -> dict[str, object]:
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
 
             # Model A starts a cycle and leaves mid-edit
-            snapshot_baseline(h_repo, ["app.py"], eval_cmd)
+            snapshot_baseline(h_repo, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("STATE = 'half_edited'\n", encoding="utf-8")
 
             # Model B opens a fresh window and checks crsi-status
@@ -344,7 +350,7 @@ def run_simulation() -> dict[str, object]:
             # Model B is blocked from accidentally overwriting the snapshot
             blocked = False
             try:
-                snapshot_baseline(h_repo, ["app.py"], eval_cmd)
+                snapshot_baseline(h_repo, ["app.py"], eval_cmd, legacy_eval=True)
             except RuntimeError:
                 blocked = True
             assert blocked, "second snapshot was not blocked"
@@ -456,7 +462,7 @@ def run_simulation() -> dict[str, object]:
 
             idx_repo = root / "MemoryScale100"
             (idx_repo / "app.py").write_text("X = 1\n", encoding="utf-8")
-            snapshot_baseline(idx_repo, ["app.py"], f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"')
+            snapshot_baseline(idx_repo, ["app.py"], f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"', legacy_eval=True)
             st = build_status(
                 idx_repo,
                 home_dir=fake_home,
@@ -504,6 +510,7 @@ def run_simulation() -> dict[str, object]:
                     f'"{sys.executable}" -c "print(1)"',
                     problem_id="AUTH",
                     rationale="Add retry",
+                    legacy_eval=True,
                 )
             except RuntimeError:
                 blocked_pre = True
@@ -517,7 +524,7 @@ def run_simulation() -> dict[str, object]:
             u_repo.mkdir()
             (u_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            snapshot_baseline(u_repo, ["a.py"], eval_cmd)
+            snapshot_baseline(u_repo, ["a.py"], eval_cmd, legacy_eval=True)
             (u_repo / "surprise.py").write_text("S = 2\n", encoding="utf-8")
             out = evaluate_and_select(
                 u_repo,
@@ -539,7 +546,7 @@ def run_simulation() -> dict[str, object]:
             (t_repo / "a.py").write_text("A = 1\n", encoding="utf-8")
             slow_cmd = f'"{sys.executable}" -c "import time; time.sleep(5)"'
             t0 = time.perf_counter()
-            res = run_evaluator(slow_cmd, t_repo, timeout=1)
+            res = run_evaluator(slow_cmd, t_repo, timeout=1, legacy_eval=True)
             elapsed = time.perf_counter() - t0
             assert res.exit_code == 124 and res.score == 0.0 and "timed out" in res.summary.lower()
             assert elapsed < 3.0, f"child process not terminated promptly ({elapsed:.2f}s)"
@@ -562,6 +569,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Keep tie under auto",
                 predicted_outcome="Accepted",
                 global_log=False,
+                legacy_eval=True,
             )
             assert auto_res["verdict"] == "Accepted" and auto_res["gate"] == "no-regress"
             strict_res = run_cycle(
@@ -575,6 +583,7 @@ def run_simulation() -> dict[str, object]:
                 predicted_outcome="Rejected",
                 gate="improve",
                 global_log=False,
+                legacy_eval=True,
             )
             assert strict_res["verdict"] == "Rejected" and strict_res["reverted"] is True
             assert (g_repo / "a.py").read_text(encoding="utf-8") == "A = 2\n"
@@ -583,8 +592,8 @@ def run_simulation() -> dict[str, object]:
         _record(outcomes, "Edge Cases", "CI=true injection & strict vs auto gate", check_edge_ci_and_strict_gate)
 
         def check_edge_non_json_fallback() -> str:
-            ok = parse_eval_output("Build succeeded!\nAll 12 tests passed\n", "", 0)
-            fail = parse_eval_output("Error: assertion failed\n", "traceback", 1)
+            ok = parse_eval_output("Build succeeded!\nAll 12 tests passed\n", "", 0, legacy_eval=True)
+            fail = parse_eval_output("Error: assertion failed\n", "traceback", 1, legacy_eval=True)
             assert ok.score == 1.0 and fail.score == 0.0
             return "plain-text exit 0 -> 1.0, exit 1 -> 0.0"
 
@@ -606,6 +615,7 @@ def run_simulation() -> dict[str, object]:
                 rationale="Compare option A | option B",
                 predicted_outcome="Escaped table row",
                 global_log=False,
+                legacy_eval=True,
             )
             assert res["verdict"] == "Accepted"
             md = (s_repo / "SIM_LEDGER.md").read_text(encoding="utf-8")
@@ -666,11 +676,11 @@ def run_simulation() -> dict[str, object]:
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 0.5}}))"'
             blocked_traversal = False
             try:
-                snapshot_baseline(sec_repo, ["../outside_guard.txt"], eval_cmd)
+                snapshot_baseline(sec_repo, ["../outside_guard.txt"], eval_cmd, legacy_eval=True)
             except ValueError:
                 blocked_traversal = True
             assert blocked_traversal, "expected ValueError on ../ traversal"
-            st = snapshot_baseline(sec_repo, ["app.py"], eval_cmd)
+            st = snapshot_baseline(sec_repo, ["app.py"], eval_cmd, legacy_eval=True)
             tampered = dict(st)
             tampered["backups"] = {"../outside_guard.txt": st["backups"]["app.py"]}
             (sec_repo / ".crsi_state.json").write_text(json.dumps(tampered), encoding="utf-8")
@@ -693,7 +703,7 @@ def run_simulation() -> dict[str, object]:
             ev = t_repo / "eval_suite" / "eval.py"
             ev.write_text("import json; print(json.dumps({'score': 0.5}))\n", encoding="utf-8")
             eval_cmd = f'"{sys.executable}" eval_suite/eval.py'
-            snapshot_baseline(t_repo, ["app.py"], eval_cmd)
+            snapshot_baseline(t_repo, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("OK = 99\n", encoding="utf-8")
             marker = t_repo / "ran.marker"
             ev.write_text(
@@ -732,7 +742,7 @@ def run_simulation() -> dict[str, object]:
                 encoding="utf-8",
             )
             eval_cmd = f'"{sys.executable}" eval.py'
-            snapshot_baseline(b_repo, ["app.py"], eval_cmd)
+            snapshot_baseline(b_repo, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("CLEAN = False # LEAK\n", encoding="utf-8")
             res = evaluate_and_select(
                 b_repo,
@@ -781,6 +791,7 @@ def run_simulation() -> dict[str, object]:
                 predicted_outcome="Short-circuited",
                 fast_eval_cmd=f_cmd,
                 global_log=False,
+                legacy_eval=True,
             )
             assert res_short["verdict"] == "Rejected" and res_short["short_circuited"] and not marker.exists()
             res_ok = run_cycle(
@@ -794,6 +805,7 @@ def run_simulation() -> dict[str, object]:
                 predicted_outcome="Accepted",
                 fast_eval_cmd=f_cmd,
                 global_log=False,
+                legacy_eval=True,
             )
             assert res_ok["verdict"] == "Accepted" and marker.exists()
             return "Tier 1 fail skipped Tier 2 + auto-reverted; Tier 1 pass ran Tier 2"
@@ -816,10 +828,10 @@ def run_simulation() -> dict[str, object]:
                 encoding="utf-8",
             )
             ev_cmd = f'"{sys.executable}" ev.py'
-            s1 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True)
+            s1 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True, legacy_eval=True)
             assert not s1["baseline_cache_hit"] and cnt_file.read_text() == "1"
             abort_snapshot(c_repo)
-            s2 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True)
+            s2 = snapshot_baseline(c_repo, ["app.py"], ev_cmd, use_cache=True, legacy_eval=True)
             assert s2["baseline_cache_hit"] and cnt_file.read_text() == "1"
             app.write_text("N = 2\n", encoding="utf-8")
             r = evaluate_and_select(
@@ -860,7 +872,7 @@ def run_simulation() -> dict[str, object]:
                 subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
             ev_cmd = f'"{sys.executable}" ev.py'
 
-            s_bad = create_worktree_session(wt_repo, ev_cmd)
+            s_bad = create_worktree_session(wt_repo, ev_cmd, legacy_eval=True)
             wt_bad = Path(s_bad["worktree_path"])
             (wt_bad / "a.py").write_text("V = 'BAD'\n", encoding="utf-8")
             (wt_bad / "junk.py").write_text("J = 1\n", encoding="utf-8")
@@ -869,7 +881,7 @@ def run_simulation() -> dict[str, object]:
             )
             assert r_bad["verdict"] == "Rejected" and not wt_bad.exists() and not (wt_repo / "junk.py").exists()
 
-            s_ok = create_worktree_session(wt_repo, ev_cmd)
+            s_ok = create_worktree_session(wt_repo, ev_cmd, legacy_eval=True)
             wt_ok = Path(s_ok["worktree_path"])
             (wt_ok / "a.py").write_text("V = 2\n", encoding="utf-8")
             (wt_ok / "b.py").write_text("B = 2\n", encoding="utf-8")
@@ -1252,7 +1264,7 @@ def run_simulation() -> dict[str, object]:
             ev_script = ev_repo / "eval_suite" / "eval.py"
             ev_script.write_text("import json; print(json.dumps({'score': 0.5, 'summary': 'base'}))\n", encoding="utf-8")
             cmd = f'"{sys.executable}" eval_suite/eval.py'
-            snapshot_baseline(ev_repo, ["eval_suite/eval.py"], cmd)
+            snapshot_baseline(ev_repo, ["eval_suite/eval.py"], cmd, legacy_eval=True)
             ev_script.write_text("import json; print(json.dumps({'score': 1.0, 'summary': 'faked'}))\n", encoding="utf-8")
             blocked = evaluate_and_select(
                 ev_repo,
@@ -1286,7 +1298,7 @@ def run_simulation() -> dict[str, object]:
             ):
                 subprocess.run(gcmd, cwd=wt_repo, check=True, capture_output=True)
             cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            st = create_worktree_session(wt_repo, cmd)
+            st = create_worktree_session(wt_repo, cmd, legacy_eval=True)
             wt_dir = Path(st["worktree_path"])
             (wt_dir / "shared.py").write_text("FROM_WT = True\n", encoding="utf-8")
             (wt_repo / "shared.py").write_text("FROM_MAIN = True\n", encoding="utf-8")
@@ -1426,7 +1438,7 @@ def run_simulation() -> dict[str, object]:
             tf = t_repo / "tests" / "test_calc.py"
             tf.write_text("import unittest\nfrom calc import ok\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertEqual(ok(), 1)\n", encoding="utf-8")
             cmd = f'"{sys.executable}" -m unittest discover -s tests'
-            snapshot_baseline(t_repo, ["calc.py"], cmd)
+            snapshot_baseline(t_repo, ["calc.py"], cmd, legacy_eval=True)
             (t_repo / "calc.py").write_text("def ok(): return 0\n", encoding="utf-8")
             tf.write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n", encoding="utf-8")
             res = evaluate_and_select(
@@ -1495,7 +1507,7 @@ def run_simulation() -> dict[str, object]:
             )
             hashes = _capture_evaluator_hashes(d_repo, f'"{sys.executable}" eval_suite/eval.py')
             assert "scripts/helper.py" in hashes
-            st = snapshot_baseline(d_repo, ["app.py"], use_cache=True)
+            st = snapshot_baseline(d_repo, ["app.py"], use_cache=True, legacy_eval=True)
             assert st["use_cache"] is False and "eval_suite/eval.py" in st["eval_cmd"]
             abort_snapshot(d_repo)
             return "imported helper fingerprinted + [tool.crsi] default eval & cache_eval=false honored"
@@ -1548,7 +1560,7 @@ def run_simulation() -> dict[str, object]:
                 encoding="utf-8",
             )
             cmd = f'"{sys.executable}" eval_suite/eval.py'
-            snapshot_baseline(r_repo, ["app.py"], cmd)
+            snapshot_baseline(r_repo, ["app.py"], cmd, legacy_eval=True)
             (r_repo / "scripts" / "helper_b.py").write_text("def score(): return 1.0\n", encoding="utf-8")
             res = evaluate_and_select(
                 r_repo,
@@ -1580,7 +1592,7 @@ def run_simulation() -> dict[str, object]:
             ):
                 subprocess.run(gcmd, cwd=h_repo, check=True, capture_output=True)
             cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            st = create_worktree_session(h_repo, cmd)
+            st = create_worktree_session(h_repo, cmd, legacy_eval=True)
             wt_dir = Path(st["worktree_path"])
             (wt_dir / "app.py").write_text("X = 2\n", encoding="utf-8")
             failed_closed = False
@@ -1615,7 +1627,7 @@ def run_simulation() -> dict[str, object]:
                 "import json\nprint(json.dumps({'score': 0.5}))\n", encoding="utf-8"
             )
             cmd = f'"{sys.executable}" eval_suite/eval.py'
-            st = snapshot_baseline(s_repo, ["app.py"], cmd, controller_dir=c_dir)
+            st = snapshot_baseline(s_repo, ["app.py"], cmd, controller_dir=c_dir, legacy_eval=True)
             app.write_text("SAFE = 0\n", encoding="utf-8")
             forged = dict(st)
             forged["evaluator_hashes"] = {}
@@ -1663,7 +1675,7 @@ def run_simulation() -> dict[str, object]:
             ):
                 subprocess.run(gcmd, cwd=w_repo, check=True, capture_output=True)
             cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
-            st = create_worktree_session(w_repo, cmd, controller_dir=c_dir)
+            st = create_worktree_session(w_repo, cmd, controller_dir=c_dir, legacy_eval=True)
             wt_dir = Path(st["worktree_path"])
             marker = wt_dir / WORKTREE_OWNER_FILENAME
             saved = marker.read_text(encoding="utf-8")
@@ -1729,7 +1741,7 @@ def run_simulation() -> dict[str, object]:
             mut_cmd = f'"{sys.executable}" eval_suite/mut_eval.py'
             caught = False
             try:
-                snapshot_baseline(proj, ["app.py"], mut_cmd, controller_dir=c_dir)
+                snapshot_baseline(proj, ["app.py"], mut_cmd, controller_dir=c_dir, legacy_eval=True)
             except RuntimeError:
                 caught = True
             assert caught, "expected RuntimeError when baseline eval mutates target"
@@ -1752,7 +1764,7 @@ def run_simulation() -> dict[str, object]:
                 "import json\nprint(json.dumps({'score': 0.5}))\n", encoding="utf-8"
             )
             cmd = f'"{sys.executable}" eval_suite/eval.py'
-            snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir)
+            snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir, legacy_eval=True)
             # Simulate mid-cycle edit + workspace state/backup wipe
             app.write_text("ORIG = 'dirty'\n", encoding="utf-8")
             (proj / ".crsi_state.json").unlink(missing_ok=True)
@@ -1886,7 +1898,7 @@ def run_simulation() -> dict[str, object]:
                 encoding="utf-8",
             )
             cmd = f'"{sys.executable}" eval_suite/eval.py'
-            st = snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir)
+            st = snapshot_baseline(proj, ["app.py"], cmd, controller_dir=c_dir, legacy_eval=True)
             assert marker.read_text(encoding="utf-8") == "YES", "snapshot_initializing.json must exist during baseline eval"
             assert st["baseline_score"] == 0.8
             assert has_active_controller_session(proj, "snapshot", controller_dir=c_dir)

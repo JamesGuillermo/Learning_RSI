@@ -53,7 +53,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
             mut_cmd = f'"{sys.executable}" eval_suite/mutate_eval.py'
 
             with self.assertRaises(RuntimeError):
-                snapshot_baseline(proj, ["app.py"], mut_cmd, controller_dir=ctrl)
+                snapshot_baseline(proj, ["app.py"], mut_cmd, controller_dir=ctrl, legacy_eval=True)
 
             self.assertEqual(app.read_text(encoding="utf-8"), original_text)
             self.assertEqual(_sha256(app), original_hash)
@@ -80,6 +80,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                     clean_full_cmd,
                     fast_eval_cmd=mut_cmd,
                     controller_dir=ctrl,
+                    legacy_eval=True,
                 )
 
             self.assertFalse(full_marker.exists(), "Full evaluator must not run after fast baseline mutates a target")
@@ -99,7 +100,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
             del_cmd = f'"{sys.executable}" eval_suite/delete_eval.py'
 
             with self.assertRaises(RuntimeError):
-                snapshot_baseline(proj, ["app.py"], del_cmd, controller_dir=ctrl)
+                snapshot_baseline(proj, ["app.py"], del_cmd, controller_dir=ctrl, legacy_eval=True)
 
             self.assertTrue(app.is_file())
             self.assertEqual(_sha256(app), original_hash)
@@ -114,11 +115,11 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
             safe_cmd = f'"{sys.executable}" eval_suite/safe_eval.py'
-            snapshot_baseline(proj, ["app.py"], safe_cmd, controller_dir=ctrl)
+            snapshot_baseline(proj, ["app.py"], safe_cmd, controller_dir=ctrl, legacy_eval=True)
             self.assertTrue(get_snapshot_status(proj, controller_dir=ctrl)["controller_verified"])
 
             with self.assertRaises(RuntimeError):
-                snapshot_baseline(proj, ["app.py"], mut_cmd, replace=True, controller_dir=ctrl)
+                snapshot_baseline(proj, ["app.py"], mut_cmd, replace=True, controller_dir=ctrl, legacy_eval=True)
 
             self.assertEqual(_sha256(app), original_hash)
             st_after = get_snapshot_status(proj, controller_dir=ctrl)
@@ -149,7 +150,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
             with self.assertRaises(RuntimeError):
-                snapshot_baseline(proj, ["app.py"], f'"{sys.executable}" eval_suite/err_mut.py', controller_dir=ctrl)
+                snapshot_baseline(proj, ["app.py"], f'"{sys.executable}" eval_suite/err_mut.py', controller_dir=ctrl, legacy_eval=True)
 
             self.assertEqual(_sha256(app), original_hash)
             self.assertFalse((proj / STATE_FILENAME).exists())
@@ -163,7 +164,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
 
             with patch("crsi_kit.loop_runner.run_evaluator", side_effect=_interrupting_eval):
                 with self.assertRaises(KeyboardInterrupt):
-                    snapshot_baseline(proj, ["app.py"], f'"{sys.executable}" -c "pass"', controller_dir=ctrl)
+                    snapshot_baseline(proj, ["app.py"], f'"{sys.executable}" -c "pass"', controller_dir=ctrl, legacy_eval=True)
 
             self.assertEqual(_sha256(app), original_hash)
             self.assertFalse((proj / STATE_FILENAME).exists())
@@ -180,7 +181,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
             tdd_cmd = f'"{sys.executable}" eval_suite/tdd_eval.py'
-            st = snapshot_baseline(proj, ["app.py"], tdd_cmd, controller_dir=ctrl)
+            st = snapshot_baseline(proj, ["app.py"], tdd_cmd, controller_dir=ctrl, legacy_eval=True)
             self.assertEqual(st["baseline_exit_code"], 1)
             self.assertEqual(st["baseline_score"], 0.0)
             self.assertEqual(_sha256(app), original_hash)
@@ -225,6 +226,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                     f'"{sys.executable}" eval_suite/hang_mut.py',
                     timeout=1,
                     controller_dir=ctrl,
+                    legacy_eval=True,
                 )
 
             self.assertEqual(_sha256(app), original_hash)
@@ -242,6 +244,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                     f'"{sys.executable}" eval_suite/hang_clean.py',
                     timeout=1,
                     controller_dir=ctrl,
+                    legacy_eval=True,
                 )
             self.assertEqual(_sha256(app), original_hash)
             self.assertFalse((proj / STATE_FILENAME).exists())
@@ -265,6 +268,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
                     fast_eval_cmd=f'"{sys.executable}" eval_suite/hang_clean.py',
                     fast_timeout=1,
                     controller_dir=ctrl,
+                    legacy_eval=True,
                 )
             self.assertFalse(full_marker.exists())
             self.assertFalse((proj / STATE_FILENAME).exists())
@@ -294,7 +298,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
             ev_cmd = f'"{sys.executable}" eval_suite/eval.py'
 
             # Test D: Normal baseline
-            state = snapshot_baseline(proj, ["app.py"], ev_cmd, controller_dir=ctrl)
+            state = snapshot_baseline(proj, ["app.py"], ev_cmd, controller_dir=ctrl, legacy_eval=True)
             self.assertEqual(state["baseline_score"], 0.6)
             self.assertEqual(state["baseline_exit_code"], 0)
             st = get_snapshot_status(proj, controller_dir=ctrl)
@@ -323,7 +327,7 @@ class TestV085Phase1SnapshotOrdering(IsolatedCRSITestCase):
             self.assertFalse(has_active_controller_session(proj, "snapshot", controller_dir=ctrl))
 
             # Follow-up normal accepted cycle still works cleanly
-            snapshot_baseline(proj, ["app.py"], ev_cmd, controller_dir=ctrl)
+            snapshot_baseline(proj, ["app.py"], ev_cmd, controller_dir=ctrl, legacy_eval=True)
             app.write_text("SCORE = 'IMPROVED'\n", encoding="utf-8")
             res_acc = evaluate_and_select(
                 proj,

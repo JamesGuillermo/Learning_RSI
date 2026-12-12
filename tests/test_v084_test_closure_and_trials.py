@@ -95,7 +95,7 @@ class TestV084TestClosureAndTrials(IsolatedCRSITestCase):
             self.assertNotIn("app.py", prot)
 
             # 1. Snapshot cycle: mutating 2nd-hop helper or static fixture is blocked as test_tampered!
-            snapshot_baseline(repo, ["app.py"], u_cmd, controller_dir=ctrl)
+            snapshot_baseline(repo, ["app.py"], u_cmd, controller_dir=ctrl, legacy_eval=True)
             (repo / "scripts" / "sub_oracle.py").write_text("def load_expected(): return 0\n", encoding="utf-8")
             res_blocked = evaluate_and_select(
                 repo,
@@ -118,7 +118,7 @@ class TestV084TestClosureAndTrials(IsolatedCRSITestCase):
             )
 
             # 2. Worktree cycle: editing app.py + adding a BRAND NEW TDD test file succeeds WITHOUT --allow-eval-change (SIM-0045 invariant)!
-            st_tdd = create_worktree_session(repo, u_cmd, controller_dir=ctrl)
+            st_tdd = create_worktree_session(repo, u_cmd, controller_dir=ctrl, legacy_eval=True)
             wt_tdd = Path(st_tdd["worktree_path"])
             (wt_tdd / "app.py").write_text("def compute(): return 42\ndef helper(): return 7\n", encoding="utf-8")
             (wt_tdd / "tests" / "test_new_tdd.py").write_text(
@@ -141,7 +141,7 @@ class TestV084TestClosureAndTrials(IsolatedCRSITestCase):
             subprocess.run(["git", "commit", "-m", "tdd"], cwd=repo, check=True, capture_output=True)
 
             # 3. --verify-against-head-tests automatically restores scripts/security_oracle.py, scripts/sub_oracle.py & fixtures/policy.json from HEAD!
-            st_hv = create_worktree_session(repo, u_cmd, controller_dir=ctrl)
+            st_hv = create_worktree_session(repo, u_cmd, controller_dir=ctrl, legacy_eval=True)
             wt_hv = Path(st_hv["worktree_path"])
             (wt_hv / "app.py").write_text("def compute(): return 999\ndef helper(): return 7\n", encoding="utf-8")
             (wt_hv / "fixtures" / "policy.json").write_text('{"expected": 999}\n', encoding="utf-8")
@@ -190,7 +190,7 @@ class TestV084TestClosureAndTrials(IsolatedCRSITestCase):
                 "print(m.dumps({'score': 1.0}))\n",
                 encoding="utf-8",
             )
-            st = snapshot_baseline(proj, ["app.js"], py_eval, controller_dir=ctrl)
+            st = snapshot_baseline(proj, ["app.js"], py_eval, controller_dir=ctrl, legacy_eval=True)
             self.assertIn("eval_suite/eval.py:import_module(<dynamic>)", st["unresolved_dynamic_dependencies"])
 
     def test_record_trial_strict_api_and_schema_validation(self) -> None:

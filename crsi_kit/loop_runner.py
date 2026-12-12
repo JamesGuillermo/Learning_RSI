@@ -25,6 +25,13 @@ from crsi_kit.eval_cache import (
     get_cached_eval,
     put_cached_eval,
 )
+from crsi_kit.eval_contract import (
+    LEGACY_EVAL_DEPRECATION_WARNING,
+    EvalResult,
+    _extract_failure_signatures,
+    _normalize_blocking_failures,
+    parse_eval_output,
+)
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
@@ -81,188 +88,6 @@ MANIFEST_HASH_MAX_BYTES = 20 * 1024 * 1024  # 20 MB streaming SHA-256 cap for ma
 
 def _now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
-
-
-@dataclass
-class EvalResult:
-    """Normalized result parsed from an evaluator command."""
-
-    score: float
-    exit_code: int
-    summary: str
-    stdout: str
-    stderr: str
-    blocking_failures: list[str] = field(default_factory=list)
-    failure_signatures: list[str] = field(default_factory=list)
-    duration_ms: int | None = None
-
-
-def _normalize_blocking_failures(raw: Any) -> list[str]:
-    if not isinstance(raw, list):
-        return []
-    out: list[str] = []
-    for item in raw:
-        if isinstance(item, dict):
-            label = str(item.get("check") or item.get("name") or item.get("id") or item).strip()
-        else:
-            label = str(item).strip()
-        label = sanitize_text(label).replace("\n", " ").strip()
-        if label and label not in out:
-            out.append(label)
-    return out
-
-
-def _extract_failure_signatures(
-    payload: dict[str, Any] | None,
-    stdout: str,
-    stderr: str,
-    exit_code: int,
-    blocking: list[str],
-) -> list[str]:
-    sigs: list[str] = []
-    for item in blocking:
-        if item not in sigs:
-            sigs.append(item)
-    if isinstance(payload, dict):
-        for item in _normalize_blocking_failures(payload.get("failures")):
-            if item not in sigs:
-                sigs.append(item)
-    if exit_code != 0 and not sigs:
-        source = stderr.strip() or stdout.strip()
-        lines = [ln.strip() for ln in source.splitlines() if ln.strip()]
-        if lines:
-            tail = sanitize_text(lines[-1])
-            if len(tail) > 100:
-                tail = tail[:99] + "…"
-            if tail:
-                sigs.append(tail)
-        else:
-            sigs.append(f"exit_code={exit_code}")
-    return sigs[:20]
-
-
-def _build_json_eval_result(
-    payload: Any,
-    stdout: str,
-    stderr: str,
-    exit_code: int,
-) -> EvalResult | None:
-    if not isinstance(payload, dict) or "score" not in payload:
-        return None
-    raw_score = payload["score"]
-    blocking = _normalize_blocking_failures(payload.get("blocking_failures"))
-    if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
-        all_blocking = blocking + (["invalid_score"] if "invalid_score" not in blocking else [])
-        return EvalResult(
-            0.0,
-            exit_code,
-            f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
-            stdout,
-            stderr,
-            blocking_failures=all_blocking,
-            failure_signatures=_extract_failure_signatures(payload, stdout, stderr, exit_code, all_blocking),
-        )
-    score = float(raw_score)
-    if not math.isfinite(score) or score < 0.0 or score > 1.0:
-        all_blocking = blocking + (["invalid_score"] if "invalid_score" not in blocking else [])
-        return EvalResult(
-            0.0,
-            exit_code,
-            f"Invalid evaluator score ({raw_score!r}); expected finite float in [0.0, 1.0]",
-            stdout,
-            stderr,
-            blocking_failures=all_blocking,
-            failure_signatures=_extract_failure_signatures(payload, stdout, stderr, exit_code, all_blocking),
-        )
-    passed = payload.get("passed")
-    total = payload.get("total")
-    default_summary = (
-        f"{passed}/{total} passed (score={score:.3f})"
-        if passed is not None and total is not None
-        else f"score={score:.3f}"
-    )
-    summary = str(payload.get("summary") or default_summary)
-    failure_sigs = _extract_failure_signatures(payload, stdout, stderr, exit_code, blocking)
-    return EvalResult(
-        score,
-        exit_code,
-        summary,
-        stdout,
-        stderr,
-        blocking_failures=blocking,
-        failure_signatures=failure_sigs,
-    )
-
-
-def parse_eval_output(stdout: str, stderr: str, exit_code: int) -> EvalResult:
-    """Extract numeric score, summary, and optional blocking_failures from evaluator output.
-
-    Supports:
-    1. A complete JSON object (single-line or pretty-printed multiline) containing `"score"`.
-    2. A trailing single-line or multiline JSON object in stdout.
-    3. A `CRSI_SCORE=<float>` marker anywhere in stdout.
-    4. Fallback: `1.0` if `exit_code == 0` else `0.0`.
-    """
-    stripped = stdout.strip()
-    if stripped.startswith("{") and stripped.endswith("}"):
-        try:
-            payload = json.loads(stripped)
-            parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
-            if parsed is not None:
-                return parsed
-        except json.JSONDecodeError:
-            pass
-
-    raw_lines = stdout.splitlines()
-    lines = [line.strip() for line in raw_lines if line.strip()]
-    for line in reversed(lines):
-        if line.startswith("{") and line.endswith("}"):
-            try:
-                payload = json.loads(line)
-                parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
-                if parsed is not None:
-                    return parsed
-            except json.JSONDecodeError:
-                pass
-
-    # Support log text followed by a pretty-printed multiline JSON object at the end
-    if stripped.endswith("}"):
-        for idx in range(len(raw_lines) - 1, -1, -1):
-            if raw_lines[idx].lstrip().startswith("{"):
-                chunk = "\n".join(raw_lines[idx:]).strip()
-                try:
-                    payload = json.loads(chunk)
-                    parsed = _build_json_eval_result(payload, stdout, stderr, exit_code)
-                    if parsed is not None:
-                        return parsed
-                except json.JSONDecodeError:
-                    continue
-
-    marker = re.search(
-        r"CRSI_SCORE\s*=\s*([+-]?(?:[0-9]+(?:\.[0-9]+)?|nan|inf(?:inity)?))",
-        stdout,
-        re.IGNORECASE,
-    )
-    if marker:
-        raw_val = marker.group(1)
-        score = float(raw_val)
-        if not math.isfinite(score) or score < 0.0 or score > 1.0:
-            return EvalResult(
-                0.0,
-                exit_code,
-                f"Invalid CRSI_SCORE ({raw_val}); expected finite float in [0.0, 1.0]",
-                stdout,
-                stderr,
-                blocking_failures=["invalid_score"],
-                failure_signatures=["invalid_score"],
-            )
-        sigs = _extract_failure_signatures(None, stdout, stderr, exit_code, [])
-        return EvalResult(score, exit_code, f"CRSI_SCORE={score:.3f}", stdout, stderr, failure_signatures=sigs)
-
-    fallback = 1.0 if exit_code == 0 else 0.0
-    summary = f"exit_code={exit_code} (score={fallback:.3f})"
-    sigs = _extract_failure_signatures(None, stdout, stderr, exit_code, [])
-    return EvalResult(fallback, exit_code, summary, stdout, stderr, failure_signatures=sigs)
 
 
 def _coerce_text(value: str | bytes | None) -> str:
@@ -343,6 +168,9 @@ def run_evaluator(
     eval_cmd: str,
     cwd: str | Path,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    *,
+    legacy_eval: bool = False,
+    required_gate: str = "deterministic",
 ) -> EvalResult:
     """Execute the evaluator command in cwd with CI=true and process-tree timeout protection."""
     env = os.environ.copy()
@@ -395,7 +223,13 @@ def run_evaluator(
             failure_signatures=["evaluator_timeout"],
             duration_ms=duration_ms,
         )
-    parsed = parse_eval_output(stdout, stderr, proc.returncode)
+    parsed = parse_eval_output(
+        stdout,
+        stderr,
+        proc.returncode,
+        legacy_eval=legacy_eval,
+        required_gate=required_gate,
+    )
     parsed.duration_ms = duration_ms
     return parsed
 
@@ -466,12 +300,15 @@ def _run_evaluator_with_cache(
     evaluator_hashes: dict[str, str],
     use_cache: bool,
     extra_inputs: dict[str, Any] | None = None,
+    *,
+    legacy_eval: bool = False,
 ) -> tuple[EvalResult, bool]:
     """Run eval_cmd or return a content-hashed cached EvalResult when use_cache=True."""
     if not use_cache:
-        return run_evaluator(eval_cmd, project_root, timeout=timeout), False
+        return run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval), False
 
     eff_extra = _build_cache_extra_inputs(eval_cmd, extra_inputs)
+    eff_extra["eval_mode"] = "legacy" if legacy_eval else "strict_v1"
     cache_key = compute_eval_cache_key(eval_cmd, manifest, evaluator_hashes, extra_inputs=eff_extra or None)
     cached = get_cached_eval(project_root, cache_key)
     if cached is not None:
@@ -485,11 +322,12 @@ def _run_evaluator_with_cache(
                 blocking_failures=list(cached.get("blocking_failures") or []),
                 failure_signatures=list(cached.get("failure_signatures") or []),
                 duration_ms=0,
+                legacy_eval=legacy_eval,
             ),
             True,
         )
 
-    res = run_evaluator(eval_cmd, project_root, timeout=timeout)
+    res = run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval)
     put_cached_eval(
         project_root,
         cache_key,
@@ -1676,6 +1514,7 @@ def snapshot_baseline(
     use_cache: bool = False,
     cache_extra_inputs: dict[str, Any] | None = None,
     controller_dir: str | Path | None = None,
+    legacy_eval: bool = False,
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
     from crsi_kit.controller_store import (
@@ -1768,6 +1607,7 @@ def snapshot_baseline(
                 evaluator_hashes=evaluator_hashes,
                 use_cache=effective_cache,
                 extra_inputs=extra_inputs_map,
+                legacy_eval=legacy_eval,
             )
             mutated_fast = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
             if mutated_fast:
@@ -1789,6 +1629,7 @@ def snapshot_baseline(
             evaluator_hashes=evaluator_hashes,
             use_cache=effective_cache,
             extra_inputs=extra_inputs_map,
+            legacy_eval=legacy_eval,
         )
         mutated_full = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
         if mutated_full:
@@ -1813,6 +1654,7 @@ def snapshot_baseline(
             "timeout": timeout,
             "fast_timeout": int(fast_timeout),
             "use_cache": effective_cache,
+            "legacy_eval": bool(legacy_eval),
             "cache_extra_inputs": extra_inputs_map,
             "baseline_cache_hit": baseline_cache_hit,
             "baseline_score": baseline.score,
@@ -1862,6 +1704,7 @@ def snapshot_baseline(
             "baseline_score": baseline.score,
             "baseline_exit_code": baseline.exit_code,
             "baseline_summary": baseline.summary,
+            "legacy_eval": bool(legacy_eval),
             "evaluator_files": sorted(evaluator_hashes.keys()),
         },
     )
@@ -1890,6 +1733,7 @@ def evaluate_and_select(
     cleanup_unexpected_created: bool = False,
     cache_extra_inputs: dict[str, Any] | None = None,
     controller_dir: str | Path | None = None,
+    legacy_eval: bool | None = None,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
@@ -2080,6 +1924,7 @@ def evaluate_and_select(
     effective_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
     requested_cache = bool(state.get("use_cache", False)) if use_cache is None else bool(use_cache)
     effective_cache = requested_cache and is_eval_cache_allowed(root)
+    effective_legacy_eval = bool(state.get("legacy_eval", False)) if legacy_eval is None else bool(legacy_eval)
     merged_extra_inputs: dict[str, Any] = dict(state.get("cache_extra_inputs") or {})
     if cache_extra_inputs:
         merged_extra_inputs.update(cache_extra_inputs)
@@ -2114,6 +1959,7 @@ def evaluate_and_select(
             evaluator_hashes=eval_hashes_for_cache,
             use_cache=effective_cache,
             extra_inputs=merged_extra_inputs,
+            legacy_eval=effective_legacy_eval,
         )
         fast_duration_ms = fast_res.duration_ms
         fast_failed = _fast_eval_regressed(
@@ -2275,6 +2121,7 @@ def evaluate_and_select(
         evaluator_hashes=eval_hashes_for_cache,
         use_cache=effective_cache,
         extra_inputs=merged_extra_inputs,
+        legacy_eval=effective_legacy_eval,
     )
 
     improved = (
@@ -2283,7 +2130,12 @@ def evaluate_and_select(
         else candidate.score > baseline_score
     )
     has_blocking = bool(candidate.blocking_failures)
-    passed_gate = improved and candidate.exit_code == 0 and not has_blocking
+    passed_gate = (
+        improved
+        and candidate.exit_code == 0
+        and not has_blocking
+        and candidate.passed is not False
+    )
     verdict = "Accepted" if passed_gate else "Rejected"
 
     emit_event(
@@ -2300,6 +2152,7 @@ def evaluate_and_select(
             "gate": effective_gate,
             "summary": candidate.summary,
             "blocking_failures": candidate.blocking_failures,
+            "legacy_eval": effective_legacy_eval,
             "stdout_preview": candidate.stdout[-800:],
             "stderr_preview": candidate.stderr[-800:],
         },
@@ -2408,6 +2261,7 @@ def evaluate_and_select(
         "evaluator_tampered": [],
         "test_tampered": [],
         "blocking_failures": candidate.blocking_failures,
+        "legacy_eval": effective_legacy_eval,
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
     }
@@ -2442,6 +2296,7 @@ def run_cycle(
     fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
     use_cache: bool = False,
     controller_dir: str | Path | None = None,
+    legacy_eval: bool = False,
 ) -> dict[str, Any]:
     """Execute a complete atomic CRSI cycle in Python."""
     snapshot_baseline(
@@ -2454,6 +2309,7 @@ def run_cycle(
         fast_timeout=fast_timeout,
         use_cache=use_cache,
         controller_dir=controller_dir,
+        legacy_eval=legacy_eval,
     )
     try:
         edit_fn()
@@ -2484,6 +2340,7 @@ def run_cycle(
         fast_timeout=fast_timeout,
         use_cache=use_cache,
         controller_dir=controller_dir,
+        legacy_eval=legacy_eval,
     )
 
 

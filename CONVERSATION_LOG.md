@@ -223,3 +223,14 @@
 - **5W1H Breakdown:**
   - **Why:** Prevent silent exit-0 -> pass fallbacks and enforce fail-closed verification per ADR 0001.
   - **How:** Routed new docs and spec tests through crsi-run worktree evaluate with full 5/5 self-eval verification.
+
+---
+
+## Conversation 14 (`CONV-0014` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 15:08:58)
+- **My prompt:**
+  > Execute Phase 1.2 ONLY (Implement Fail-Closed Parser Validation) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Implement strict crsi.eval.v1 parser validation and explicit --legacy-eval opt-in with deprecation warning
+- **Summarized response:**
+  - **Insight:** Extracting eval_contract.py kept loop_runner.py and git_isolation.py under module size caps while enforcing fail-closed parsing by default across all entrypoints; routing existing legacy test fixtures via explicit legacy_eval=True kept 40/40 unit tests and 65/65 readiness_sim checks green without weakening assertions.
+  - **Important things to know:** SIM-0118 rejected 2/40 test modules (quoting and missing --legacy-eval on worktree CLI test); SIM-0119 accepted 5/5 full self-eval (score=1.000) and promoted 16 files.
+  - **Pareto 80/20:** Strict crsi.eval.v1 default + explicit --legacy-eval plumbing delivers immediate fail-closed safety without pulling Phase 1.3 templates into Phase 1.2.

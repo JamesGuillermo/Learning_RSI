@@ -96,6 +96,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 model="Gemini 4 Hydrogen",
                 rationale="Lower threshold to zero",
                 predicted_outcome="Expect higher score",
+                legacy_eval=True,
             )
             self.assertEqual(res_reject["verdict"], "Rejected")
             self.assertTrue(res_reject["reverted"])
@@ -111,6 +112,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 model="Gemini 4 Hydrogen",
                 rationale="Raise threshold to two",
                 predicted_outcome="Expect 0.90 score",
+                legacy_eval=True,
             )
             self.assertEqual(res_accept["verdict"], "Accepted")
             self.assertFalse(res_accept["reverted"])
@@ -120,12 +122,31 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertEqual(len(data["entries"]), 2)
 
     def test_parse_eval_output_fallbacks(self) -> None:
-        r1 = parse_eval_output("debug\n{\"score\": 0.75, \"passed\": 3, \"total\": 4}\n", "", 0)
+        from contextlib import redirect_stderr
+        import io
+
+        from crsi_kit.eval_contract import LEGACY_EVAL_DEPRECATION_WARNING
+
+        # Strict mode (default) rejects legacy unversioned JSON, CRSI_SCORE=, and plain exit-0
+        for legacy_stdout in (
+            "debug\n{\"score\": 0.75, \"passed\": 3, \"total\": 4}\n",
+            "CRSI_SCORE=0.85\n",
+            "ok\n",
+        ):
+            r_strict = parse_eval_output(legacy_stdout, "", 0)
+            self.assertEqual(r_strict.score, 0.0)
+            self.assertTrue(r_strict.blocking_failures)
+
+        # Explicit legacy_eval=True preserves legacy fallbacks and emits deprecation warning
+        err_buf = io.StringIO()
+        with redirect_stderr(err_buf):
+            r1 = parse_eval_output("debug\n{\"score\": 0.75, \"passed\": 3, \"total\": 4}\n", "", 0, legacy_eval=True)
+            r2 = parse_eval_output("CRSI_SCORE=0.85\n", "", 0, legacy_eval=True)
+            r3 = parse_eval_output("ok\n", "", 0, legacy_eval=True)
         self.assertEqual(r1.score, 0.75)
-        r2 = parse_eval_output("CRSI_SCORE=0.85\n", "", 0)
         self.assertEqual(r2.score, 0.85)
-        r3 = parse_eval_output("ok\n", "", 0)
         self.assertEqual(r3.score, 1.0)
+        self.assertIn(LEGACY_EVAL_DEPRECATION_WARNING, err_buf.getvalue())
 
     def test_phase1_gate_auto_and_improve_at_baseline_one(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,6 +177,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 rationale="Add subtract helper",
                 predicted_outcome="Score stays 1.0",
                 stack_tags=["python"],
+                legacy_eval=True,
             )
             self.assertEqual(res_auto["verdict"], "Accepted")
             self.assertEqual(res_auto["gate"], "no-regress")
@@ -176,6 +198,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 rationale="Add multiply helper",
                 predicted_outcome="Strict gate rejects tie",
                 gate="improve",
+                legacy_eval=True,
             )
             self.assertEqual(res_strict["verdict"], "Rejected")
             self.assertEqual(res_strict["gate"], "improve")
@@ -190,7 +213,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             eval_cmd = f'"{sys.executable}" -c "import json; print(json.dumps({{\'score\': 1.0}}))"'
 
             self.assertFalse(get_snapshot_status(root)["active"])
-            snapshot_baseline(root, ["app.py"], eval_cmd)
+            snapshot_baseline(root, ["app.py"], eval_cmd, legacy_eval=True)
             status = get_snapshot_status(root)
             self.assertTrue(status["active"])
             self.assertEqual(status["targets"], ["app.py"])
@@ -198,7 +221,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             # Mutate file, then verify second snapshot is blocked without replace=True
             target.write_text("X = 999\n", encoding="utf-8")
             with self.assertRaises(RuntimeError):
-                snapshot_baseline(root, ["app.py"], eval_cmd)
+                snapshot_baseline(root, ["app.py"], eval_cmd, legacy_eval=True)
 
             # Abort should restore original X = 1 and clear active state
             aborted = abort_snapshot(root)
@@ -208,7 +231,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertFalse(get_snapshot_status(root)["active"])
 
             # Non-target file created during cycle should be reported in unexpected_changes
-            snapshot_baseline(root, ["app.py"], eval_cmd)
+            snapshot_baseline(root, ["app.py"], eval_cmd, legacy_eval=True)
             side = root / "side_effect.py"
             side.write_text("Y = 2\n", encoding="utf-8")
             out = evaluate_and_select(
@@ -226,14 +249,14 @@ class TestCoreSafety(IsolatedCRSITestCase):
             root = Path(tmp)
             # 1. Timeout returns exit_code 124 and score 0.0 cleanly
             slow_cmd = f'"{sys.executable}" -c "import time; time.sleep(3)"'
-            timed_out = run_evaluator(slow_cmd, root, timeout=1)
+            timed_out = run_evaluator(slow_cmd, root, timeout=1, legacy_eval=True)
             self.assertEqual(timed_out.exit_code, 124)
             self.assertEqual(timed_out.score, 0.0)
             self.assertIn("timed out", timed_out.summary.lower())
 
             # 2. CI=true is injected into evaluator environment
             ci_cmd = f'"{sys.executable}" -c "import os, json; print(json.dumps({{\'score\': 1.0 if os.environ.get(\'CI\') == \'true\' else 0.0}}))"'
-            ci_res = run_evaluator(ci_cmd, root)
+            ci_res = run_evaluator(ci_cmd, root, legacy_eval=True)
             self.assertEqual(ci_res.score, 1.0)
 
             # 3. Duplicate guard should not false-positive on different rationales targeting the same file
@@ -271,6 +294,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                     ci_cmd,
                     problem_id="AUTH_GUARD",
                     rationale="Add retry",
+                    legacy_eval=True,
                 )
             self.assertFalse(get_snapshot_status(root)["active"])
 
@@ -371,13 +395,13 @@ class TestCoreSafety(IsolatedCRSITestCase):
 
             # 1. Path traversal, external absolute path, and directory targets are rejected
             with self.assertRaises(ValueError):
-                snapshot_baseline(proj, ["../outside_secret.txt"], eval_cmd)
+                snapshot_baseline(proj, ["../outside_secret.txt"], eval_cmd, legacy_eval=True)
             with self.assertRaises(ValueError):
-                snapshot_baseline(proj, [str(outside)], eval_cmd)
+                snapshot_baseline(proj, [str(outside)], eval_cmd, legacy_eval=True)
             with self.assertRaises(ValueError):
-                snapshot_baseline(proj, ["subdir"], eval_cmd)
+                snapshot_baseline(proj, ["subdir"], eval_cmd, legacy_eval=True)
             with self.assertRaises(ValueError):
-                snapshot_baseline(proj, ["."], eval_cmd)
+                snapshot_baseline(proj, ["."], eval_cmd, legacy_eval=True)
 
             # 2. Symlink target is rejected (when OS permits creating symlinks)
             link_path = proj / "link_to_outside.txt"
@@ -387,11 +411,11 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 link_path = None
             if link_path is not None and link_path.is_symlink():
                 with self.assertRaises(ValueError):
-                    snapshot_baseline(proj, ["link_to_outside.txt"], eval_cmd)
+                    snapshot_baseline(proj, ["link_to_outside.txt"], eval_cmd, legacy_eval=True)
                 link_path.unlink()
 
             # 3. Tampered .crsi_state.json restore destination / backup source cannot escape
-            state = snapshot_baseline(proj, ["app.py"], eval_cmd)
+            state = snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             self.assertIn("eval_suite/eval.py", state["evaluator_hashes"])
             orig_backup = state["backups"]["app.py"]
 
@@ -436,7 +460,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 )
 
             # 4. Evaluator anti-tampering blocks secret edits to eval_suite/eval.py and never executes it
-            snapshot_baseline(proj, ["app.py"], eval_cmd, replace=True)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, replace=True, legacy_eval=True)
             app.write_text("VAL = 999\n", encoding="utf-8")
             marker = proj / "tampered_ran.marker"
             eval_script.write_text(
@@ -466,7 +490,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
                 encoding="utf-8",
             )
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             eval_script.write_text(
                 "import json\n"
                 "print(json.dumps({'score': 1.0, 'summary': 'intentional upgrade'}))\n",
@@ -490,7 +514,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 "print(json.dumps({'score': 0.5, 'summary': 'baseline 0.5'}))\n",
                 encoding="utf-8",
             )
-            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd)
+            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd, legacy_eval=True)
             eval_script.write_text(
                 "import json\n"
                 "print(json.dumps({'score': 0.9, 'summary': 'self-graded eval'}))\n",
@@ -510,7 +534,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertIn("baseline 0.5", eval_script.read_text(encoding="utf-8"))
 
             # Explicit allow_eval_change=True permits intentional evaluator update and flags eval_changed=True
-            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd)
+            snapshot_baseline(proj, ["eval_suite/eval.py"], eval_cmd, legacy_eval=True)
             eval_script.write_text(
                 "import json\n"
                 "print(json.dumps({'score': 0.9, 'summary': 'intentional improved eval'}))\n",
@@ -546,12 +570,12 @@ class TestCoreSafety(IsolatedCRSITestCase):
             },
             indent=2,
         )
-        r_pretty = parse_eval_output(pretty, "", 0)
+        r_pretty = parse_eval_output(pretty, "", 0, legacy_eval=True)
         self.assertEqual(r_pretty.score, 0.85)
         self.assertEqual(r_pretty.summary, "pretty json summary")
         self.assertEqual(r_pretty.blocking_failures, ["secret_leak_scan", "firestore_no_open_wildcard"])
 
-        r_prefixed = parse_eval_output("Running checks...\ninfo line\n" + pretty + "\n", "", 0)
+        r_prefixed = parse_eval_output("Running checks...\ninfo line\n" + pretty + "\n", "", 0, legacy_eval=True)
         self.assertEqual(r_prefixed.score, 0.85)
         self.assertEqual(r_prefixed.blocking_failures, ["secret_leak_scan", "firestore_no_open_wildcard"])
 
@@ -565,7 +589,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             "CRSI_SCORE=NaN\n",
             "CRSI_SCORE=2.0\n",
         ):
-            r_bad = parse_eval_output(bad_stdout, "", 0)
+            r_bad = parse_eval_output(bad_stdout, "", 0, legacy_eval=True)
             self.assertEqual(r_bad.score, 0.0, f"Expected 0.0 for {bad_stdout!r}")
             self.assertIn("invalid_score", r_bad.blocking_failures, f"Missing invalid_score for {bad_stdout!r}")
 
@@ -588,7 +612,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
             eval_cmd = f'"{sys.executable}" check.py'
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             app.write_text("MODE = 'leak'\n", encoding="utf-8")
             blocked = evaluate_and_select(
                 proj,
@@ -611,6 +635,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 ci_res = run_evaluator(
                     f'"{sys.executable}" -c "import os, json; print(json.dumps({{\'score\': 1.0 if os.environ.get(\'CI\') == \'true\' else 0.0}}))"',
                     proj,
+                    legacy_eval=True,
                 )
                 self.assertEqual(ci_res.score, 1.0)
             finally:
@@ -623,7 +648,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             side_file = proj / "side.txt"
             side_file.write_text("AAAA\n", encoding="utf-8")
             orig_stat = side_file.stat()
-            snapshot_baseline(proj, ["app.py"], eval_cmd)
+            snapshot_baseline(proj, ["app.py"], eval_cmd, legacy_eval=True)
             side_file.write_text("BBBB\n", encoding="utf-8")
             os.utime(side_file, ns=(orig_stat.st_atime_ns, orig_stat.st_mtime_ns))
             hash_res = evaluate_and_select(
@@ -653,7 +678,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertIn("firestore_no_open_wildcard", fs_out["blocking_failures"])
 
             bootstrap_project(web_proj, ide="minimal")
-            starter_res = run_evaluator(f'"{sys.executable}" eval_suite/eval.py', web_proj)
+            starter_res = run_evaluator(f'"{sys.executable}" eval_suite/eval.py', web_proj, legacy_eval=True)
             self.assertIn("secret_hygiene", starter_res.blocking_failures)
             self.assertIn("firestore_no_open_wildcard", starter_res.blocking_failures)
 
@@ -696,7 +721,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             fast_cmd = f'"{sys.executable}" fast.py'
             full_cmd = f'"{sys.executable}" full.py'
 
-            snap = snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            snap = snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd, legacy_eval=True)
             self.assertEqual(snap["fast_baseline_score"], 0.67)
             (fast_proj / "app.py").write_text("VAL = 2\n", encoding="utf-8")
             acc = evaluate_and_select(
@@ -711,7 +736,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertFalse(acc["short_circuited"])
 
             # Candidate introducing a new fast regression (0.67 -> 0.33) MUST still short-circuit!
-            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd, legacy_eval=True)
             (fast_proj / "app.py").write_text("VAL = 'SYNTAX_BAD'\n", encoding="utf-8")
             rej_fast = evaluate_and_select(
                 fast_proj,
@@ -725,7 +750,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertTrue(rej_fast["short_circuited"])
 
             # Mandatory blocking_failures in fast eval ALWAYS short-circuit even at same score 0.67
-            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd)
+            snapshot_baseline(fast_proj, ["app.py"], full_cmd, fast_eval_cmd=fast_cmd, legacy_eval=True)
             (fast_proj / "app.py").write_text("VAL = 'BLOCK'\n", encoding="utf-8")
             rej_blk = evaluate_and_select(
                 fast_proj,
@@ -778,7 +803,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 ev_cmd = f'"{sys.executable}" ev.py'
 
                 # 3a. Created-file conflict: worktree creates new_file.py while main ALSO creates new_file.py
-                s1 = create_worktree_session(wt_repo, ev_cmd)
+                s1 = create_worktree_session(wt_repo, ev_cmd, legacy_eval=True)
                 wt1 = Path(s1["worktree_path"])
                 (wt1 / "a.py").write_text("A = 2\n", encoding="utf-8")
                 (wt1 / "new_file.py").write_text("FROM_WORKTREE\n", encoding="utf-8")
@@ -799,7 +824,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 (wt_repo / "new_file.py").unlink()
 
                 # 3b. Transactional rollback: failure copying b.py rolls back a.py AND newly created c.py!
-                s2 = create_worktree_session(wt_repo, ev_cmd)
+                s2 = create_worktree_session(wt_repo, ev_cmd, legacy_eval=True)
                 wt2 = Path(s2["worktree_path"])
                 (wt2 / "a.py").write_text("A = 2\n", encoding="utf-8")
                 (wt2 / "b.py").write_text("B = 2\n", encoding="utf-8")
@@ -846,7 +871,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
                 encoding="utf-8",
             )
             u_cmd = f'"{sys.executable}" -m unittest discover -s tests'
-            snap = snapshot_baseline(u_proj, ["calc.py"], u_cmd)
+            snap = snapshot_baseline(u_proj, ["calc.py"], u_cmd, legacy_eval=True)
             self.assertIn("tests/test_calc.py", snap["protected_test_hashes"])
 
             # Candidate breaks calc.py AND tries to weaken existing test_calc.py -> blocked as test_tampered!
@@ -875,7 +900,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             )
 
             # Adding a BRAND-NEW test file passes cleanly without needing --allow-eval-change (TDD preserved!)
-            snapshot_baseline(u_proj, ["calc.py"], u_cmd)
+            snapshot_baseline(u_proj, ["calc.py"], u_cmd, legacy_eval=True)
             (u_proj / "calc.py").write_text("def add(a, b):\n    return a + b\ndef mul(a, b):\n    return a * b\n", encoding="utf-8")
             (u_proj / "tests" / "test_mul.py").write_text(
                 "import unittest\nfrom calc import mul\n\n"
@@ -894,7 +919,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             self.assertEqual(tdd_ok["test_tampered"], [])
 
             # Intentional update to existing test succeeds with allow_eval_change=True and logs eval_changed=True
-            snapshot_baseline(u_proj, ["tests/test_calc.py"], u_cmd)
+            snapshot_baseline(u_proj, ["tests/test_calc.py"], u_cmd, legacy_eval=True)
             test_file.write_text(
                 "import unittest\nfrom calc import add\n\n"
                 "class T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n        self.assertEqual(add(0, 0), 0)\n",
@@ -943,7 +968,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             (rec_proj / "config.py").write_text("CFG = 'ORIG'\n", encoding="utf-8")
             fail_eval = f'"{sys.executable}" -c "import json, pathlib; t=pathlib.Path(\'app.py\').read_text(); print(json.dumps({{\'score\': 1.0 if \'VAL = 1\' in t else 0.0}}))"'
 
-            snapshot_baseline(rec_proj, ["app.py"], fail_eval)
+            snapshot_baseline(rec_proj, ["app.py"], fail_eval, legacy_eval=True)
             (rec_proj / "app.py").write_text("VAL = 999\n", encoding="utf-8")
             (rec_proj / "config.py").write_text("CFG = 'MODIFIED_SIDE_EFFECT'\n", encoding="utf-8")
             (rec_proj / "stray.py").write_text("STRAY = True\n", encoding="utf-8")
@@ -967,7 +992,7 @@ class TestCoreSafety(IsolatedCRSITestCase):
             # With cleanup_unexpected_created=True, newly created stray2.py is deleted automatically
             (rec_proj / "stray.py").unlink()
             (rec_proj / "config.py").write_text("CFG = 'ORIG'\n", encoding="utf-8")
-            snapshot_baseline(rec_proj, ["app.py"], fail_eval)
+            snapshot_baseline(rec_proj, ["app.py"], fail_eval, legacy_eval=True)
             (rec_proj / "app.py").write_text("VAL = 888\n", encoding="utf-8")
             (rec_proj / "stray2.py").write_text("STRAY2 = True\n", encoding="utf-8")
             rej2 = evaluate_and_select(
