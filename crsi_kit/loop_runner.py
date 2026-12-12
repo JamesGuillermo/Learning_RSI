@@ -15,6 +15,7 @@ import shlex
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from typing import Any, Callable
@@ -33,6 +34,18 @@ from crsi_kit.eval_contract import (
     parse_eval_output,
 )
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
+from crsi_kit.loop_cli import (
+    EXECUTION_MODE_HOST_ARGV,
+    EXECUTION_MODE_SANDBOX,
+    EXECUTION_MODE_TRUSTED,
+    HOST_ARGV_WARNING_BANNER,
+    TRUSTED_EXEC_WARNING_BANNER,
+    VALID_EXECUTION_MODES,
+    ExecutionPolicyError,
+    _load_repo_execution_mode,
+    _require_runnable_policy,
+    resolve_execution_policy,
+)
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
     append_entry,
@@ -164,6 +177,78 @@ def _terminate_process_tree(proc: subprocess.Popen[Any], win_job: Any = None, jo
                 pass
 
 
+def _find_unquoted_shell_metacharacters(eval_cmd: str) -> list[str]:
+    """Return shell metacharacters found outside quotes (or command substitution in double quotes)."""
+    found: list[str] = []
+    in_s, in_d, i, n = False, False, 0, len(eval_cmd)
+    while i < n:
+        ch, two = eval_cmd[i], eval_cmd[i : i + 2]
+        if ch == "\\" and i + 1 < n and ((os.name != "nt" and not in_s) or (os.name == "nt" and in_d and eval_cmd[i + 1] in ('"', "\\"))):
+            i += 2; continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+        elif ch == '"' and not in_s:
+            in_d = not in_d
+        elif in_d:
+            if ch == "`" and "`" not in found: found.append("`")
+            elif two == "$(" and "$(" not in found: found.append("$("); i += 1
+        elif not in_s:
+            if two in ("&&", "||", ">>", "<<", "$("):
+                if two not in found: found.append(two)
+                i += 1
+            elif ch in (";", "|", "&", ">", "<", "`", "\n", "\r"):
+                tok = "\\n" if ch in ("\n", "\r") else ch
+                if tok not in found: found.append(tok)
+        i += 1
+    return found
+
+
+def _parse_eval_argv(eval_cmd: str) -> list[str]:
+    """Parse eval_cmd into a platform-safe argv list for shell=False execution."""
+    text = str(eval_cmd or "").strip()
+    if not text:
+        raise ExecutionPolicyError("Evaluator command cannot be empty.")
+    if os.name != "nt":
+        try:
+            argv = shlex.split(text, posix=True)
+        except ValueError as exc:
+            raise ExecutionPolicyError(f"Malformed evaluator command quoting: {exc}") from exc
+    else:
+        argv, buf, in_s, in_d, has_tok, i, n = [], [], False, False, False, 0, len(text)
+        while i < n:
+            ch = text[i]
+            if in_d:
+                if ch == "\\" and i + 1 < n and text[i + 1] == '"':
+                    buf.append('"'); i += 2; continue
+                if ch == '"': in_d = False
+                else: buf.append(ch)
+            elif in_s:
+                if ch == "'": in_s = False
+                else: buf.append(ch)
+            elif ch.isspace():
+                if has_tok: argv.append("".join(buf)); buf, has_tok = [], False
+            elif ch == '"': in_d, has_tok = True, True
+            elif ch == "'": in_s, has_tok = True, True
+            else: buf.append(ch); has_tok = True
+            i += 1
+        if in_s or in_d:
+            raise ExecutionPolicyError(f"Malformed evaluator command (unclosed quote): {eval_cmd!r}")
+        if has_tok:
+            argv.append("".join(buf))
+    if not argv:
+        raise ExecutionPolicyError("Evaluator command cannot be empty.")
+    if os.name == "nt" and not Path(argv[0]).is_file():
+        resolved = shutil.which(argv[0])
+        if resolved:
+            argv[0] = resolved
+    return argv
+
+
+def _emit_execution_banner(policy: dict[str, Any]) -> None:
+    if isinstance(policy.get("execution_warning"), str) and policy["execution_warning"].strip():
+        print(policy["execution_warning"], file=sys.stderr)
+
+
 def run_evaluator(
     eval_cmd: str,
     cwd: str | Path,
@@ -171,28 +256,38 @@ def run_evaluator(
     *,
     legacy_eval: bool = False,
     required_gate: str = "deterministic",
+    execution_mode: str | None = None,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> EvalResult:
-    """Execute the evaluator command in cwd with CI=true and process-tree timeout protection."""
+    """Execute the evaluator command in cwd with explicit execution policy and process-tree timeout protection."""
+    policy = _require_runnable_policy(cwd, trusted_exec=trusted_exec, sandbox=sandbox, execution_mode=execution_mode)
+    shell_meta = _find_unquoted_shell_metacharacters(str(eval_cmd or ""))
+    use_shell = False
+    if shell_meta:
+        if policy["execution_mode"] != EXECUTION_MODE_TRUSTED:
+            raise ExecutionPolicyError(
+                f"Rejected shell metacharacter(s) [{', '.join(shell_meta)}] under default host-argv (shell=False). "
+                "Use direct argv form or pass --trusted-exec explicitly."
+            )
+        use_shell, popen_target = True, str(eval_cmd)
+    else:
+        popen_target = _parse_eval_argv(eval_cmd)
+    _emit_execution_banner(policy)
+
     env = os.environ.copy()
     env["CI"] = "true"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    popen_kwargs: dict[str, Any] = {}
-    if os.name != "nt":
-        popen_kwargs["start_new_session"] = True
+    popen_kwargs: dict[str, Any] = {"start_new_session": True} if os.name != "nt" else {}
 
     win_job = _create_win_job()
     t0 = time.perf_counter()
     try:
         with tempfile.TemporaryFile(mode="w+b") as out_f, tempfile.TemporaryFile(mode="w+b") as err_f:
-            proc = subprocess.Popen(
-                eval_cmd,
-                cwd=str(cwd),
-                shell=True,
-                stdout=out_f,
-                stderr=err_f,
-                env=env,
-                **popen_kwargs,
-            )
+            try:
+                proc = subprocess.Popen(popen_target, cwd=str(cwd), shell=use_shell, stdout=out_f, stderr=err_f, env=env, **popen_kwargs)
+            except (FileNotFoundError, PermissionError) as exc:
+                return EvalResult(0.0, 127, f"Evaluator executable failed to launch: {exc}", "", str(exc), ["evaluator_exec_error"], ["evaluator_exec_error"], max(0, int(round((time.perf_counter() - t0) * 1000))), passed=False, legacy_eval=legacy_eval)
             job_assigned = _assign_win_job(win_job, proc)
             timed_out = False
             try:
@@ -204,7 +299,6 @@ def run_evaluator(
                     proc.wait(timeout=2)
                 except subprocess.TimeoutExpired:
                     pass
-
             out_f.seek(0)
             err_f.seek(0)
             stdout = out_f.read().decode("utf-8", errors="replace")
@@ -214,22 +308,8 @@ def run_evaluator(
 
     duration_ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
     if timed_out:
-        return EvalResult(
-            score=0.0,
-            exit_code=124,
-            summary=f"Evaluator timed out after {timeout}s",
-            stdout=stdout,
-            stderr=stderr,
-            failure_signatures=["evaluator_timeout"],
-            duration_ms=duration_ms,
-        )
-    parsed = parse_eval_output(
-        stdout,
-        stderr,
-        proc.returncode,
-        legacy_eval=legacy_eval,
-        required_gate=required_gate,
-    )
+        return EvalResult(0.0, 124, f"Evaluator timed out after {timeout}s", stdout, stderr, failure_signatures=["evaluator_timeout"], duration_ms=duration_ms)
+    parsed = parse_eval_output(stdout, stderr, proc.returncode, legacy_eval=legacy_eval, required_gate=required_gate)
     parsed.duration_ms = duration_ms
     return parsed
 
@@ -302,16 +382,23 @@ def _run_evaluator_with_cache(
     extra_inputs: dict[str, Any] | None = None,
     *,
     legacy_eval: bool = False,
+    execution_mode: str | None = None,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> tuple[EvalResult, bool]:
     """Run eval_cmd or return a content-hashed cached EvalResult when use_cache=True."""
+    policy = _require_runnable_policy(project_root, trusted_exec=trusted_exec, sandbox=sandbox, execution_mode=execution_mode)
+    eff_exec_mode = policy["execution_mode"]
     if not use_cache:
-        return run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval), False
+        return run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval, execution_mode=eff_exec_mode), False
 
     eff_extra = _build_cache_extra_inputs(eval_cmd, extra_inputs)
     eff_extra["eval_mode"] = "legacy" if legacy_eval else "strict_v1"
+    eff_extra["execution_mode"] = eff_exec_mode
     cache_key = compute_eval_cache_key(eval_cmd, manifest, evaluator_hashes, extra_inputs=eff_extra or None)
     cached = get_cached_eval(project_root, cache_key)
     if cached is not None:
+        _emit_execution_banner(policy)
         return (
             EvalResult(
                 score=float(cached["score"]),
@@ -327,7 +414,7 @@ def _run_evaluator_with_cache(
             True,
         )
 
-    res = run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval)
+    res = run_evaluator(eval_cmd, project_root, timeout=timeout, legacy_eval=legacy_eval, execution_mode=eff_exec_mode)
     put_cached_eval(
         project_root,
         cache_key,
@@ -1371,6 +1458,7 @@ def get_snapshot_status(
             "(incomplete or unauthorized state file)."
         )
     backups = state.get("backups") or {}
+    status_policy = resolve_execution_policy(None, inherited_mode=state.get("execution_mode"))
     out: dict[str, Any] = {
         "active": True,
         "state_file": str(state_file),
@@ -1384,6 +1472,7 @@ def get_snapshot_status(
         "baseline_summary": state.get("baseline_summary"),
         "timeout": state.get("timeout", DEFAULT_TIMEOUT_SECONDS),
         "fast_timeout": state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS),
+        **{k: state.get(k, v) for k, v in status_policy.items()},
         "evaluator_hashes": state.get("evaluator_hashes") or {},
     }
     if tampered:
@@ -1515,6 +1604,8 @@ def snapshot_baseline(
     cache_extra_inputs: dict[str, Any] | None = None,
     controller_dir: str | Path | None = None,
     legacy_eval: bool = False,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> dict[str, Any]:
     """Snapshot target harness files and capture baseline evaluation score."""
     from crsi_kit.controller_store import (
@@ -1527,6 +1618,7 @@ def snapshot_baseline(
     from crsi_kit.stack_detector import is_eval_cache_allowed
 
     root = Path(project_dir).resolve()
+    exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox)
     resolved_eval_cmd, clean_fast_cmd = _resolve_default_eval_commands(root, eval_cmd, fast_eval_cmd)
     effective_cache = bool(use_cache) and is_eval_cache_allowed(root)
     extra_inputs_map = dict(cache_extra_inputs or {})
@@ -1608,6 +1700,7 @@ def snapshot_baseline(
                 use_cache=effective_cache,
                 extra_inputs=extra_inputs_map,
                 legacy_eval=legacy_eval,
+                execution_mode=exec_policy["execution_mode"],
             )
             mutated_fast = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
             if mutated_fast:
@@ -1630,6 +1723,7 @@ def snapshot_baseline(
             use_cache=effective_cache,
             extra_inputs=extra_inputs_map,
             legacy_eval=legacy_eval,
+            execution_mode=exec_policy["execution_mode"],
         )
         mutated_full = _find_mutated_targets(root, resolved_targets, pre_eval_hashes)
         if mutated_full:
@@ -1655,6 +1749,7 @@ def snapshot_baseline(
             "fast_timeout": int(fast_timeout),
             "use_cache": effective_cache,
             "legacy_eval": bool(legacy_eval),
+            **exec_policy,
             "cache_extra_inputs": extra_inputs_map,
             "baseline_cache_hit": baseline_cache_hit,
             "baseline_score": baseline.score,
@@ -1705,6 +1800,7 @@ def snapshot_baseline(
             "baseline_exit_code": baseline.exit_code,
             "baseline_summary": baseline.summary,
             "legacy_eval": bool(legacy_eval),
+            **exec_policy,
             "evaluator_files": sorted(evaluator_hashes.keys()),
         },
     )
@@ -1734,10 +1830,13 @@ def evaluate_and_select(
     cache_extra_inputs: dict[str, Any] | None = None,
     controller_dir: str | Path | None = None,
     legacy_eval: bool | None = None,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
     state = _load_snapshot_state(root, controller_dir=controller_dir)
+    exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox, inherited_mode=state.get("execution_mode"))
     ledger_path = root / ledger_name
     backup_map: dict[str, str] = state["backups"]
     _validate_backup_map(root, backup_map)
@@ -1949,7 +2048,7 @@ def evaluate_and_select(
             "fast_eval_started",
             f"Running Tier 1 fast evaluator: {fast_eval_cmd}",
             status="running",
-            data={"fast_eval_cmd": fast_eval_cmd, "problem_id": problem_id, "eval_tier": "fast"},
+            data={"fast_eval_cmd": fast_eval_cmd, "problem_id": problem_id, "eval_tier": "fast", **exec_policy},
         )
         fast_res, fast_cache_hit = _run_evaluator_with_cache(
             root,
@@ -1960,6 +2059,7 @@ def evaluate_and_select(
             use_cache=effective_cache,
             extra_inputs=merged_extra_inputs,
             legacy_eval=effective_legacy_eval,
+            execution_mode=exec_policy["execution_mode"],
         )
         fast_duration_ms = fast_res.duration_ms
         fast_failed = _fast_eval_regressed(
@@ -2081,6 +2181,7 @@ def evaluate_and_select(
                 "evaluator_tampered": [],
                 "test_tampered": [],
                 "blocking_failures": fast_res.blocking_failures,
+                **exec_policy,
                 "global_lesson_recorded": recorded is not None,
                 "sim_entry": entry,
             }
@@ -2111,7 +2212,7 @@ def evaluate_and_select(
         "eval_started",
         f"Running evaluator: {state['eval_cmd']}",
         status="running",
-        data={"eval_cmd": state["eval_cmd"], "problem_id": problem_id, "eval_tier": "full"},
+        data={"eval_cmd": state["eval_cmd"], "problem_id": problem_id, "eval_tier": "full", **exec_policy},
     )
     candidate, cache_hit = _run_evaluator_with_cache(
         root,
@@ -2122,6 +2223,7 @@ def evaluate_and_select(
         use_cache=effective_cache,
         extra_inputs=merged_extra_inputs,
         legacy_eval=effective_legacy_eval,
+        execution_mode=exec_policy["execution_mode"],
     )
 
     improved = (
@@ -2153,6 +2255,7 @@ def evaluate_and_select(
             "summary": candidate.summary,
             "blocking_failures": candidate.blocking_failures,
             "legacy_eval": effective_legacy_eval,
+            **exec_policy,
             "stdout_preview": candidate.stdout[-800:],
             "stderr_preview": candidate.stderr[-800:],
         },
@@ -2240,6 +2343,7 @@ def evaluate_and_select(
             "target": target_display,
             "rationale": rationale,
             "blocking_failures": candidate.blocking_failures,
+            **exec_policy,
             "recovery_summary": recovery_summary,
         },
     )
@@ -2262,6 +2366,7 @@ def evaluate_and_select(
         "test_tampered": [],
         "blocking_failures": candidate.blocking_failures,
         "legacy_eval": effective_legacy_eval,
+        **exec_policy,
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
     }
@@ -2297,6 +2402,8 @@ def run_cycle(
     use_cache: bool = False,
     controller_dir: str | Path | None = None,
     legacy_eval: bool = False,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> dict[str, Any]:
     """Execute a complete atomic CRSI cycle in Python."""
     snapshot_baseline(
@@ -2310,6 +2417,8 @@ def run_cycle(
         use_cache=use_cache,
         controller_dir=controller_dir,
         legacy_eval=legacy_eval,
+        trusted_exec=trusted_exec,
+        sandbox=sandbox,
     )
     try:
         edit_fn()
@@ -2341,6 +2450,8 @@ def run_cycle(
         use_cache=use_cache,
         controller_dir=controller_dir,
         legacy_eval=legacy_eval,
+        trusted_exec=trusted_exec,
+        sandbox=sandbox,
     )
 
 

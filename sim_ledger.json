@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-12T16:10:15+08:00",
+  "updated_at": "2026-12-12T16:31:35+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4367,6 +4367,40 @@
       "files_changed": 1,
       "lines_added": 32,
       "lines_removed": 25,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0128",
+      "timestamp": "2026-12-12T16:31:35+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN2_PHASE22_EXECUTION_POLICY_UX",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, tests/test_execution_policy_ux.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 2 Phase 2.2: switch default evaluator execution to host-argv (shell=False) with quote-aware shell-metacharacter rejection, add mutually exclusive --trusted-exec and --sandbox CLI flags across snapshot/evaluate/worktree/baseline, enforce tighten-only [tool.crsi] execution_mode precedence, fail closed on --sandbox with zero silent downgrade, emit visible NO FS/net isolation banners and execution provenance across stderr/JSON/events, and add focused UX unit tests.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with all 218 unit tests green and all modules within size ratchet caps",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 37939,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 769,
+      "lines_removed": 161,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

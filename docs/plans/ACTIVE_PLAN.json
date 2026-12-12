@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "2.2",
-  "phase_title": "Explicit Trusted-Mode UX & Safe argv Default",
+  "current_phase": "2.3",
+  "phase_title": "Single-Purpose Sandbox Adapter",
   "status": "pending",
-  "notes": "Plan 2 Phase 2.1 ratified by human (SIM-0126/SIM-0127): docs/EXECUTION_THREAT_MODEL.md locks host-argv (unsandboxed) default with mandatory NO FS/net isolation banner, explicit --trusted-exec for shell=True, tighten-only [tool.crsi] precedence, fail-closed Linux bwrap (LGPL-2.1-or-later v0.12+, CVE-2026-87766 warning, venv RO binds), honest Windows Job Objects, and deadlock-free output cap draining. Next: Plan 2 Phase 2.2 [IMPLEMENTATION] in loop_cli.py and loop_runner.py.",
-  "updated_at": "2026-12-12T16:14:00+08:00"
+  "notes": "Plan 2 Phase 2.2 completed (SIM-0128): default host-argv (shell=False) with quote-aware shell-metacharacter rejection, mutually exclusive --trusted-exec/--sandbox CLI flags across snapshot/evaluate/worktree/baseline, tighten-only [tool.crsi] execution_mode precedence, fail-closed --sandbox with zero silent downgrade, mandatory NO FS/net isolation banner & provenance across stderr/JSON/events, and 9 focused UX unit tests. Next: Plan 2 Phase 2.3 [IMPLEMENTATION] building crsi_kit/sandbox_adapter.py (<450 lines).",
+  "updated_at": "2026-12-12T16:32:00+08:00"
 }

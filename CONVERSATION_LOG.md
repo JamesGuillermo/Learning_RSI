@@ -278,3 +278,18 @@
 - **5W1H Breakdown:**
   - **Why:** Prevent overclaiming OS isolation on Windows and eliminate implicit shell=True before writing Phase 2.2-2.3 code.
   - **How:** Read-only /how trace of loop_runner.py and loop_cli.py, followed by isolated crsi-run worktree creation and full strict eval verification.
+
+---
+
+## Conversation 18 (`CONV-0018` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-12 16:32:13)
+- **My prompt:**
+  > Execute Phase 2.2 ONLY (Explicit Trusted-Mode UX & Safe argv Default) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Replace implicit shell=True with host-argv (shell=False) default, mutually exclusive --trusted-exec/--sandbox flags, tighten-only [tool.crsi] precedence, fail-closed --sandbox, and NO FS/net isolation provenance.
+- **Summarized response:**
+  - **Insight:** Keeping pure policy resolution in loop_cli.py and quote-aware argv parsing in loop_runner.py preserved zero new production files while passing the strict module_size_ratchet cap and all 218 unit tests on the first full run.
+  - **Important things to know:** SIM-0128 Accepted (5/5 full checks, score=1.000); 9 new UX unit tests in tests/test_execution_policy_ux.py + 2 hygiene tests pass; --sandbox fails closed with exit code 2 and zero subprocess execution.
+  - **Pareto 80/20:** Quote-aware unquoted metacharacter detection + Windows shutil.which argv resolution makes shell=False default safe without breaking python -c quoted code or existing test suites.
+- **5W1H Breakdown:**
+  - **Why:** Eliminate implicit shell injection and make unsandboxed host execution explicit and auditable before building the OS sandbox adapter in Phase 2.3.
+  - **How:** Isolated Git worktree cycle (crsi-run worktree start --reuse-verified-head -> edit -> worktree evaluate -> SIM-0128 Accepted).
+  - **Where:** crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/git_isolation.py, tests/test_execution_policy_ux.py

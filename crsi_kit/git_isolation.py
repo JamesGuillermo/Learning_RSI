@@ -48,7 +48,9 @@ from crsi_kit.loop_runner import (
     _ensure_storage_dir_safe,
     _ensure_within_root,
     _fast_eval_regressed,
+    _require_runnable_policy,
     _resolve_gate,
+    resolve_execution_policy,
     run_evaluator,
 )
 from crsi_kit.sim_store import (
@@ -560,6 +562,7 @@ def get_worktree_status(
             "(incomplete or unauthorized state file)."
         )
     wt_path = Path(state["worktree_path"])
+    status_policy = resolve_execution_policy(None, inherited_mode=state.get("execution_mode"))
     out: dict[str, Any] = {
         "active": True,
         "state_file": str(state_file),
@@ -573,6 +576,7 @@ def get_worktree_status(
         "fast_eval_cmd": state.get("fast_eval_cmd"),
         "baseline_score": state.get("baseline_score"),
         "baseline_summary": state.get("baseline_summary"),
+        **{k: state.get(k, v) for k, v in status_policy.items()},
     }
     if tampered:
         out["tampered"] = True
@@ -713,9 +717,12 @@ def create_worktree_session(
     reuse_verified_head: bool = False,
     controller_dir: str | Path | None = None,
     legacy_eval: bool = False,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> dict[str, Any]:
     """Create an isolated detached Git worktree and capture baseline evaluation inside it."""
     root, head_sha = _require_git_project_root(project_dir)
+    exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox)
     state_file = root / WORKTREE_STATE_FILENAME
     has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir)
     if state_file.exists() or has_ctrl:
@@ -795,7 +802,8 @@ def create_worktree_session(
 
         baseline_manifest = _capture_manifest(wt_path)
         main_manifest = _capture_manifest(root)
-        fast_baseline = run_evaluator(clean_fast_cmd, wt_path, timeout=int(fast_timeout), legacy_eval=legacy_eval) if clean_fast_cmd else None
+        eff_mode = exec_policy["execution_mode"]
+        fast_baseline = run_evaluator(clean_fast_cmd, wt_path, timeout=int(fast_timeout), legacy_eval=legacy_eval, execution_mode=eff_mode) if clean_fast_cmd else None
         baseline_reused = False
         baseline_verified_sim_id: str | None = None
         baseline_reuse_fallback: str | None = None
@@ -807,9 +815,9 @@ def create_worktree_session(
                 baseline, baseline_reused, baseline_verified_sim_id = reused_res, True, verified_sid
             else:
                 baseline_reuse_fallback = fallback_reason
-                baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval)
+                baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval, execution_mode=eff_mode)
         else:
-            baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval)
+            baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval, execution_mode=eff_mode)
 
         state = {
             "created_at": _now_iso(),
@@ -821,6 +829,7 @@ def create_worktree_session(
             "timeout": int(timeout),
             "fast_timeout": int(fast_timeout),
             "legacy_eval": bool(legacy_eval),
+            **exec_policy,
             "baseline_score": baseline.score,
             "baseline_summary": baseline.summary,
             "baseline_exit_code": baseline.exit_code,
@@ -865,12 +874,7 @@ def create_worktree_session(
         "worktree_created",
         f"Created isolated Git worktree {session_id}; baseline={baseline.score:.3f}",
         status="ok",
-        data={
-            "session_id": session_id,
-            "worktree_path": str(wt_path),
-            "baseline_score": baseline.score,
-            "eval_cmd": eval_cmd,
-        },
+        data={"session_id": session_id, "worktree_path": str(wt_path), "baseline_score": baseline.score, "eval_cmd": eval_cmd, **exec_policy},
     )
     return state
 
@@ -1034,10 +1038,13 @@ def evaluate_worktree_session(
     verify_against_head_tests: bool = False,
     controller_dir: str | Path | None = None,
     legacy_eval: bool | None = None,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
     root = Path(project_dir).resolve()
     state = _load_worktree_state(root, controller_dir=controller_dir)
+    exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox, inherited_mode=state.get("execution_mode"))
     wt_path = _require_owned_active_worktree(root, state["worktree_path"], state.get("session_id"))
 
     ledger_path = root / ledger_name
@@ -1167,17 +1174,18 @@ def evaluate_worktree_session(
             )
             eval_cwd = verify_dir
         eff_legacy = bool(state.get("legacy_eval", False)) if legacy_eval is None else bool(legacy_eval)
+        eff_mode = exec_policy["execution_mode"]
         if isinstance(fast_eval_cmd, str) and fast_eval_cmd.strip():
             eff_fast_timeout = fast_timeout if fast_timeout is not None else int(state.get("fast_timeout", DEFAULT_FAST_TIMEOUT_SECONDS))
-            fast_res = run_evaluator(fast_eval_cmd, eval_cwd, timeout=eff_fast_timeout, legacy_eval=eff_legacy)
+            fast_res = run_evaluator(fast_eval_cmd, eval_cwd, timeout=eff_fast_timeout, legacy_eval=eff_legacy, execution_mode=eff_mode)
             if _fast_eval_regressed(fast_res, state.get("fast_baseline_score"), state.get("fast_baseline_exit_code"), state.get("fast_baseline_blocking_failures")):
                 eval_tier, short_circuited, candidate = "fast", True, fast_res
             else:
                 eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-                candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy)
+                candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy, execution_mode=eff_mode)
         else:
             eff_timeout = timeout if timeout is not None else int(state.get("timeout", DEFAULT_TIMEOUT_SECONDS))
-            candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy)
+            candidate = run_evaluator(state["eval_cmd"], eval_cwd, timeout=eff_timeout, legacy_eval=eff_legacy, execution_mode=eff_mode)
     finally:
         if verify_dir is not None:
             _rmtree_with_retry(verify_dir, attempts=4)
@@ -1256,6 +1264,7 @@ def evaluate_worktree_session(
             "eval_tier": eval_tier,
             "short_circuited": short_circuited,
             "promoted_files": promoted_files,
+            **exec_policy,
         },
     )
     recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
@@ -1273,6 +1282,7 @@ def evaluate_worktree_session(
         "baseline_score": baseline_score,
         "candidate_score": candidate.score,
         "score_delta": entry["score_delta"],
+        **exec_policy,
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
     }

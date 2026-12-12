@@ -4,7 +4,138 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+import sys
+from typing import Any
+
+EXECUTION_MODE_HOST_ARGV, EXECUTION_MODE_TRUSTED, EXECUTION_MODE_SANDBOX = "host-argv", "trusted-exec", "sandbox"
+VALID_EXECUTION_MODES = (EXECUTION_MODE_HOST_ARGV, EXECUTION_MODE_TRUSTED, EXECUTION_MODE_SANDBOX)
+HOST_ARGV_WARNING_BANNER = (
+    "[crsi-run] execution_mode=host-argv (unsandboxed, shell=False) -- "
+    "NO FS/net isolation (host user privileges; timeout and process-tree kill only)"
+)
+TRUSTED_EXEC_WARNING_BANNER = (
+    "[crsi-run] WARNING: execution_mode=trusted-exec (unsandboxed, shell=True allowed) -- "
+    "NO FS/net isolation (host user privileges; timeout and process-tree kill only)"
+)
+
+
+class ExecutionPolicyError(RuntimeError):
+    """Raised when evaluator execution policy fails closed (sandbox unavailable or disallowed shell syntax)."""
+
+
+def _load_repo_execution_mode(project_dir: str | Path | None) -> str | None:
+    """Read optional `[tool.crsi] execution_mode` from pyproject.toml (tighten-only)."""
+    if project_dir is None:
+        return None
+    pyproject = Path(project_dir).resolve() / "pyproject.toml"
+    if not pyproject.is_file():
+        return None
+    try:
+        import tomllib
+
+        crsi_cfg = (tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool") or {}).get("crsi")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(crsi_cfg, dict):
+        return None
+    if crsi_cfg.get("shell") is True or crsi_cfg.get("trusted_exec") is True:
+        raise ExecutionPolicyError(
+            "Repo-local [tool.crsi] config cannot enable shell=true or trusted_exec=true (tighten-only policy). "
+            "Pass --trusted-exec on CLI."
+        )
+    raw_mode = crsi_cfg.get("execution_mode")
+    if raw_mode is None:
+        return None
+    norm = raw_mode.strip().lower() if isinstance(raw_mode, str) else ""
+    if norm in (EXECUTION_MODE_TRUSTED, "trusted", "shell"):
+        raise ExecutionPolicyError(
+            f"Repo-local [tool.crsi] execution_mode='{norm}' is forbidden (tighten-only policy: "
+            "cannot enable --trusted-exec or shell=True)."
+        )
+    if norm not in (EXECUTION_MODE_HOST_ARGV, EXECUTION_MODE_SANDBOX):
+        raise ExecutionPolicyError(
+            f"Invalid [tool.crsi] execution_mode={raw_mode!r}; expected 'sandbox' or 'host-argv'."
+        )
+    return norm
+
+
+def resolve_execution_policy(
+    project_dir: str | Path | None = None,
+    *,
+    trusted_exec: bool = False,
+    sandbox: bool = False,
+    execution_mode: str | None = None,
+    inherited_mode: str | None = None,
+) -> dict[str, Any]:
+    """Resolve effective execution policy with tighten-only repo precedence and zero silent downgrade."""
+    if trusted_exec and sandbox:
+        raise ExecutionPolicyError("Flags --trusted-exec and --sandbox are mutually exclusive. Choose one execution mode.")
+    repo_mode = _load_repo_execution_mode(project_dir)
+    if sandbox:
+        effective_mode = EXECUTION_MODE_SANDBOX
+    elif trusted_exec:
+        effective_mode = EXECUTION_MODE_TRUSTED
+    elif execution_mode is not None:
+        effective_mode = str(execution_mode).strip().lower()
+        if effective_mode not in VALID_EXECUTION_MODES:
+            raise ExecutionPolicyError(
+                f"Invalid execution_mode={execution_mode!r}; expected one of {VALID_EXECUTION_MODES}."
+            )
+    elif inherited_mode in VALID_EXECUTION_MODES:
+        effective_mode = str(inherited_mode)
+    else:
+        effective_mode = EXECUTION_MODE_HOST_ARGV
+    if repo_mode == EXECUTION_MODE_SANDBOX and effective_mode == EXECUTION_MODE_HOST_ARGV:
+        effective_mode = EXECUTION_MODE_SANDBOX
+    is_sbx = effective_mode == EXECUTION_MODE_SANDBOX
+    warning = (
+        None
+        if is_sbx
+        else (TRUSTED_EXEC_WARNING_BANNER if effective_mode == EXECUTION_MODE_TRUSTED else HOST_ARGV_WARNING_BANNER)
+    )
+    return {
+        "execution_mode": effective_mode,
+        "sandbox_backend": None,
+        "isolation_guarantees": {
+            "filesystem": is_sbx,
+            "network": is_sbx,
+            "env_scrub": is_sbx,
+            "process_tree_kill": True,
+            "timeout": True,
+        },
+        "execution_warning": warning,
+    }
+
+
+def _require_runnable_policy(project_dir: str | Path | None = None, **kwargs: Any) -> dict[str, Any]:
+    policy = resolve_execution_policy(project_dir, **kwargs)
+    if policy["execution_mode"] == EXECUTION_MODE_SANDBOX:
+        reason = (
+            "Win32 Job Objects enforce process-tree/timeout limits only and do NOT isolate FS/net "
+            "(no verified Windows OS sandbox in V1)."
+            if os.name == "nt"
+            else "no verified OS sandbox backend is active in this build (Linux bwrap adapter lands in Plan 2 Phase 2.3)."
+        )
+        raise ExecutionPolicyError(
+            f"Sandbox unavailable (fail-closed): {reason} Refusing to silently downgrade to host-argv or --trusted-exec."
+        )
+    return policy
+
+
+def _add_execution_mode_flags(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--trusted-exec",
+        action="store_true",
+        help="Explicitly allow unsandboxed host execution including shell=True commands (NO FS/net isolation)",
+    )
+    group.add_argument(
+        "--sandbox",
+        action="store_true",
+        help="Require OS sandbox isolation (fails closed if no verified OS sandbox backend is active; never downgrades)",
+    )
 
 
 def _build_cli() -> argparse.ArgumentParser:
@@ -48,6 +179,7 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
+    _add_execution_mode_flags(p_snap)
 
     p_eval = sub.add_parser("evaluate", help="Evaluate edited targets, accept/revert, and log to SIM")
     p_eval.add_argument("--problem-id", required=True)
@@ -91,6 +223,7 @@ def _build_cli() -> argparse.ArgumentParser:
         default=None,
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
+    _add_execution_mode_flags(p_eval)
 
     sub.add_parser("status", help="Show active snapshot status")
     p_abort = sub.add_parser("abort", help="Restore active snapshot backups and clear pending state")
@@ -126,6 +259,7 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
+    _add_execution_mode_flags(p_wt_start)
 
     wt_sub.add_parser("status", help="Show active Git worktree session status")
     p_wt_abort = wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
@@ -161,6 +295,7 @@ def _build_cli() -> argparse.ArgumentParser:
         default=None,
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
+    _add_execution_mode_flags(p_wt_eval)
 
     p_base = sub.add_parser("baseline", help="Run evaluator only and log a Baseline entry")
     p_base.add_argument("--target", required=True, help="Target file label")
@@ -174,17 +309,20 @@ def _build_cli() -> argparse.ArgumentParser:
         action="store_true",
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
+    _add_execution_mode_flags(p_base)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     from crsi_kit.eval_cache import cache_stats, clear_eval_cache
     from crsi_kit.loop_runner import (
+        ExecutionPolicyError,
         _parse_cache_extra_inputs,
         _resolve_default_eval_commands,
         abort_snapshot,
         evaluate_and_select,
         get_snapshot_status,
+        resolve_execution_policy,
         run_evaluator,
         snapshot_baseline,
     )
@@ -194,100 +332,34 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(args.project_dir).resolve()
     ctrl_dir = args.controller_dir
 
-    if args.command == "snapshot":
-        state = snapshot_baseline(
-            root,
-            args.target,
-            args.eval_cmd,
-            replace=args.replace,
-            timeout=args.timeout,
-            problem_id=args.problem_id,
-            rationale=args.rationale,
-            fast_eval_cmd=args.fast_eval_cmd,
-            fast_timeout=args.fast_timeout,
-            use_cache=args.cache_eval,
-            cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
-            controller_dir=ctrl_dir,
-            legacy_eval=args.legacy_eval,
-        )
-        # Omit large manifest map from stdout for readability
-        printable = {k: v for k, v in state.items() if k != "manifest"}
-        printable["tracked_files"] = len(state.get("manifest") or {})
-        print(json.dumps(printable, indent=2))
-        return 0
-
-    if args.command == "evaluate":
-        result = evaluate_and_select(
-            project_dir=root,
-            problem_id=args.problem_id,
-            model=args.model,
-            rationale=args.rationale,
-            predicted_outcome=args.predicted,
-            context=args.context,
-            allow_tie=args.allow_tie,
-            force_duplicate=args.force_duplicate,
-            stack_tags=args.stack_tags,
-            gate=args.gate,
-            timeout=args.timeout,
-            global_log=not args.no_global_log,
-            auto_export=args.auto_export,
-            allow_eval_change=args.allow_eval_change,
-            fast_timeout=args.fast_timeout,
-            use_cache=args.cache_eval,
-            cleanup_unexpected_created=args.cleanup_unexpected_created,
-            cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
-            controller_dir=ctrl_dir,
-            legacy_eval=args.legacy_eval,
-        )
-        print(json.dumps(result, indent=2))
-        return 0
-
-    if args.command == "status":
-        print(json.dumps(get_snapshot_status(root, controller_dir=ctrl_dir), indent=2))
-        return 0
-
-    if args.command == "abort":
-        print(json.dumps(abort_snapshot(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
-        return 0
-
-    if args.command == "cache":
-        out = cache_stats(root) if args.action == "status" else clear_eval_cache(root)
-        print(json.dumps(out, indent=2))
-        return 0
-
-    if args.command == "worktree":
-        from crsi_kit.git_isolation import (
-            abort_worktree_session,
-            create_worktree_session,
-            evaluate_worktree_session,
-            get_worktree_status,
-        )
-
-        if args.wt_command == "start":
-            resolved_wt_eval, resolved_wt_fast = _resolve_default_eval_commands(root, args.eval_cmd, args.fast_eval_cmd)
-            wt_state = create_worktree_session(
+    try:
+        if args.command == "snapshot":
+            state = snapshot_baseline(
                 root,
-                resolved_wt_eval,
-                fast_eval_cmd=resolved_wt_fast,
-                timeout=args.timeout,
-                fast_timeout=args.fast_timeout,
+                args.target,
+                args.eval_cmd,
                 replace=args.replace,
-                reuse_verified_head=args.reuse_verified_head,
+                timeout=args.timeout,
+                problem_id=args.problem_id,
+                rationale=args.rationale,
+                fast_eval_cmd=args.fast_eval_cmd,
+                fast_timeout=args.fast_timeout,
+                use_cache=args.cache_eval,
+                cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
                 controller_dir=ctrl_dir,
                 legacy_eval=args.legacy_eval,
+                trusted_exec=args.trusted_exec,
+                sandbox=args.sandbox,
             )
-            printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
+            # Omit large manifest map from stdout for readability
+            printable = {k: v for k, v in state.items() if k != "manifest"}
+            printable["tracked_files"] = len(state.get("manifest") or {})
             print(json.dumps(printable, indent=2))
             return 0
-        if args.wt_command == "status":
-            print(json.dumps(get_worktree_status(root, controller_dir=ctrl_dir), indent=2))
-            return 0
-        if args.wt_command == "abort":
-            print(json.dumps(abort_worktree_session(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
-            return 0
-        if args.wt_command == "evaluate":
-            res = evaluate_worktree_session(
-                root,
+
+        if args.command == "evaluate":
+            result = evaluate_and_select(
+                project_dir=root,
                 problem_id=args.problem_id,
                 model=args.model,
                 rationale=args.rationale,
@@ -298,41 +370,128 @@ def main(argv: list[str] | None = None) -> int:
                 stack_tags=args.stack_tags,
                 gate=args.gate,
                 timeout=args.timeout,
-                fast_timeout=args.fast_timeout,
                 global_log=not args.no_global_log,
+                auto_export=args.auto_export,
                 allow_eval_change=args.allow_eval_change,
-                force_promote=args.force_promote,
-                verify_against_head_tests=args.verify_against_head_tests,
+                fast_timeout=args.fast_timeout,
+                use_cache=args.cache_eval,
+                cleanup_unexpected_created=args.cleanup_unexpected_created,
+                cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
                 controller_dir=ctrl_dir,
                 legacy_eval=args.legacy_eval,
+                trusted_exec=args.trusted_exec,
+                sandbox=args.sandbox,
             )
-            print(json.dumps(res, indent=2))
+            print(json.dumps(result, indent=2))
             return 0
 
-    if args.command == "baseline":
-        init_ledger(root)
-        res = run_evaluator(args.eval_cmd, root, timeout=args.timeout, legacy_eval=args.legacy_eval)
-        entry = append_entry(
-            root / "sim_ledger.json",
-            {
-                "problem_id": args.problem_id,
-                "model": args.model,
-                "context": args.context,
-                "target": args.target,
-                "rationale": "Record initial benchmark baseline before edits",
-                "predicted_outcome": "Establish reproducible starting score",
-                "observed_outcome": res.summary,
-                "baseline_score": res.score,
-                "candidate_score": res.score,
-                "verdict": "Baseline",
-                "eval_duration_ms": res.duration_ms,
-                "eval_exit_code": res.exit_code,
-                "failure_signatures": res.failure_signatures,
-                "blocking_failures": res.blocking_failures,
-            },
-        )
-        print(json.dumps(entry, indent=2))
-        return 0
+        if args.command == "status":
+            print(json.dumps(get_snapshot_status(root, controller_dir=ctrl_dir), indent=2))
+            return 0
+
+        if args.command == "abort":
+            print(json.dumps(abort_snapshot(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
+            return 0
+
+        if args.command == "cache":
+            out = cache_stats(root) if args.action == "status" else clear_eval_cache(root)
+            print(json.dumps(out, indent=2))
+            return 0
+
+        if args.command == "worktree":
+            from crsi_kit.git_isolation import (
+                abort_worktree_session,
+                create_worktree_session,
+                evaluate_worktree_session,
+                get_worktree_status,
+            )
+
+            if args.wt_command == "start":
+                resolved_wt_eval, resolved_wt_fast = _resolve_default_eval_commands(root, args.eval_cmd, args.fast_eval_cmd)
+                wt_state = create_worktree_session(
+                    root,
+                    resolved_wt_eval,
+                    fast_eval_cmd=resolved_wt_fast,
+                    timeout=args.timeout,
+                    fast_timeout=args.fast_timeout,
+                    replace=args.replace,
+                    reuse_verified_head=args.reuse_verified_head,
+                    controller_dir=ctrl_dir,
+                    legacy_eval=args.legacy_eval,
+                    trusted_exec=args.trusted_exec,
+                    sandbox=args.sandbox,
+                )
+                printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
+                print(json.dumps(printable, indent=2))
+                return 0
+            if args.wt_command == "status":
+                print(json.dumps(get_worktree_status(root, controller_dir=ctrl_dir), indent=2))
+                return 0
+            if args.wt_command == "abort":
+                print(json.dumps(abort_worktree_session(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
+                return 0
+            if args.wt_command == "evaluate":
+                res = evaluate_worktree_session(
+                    root,
+                    problem_id=args.problem_id,
+                    model=args.model,
+                    rationale=args.rationale,
+                    predicted_outcome=args.predicted,
+                    context=args.context,
+                    allow_tie=args.allow_tie,
+                    force_duplicate=args.force_duplicate,
+                    stack_tags=args.stack_tags,
+                    gate=args.gate,
+                    timeout=args.timeout,
+                    fast_timeout=args.fast_timeout,
+                    global_log=not args.no_global_log,
+                    allow_eval_change=args.allow_eval_change,
+                    force_promote=args.force_promote,
+                    verify_against_head_tests=args.verify_against_head_tests,
+                    controller_dir=ctrl_dir,
+                    legacy_eval=args.legacy_eval,
+                    trusted_exec=args.trusted_exec,
+                    sandbox=args.sandbox,
+                )
+                print(json.dumps(res, indent=2))
+                return 0
+
+        if args.command == "baseline":
+            policy = resolve_execution_policy(root, trusted_exec=args.trusted_exec, sandbox=args.sandbox)
+            res = run_evaluator(
+                args.eval_cmd,
+                root,
+                timeout=args.timeout,
+                legacy_eval=args.legacy_eval,
+                trusted_exec=args.trusted_exec,
+                sandbox=args.sandbox,
+            )
+            init_ledger(root)
+            entry = append_entry(
+                root / "sim_ledger.json",
+                {
+                    "problem_id": args.problem_id,
+                    "model": args.model,
+                    "context": args.context,
+                    "target": args.target,
+                    "rationale": "Record initial benchmark baseline before edits",
+                    "predicted_outcome": "Establish reproducible starting score",
+                    "observed_outcome": res.summary,
+                    "baseline_score": res.score,
+                    "candidate_score": res.score,
+                    "verdict": "Baseline",
+                    "eval_duration_ms": res.duration_ms,
+                    "eval_exit_code": res.exit_code,
+                    "failure_signatures": res.failure_signatures,
+                    "blocking_failures": res.blocking_failures,
+                },
+            )
+            printable_base = {**entry, **policy}
+            print(json.dumps(printable_base, indent=2))
+            return 0
+    except ExecutionPolicyError as exc:
+        print(f"[crsi-run] ERROR: {exc}", file=sys.stderr)
+        return 2
 
     return 1
 
