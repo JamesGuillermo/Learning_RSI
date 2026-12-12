@@ -1,8 +1,9 @@
 """Opt-in content-hash evaluator result cache for deterministic local CRSI cycles.
 
 Cache keys hash the exact evaluator command, Python version/platform, every tracked
-workspace file's SHA-256 content hash (<= 20 MB; larger files fall back to size + mtime_ns),
-evaluator script hashes, and optional `extra_inputs`.
+workspace file's streaming SHA-256 content hash (unconditional for all Class A safety-critical
+files regardless of size; > 20 MiB Class B non-critical binaries use explicitly tagged
+`stat_unverified` fingerprints), evaluator script hashes, and optional `extra_inputs`.
 
 Contract: Only enable `--cache-eval` for deterministic local evaluators whose results depend
 solely on workspace files and the fingerprinted runtime. Do NOT enable `--cache-eval` for
@@ -24,7 +25,7 @@ from crsi_kit.sim_store import atomic_write_text, file_lock
 EVAL_CACHE_FILENAME = ".crsi_eval_cache.json"
 EVAL_CACHE_LOCK_FILENAME = ".crsi_eval_cache.lock"
 EVAL_CACHE_SIDE_FILES = (EVAL_CACHE_FILENAME, EVAL_CACHE_LOCK_FILENAME)
-EVAL_CACHE_SCHEMA_VERSION = "2"
+EVAL_CACHE_SCHEMA_VERSION = "3"
 EVAL_CACHE_MAX_ENTRIES = 200
 MAX_CACHED_OUTPUT_CHARS = 4096
 

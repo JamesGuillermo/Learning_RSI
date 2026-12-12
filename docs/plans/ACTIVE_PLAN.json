@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "3.2",
-  "phase_title": "Plan 3 Phase 3.2: Large-File Fingerprint Regression Fix",
+  "current_phase": "3.3",
+  "phase_title": "Plan 3 Phase 3.3: Fault-Injected Crash-Point Recovery",
   "status": "pending",
-  "notes": "Plan 3 Phase 3.1 (READ-ONLY) completed: documented all snapshot/restore/cache/ledger/worktree durable state transitions, crash windows, lock boundaries, and Class A (unconditional SHA-256) vs. Class B (explicitly tagged non-cryptographic stat) classification in docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md with zero runtime code edits. Next: Plan 3 Phase 3.2 (enforce unconditional SHA-256 on safety-critical files regardless of 20 MiB cap + regression test preserving size and mtime_ns + hashing overhead benchmark).",
-  "updated_at": "2026-12-13T07:28:00+08:00"
+  "notes": "Plan 3 Phase 3.2 (IMPLEMENTATION, SIM-0136) completed: enforced unconditional streaming SHA-256 on all Class A safety-critical files in _capture_manifest() regardless of 20 MiB cap, explicitly tagged Class B >20 MiB binaries as stat_unverified (promoted to sha256 when targeted/critical), bumped eval cache schema to v3, proved >20 MiB same-size/same-mtime_ns regression fails pre-fix and passes post-fix in tests/test_plan3_large_file_fingerprint.py, and benchmarked 21 MiB hashing overhead (~15.09ms median Class A vs ~0.51ms Class B). Next: Plan 3 Phase 3.3 (fault-injected crash-point recovery verification).",
+  "updated_at": "2026-12-13T07:38:00+08:00"
 }

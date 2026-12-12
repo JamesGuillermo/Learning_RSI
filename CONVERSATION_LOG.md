@@ -346,3 +346,31 @@
   - **Insight:** Parsing PLAN_05_LCOS_MASTER_BACKLOG.md dynamically for the Plan 05 DAG and rendering GitDiagram-style directed SVG arrows live from AST keeps future plans (3-12) 100% auto-synced with zero hardcoded layout or status.
   - **Important things to know:** SIM-0134 Accepted (5/5 full self-eval, score=1.000); arch_graph.py=299 lines (<300); ui_dashboard.py=495/500 & ui_server.py=800/804 untouched; ACTIVE_PLAN.json stays at 3.1
   - **Pareto 80/20:** Live SVG node-and-arrow diagrams + clear shape/color legends turn raw AST data into an instant executive mental model.
+
+---
+
+## Conversation 23 (`CONV-0023` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 07:29:39)
+- **My prompt:**
+  > Execute Plan 3 Phase 3.1 (READ-ONLY Inventory Durable State Transitions & Critical Paths)
+- **What? (Distilled question):** Trace snapshot/restore/cache/ledger/worktree transitions and classify files requiring unconditional SHA-256 vs fast stat fingerprints without runtime code edits
+- **Summarized response:**
+  - **Insight:** Found exact 20 MiB manifest degradation boundary in loop_runner._capture_manifest feeding eval_cache and git_isolation conflict checks, plus non-atomic shutil.copy2 restore windows and missing per-project session lock
+  - **Important things to know:** SIM-0135 Accepted (5/5 full eval, score=1.000); wrote docs/plans/PLAN_05_P3_STATE_TRANSITIONS_INVENTORY.md; zero runtime code changes; advanced ACTIVE_PLAN.json to Phase 3.2
+  - **Pareto 80/20:** Doing the read-only inventory first isolated the exact Class A vs Class B contract for Phase 3.2, 5 crash windows for Phase 3.3, and per-project lock boundary for Phase 3.4 with zero churn
+- **5W1H Breakdown:**
+  - **Why:** Prevent silent integrity bypass on large safety-critical files and map exact crash/lock surfaces before modifying core safety code
+  - **How:** Traced loop_runner.py, controller_store.py, git_isolation.py, eval_cache.py, and sim_store.py; promoted doc-only worktree via strict crsi-run
+
+---
+
+## Conversation 24 (`CONV-0024` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 07:38:05)
+- **My prompt:**
+  > Execute Plan 3 Phase 3.2 ONLY (Large-File Fingerprint Regression Fix)
+- **What? (Distilled question):** Enforce unconditional SHA-256 on >20 MiB Class A safety-critical files, tag Class B stat fingerprints, add same-size/same-mtime_ns regression test, and benchmark hashing overhead.
+- **Summarized response:**
+  - **Insight:** Streaming SHA-256 on a 21 MiB Class A file adds only ~14.6ms median overhead (~1454 MiB/s), closing the silent size+mtime_ns bypass without slowing Class B media blobs.
+  - **Important things to know:** SIM-0136 accepted 5/5 (score=1.000); modified crsi_kit/loop_runner.py, crsi_kit/eval_cache.py; added tests/test_plan3_large_file_fingerprint.py; loop_runner.py at 2487/2493 lines.
+  - **Pareto 80/20:** Always tag non-cryptographic stat heuristics explicitly (stat_unverified) and promote targeted files to Class A SHA-256 so cache/diff invariants never silently degrade.
+- **5W1H Breakdown:**
+  - **Why:** Close the >20 MiB silent integrity fallback identified in Phase 3.1.
+  - **How:** Added _requires_unconditional_sha256() and tagged manifest entries in _capture_manifest(), bumped eval cache schema to v3, and verified via crsi-run worktree.

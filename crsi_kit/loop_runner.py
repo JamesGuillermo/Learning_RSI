@@ -102,7 +102,21 @@ MANIFEST_SKIP_FILES = {
     "sim_ledger.json",
     "SIM_LEDGER.md",
 }
-MANIFEST_HASH_MAX_BYTES = 20 * 1024 * 1024  # 20 MB streaming SHA-256 cap for manifest hashing
+MANIFEST_HASH_MAX_BYTES = 20 * 1024 * 1024  # 20 MiB threshold for Class B non-critical stat fallback
+_CLASS_A_EXACT_NAMES = {
+    "pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini", "conftest.py",
+    "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
+    "tsconfig.json", "makefile", "gnumakefile", "uv.lock", "poetry.lock",
+    "cargo.toml", "cargo.lock", "go.mod", "go.sum",
+    "sim_ledger.json", "snapshot.json", "snapshot_initializing.json", "worktree.json",
+}
+_CLASS_A_EXTS = {
+    ".py", ".pyi", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx",
+    ".sh", ".bash", ".ps1", ".bat", ".cmd", ".rs", ".go", ".java", ".kt",
+    ".c", ".h", ".cpp", ".hpp", ".cs", ".rb", ".php", ".sql",
+    ".toml", ".yaml", ".yml", ".json", ".jsonl", ".ini", ".cfg", ".xml",
+    ".csv", ".txt", ".golden", ".snap",
+}
 
 
 def _now_iso() -> str:
@@ -1261,10 +1275,39 @@ def _relative_display(project_root: Path, path: Path) -> str:
         return str(path)
 
 
-def _capture_manifest(project_root: Path) -> dict[str, list[int | str]]:
-    """Capture a content-hashed manifest (size, sha256) for files <= 20 MB (MANIFEST_HASH_MAX_BYTES), else (size, mtime_ns)."""
+def _requires_unconditional_sha256(rel_posix: str, extra_critical_rels: set[str] | None = None) -> bool:
+    """Return True for Class A safety-critical files that must always be hashed with streaming SHA-256."""
+    norm = rel_posix.replace("\\", "/").lstrip("./")
+    if extra_critical_rels and norm in extra_critical_rels:
+        return True
+    parts = Path(norm).parts
+    if any(p in _HELPER_IMPORT_DIRS for p in parts[:-1]):
+        return True
+    if len(parts) >= 3 and parts[0] == ".github" and parts[1] == "workflows":
+        return True
+    name = parts[-1] if parts else norm
+    low = name.lower()
+    if (
+        low in _CLASS_A_EXACT_NAMES
+        or low.startswith(".crsi_")
+        or low.startswith(("vitest.config.", "jest.config."))
+        or (low.startswith("requirements") and low.endswith(".txt"))
+    ):
+        return True
+    if _TEST_FILE_RE.match(name):
+        return True
+    return Path(name).suffix.lower() in _CLASS_A_EXTS
+
+
+def _capture_manifest(
+    project_root: Path,
+    *,
+    extra_critical_rels: set[str] | None = None,
+) -> dict[str, list[int | str]]:
+    """Capture manifest: ['sha256', size, digest] for <=20 MiB or Class A files, else ['stat_unverified', size, mtime_ns]."""
     manifest: dict[str, list[int | str]] = {}
     root = project_root.resolve()
+    critical = {r.replace("\\", "/").lstrip("./") for r in extra_critical_rels} if extra_critical_rels else None
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [
             d for d in dirnames
@@ -1277,16 +1320,16 @@ def _capture_manifest(project_root: Path) -> dict[str, list[int | str]]:
             fpath = base / fname
             if fpath.is_symlink():
                 continue
+            rel = fpath.relative_to(root).as_posix()
             try:
                 st = fpath.stat()
                 size = int(st.st_size)
-                if size <= MANIFEST_HASH_MAX_BYTES:
-                    sig: list[int | str] = [size, _sha256_file(fpath)]
+                if size <= MANIFEST_HASH_MAX_BYTES or _requires_unconditional_sha256(rel, critical):
+                    sig: list[int | str] = ["sha256", size, _sha256_file(fpath)]
                 else:
-                    sig = [size, int(st.st_mtime_ns)]
+                    sig = ["stat_unverified", size, int(st.st_mtime_ns)]
             except OSError:
                 continue
-            rel = fpath.relative_to(root).as_posix()
             manifest[rel] = sig
     return manifest
 
@@ -1661,7 +1704,8 @@ def snapshot_baseline(
             protected_test_hashes.update(_capture_protected_test_hashes(root, clean_fast_cmd))
         inspected_paths = [root / rel for rel in sorted(set(evaluator_hashes) | set(protected_test_hashes))]
         unresolved_dynamic = _detect_unresolved_dynamic_loads(root, inspected_paths)
-        manifest = _capture_manifest(root)
+        critical_rels = set(pre_eval_hashes) | set(evaluator_hashes) | set(protected_test_hashes)
+        manifest = _capture_manifest(root, extra_critical_rels=critical_rels)
         fast_baseline: EvalResult | None = None
         if clean_fast_cmd:
             fast_baseline, _ = _run_evaluator_with_cache(
@@ -1836,9 +1880,14 @@ def evaluate_and_select(
 
     diffs = compute_snapshot_diffs(root, backup_map)
     unexpected_changes: dict[str, list[str]] = {"modified": [], "created": [], "deleted": []}
+    critical_rels = (
+        set(backup_map.keys())
+        | set((state.get("evaluator_hashes") or {}).keys())
+        | set((state.get("protected_test_hashes") or {}).keys())
+    )
     after_manifest: dict[str, list[int | str]] | None = None
     if isinstance(state.get("manifest"), dict):
-        after_manifest = _capture_manifest(root)
+        after_manifest = _capture_manifest(root, extra_critical_rels=critical_rels)
         unexpected_changes = _diff_manifest(
             state["manifest"],
             after_manifest,
@@ -2000,7 +2049,11 @@ def evaluate_and_select(
     merged_extra_inputs: dict[str, Any] = dict(state.get("cache_extra_inputs") or {})
     if cache_extra_inputs:
         merged_extra_inputs.update(cache_extra_inputs)
-    eval_manifest = after_manifest if after_manifest is not None else (_capture_manifest(root) if effective_cache else {})
+    eval_manifest = (
+        after_manifest
+        if after_manifest is not None
+        else (_capture_manifest(root, extra_critical_rels=critical_rels) if effective_cache else {})
+    )
     eval_hashes_for_cache = evaluator_hashes if isinstance(evaluator_hashes, dict) else {}
     if effective_cache and allow_eval_change:
         eval_hashes_for_cache = _capture_evaluator_hashes(root, state["eval_cmd"])
