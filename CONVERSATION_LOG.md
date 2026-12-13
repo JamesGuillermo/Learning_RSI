@@ -653,3 +653,17 @@
 - **5W1H Breakdown:**
   - **Why:** Cut irrelevant file reads with deterministic advisory context suggestions without silent suppression
   - **How:** crsi-run worktree cycle with rank_repository_context consumer, Markdown/JSON formatters, and isolated unittest coverage
+
+---
+
+## Conversation 44 (`CONV-0044` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 13:10:33)
+- **My prompt:**
+  > Execute Plan 7 Phase 7.4 (Recall & Context Efficiency Benchmark)
+- **What? (Distilled question):** Benchmark /how ranked context vs full-tree exploration on Phase 7.1 fixtures with false-negatives-first audit, honest mechanism_test tier, and null actual_tokens
+- **Summarized response:**
+  - **Insight:** Static AST ranking hits 18/18 (100%) recall on static cases and cuts bytes by 32.3% (distractors 5.7% vs 42.0%), but misses 1 dynamic plugin dependency (P7-C04 normalize.py) even under --all; dynamic_risk warnings fired 2/2 with 0/4 false positives, giving auditable evidence for Phase 7.5.
+  - **Important things to know:** SIM-0162 caught 526>500 module_size_ratchet; SIM-0163 accepted 434-line crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py; 5/5 full self-eval score=1.000; overall recall 27/28 (96.4%).
+  - **Pareto 80/20:** Measure Phase 7.2/7.3 unmodified and inspect false negatives first so Phase 7.5 gate rests on honest evidence.
+- **5W1H Breakdown:**
+  - **Why:** Phase 7.5 human constraint gate requires auditable false-negative and efficiency evidence before deciding whether /how stays advisory-only.
+  - **How:** Built deterministic stdlib benchmark runner in worktree, compared top_k=10 and --all vs full-tree baseline, verified with unittest and 5/5 self-eval.

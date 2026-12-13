@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T12:54:55+08:00",
+  "updated_at": "2026-12-13T13:10:09+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5589,6 +5589,79 @@
       "reverted": false,
       "files_changed": 3,
       "lines_added": 538,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0162",
+      "timestamp": "2026-12-13T13:03:44+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN07_PHASE74_CONTEXT_BENCHMARK",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 7 Phase 7.4 deterministic recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) over labeled Phase 7.1 fixtures comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with 0 regressions and 1 dynamic FN surfaced honestly",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 1331,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 734,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: context_benchmark.py (526 > 500 lines)"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0163",
+      "timestamp": "2026-12-13T13:10:09+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN07_PHASE74_CONTEXT_BENCHMARK",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py",
+      "change_category": "mixed",
+      "rationale": "Compact 434-line (<450/<500 ratchet) Plan 7 Phase 7.4 recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens (resolves SIM-0162)",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with 0 regressions and 1 dynamic FN surfaced honestly",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 58454,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 635,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
