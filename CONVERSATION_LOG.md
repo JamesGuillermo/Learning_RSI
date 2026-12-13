@@ -726,3 +726,17 @@
   - **Why:** Close Plan 8.1 friction items F1 and F4 so public JSON/CSV/Markdown outputs and error/null schemas are deterministic and byte-stable
   - **How:** Added serialize_eval_cache_store, eval_cache_eviction_key, serialize_plan_pointer, uniform load_active_plan/cache_stats null schemas, metrics_row_sort_key, gist_sort_key, and export_metrics_json in an isolated worktree
   - **Where:** crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/metrics.py, tests/test_plan8_canonical_serialization.py
+
+---
+
+## Conversation 49 (`CONV-0049` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 13:58:40)
+- **My prompt:**
+  > Execute Plan 8, Phase 8.4 ONLY (Efficiency Verification) [VERIFICATION] from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Verify before/after runtime, determinism, retry avoidance, and assertion parity for Plan 8.2-8.3 changes on isolated fixtures and publish verification report + tests
+- **Summarized response:**
+  - **Insight:** Empirical subprocess comparison of git-archived ae8c41b vs 54a1162 (with sys.path shadowing guard) proved all Phase 8.2-8.3 changes improve reliability/determinism with zero latency regressions; live SIM-0169 flake in test_plan3_project_locking.py also validated F1 non-caching of exit_code=1
+  - **Important things to know:** SIM-0170 Accepted (5/5 full self-eval, score=1.000, 0 prod files modified); F1 -50% retries on flake, F3 pure matcher 2.23x faster (0.2202ms vs 0.4907ms), F4 693/693 notes preserved and 4/4 permutation-invariant exports; unmeasured actual_tokens/actual_cost_usd kept null
+  - **Pareto 80/20:** Retain all Phase 8.2-8.3 changes with 0 production churn; move directly to Phase 8.5 P-Stack /no-prose Audit [HUMAN GATE]
+- **5W1H Breakdown:**
+  - **Why:** Ensure Plan 8 optimizations are backed by measured before/after evidence rather than intuition
+  - **How:** Ran isolated before/after Python subprocess microbenchmarks, added tests/test_plan8_efficiency_verification.py and docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md via crsi-run worktree

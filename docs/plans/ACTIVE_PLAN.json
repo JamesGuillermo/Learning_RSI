@@ -1,9 +1,9 @@
 {
-  "current_phase": "8.4",
-  "notes": "Plan 8 Phase 8.3 (Canonical Serialization & Stable Ordering) completed (SIM-0168, 5/5 full self-eval, score=1.000): enforced sort_keys=True canonical JSON (serialize_eval_cache_store, serialize_plan_pointer, export_metrics_json), documented stable sort keys (eval_cache_eviction_key surviving sorted disk round-trips, metrics_row_sort_key, gist_sort_key + sorted concept_tags), and uniform null/error key contracts on cache_stats() and load_active_plan(), backed by golden tests in tests/test_plan8_canonical_serialization.py. Next: Plan 8 Phase 8.4 (Efficiency Verification).",
-  "phase_title": "Plan 8 Phase 8.4: Efficiency Verification",
+  "current_phase": "8.5",
+  "notes": "Plan 8 Phase 8.4 (Efficiency Verification) completed (SIM-0170, 5/5 full self-eval, score=1.000, 0 production files modified): compared pre-Plan-8.2 (ae8c41b) vs post-Phase-8.3 (54a1162) on identical isolated fixtures (F1, F3, F4), confirming -50% wasted retries on transient flakes, 2.23x faster pure duplicate-rejection matching (0.2202ms vs 0.4907ms), 0% notes truncation (693/693 chars), fail-loud invalid status handling, 4/4 canonical export permutation invariance, and zero runtime regressions; retained all Phase 8.2-8.3 changes in docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md and tests/test_plan8_efficiency_verification.py. Next: Plan 8 Phase 8.5 (P-Stack /no-prose Audit [HUMAN GATE]).",
+  "phase_title": "Plan 8 Phase 8.5: P-Stack /no-prose Audit of Agent Instructions",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T13:49:35+08:00"
+  "updated_at": "2026-12-13T13:59:00+08:00"
 }

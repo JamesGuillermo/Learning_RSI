@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T13:49:20+08:00",
+  "updated_at": "2026-12-13T13:58:20+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5838,6 +5838,79 @@
       "files_changed": 4,
       "lines_added": 545,
       "lines_removed": 21,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0169",
+      "timestamp": "2026-12-13T13:55:28+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_P8_4_EFFICIENCY_VERIFICATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md, tests/test_plan8_efficiency_verification.py",
+      "change_category": "mixed",
+      "rationale": "Plan 8 Phase 8.4: Add reproducible efficiency verification tests and before/after (ae8c41b vs 54a1162) verification report confirming zero regressions and retaining Phase 8.2-8.3 changes (F1, F3, F4)",
+      "predicted_outcome": "5/5 full self-eval passing (score=1.000) with 0 production code edits",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 50183,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 2,
+      "lines_added": 407,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/67 module(s) failed (49.0s): test_plan3_project_locking.py: exit=1 (7.1s): Ran 6 tests in 6.841s |  | FAI…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0170",
+      "timestamp": "2026-12-13T13:58:20+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_P8_4_EFFICIENCY_VERIFICATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md, tests/test_plan8_efficiency_verification.py",
+      "change_category": "mixed",
+      "rationale": "Plan 8 Phase 8.4 retry after unrelated transient parallel flake in test_plan3_project_locking.py (SIM-0169): add reproducible efficiency verification tests and before/after (ae8c41b vs 54a1162) verification report retaining Phase 8.2-8.3 changes",
+      "predicted_outcome": "5/5 full self-eval passing (score=1.000) with 0 production code edits",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 52515,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 407,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
