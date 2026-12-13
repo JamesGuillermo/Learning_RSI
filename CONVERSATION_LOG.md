@@ -554,3 +554,18 @@
   - **How:** Authored PLAN_05_P6_METRIC_DICTIONARY.md, plan6_metric_test_vectors.json (TV-01..TV-06), and test_plan6_metric_vectors.py via crsi-run worktree (SIM-0152) and ratified at human gate.
   - **Where:** docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py
 - **Trace:** tags: `plan6, metrics, human-gate, test-vectors` · SIM: `SIM-0152` · files: `docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md`
+
+---
+
+## Conversation 37 (`CONV-0037` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 11:11:54)
+- **My prompt:**
+  > Execute Plan 6, Phase 6.2 ONLY (Dual-Channel Cost Contract) [IMPLEMENTATION]
+- **What? (Distilled question):** Implement ratified Dual-Channel Cost Contract in bounded stdlib module and verify against TV-01..TV-03 plus edge cases
+- **Summarized response:**
+  - **Insight:** Keeping proof_metrics.py as a clean standalone module (313 lines) avoided eating into control_observer.py's 500-line ratchet cap while delegating signed error computation for v1.0 compatibility; Windows temp-path comparisons in isolated tests must resolve() both sides to handle 8.3 short paths.
+  - **Important things to know:** Added crsi_kit/proof_metrics.py and tests/test_plan6_cost_contract.py via crsi-run worktree (SIM-0153 Accepted, 5/5 full self-eval checks, score=1.000, 7/7 new tests + 2/2 hygiene tests passing).
+  - **Pareto 80/20:** Verify cost-per-solved-task strict completeness and MAPE non-cancellation directly against ratified JSON fixtures before wiring Phase 6.3 learning metrics.
+- **5W1H Breakdown:**
+  - **Why:** Prevent blended/fabricated cost claims and sign-cancellation in token estimation accuracy
+  - **How:** Bounded stdlib module crsi_kit/proof_metrics.py + unittest suite routed through crsi-run worktree
+  - **Where:** crsi_kit/proof_metrics.py, tests/test_plan6_cost_contract.py

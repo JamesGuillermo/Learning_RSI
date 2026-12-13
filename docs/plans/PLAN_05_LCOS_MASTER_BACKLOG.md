@@ -61,7 +61,7 @@ Human decision needed:
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
-| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Active (`6.2`) |
+| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Active (`6.3`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
@@ -252,7 +252,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 
 - [x] **Phase 6.1 — Metric Dictionary & Formula Review** `[HUMAN GATE]` `[DOCS + TEST VECTORS]`
   - **Tasks:** Define numerator, denominator, `null` rules, eligibility, and caveats for all KPIs (including **cost-per-solved-task** and **repeatability run count**). Human approves before coding.
-- [ ] **Phase 6.2 — Dual-Channel Cost Contract** `[IMPLEMENTATION]`
+- [x] **Phase 6.2 — Dual-Channel Cost Contract** `[IMPLEMENTATION]`
   - **Tasks:** Keep `actual_tokens` / `actual_cost_usd` (`null` if unavailable) strictly separate from `estimated_tokens`; compute `token_estimate_error` only when both exist and `actual > 0`.
 - [ ] **Phase 6.3 — Descriptive Learning Metrics** `[IMPLEMENTATION]`
   - **Tasks:** Compute verified solve rate, repeat-rejection avoidance, post-hoc rework rate, unreverted regression rate, and paired deltas, always displaying raw counts and denominators.
