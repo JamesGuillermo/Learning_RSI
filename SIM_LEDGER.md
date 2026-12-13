@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T15:57:13+08:00`
-- **Totals:** 181 entries (147 Accepted, 31 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T16:07:18+08:00`
+- **Totals:** 182 entries (148 Accepted, 31 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -189,6 +189,7 @@
 | SIM-0179 | `PLAN10_P10_3_LIFECYCLE_AND_FIREWALL` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_store.py, crsi_kit/status.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_3_FIREWALL_VERIFICATION.md, tests/test_plan10_lifecycle_and_firewall.py` | Plan 10 Phase 10.3: verify LC-01..LC-05 rule lifecycle and FW-01..FW-03 cross-project privacy firewall (canary_leaks=0), fix FW-01 convo query project filter and FW-02 status --query unverified candidate filter, publish report, advance ACTIVE_PLAN.json to Phase 10.4 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0180 | `PLAN10_PHASE10_4_BLIND_AUDIT_RUBRIC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_10_BLIND_AUDIT_RUBRIC.md, examples/cognitive_transfer_bench/plan10_blind_audit.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_4_BLIND_AUDIT_PACKET.md, examples/cognitive_transfer_bench/plan10_results/plan10_blind_key.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_packet.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_score_template.json, tests/test_plan10_blind_audit.py` | Plan 10 Phase 10.4 [HUMAN GATE]: add blind human audit rubric, deterministic blinded packet/validator/unblinder with strict anti-leakage, not_assessable/null preservation, and multi-rater disagreement tracking; keep human_scoring_status pending for human sign-off (0 production code changes) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0181 | `PLAN10_PHASE10_4_HUMAN_GATE_SIGNOFF` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json` | Option B human sign-off: ratify Plan 10 Phase 10.4 blind audit rubric/tooling (live human scoring deferred to Plan 11.4 & Plan 11.6 Go/No-Go) and advance ACTIVE_PLAN.json to Phase 10.5 (pending) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0182 | `PLAN10_P10_5_INDEPENDENT_REPLICATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_independent_replication.py, examples/cognitive_transfer_bench/plan10_replication_specs.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_5_INDEPENDENT_REPLICATION.md, examples/cognitive_transfer_bench/plan10_results/plan10_replication_observer_runs.jsonl, examples/cognitive_transfer_bench/plan10_results/plan10_replication_summary.json, tests/test_plan10_independent_replication.py` | Plan 10 Phase 10.5 independent replication under nested monorepo layout and 56-entry distractor-scaled condition with verbatim attenuation and zero-lift reporting (0 production edits) | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

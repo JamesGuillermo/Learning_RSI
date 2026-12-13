@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.5",
-  "notes": "Plan 10 Phase 10.4 (Blind Human Audit Rubric [HUMAN GATE]) ratified via Option B human sign-off (SIM-0180, commit fbf0a3e): rubric (docs/plans/PLAN_10_BLIND_AUDIT_RUBRIC.md), deterministic blinded packet/validator/unblinder (examples/cognitive_transfer_bench/plan10_blind_audit.py), 30-item Phase 10.2 blinded packet/template/separate key (0 blinding leaks, strict not_assessable/null preservation, explicit multi-rater disagreement tracking), and tests/test_plan10_blind_audit.py complete; live human scoring (human_scoring_status=\"pending\") deferred to Plan 11.4 & Plan 11.6 Go/No-Go. Next: Plan 10 Phase 10.5 (Independent Replication [BENCHMARK]).",
-  "phase_title": "Plan 10 Phase 10.5: Independent Replication",
+  "current_phase": "11.1",
+  "notes": "Plan 10 Phase 10.5 (Independent Replication [BENCHMARK]) completed on frozen 8-task nested monorepo suite (plan10_p105_independent_replication_v1, 56-entry ledger, seed=20261214, K=2, 48 runs, evidence_tier=mechanism_test, 0 Arm A leaks, 0 host ~/.crsi/ writes): Arm A 0/16 (0.0%), Arm B FTS5 6/16 (37.5%; 6/8 pos, 0/6 exc, 0/2 novel), Arm C Full CRSI 12/16 (75.0%; 8/8 pos, 4/6 [66.7%] exc with verbatim 2/6 [33.3%] FAR attenuation on REP-EXC-02 caught by fail-closed rollback [0/16 unreverted], 0/2 novel zero-lift tie on REP-NOVEL-01). Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling complete in fbf0a3e; Plan 10 marked [~] Partial). Next: Plan 11 Phase 11.1 (Auditable Scorecard Export First [IMPLEMENTATION]).",
+  "phase_title": "Plan 11 Phase 11.1: Auditable Scorecard Export First",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T15:56:00+08:00"
+  "updated_at": "2026-12-13T16:04:00+08:00"
 }

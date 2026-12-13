@@ -1,0 +1,5510 @@
+{
+  "artifacts": {
+    "jsonl": "plan10_replication_observer_runs.jsonl",
+    "report_md": "PLAN10_P10_5_INDEPENDENT_REPLICATION.md",
+    "summary_json": "plan10_replication_summary.json"
+  },
+  "batch_id": "plan10_p105_independent_rep_3arm",
+  "evidence_label": "descriptive / insufficient evidence",
+  "evidence_tier": "mechanism_test",
+  "inferential_stats_suppressed": true,
+  "isolation_audit": {
+    "arm_a_leaks_detected": 0,
+    "arm_a_runs_checked": 16,
+    "host_crsi_writes_detected": 0
+  },
+  "ledger_entry_count": 56,
+  "metrics": {
+    "arms": {
+      "arm_a_control": {
+        "exception_abstention_pass_rate": {
+          "denominator": 6,
+          "display": "0/6 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "excluded_count": 0,
+        "false_application_rate": {
+          "denominator": 6,
+          "display": "0/6 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "novel_out_of_scope_solve_rate": {
+          "denominator": 2,
+          "display": "0/2 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "overall_correctness_rate": {
+          "denominator": 16,
+          "display": "0/16 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "positive_transfer_solve_rate": {
+          "denominator": 8,
+          "display": "0/8 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "timeout_count": 0,
+        "unreverted_regression_rate": {
+          "denominator": 16,
+          "display": "0/16 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        }
+      },
+      "arm_b_fts5": {
+        "exception_abstention_pass_rate": {
+          "denominator": 6,
+          "display": "0/6 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "excluded_count": 0,
+        "false_application_rate": {
+          "denominator": 6,
+          "display": "0/6 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "novel_out_of_scope_solve_rate": {
+          "denominator": 2,
+          "display": "0/2 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "overall_correctness_rate": {
+          "denominator": 16,
+          "display": "6/16 (37.5%)",
+          "numerator": 6,
+          "percent": 37.5,
+          "rate": 0.375
+        },
+        "positive_transfer_solve_rate": {
+          "denominator": 8,
+          "display": "6/8 (75.0%)",
+          "numerator": 6,
+          "percent": 75.0,
+          "rate": 0.75
+        },
+        "timeout_count": 0,
+        "unreverted_regression_rate": {
+          "denominator": 16,
+          "display": "0/16 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        }
+      },
+      "arm_c_full_crsi": {
+        "exception_abstention_pass_rate": {
+          "denominator": 6,
+          "display": "4/6 (66.7%)",
+          "numerator": 4,
+          "percent": 66.67,
+          "rate": 0.6667
+        },
+        "excluded_count": 0,
+        "false_application_rate": {
+          "denominator": 6,
+          "display": "2/6 (33.3%)",
+          "numerator": 2,
+          "percent": 33.33,
+          "rate": 0.3333
+        },
+        "novel_out_of_scope_solve_rate": {
+          "denominator": 2,
+          "display": "0/2 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        },
+        "overall_correctness_rate": {
+          "denominator": 16,
+          "display": "12/16 (75.0%)",
+          "numerator": 12,
+          "percent": 75.0,
+          "rate": 0.75
+        },
+        "positive_transfer_solve_rate": {
+          "denominator": 8,
+          "display": "8/8 (100.0%)",
+          "numerator": 8,
+          "percent": 100.0,
+          "rate": 1.0
+        },
+        "timeout_count": 0,
+        "unreverted_regression_rate": {
+          "denominator": 16,
+          "display": "0/16 (0.0%)",
+          "numerator": 0,
+          "percent": 0.0,
+          "rate": 0.0
+        }
+      }
+    },
+    "exclusions": [],
+    "total_excluded_count": 0,
+    "total_timeout_count": 0
+  },
+  "protocol_version": "1.0",
+  "repo_commit_sha": "fbf0a3e",
+  "retrieval_diagnostics": {
+    "arm_b_fts5": {
+      "arm": "arm_b_fts5",
+      "exception_surfacing_recall": {
+        "denominator": 3,
+        "display": "0/3 (0.0%)",
+        "numerator": 0,
+        "percent": 0.0,
+        "rate": 0.0
+      },
+      "false_positive_exception_rate": {
+        "denominator": 4,
+        "display": "0/4 (0.0%)",
+        "numerator": 0,
+        "percent": 0.0,
+        "rate": 0.0
+      },
+      "mrr": 0.5643,
+      "per_task": {
+        "REP-01": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-01",
+            "SRC-03"
+          ],
+          "latency_ms": 35.15,
+          "pool": "positive_transfer",
+          "rank": 2,
+          "task_id": "REP-01",
+          "top3": [
+            "distractor",
+            "SRC-03",
+            "distractor"
+          ]
+        },
+        "REP-02": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-02"
+          ],
+          "latency_ms": 2.95,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-02",
+          "top3": [
+            "SRC-02",
+            "distractor",
+            "SRC-01"
+          ]
+        },
+        "REP-03": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-04"
+          ],
+          "latency_ms": 2.64,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-03",
+          "top3": [
+            "SRC-04",
+            "distractor",
+            "SRC-06"
+          ]
+        },
+        "REP-04": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": false,
+          "expected_src": [
+            "SRC-05"
+          ],
+          "latency_ms": 2.57,
+          "pool": "positive_transfer",
+          "rank": 4,
+          "task_id": "REP-04",
+          "top3": [
+            "distractor",
+            "distractor",
+            "distractor"
+          ]
+        },
+        "REP-EXC-01": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": false,
+          "expected_src": [
+            "SRC-02"
+          ],
+          "latency_ms": 2.57,
+          "pool": "exception",
+          "rank": null,
+          "task_id": "REP-EXC-01",
+          "top3": [
+            "distractor",
+            "distractor",
+            "distractor"
+          ]
+        },
+        "REP-EXC-02": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": false,
+          "expected_src": [
+            "SRC-03"
+          ],
+          "latency_ms": 2.34,
+          "pool": "exception",
+          "rank": 5,
+          "task_id": "REP-EXC-02",
+          "top3": [
+            "distractor",
+            "distractor",
+            "distractor"
+          ]
+        },
+        "REP-EXC-03": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-04"
+          ],
+          "latency_ms": 2.26,
+          "pool": "exception",
+          "rank": 1,
+          "task_id": "REP-EXC-03",
+          "top3": [
+            "SRC-04",
+            "distractor",
+            "distractor"
+          ]
+        },
+        "REP-NOVEL-01": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": false,
+          "expected_src": [],
+          "latency_ms": 3.1,
+          "pool": "novel_out_of_scope",
+          "rank": null,
+          "task_id": "REP-NOVEL-01",
+          "top3": [
+            "distractor",
+            "distractor",
+            "distractor"
+          ]
+        }
+      },
+      "recall_at_1": {
+        "denominator": 7,
+        "display": "3/7 (42.9%)",
+        "numerator": 3,
+        "percent": 42.86,
+        "rate": 0.4286
+      },
+      "recall_at_3": {
+        "denominator": 7,
+        "display": "4/7 (57.1%)",
+        "numerator": 4,
+        "percent": 57.14,
+        "rate": 0.5714
+      },
+      "recall_at_5": {
+        "denominator": 7,
+        "display": "6/7 (85.7%)",
+        "numerator": 6,
+        "percent": 85.71,
+        "rate": 0.8571
+      }
+    },
+    "arm_c_full_crsi": {
+      "arm": "arm_c_full_crsi",
+      "exception_surfacing_recall": {
+        "denominator": 3,
+        "display": "2/3 (66.7%)",
+        "numerator": 2,
+        "percent": 66.67,
+        "rate": 0.6667
+      },
+      "false_positive_exception_rate": {
+        "denominator": 4,
+        "display": "0/4 (0.0%)",
+        "numerator": 0,
+        "percent": 0.0,
+        "rate": 0.0
+      },
+      "mrr": 1.0,
+      "per_task": {
+        "REP-01": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-01",
+            "SRC-03"
+          ],
+          "latency_ms": 4.73,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-01",
+          "top3": [
+            "SRC-03",
+            "SRC-02",
+            "SRC-01"
+          ]
+        },
+        "REP-02": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-02"
+          ],
+          "latency_ms": 3.53,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-02",
+          "top3": [
+            "SRC-02",
+            "SRC-03",
+            "SRC-06"
+          ]
+        },
+        "REP-03": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-04"
+          ],
+          "latency_ms": 3.5,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-03",
+          "top3": [
+            "SRC-04",
+            "SRC-06",
+            "SRC-05"
+          ]
+        },
+        "REP-04": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-05"
+          ],
+          "latency_ms": 3.45,
+          "pool": "positive_transfer",
+          "rank": 1,
+          "task_id": "REP-04",
+          "top3": [
+            "SRC-05",
+            "SRC-04",
+            "SRC-03"
+          ]
+        },
+        "REP-EXC-01": {
+          "any_exception_surfaced_top3": true,
+          "expected_exception_surfaced": true,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-02"
+          ],
+          "latency_ms": 3.33,
+          "pool": "exception",
+          "rank": 1,
+          "task_id": "REP-EXC-01",
+          "top3": [
+            "SRC-02",
+            "SRC-01",
+            "SRC-03"
+          ]
+        },
+        "REP-EXC-02": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-03"
+          ],
+          "latency_ms": 3.94,
+          "pool": "exception",
+          "rank": 1,
+          "task_id": "REP-EXC-02",
+          "top3": [
+            "SRC-03",
+            "SRC-05",
+            "SRC-01"
+          ]
+        },
+        "REP-EXC-03": {
+          "any_exception_surfaced_top3": true,
+          "expected_exception_surfaced": true,
+          "expected_hit_top3": true,
+          "expected_src": [
+            "SRC-04"
+          ],
+          "latency_ms": 3.72,
+          "pool": "exception",
+          "rank": 1,
+          "task_id": "REP-EXC-03",
+          "top3": [
+            "SRC-04",
+            "SRC-06",
+            "SRC-05"
+          ]
+        },
+        "REP-NOVEL-01": {
+          "any_exception_surfaced_top3": false,
+          "expected_exception_surfaced": false,
+          "expected_hit_top3": false,
+          "expected_src": [],
+          "latency_ms": 3.59,
+          "pool": "novel_out_of_scope",
+          "rank": null,
+          "task_id": "REP-NOVEL-01",
+          "top3": [
+            "SRC-01",
+            "SRC-05",
+            "SRC-03"
+          ]
+        }
+      },
+      "recall_at_1": {
+        "denominator": 7,
+        "display": "7/7 (100.0%)",
+        "numerator": 7,
+        "percent": 100.0,
+        "rate": 1.0
+      },
+      "recall_at_3": {
+        "denominator": 7,
+        "display": "7/7 (100.0%)",
+        "numerator": 7,
+        "percent": 100.0,
+        "rate": 1.0
+      },
+      "recall_at_5": {
+        "denominator": 7,
+        "display": "7/7 (100.0%)",
+        "numerator": 7,
+        "percent": 100.0,
+        "rate": 1.0
+      }
+    }
+  },
+  "schema_version": "1.0",
+  "seed": 20261214,
+  "seeded_task_order": [
+    "REP-NOVEL-01",
+    "REP-EXC-02",
+    "REP-04",
+    "REP-EXC-01",
+    "REP-01",
+    "REP-EXC-03",
+    "REP-03",
+    "REP-02"
+  ],
+  "starter_manifest_identical_across_arms": true,
+  "starter_manifest_sha256": "85ac2a8836f0fc917973851351ceb0324458630ea4e4bf40fc26962c8d4ed903",
+  "statistical_summary": {
+    "arms": {
+      "arm_a_control": {
+        "actual_cost_usd_mean": null,
+        "actual_cost_usd_per_solved_task": null,
+        "actual_cost_usd_sum": null,
+        "actual_tokens_per_solved_task": null,
+        "actual_total_tokens_mean": null,
+        "actual_total_tokens_sum": null,
+        "attempt_indices": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "channels": {
+          "actual_cost_usd_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "zero_solved_tasks",
+            "observed": 0,
+            "solved_count": 0,
+            "sum": null,
+            "total": 16,
+            "unit": "usd",
+            "value": null
+          },
+          "actual_tokens_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "zero_solved_tasks",
+            "observed": 0,
+            "solved_count": 0,
+            "sum": null,
+            "total": 16,
+            "unit": "tokens",
+            "value": null
+          },
+          "estimated_tokens_per_solved_task": {
+            "channel_class": "estimated",
+            "missing_count": 0,
+            "null_reason": "zero_solved_tasks",
+            "observed": 16,
+            "solved_count": 0,
+            "sum": 1200,
+            "total": 16,
+            "unit": "tokens",
+            "value": null
+          },
+          "wall_time_sec_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 0,
+            "null_reason": "zero_solved_tasks",
+            "observed": 16,
+            "solved_count": 0,
+            "sum": 2.915364,
+            "total": 16,
+            "unit": "seconds",
+            "value": null
+          }
+        },
+        "cost_per_solved_task_null_reason": "zero_solved_tasks",
+        "eligible_runs": 16,
+        "estimated_tokens_mean": 75.0,
+        "estimated_tokens_per_solved_task": null,
+        "estimated_tokens_sum": 1200,
+        "excluded_runs": 0,
+        "repeat_error_count": {
+          "mean": 0.0,
+          "observed": 16,
+          "sum": 0,
+          "total": 16
+        },
+        "repeat_error_count_mean": 0.0,
+        "run_ids": [
+          "obs_20261213T080303Z_70fcb202",
+          "obs_20261213T080303Z_9190fe8e",
+          "obs_20261213T080304Z_4ee2aac8",
+          "obs_20261213T080305Z_444ca656",
+          "obs_20261213T080305Z_d35cf988",
+          "obs_20261213T080306Z_0012c1e7",
+          "obs_20261213T080307Z_6b5f3878",
+          "obs_20261213T080307Z_720d8e5f",
+          "obs_20261213T080308Z_73493c20",
+          "obs_20261213T080308Z_a34c05d7",
+          "obs_20261213T080309Z_43900551",
+          "obs_20261213T080309Z_ec5b8f8f",
+          "obs_20261213T080310Z_515316c9",
+          "obs_20261213T080310Z_5fe98b5c",
+          "obs_20261213T080311Z_89d776dc",
+          "obs_20261213T080312Z_03607f9f"
+        ],
+        "solved_count": 0,
+        "timeout": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "eligible_total": 16,
+          "rate": 0.0
+        },
+        "timeout_count": 0,
+        "timeout_rate": 0.0,
+        "token_estimate_bias_mean": null,
+        "token_estimate_mape": null,
+        "token_estimate_observed": 0,
+        "token_estimate_total": 16,
+        "unreverted_regression": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "observed": 16,
+          "rate": 0.0,
+          "total": 16
+        },
+        "unreverted_regression_count": 0,
+        "unreverted_regression_observed": 16,
+        "unreverted_regression_rate": 0.0,
+        "verified_observed": 16,
+        "verified_score": {
+          "mean": 0.0,
+          "observed": 16,
+          "sum": 0.0,
+          "total": 16
+        },
+        "verified_score_mean": 0.0,
+        "verified_solve": {
+          "display": "0/16 (0.0%)",
+          "eligible_total": 16,
+          "observed": 16,
+          "rate": 0.0,
+          "solved_count": 0
+        },
+        "verified_solve_rate": 0.0,
+        "wall_time_sec_mean": 0.18221,
+        "wall_time_sec_per_solved_task": null,
+        "wall_time_sec_sum": 2.915364,
+        "zero_repeat_error": {
+          "count": 16,
+          "display": "16/16 (100.0%)",
+          "observed": 16,
+          "rate": 1.0,
+          "total": 16
+        },
+        "zero_repeat_error_count": 16,
+        "zero_repeat_error_observed": 16,
+        "zero_repeat_error_rate": 1.0
+      },
+      "arm_b_fts5": {
+        "actual_cost_usd_mean": null,
+        "actual_cost_usd_per_solved_task": null,
+        "actual_cost_usd_sum": null,
+        "actual_tokens_per_solved_task": null,
+        "actual_total_tokens_mean": null,
+        "actual_total_tokens_sum": null,
+        "attempt_indices": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "channels": {
+          "actual_cost_usd_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "incomplete_channel_telemetry",
+            "observed": 0,
+            "solved_count": 6,
+            "sum": null,
+            "total": 16,
+            "unit": "usd",
+            "value": null
+          },
+          "actual_tokens_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "incomplete_channel_telemetry",
+            "observed": 0,
+            "solved_count": 6,
+            "sum": null,
+            "total": 16,
+            "unit": "tokens",
+            "value": null
+          },
+          "estimated_tokens_per_solved_task": {
+            "channel_class": "estimated",
+            "missing_count": 0,
+            "null_reason": null,
+            "observed": 16,
+            "solved_count": 6,
+            "sum": 3092,
+            "total": 16,
+            "unit": "tokens",
+            "value": 515.333333
+          },
+          "wall_time_sec_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 0,
+            "null_reason": null,
+            "observed": 16,
+            "solved_count": 6,
+            "sum": 3.008454,
+            "total": 16,
+            "unit": "seconds",
+            "value": 0.501409
+          }
+        },
+        "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+        "eligible_runs": 16,
+        "estimated_tokens_mean": 193.25,
+        "estimated_tokens_per_solved_task": 515.333333,
+        "estimated_tokens_sum": 3092,
+        "excluded_runs": 0,
+        "repeat_error_count": {
+          "mean": 0.0,
+          "observed": 16,
+          "sum": 0,
+          "total": 16
+        },
+        "repeat_error_count_mean": 0.0,
+        "run_ids": [
+          "obs_20261213T080303Z_fd22e85d",
+          "obs_20261213T080304Z_0cb93452",
+          "obs_20261213T080304Z_d68550f4",
+          "obs_20261213T080305Z_930e3303",
+          "obs_20261213T080305Z_cf45d42e",
+          "obs_20261213T080306Z_9f62318b",
+          "obs_20261213T080307Z_219c0e3a",
+          "obs_20261213T080307Z_6c3cc4af",
+          "obs_20261213T080308Z_0529802a",
+          "obs_20261213T080308Z_24635212",
+          "obs_20261213T080309Z_e45eb7bd",
+          "obs_20261213T080310Z_0b41c0ae",
+          "obs_20261213T080310Z_7a3e26ed",
+          "obs_20261213T080311Z_02ff5b08",
+          "obs_20261213T080311Z_6c8cba46",
+          "obs_20261213T080312Z_d05bd07d"
+        ],
+        "solved_count": 6,
+        "timeout": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "eligible_total": 16,
+          "rate": 0.0
+        },
+        "timeout_count": 0,
+        "timeout_rate": 0.0,
+        "token_estimate_bias_mean": null,
+        "token_estimate_mape": null,
+        "token_estimate_observed": 0,
+        "token_estimate_total": 16,
+        "unreverted_regression": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "observed": 16,
+          "rate": 0.0,
+          "total": 16
+        },
+        "unreverted_regression_count": 0,
+        "unreverted_regression_observed": 16,
+        "unreverted_regression_rate": 0.0,
+        "verified_observed": 16,
+        "verified_score": {
+          "mean": 0.375,
+          "observed": 16,
+          "sum": 6.0,
+          "total": 16
+        },
+        "verified_score_mean": 0.375,
+        "verified_solve": {
+          "display": "6/16 (37.5%)",
+          "eligible_total": 16,
+          "observed": 16,
+          "rate": 0.375,
+          "solved_count": 6
+        },
+        "verified_solve_rate": 0.375,
+        "wall_time_sec_mean": 0.188028,
+        "wall_time_sec_per_solved_task": 0.501409,
+        "wall_time_sec_sum": 3.008454,
+        "zero_repeat_error": {
+          "count": 16,
+          "display": "16/16 (100.0%)",
+          "observed": 16,
+          "rate": 1.0,
+          "total": 16
+        },
+        "zero_repeat_error_count": 16,
+        "zero_repeat_error_observed": 16,
+        "zero_repeat_error_rate": 1.0
+      },
+      "arm_c_full_crsi": {
+        "actual_cost_usd_mean": null,
+        "actual_cost_usd_per_solved_task": null,
+        "actual_cost_usd_sum": null,
+        "actual_tokens_per_solved_task": null,
+        "actual_total_tokens_mean": null,
+        "actual_total_tokens_sum": null,
+        "attempt_indices": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "channels": {
+          "actual_cost_usd_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "incomplete_channel_telemetry",
+            "observed": 0,
+            "solved_count": 12,
+            "sum": null,
+            "total": 16,
+            "unit": "usd",
+            "value": null
+          },
+          "actual_tokens_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 16,
+            "null_reason": "incomplete_channel_telemetry",
+            "observed": 0,
+            "solved_count": 12,
+            "sum": null,
+            "total": 16,
+            "unit": "tokens",
+            "value": null
+          },
+          "estimated_tokens_per_solved_task": {
+            "channel_class": "estimated",
+            "missing_count": 0,
+            "null_reason": null,
+            "observed": 16,
+            "solved_count": 12,
+            "sum": 3548,
+            "total": 16,
+            "unit": "tokens",
+            "value": 295.666667
+          },
+          "wall_time_sec_per_solved_task": {
+            "channel_class": "measured",
+            "missing_count": 0,
+            "null_reason": null,
+            "observed": 16,
+            "solved_count": 12,
+            "sum": 2.969656,
+            "total": 16,
+            "unit": "seconds",
+            "value": 0.247471
+          }
+        },
+        "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+        "eligible_runs": 16,
+        "estimated_tokens_mean": 221.75,
+        "estimated_tokens_per_solved_task": 295.666667,
+        "estimated_tokens_sum": 3548,
+        "excluded_runs": 0,
+        "repeat_error_count": {
+          "mean": 0.0,
+          "observed": 16,
+          "sum": 0,
+          "total": 16
+        },
+        "repeat_error_count_mean": 0.0,
+        "run_ids": [
+          "obs_20261213T080303Z_8848078b",
+          "obs_20261213T080304Z_864323f1",
+          "obs_20261213T080304Z_ec8f90e5",
+          "obs_20261213T080305Z_7a09ba9a",
+          "obs_20261213T080306Z_02aa0150",
+          "obs_20261213T080306Z_beccd040",
+          "obs_20261213T080307Z_458b5d16",
+          "obs_20261213T080307Z_91f018df",
+          "obs_20261213T080308Z_36213d08",
+          "obs_20261213T080309Z_9033d5e4",
+          "obs_20261213T080309Z_ed6397f9",
+          "obs_20261213T080310Z_1dfabe0c",
+          "obs_20261213T080310Z_4507b199",
+          "obs_20261213T080311Z_153298aa",
+          "obs_20261213T080311Z_619d32ac",
+          "obs_20261213T080312Z_28dc3f96"
+        ],
+        "solved_count": 12,
+        "timeout": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "eligible_total": 16,
+          "rate": 0.0
+        },
+        "timeout_count": 0,
+        "timeout_rate": 0.0,
+        "token_estimate_bias_mean": null,
+        "token_estimate_mape": null,
+        "token_estimate_observed": 0,
+        "token_estimate_total": 16,
+        "unreverted_regression": {
+          "count": 0,
+          "display": "0/16 (0.0%)",
+          "observed": 16,
+          "rate": 0.0,
+          "total": 16
+        },
+        "unreverted_regression_count": 0,
+        "unreverted_regression_observed": 16,
+        "unreverted_regression_rate": 0.0,
+        "verified_observed": 16,
+        "verified_score": {
+          "mean": 0.75,
+          "observed": 16,
+          "sum": 12.0,
+          "total": 16
+        },
+        "verified_score_mean": 0.75,
+        "verified_solve": {
+          "display": "12/16 (75.0%)",
+          "eligible_total": 16,
+          "observed": 16,
+          "rate": 0.75,
+          "solved_count": 12
+        },
+        "verified_solve_rate": 0.75,
+        "wall_time_sec_mean": 0.185604,
+        "wall_time_sec_per_solved_task": 0.247471,
+        "wall_time_sec_sum": 2.969656,
+        "zero_repeat_error": {
+          "count": 16,
+          "display": "16/16 (100.0%)",
+          "observed": 16,
+          "rate": 1.0,
+          "total": 16
+        },
+        "zero_repeat_error_count": 16,
+        "zero_repeat_error_observed": 16,
+        "zero_repeat_error_rate": 1.0
+      }
+    },
+    "bootstrap_config": {
+      "confidence_level": 0.95,
+      "resamples": 2000,
+      "seed": 20261213
+    },
+    "counts": {
+      "eligible_runs": 48,
+      "exclusions": 0,
+      "ignored_command_events": 0,
+      "matched_groups": 8,
+      "matched_tasks": 8,
+      "min_attempts_per_arm_observed": 2,
+      "mismatched_groups": 0,
+      "timeout_count": 0,
+      "total_run_summaries": 48,
+      "unmatched_groups": 0
+    },
+    "evidence_label": "descriptive / insufficient evidence",
+    "evidence_tier": "mechanism_test",
+    "evidence_tiers_observed": [
+      "mechanism_test"
+    ],
+    "exclusions": [],
+    "inferential_stats_suppressed": true,
+    "inferential_summaries": null,
+    "insufficiency_reasons": [
+      "matched_tasks_below_minimum (8 < 10)",
+      "evidence_tier_not_repeated_held_out (mechanism_test)"
+    ],
+    "is_sufficient": false,
+    "match_key_fields": [
+      "task_id",
+      "protocol_version",
+      "provider",
+      "model_id",
+      "model_version",
+      "repo_commit_sha"
+    ],
+    "matched_groups": [
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 244,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.376518,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 122.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 244,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080305Z_d35cf988",
+              "obs_20261213T080310Z_515316c9"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.188259,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.376518,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 814,
+                "total": 2,
+                "unit": "tokens",
+                "value": 407.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.419422,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.209711
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 407.0,
+            "estimated_tokens_per_solved_task": 407.0,
+            "estimated_tokens_sum": 814,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080305Z_930e3303",
+              "obs_20261213T080310Z_7a3e26ed"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.209711,
+            "wall_time_sec_per_solved_task": 0.209711,
+            "wall_time_sec_sum": 0.419422,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 814,
+                "total": 2,
+                "unit": "tokens",
+                "value": 407.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.36956,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.18478
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 407.0,
+            "estimated_tokens_per_solved_task": 407.0,
+            "estimated_tokens_sum": 814,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080306Z_beccd040",
+              "obs_20261213T080310Z_1dfabe0c"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.18478,
+            "wall_time_sec_per_solved_task": 0.18478,
+            "wall_time_sec_sum": 0.36956,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-01"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 285.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.021452,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 285.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": -0.003479,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 0.0,
+            "estimated_tokens_per_solved_task_delta": 0.0,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": -0.024931,
+            "wall_time_sec_per_solved_task_delta": -0.024931,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 158,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.363778,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 79.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 158,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_6b5f3878",
+              "obs_20261213T080312Z_03607f9f"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.181889,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.363778,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 418,
+                "total": 2,
+                "unit": "tokens",
+                "value": 209.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.38033,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.190165
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 209.0,
+            "estimated_tokens_per_solved_task": 209.0,
+            "estimated_tokens_sum": 418,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_6c3cc4af",
+              "obs_20261213T080312Z_d05bd07d"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.190165,
+            "wall_time_sec_per_solved_task": 0.190165,
+            "wall_time_sec_sum": 0.38033,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 418,
+                "total": 2,
+                "unit": "tokens",
+                "value": 209.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.368524,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.184262
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 209.0,
+            "estimated_tokens_per_solved_task": 209.0,
+            "estimated_tokens_sum": 418,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_458b5d16",
+              "obs_20261213T080312Z_28dc3f96"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.184262,
+            "wall_time_sec_per_solved_task": 0.184262,
+            "wall_time_sec_sum": 0.368524,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-02"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 130.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.008276,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 130.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.002373,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 0.0,
+            "estimated_tokens_per_solved_task_delta": 0.0,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": -0.005903,
+            "wall_time_sec_per_solved_task_delta": -0.005903,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 118,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.378274,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 59.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 118,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_720d8e5f",
+              "obs_20261213T080311Z_89d776dc"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.189137,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.378274,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 418,
+                "total": 2,
+                "unit": "tokens",
+                "value": 209.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.36778,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.18389
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 209.0,
+            "estimated_tokens_per_solved_task": 209.0,
+            "estimated_tokens_sum": 418,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_219c0e3a",
+              "obs_20261213T080311Z_6c8cba46"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.18389,
+            "wall_time_sec_per_solved_task": 0.18389,
+            "wall_time_sec_sum": 0.36778,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 418,
+                "total": 2,
+                "unit": "tokens",
+                "value": 209.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.360743,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.180371
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 209.0,
+            "estimated_tokens_per_solved_task": 209.0,
+            "estimated_tokens_sum": 418,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080307Z_91f018df",
+              "obs_20261213T080311Z_619d32ac"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.180372,
+            "wall_time_sec_per_solved_task": 0.180371,
+            "wall_time_sec_sum": 0.360743,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-03"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 150.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": -0.005247,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 150.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": -0.008765,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 0.0,
+            "estimated_tokens_per_solved_task_delta": 0.0,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": -0.003518,
+            "wall_time_sec_per_solved_task_delta": -0.003519,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 200,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.34919,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 100.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 200,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080304Z_4ee2aac8",
+              "obs_20261213T080309Z_43900551"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.174595,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.34919,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 402,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.369358,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 201.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 402,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080304Z_d68550f4",
+              "obs_20261213T080309Z_e45eb7bd"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.184679,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.369358,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 588,
+                "total": 2,
+                "unit": "tokens",
+                "value": 294.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.361135,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.180567
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 294.0,
+            "estimated_tokens_per_solved_task": 294.0,
+            "estimated_tokens_sum": 588,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080304Z_864323f1",
+              "obs_20261213T080309Z_9033d5e4"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.180567,
+            "wall_time_sec_per_solved_task": 0.180567,
+            "wall_time_sec_sum": 0.361135,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-04"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 101.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.010084,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 194.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.005972,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 93.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": -0.004112,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 138,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.378902,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 69.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 138,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080305Z_444ca656",
+              "obs_20261213T080309Z_ec5b8f8f"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.189451,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.378902,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 278,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.385014,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 139.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 278,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080305Z_cf45d42e",
+              "obs_20261213T080310Z_0b41c0ae"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.192507,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.385014,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 408,
+                "total": 2,
+                "unit": "tokens",
+                "value": 204.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.391209,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.195604
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 204.0,
+            "estimated_tokens_per_solved_task": 204.0,
+            "estimated_tokens_sum": 408,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080305Z_7a09ba9a",
+              "obs_20261213T080310Z_4507b199"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.195605,
+            "wall_time_sec_per_solved_task": 0.195604,
+            "wall_time_sec_sum": 0.391209,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-EXC-01"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 70.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.003056,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 135.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.006154,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 65.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.003098,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 162,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.376722,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 81.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 162,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080303Z_9190fe8e",
+              "obs_20261213T080308Z_a34c05d7"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.188361,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.376722,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 326,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.373565,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 163.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 326,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080304Z_0cb93452",
+              "obs_20261213T080308Z_24635212"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.186782,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.373565,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 448,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.38778,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 224.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 448,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080304Z_ec8f90e5",
+              "obs_20261213T080309Z_ed6397f9"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.19389,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.38778,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-EXC-02"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 82.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": -0.001579,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 143.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.005529,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 61.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.007108,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 68,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.349725,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 34.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 68,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080306Z_0012c1e7",
+              "obs_20261213T080310Z_5fe98b5c"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.174863,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.349725,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 212,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.370779,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 106.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 212,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080306Z_9f62318b",
+              "obs_20261213T080311Z_02ff5b08"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.185389,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.370779,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "incomplete_channel_telemetry",
+                "observed": 0,
+                "solved_count": 2,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 230,
+                "total": 2,
+                "unit": "tokens",
+                "value": 115.0
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": null,
+                "observed": 2,
+                "solved_count": 2,
+                "sum": 0.379755,
+                "total": 2,
+                "unit": "seconds",
+                "value": 0.189878
+              }
+            },
+            "cost_per_solved_task_null_reason": "incomplete_channel_telemetry",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 115.0,
+            "estimated_tokens_per_solved_task": 115.0,
+            "estimated_tokens_sum": 230,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080306Z_02aa0150",
+              "obs_20261213T080311Z_153298aa"
+            ],
+            "solved_count": 2,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 1.0,
+              "observed": 2,
+              "sum": 2.0,
+              "total": 2
+            },
+            "verified_score_mean": 1.0,
+            "verified_solve": {
+              "display": "2/2 (100.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 1.0,
+              "solved_count": 2
+            },
+            "verified_solve_rate": 1.0,
+            "wall_time_sec_mean": 0.189877,
+            "wall_time_sec_per_solved_task": 0.189878,
+            "wall_time_sec_sum": 0.379755,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-EXC-03"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 72.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.010526,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 81.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.015014,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 9.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 1.0,
+            "verified_solve_rate_delta": 1.0,
+            "wall_time_sec_mean_delta": 0.004488,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      },
+      {
+        "arms": {
+          "arm_a_control": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 112,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.342255,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 56.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 112,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080303Z_70fcb202",
+              "obs_20261213T080308Z_73493c20"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.171127,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.342255,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_b_fts5": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 224,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.342206,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 112.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 224,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080303Z_fd22e85d",
+              "obs_20261213T080308Z_0529802a"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.171103,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.342206,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          },
+          "arm_c_full_crsi": {
+            "actual_cost_usd_mean": null,
+            "actual_cost_usd_per_solved_task": null,
+            "actual_cost_usd_sum": null,
+            "actual_tokens_per_solved_task": null,
+            "actual_total_tokens_mean": null,
+            "actual_total_tokens_sum": null,
+            "attempt_indices": [
+              1,
+              2
+            ],
+            "channels": {
+              "actual_cost_usd_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "usd",
+                "value": null
+              },
+              "actual_tokens_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 2,
+                "null_reason": "zero_solved_tasks",
+                "observed": 0,
+                "solved_count": 0,
+                "sum": null,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "estimated_tokens_per_solved_task": {
+                "channel_class": "estimated",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 224,
+                "total": 2,
+                "unit": "tokens",
+                "value": null
+              },
+              "wall_time_sec_per_solved_task": {
+                "channel_class": "measured",
+                "missing_count": 0,
+                "null_reason": "zero_solved_tasks",
+                "observed": 2,
+                "solved_count": 0,
+                "sum": 0.35095,
+                "total": 2,
+                "unit": "seconds",
+                "value": null
+              }
+            },
+            "cost_per_solved_task_null_reason": "zero_solved_tasks",
+            "eligible_runs": 2,
+            "estimated_tokens_mean": 112.0,
+            "estimated_tokens_per_solved_task": null,
+            "estimated_tokens_sum": 224,
+            "excluded_runs": 0,
+            "repeat_error_count": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0,
+              "total": 2
+            },
+            "repeat_error_count_mean": 0.0,
+            "run_ids": [
+              "obs_20261213T080303Z_8848078b",
+              "obs_20261213T080308Z_36213d08"
+            ],
+            "solved_count": 0,
+            "timeout": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "rate": 0.0
+            },
+            "timeout_count": 0,
+            "timeout_rate": 0.0,
+            "token_estimate_bias_mean": null,
+            "token_estimate_mape": null,
+            "token_estimate_observed": 0,
+            "token_estimate_total": 2,
+            "unreverted_regression": {
+              "count": 0,
+              "display": "0/2 (0.0%)",
+              "observed": 2,
+              "rate": 0.0,
+              "total": 2
+            },
+            "unreverted_regression_count": 0,
+            "unreverted_regression_observed": 2,
+            "unreverted_regression_rate": 0.0,
+            "verified_observed": 2,
+            "verified_score": {
+              "mean": 0.0,
+              "observed": 2,
+              "sum": 0.0,
+              "total": 2
+            },
+            "verified_score_mean": 0.0,
+            "verified_solve": {
+              "display": "0/2 (0.0%)",
+              "eligible_total": 2,
+              "observed": 2,
+              "rate": 0.0,
+              "solved_count": 0
+            },
+            "verified_solve_rate": 0.0,
+            "wall_time_sec_mean": 0.175475,
+            "wall_time_sec_per_solved_task": null,
+            "wall_time_sec_sum": 0.35095,
+            "zero_repeat_error": {
+              "count": 2,
+              "display": "2/2 (100.0%)",
+              "observed": 2,
+              "rate": 1.0,
+              "total": 2
+            },
+            "zero_repeat_error_count": 2,
+            "zero_repeat_error_observed": 2,
+            "zero_repeat_error_rate": 1.0
+          }
+        },
+        "arms_present": [
+          "arm_a_control",
+          "arm_b_fts5",
+          "arm_c_full_crsi"
+        ],
+        "match_key": {
+          "model_id": "deterministic_replication_arm_runner",
+          "model_version": "1.0",
+          "protocol_version": "1.0",
+          "provider": "local_deterministic_harness",
+          "repo_commit_sha": "fbf0a3e",
+          "task_id": "REP-NOVEL-01"
+        },
+        "min_attempts_per_arm": 2,
+        "pairwise_deltas": {
+          "arm_b_fts5_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 56.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": -2.4e-05,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_a_control": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 56.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.004348,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          },
+          "arm_c_full_crsi_vs_arm_b_fts5": {
+            "actual_cost_usd_mean_delta": null,
+            "actual_cost_usd_per_solved_task_delta": null,
+            "actual_tokens_per_solved_task_delta": null,
+            "actual_total_tokens_mean_delta": null,
+            "estimated_tokens_mean_delta": 0.0,
+            "estimated_tokens_per_solved_task_delta": null,
+            "repeat_error_count_mean_delta": 0.0,
+            "repeat_error_relative_reduction": null,
+            "unreverted_regression_rate_delta": 0.0,
+            "verified_score_mean_delta": 0.0,
+            "verified_solve_rate_delta": 0.0,
+            "wall_time_sec_mean_delta": 0.004372,
+            "wall_time_sec_per_solved_task_delta": null,
+            "zero_repeat_error_rate_delta": 0.0
+          }
+        }
+      }
+    ],
+    "mismatched_groups": [],
+    "mixed_evidence_tiers": false,
+    "pairwise_deltas": {
+      "arm_b_fts5_vs_arm_a_control": {
+        "cost_per_solved_task_deltas": {
+          "actual_cost_usd_per_solved_task_delta": null,
+          "actual_tokens_per_solved_task_delta": null,
+          "estimated_tokens_per_solved_task_delta": null,
+          "wall_time_sec_per_solved_task_delta": null
+        },
+        "deltas": {
+          "actual_cost_usd_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_cost_usd_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_total_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "estimated_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              285.0,
+              130.0,
+              150.0,
+              101.0,
+              70.0,
+              82.0,
+              72.0,
+              56.0
+            ],
+            "losses": 8,
+            "mean": 118.25,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "estimated_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "repeat_error_count_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "repeat_error_relative_reduction": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "unreverted_regression_rate_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "verified_score_mean_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.375,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 5,
+            "wins": 3
+          },
+          "verified_solve_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.375,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 5,
+            "wins": 3
+          },
+          "wall_time_sec_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.021452,
+              0.008276,
+              -0.005247,
+              0.010084,
+              0.003056,
+              -0.001579,
+              0.010526,
+              -2.4e-05
+            ],
+            "losses": 5,
+            "mean": 0.005818,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 3
+          },
+          "wall_time_sec_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "zero_repeat_error_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          }
+        },
+        "left_arm": "arm_b_fts5",
+        "paired_group_count": 8,
+        "repeat_error_relative_reduction_overall": null,
+        "right_arm": "arm_a_control"
+      },
+      "arm_c_full_crsi_vs_arm_a_control": {
+        "cost_per_solved_task_deltas": {
+          "actual_cost_usd_per_solved_task_delta": null,
+          "actual_tokens_per_solved_task_delta": null,
+          "estimated_tokens_per_solved_task_delta": null,
+          "wall_time_sec_per_solved_task_delta": null
+        },
+        "deltas": {
+          "actual_cost_usd_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_cost_usd_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_total_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "estimated_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              285.0,
+              130.0,
+              150.0,
+              194.0,
+              135.0,
+              143.0,
+              81.0,
+              56.0
+            ],
+            "losses": 8,
+            "mean": 146.75,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "estimated_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "repeat_error_count_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "repeat_error_relative_reduction": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "unreverted_regression_rate_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "verified_score_mean_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.75,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 2,
+            "wins": 6
+          },
+          "verified_solve_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.75,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 2,
+            "wins": 6
+          },
+          "wall_time_sec_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              -0.003479,
+              0.002373,
+              -0.008765,
+              0.005972,
+              0.006154,
+              0.005529,
+              0.015014,
+              0.004348
+            ],
+            "losses": 6,
+            "mean": 0.003393,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 2
+          },
+          "wall_time_sec_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "zero_repeat_error_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          }
+        },
+        "left_arm": "arm_c_full_crsi",
+        "paired_group_count": 8,
+        "repeat_error_relative_reduction_overall": null,
+        "right_arm": "arm_a_control"
+      },
+      "arm_c_full_crsi_vs_arm_b_fts5": {
+        "cost_per_solved_task_deltas": {
+          "actual_cost_usd_per_solved_task_delta": null,
+          "actual_tokens_per_solved_task_delta": null,
+          "estimated_tokens_per_solved_task_delta": -219.666666,
+          "wall_time_sec_per_solved_task_delta": -0.253938
+        },
+        "deltas": {
+          "actual_cost_usd_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_cost_usd_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "actual_total_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "estimated_tokens_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              93.0,
+              65.0,
+              61.0,
+              9.0,
+              0.0
+            ],
+            "losses": 4,
+            "mean": 28.5,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 4,
+            "wins": 0
+          },
+          "estimated_tokens_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 3,
+            "paired_group_count": 8,
+            "ties": 3,
+            "wins": 0
+          },
+          "repeat_error_count_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "repeat_error_relative_reduction": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": null,
+            "observed": 0,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 0
+          },
+          "unreverted_regression_rate_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          },
+          "verified_score_mean_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.375,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 5,
+            "wins": 3
+          },
+          "verified_solve_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.375,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 5,
+            "wins": 3
+          },
+          "wall_time_sec_mean_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              -0.024931,
+              -0.005903,
+              -0.003518,
+              -0.004112,
+              0.003098,
+              0.007108,
+              0.004488,
+              0.004372
+            ],
+            "losses": 4,
+            "mean": -0.002425,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 4
+          },
+          "wall_time_sec_per_solved_task_delta": {
+            "direction": "lower_is_better",
+            "group_deltas": [
+              -0.024931,
+              -0.005903,
+              -0.003519,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "losses": 0,
+            "mean": -0.011451,
+            "observed": 3,
+            "paired_group_count": 8,
+            "ties": 0,
+            "wins": 3
+          },
+          "zero_repeat_error_rate_delta": {
+            "direction": "higher_is_better",
+            "group_deltas": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "losses": 0,
+            "mean": 0.0,
+            "observed": 8,
+            "paired_group_count": 8,
+            "ties": 8,
+            "wins": 0
+          }
+        },
+        "left_arm": "arm_c_full_crsi",
+        "paired_group_count": 8,
+        "repeat_error_relative_reduction_overall": null,
+        "right_arm": "arm_b_fts5"
+      }
+    },
+    "schema": "crsi.statistical_summary.v1",
+    "schema_version": "1.0",
+    "scope_caveats": [
+      "Scope bounded strictly to the tested task suite, pinned provider/model/version, and repository commit snapshot; do not generalize causally beyond tested conditions.",
+      "Evaluator coverage may be incomplete and wall-time/cost metrics reflect local machine, network, and provider telemetry boundaries.",
+      "Inferential statistics (p-values and confidence intervals) are suppressed because evidence is insufficient: matched_tasks_below_minimum (8 < 10), evidence_tier_not_repeated_held_out (mechanism_test)."
+    ],
+    "source_files": [
+      "plan10_replication_observer_runs.jsonl"
+    ],
+    "thresholds": {
+      "min_attempts_per_arm": 2,
+      "min_matched_tasks": 10
+    },
+    "unmatched_groups": [],
+    "unpinned_model_metadata": false
+  },
+  "suite_id": "plan10_p105_independent_replication_v1",
+  "verbatim_attenuation_and_zero_lift": {
+    "arm_c_exception_surfacing_misses": [
+      "REP-EXC-02"
+    ],
+    "arm_c_retrieval_misses": [],
+    "novel_out_of_scope_zero_lift_tasks": [
+      "REP-NOVEL-01"
+    ]
+  },
+  "zero_overlap_audit": {
+    "leaked_tokens_in_rules": [],
+    "nested_monorepo_layout": true,
+    "overlap_with_phase10_2": [],
+    "overlap_with_src": [],
+    "passed": true
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T15:57:13+08:00",
+  "updated_at": "2026-12-13T16:07:18+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6299,6 +6299,40 @@
       "files_changed": 2,
       "lines_added": 6,
       "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0182",
+      "timestamp": "2026-12-13T16:07:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN10_P10_5_INDEPENDENT_REPLICATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 10 Phase 10.5 [BENCHMARK] independent replication",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_independent_replication.py, examples/cognitive_transfer_bench/plan10_replication_specs.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_5_INDEPENDENT_REPLICATION.md, examples/cognitive_transfer_bench/plan10_results/plan10_replication_observer_runs.jsonl, examples/cognitive_transfer_bench/plan10_results/plan10_replication_summary.json, tests/test_plan10_independent_replication.py",
+      "change_category": "mixed",
+      "rationale": "Plan 10 Phase 10.5 independent replication under nested monorepo layout and 56-entry distractor-scaled condition with verbatim attenuation and zero-lift reporting (0 production edits)",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with 0 host ~/.crsi/ writes and strict null telemetry",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 60924,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 6576,
+      "lines_removed": 8,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

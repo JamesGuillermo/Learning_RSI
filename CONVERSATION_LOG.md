@@ -854,3 +854,14 @@
   - **Insight:** Stripping short arm labels (arm_a/b/c, control) plus arm-fingerprinting observer fields (memory_reads_disabled, memory_reads_count, obs_ run IDs) prevents subtle blinding leaks, while keeping human_scoring_status pending and preserving per-item rater disagreement avoids premature gate closure and mean-collapsing.
   - **Important things to know:** SIM-0180 accepted (5/5 full self-eval, score=1.000); 19/19 focused+hygiene tests passed; 0 production files edited; 30 blinded items built (packet_sha256=d0330268ed85) with 0 blinding leaks; ACTIVE_PLAN.json held at Phase 10.4 pending human sign-off.
   - **Pareto 80/20:** Deliver reusable stdlib blinded audit tooling and verified blinded artifacts with 0 production churn, then pause at the human gate before unblinding or advancing to Phase 10.5.
+
+---
+
+## Conversation 60 (`CONV-0060` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 16:07:31)
+- **My prompt:**
+  > Execute Plan 10 Phase 10.5 independent replication benchmark under second nested monorepo layout and 56-entry distractor condition
+- **What? (Distilled question):** Run frozen 8-task 3-arm independent replication and publish verbatim attenuation and zero-lift results
+- **Summarized response:**
+  - **Insight:** Freezing specs before first run surfaced honest exception-surfacing attenuation on REP-EXC-02 (FAR 2/6, 0 unreverted via rollback) and exact 0/2 novel-task zero-lift tie.
+  - **Important things to know:** plan10_p105_independent_replication_v1: 48 runs (8 tasks x K=2 x 3 arms, seed 20261214, mechanism_test); Arm A 0/16, Arm B 6/16 (37.5%), Arm C 12/16 (75.0%: 8/8 pos, 4/6 exc, 0/2 novel); 0 Arm A leaks, 0 host ~/.crsi/ writes; SIM-0182 5/5 full self-eval score=1.000.
+  - **Pareto 80/20:** Zero production edits; both new scripts <450 lines; Plan 10 marked [~] Partial with 10.4 scoring carried into Plan 11.6 Go/No-Go.
