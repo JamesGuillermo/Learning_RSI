@@ -59,8 +59,8 @@ Human decision needed:
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
-| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.4`) |
-| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
+| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
+| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Active (`5.1`) |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
@@ -221,7 +221,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Test API keys, tokens, emails, home paths, Drive URLs, prompt text, and project identifiers across export/sync paths. Enforce opt-in exports and document redaction limits.
   - **Acceptance:** Adversarial fixtures pass; raw conversations remain strictly local by default.
 
-- [ ] **Phase 4.4 — Cross-Project Promotion Firewall & Rebuild Integrity** `[VERIFICATION]`
+- [x] **Phase 4.4 — Cross-Project Promotion Firewall & Rebuild Integrity** `[VERIFICATION]`
   - **Tasks:** Enforce that no `project_private` record enters `global_verified` without secret scrubbing, verifiable provenance, and explicit approval gate. Verify lineage links (conversation/decision/SIM/rule/gist) and prove SQLite FTS5 index rebuild leaves canonical files bit-identical.
   - **Acceptance:** Firewall and rebuild tests pass; human inspects sample sanitized export.
 

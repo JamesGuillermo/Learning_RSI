@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "4.4",
-  "phase_title": "Plan 4 Phase 4.4: Cross-Project Promotion Firewall & Rebuild Integrity",
+  "current_phase": "5.1",
+  "phase_title": "Plan 5 Phase 5.1: Observer Schema & Isolated Storage",
   "status": "pending",
-  "notes": "Plan 4 Phase 4.3 (IMPLEMENTATION, SIM-0143) completed: expanded sanitize_text() in crsi_kit/sim_store.py to redact GitHub/Slack/AWS/Stripe/JWT/Bearer/PEM tokens alongside emails/home paths/Drive URLs and added REDACTION_LIMIT_NOTICE; re-sanitized all fields (including spaced Windows/POSIX home paths) in crsi_kit/convo_export.py Markdown/CSV exports and embedded REDACTION_LIMIT_NOTICE; sanitized export_sync_bundle(), build_playbook_markdown(), and auto-redacted project identifiers & stack_tags in export_community_lessons() in crsi_kit/workspace_sync.py; added tests/test_plan4_privacy_redaction_exports.py (4/4 tests + 5/5 full self-eval checks passing). Next: Plan 4 Phase 4.4 (Cross-Project Promotion Firewall & Rebuild Integrity, VERIFICATION).",
-  "updated_at": "2026-12-13T09:36:00+08:00"
+  "notes": "Plan 4 Phase 4.4 (VERIFICATION, SIM-0144) completed and Plan 4 (4.1-4.4) is Done: added crsi_kit/promotion_firewall.py (CoALA classification, 3-gate promotion audit, cross-store lineage verification, SHA-256 FTS5 rebuild bit-identity proof), wired [UNVERIFIED CANDIDATE] tagging and --include-unverified-candidates opt-in + --local-only lesson gating in crsi_kit/status.py (1417/1429 lines), and added tests/test_plan4_promotion_firewall_and_rebuild.py (4/4 tests + 5/5 full self-eval checks passing, zero loosened assertions). Next: Plan 5 Phase 5.1 (Observer Schema & Isolated Storage, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T09:50:30+08:00"
 }

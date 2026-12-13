@@ -452,3 +452,19 @@
   - **Where:** crsi_kit/sim_store.py, crsi_kit/convo_export.py, crsi_kit/workspace_sync.py, tests/test_plan4_privacy_redaction_exports.py
   - **Who:** crsi-kit users sharing sanitized exports or syncing ledgers across devices
 - **Trace:** tags: `plan4, privacy, redaction, exports` · SIM: `SIM-0143`
+
+---
+
+## Conversation 30 (`CONV-0030` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 09:50:41)
+- **My prompt:**
+  > Execute Plan 4, Phase 4.4 (Cross-Project Promotion Firewall & Rebuild Integrity)
+- **What? (Distilled question):** Enforce CoALA global_candidate vs global_verified promotion firewall, cross-store lineage audit, and SHA-256 FTS5 rebuild bit-identity without breaking existing tests.
+- **Summarized response:**
+  - **Insight:** Pre-implementation conflict check caught Python API tests expecting build_status/bootstrap_project to return cross-project lessons; gating CLI crsi-status with --include-unverified-candidates (default off) + [UNVERIFIED CANDIDATE] tags preserved 100% of existing tests with zero loosened assertions.
+  - **Important things to know:** Added crsi_kit/promotion_firewall.py (361 lines); updated crsi_kit/status.py (1417/1429 lines); added tests/test_plan4_promotion_firewall_and_rebuild.py (4 tests); SIM-0144 Accepted with 5/5 full self-eval checks.
+  - **Pareto 80/20:** Verify all three promotion gates, cross-store lineage links, and 7-file SHA-256 rebuild bit-identity in one standalone stdlib verifier while keeping legacy status.py under its line ratchet.
+- **5W1H Breakdown:**
+  - **Why:** Prevent unverified cross-project lessons or unscrubbed project_private data from entering global_verified rules and prove derived SQLite rebuilds never mutate canonical files.
+  - **How:** Built verify_promotion_gates, verify_memory_lineage, and verify_index_rebuild_integrity in promotion_firewall.py and wired opt-in tagging in status.py via crsi-run worktree.
+  - **Where:** crsi_kit/promotion_firewall.py, crsi_kit/status.py, tests/test_plan4_promotion_firewall_and_rebuild.py
+- **Trace:** SIM: `SIM-0144`

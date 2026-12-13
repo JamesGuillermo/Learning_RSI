@@ -30,6 +30,7 @@ from crsi_kit.memory_index import (
     search_unified_memories,
 )
 from crsi_kit.plan_store import load_active_plan
+from crsi_kit.promotion_firewall import UNVERIFIED_CANDIDATE_TAG, tag_unverified_candidate
 from crsi_kit.sim_store import (
     _normalize_str_list,
     _normalize_tags,
@@ -595,6 +596,8 @@ def _load_global_lessons_checked(home: Path, warnings: list[str]) -> list[dict[s
                 "score_delta": item.get("score_delta"),
                 "eval_duration_ms": None,
                 "notes": "",
+                "scope": "global_candidate",
+                "verification_status": "unverified_candidate",
             }
         )
 
@@ -611,6 +614,7 @@ def _build_global_status(
     query: str | None = None,
     query_limit: int = 5,
     include_gists: bool | None = None,
+    include_unverified_candidates: bool = True,
 ) -> dict[str, Any]:
     """Build a project-independent global memory briefing reading strictly `$CRSI_HOME/.crsi/`.
 
@@ -654,8 +658,8 @@ def _build_global_status(
         except (OSError, RuleJournalError, ValueError) as exc:
             warnings.append(f"CORRUPT GLOBAL RULES in ~/.crsi/global_rules.jsonl: {exc}")
 
-    # 2. Cross-project SIM lessons
-    lesson_records = _load_global_lessons_checked(home, warnings)
+    # 2. Cross-project SIM lessons (episodic / global_candidate — unverified)
+    lesson_records = _load_global_lessons_checked(home, warnings) if include_unverified_candidates else []
     total_lessons = len(lesson_records)
     ranked_lessons = _python_bm25_search(lesson_records, clean_query, limit=limit) if lesson_records else []
 
@@ -721,6 +725,7 @@ def build_status(
     include_global: bool = True,
     include_gists: bool | None = None,
     global_mode: bool = False,
+    include_unverified_candidates: bool | None = None,
 ) -> dict[str, Any]:
     """Collect a handoff briefing for project_dir (or user-wide `~/.crsi` when `global_mode=True`)."""
     home = resolve_home_dir(home_dir)
@@ -730,6 +735,7 @@ def build_status(
             query=query,
             query_limit=query_limit,
             include_gists=include_gists,
+            include_unverified_candidates=(True if include_unverified_candidates is None else bool(include_unverified_candidates)),
         )
 
     root = Path(project_dir).resolve()
@@ -888,7 +894,11 @@ def build_status(
         "eval_file_missing": eval_file_missing,
         "cloud": _cloud_summary(root, home),
         "environment_notes": _read_environment_notes(home, project_root=root),
-        "cross_project_lessons": query_global_lessons(stacks=stacks, limit=5, home_dir=home),
+        "cross_project_lessons": (
+            [tag_unverified_candidate(item) for item in query_global_lessons(stacks=stacks, limit=5, home_dir=home)]
+            if (bool(include_global) if include_unverified_candidates is None else (bool(include_global) and bool(include_unverified_candidates)))
+            else []
+        ),
         "active_rules": active_rules,
         "related_gists": related_gists,
         "query": clean_query or None,
@@ -1098,11 +1108,11 @@ def _render_sections(
 
     cross_lessons = status.get("cross_project_lessons") or []
     if cross_lessons and include_cross_lessons:
-        lines.extend(["", "## Cross-Project Lessons (matching stacks)", ""])
+        lines.extend(["", f"## Cross-Project Lessons {UNVERIFIED_CANDIDATE_TAG} (matching stacks)", ""])
         for item in cross_lessons:
             tags = f" [{', '.join(item.get('stack_tags') or [])}]" if item.get("stack_tags") else ""
             lines.append(
-                f"- **{item.get('verdict')}** `{item.get('problem_id')}`{tags}: "
+                f"- **{UNVERIFIED_CANDIDATE_TAG} {item.get('verdict')}** `{item.get('problem_id')}`{tags}: "
                 f"{_truncate(item.get('rationale'))} → {_truncate(item.get('observed_outcome'), 60)}"
             )
 
@@ -1226,13 +1236,13 @@ def _render_global_sections(
 
     shown_lessons = cross_lessons if max_lessons is None else cross_lessons[:max_lessons]
     if shown_lessons:
-        lines.extend(["", "## Cross-Project SIM Lessons", ""])
+        lines.extend(["", f"## Cross-Project SIM Lessons {UNVERIFIED_CANDIDATE_TAG}", ""])
         rat_cap = 55 if compact_items else 85
         obs_cap = 40 if compact_items else 55
         for item in shown_lessons:
             tags = f" [{', '.join(item.get('stack_tags') or [])}]" if item.get("stack_tags") else ""
             lines.append(
-                f"- **{item.get('verdict')}** `{item.get('problem_id')}`{tags}: "
+                f"- **{UNVERIFIED_CANDIDATE_TAG} {item.get('verdict')}** `{item.get('problem_id')}`{tags}: "
                 f"{_truncate(item.get('rationale'), rat_cap)} → {_truncate(item.get('observed_outcome'), obs_cap)}"
             )
 
@@ -1343,41 +1353,18 @@ def render_markdown(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Print a CRSI handoff briefing for new chats, models, or PCs.")
     parser.add_argument("--project-dir", default=".", help="Project root (default: current directory)")
-    parser.add_argument(
-        "-g",
-        "--global",
-        dest="global_mode",
-        action="store_true",
-        help="Read user-wide memory from $CRSI_HOME/.crsi/ without requiring a Git repo or sim_ledger.json (0 files written to CWD)",
-    )
+    parser.add_argument("-g", "--global", dest="global_mode", action="store_true", help="Read user-wide memory from $CRSI_HOME/.crsi/ without requiring a Git repo or sim_ledger.json (0 files written to CWD)")
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of Markdown")
     parser.add_argument("--no-probe", action="store_true", help="Skip the local CLI probe")
     parser.add_argument("--recent", type=int, default=5, help="Number of recent ledger entries to show")
     parser.add_argument("-q", "--query", default=None, help="Rank relevant local + cross-project memories for a task or error")
     parser.add_argument("--limit", type=int, default=5, help="Max relevant memories to include with --query (default: 5)")
     parser.add_argument("--local-only", action="store_true", help="With --query, search only this project's sim_ledger.json")
-    parser.add_argument(
-        "--include-gists",
-        action="store_true",
-        help="Include top exploratory Generalized Gists from $CRSI_HOME/.crsi/gists.jsonl even without --query",
-    )
-    parser.add_argument(
-        "--no-gists",
-        action="store_true",
-        help="Suppress exploratory Generalized Gists even when --query or --global is set",
-    )
-    parser.add_argument(
-        "--context-budget",
-        type=int,
-        default=None,
-        help="Max estimated token budget for Markdown output (~4 chars/token, e.g. 500)",
-    )
-    parser.add_argument(
-        "--max-chars",
-        type=int,
-        default=None,
-        help="Optional exact character ceiling for Markdown output",
-    )
+    parser.add_argument("--include-gists", action="store_true", help="Include top exploratory Generalized Gists from $CRSI_HOME/.crsi/gists.jsonl even without --query")
+    parser.add_argument("--no-gists", action="store_true", help="Suppress exploratory Generalized Gists even when --query or --global is set")
+    parser.add_argument("--include-unverified-candidates", action="store_true", help="Opt in to surfacing unverified global_candidate lessons from ~/.crsi/lessons.jsonl")
+    parser.add_argument("--context-budget", type=int, default=None, help="Max estimated token budget for Markdown output (~4 chars/token, e.g. 500)")
+    parser.add_argument("--max-chars", type=int, default=None, help="Optional exact character ceiling for Markdown output")
     args = parser.parse_args(argv)
 
     # Windows consoles/pipes may default to cp1252; never crash on emoji or arrows.
@@ -1395,6 +1382,7 @@ def main(argv: list[str] | None = None) -> int:
         include_global=True if args.global_mode else (not args.local_only),
         include_gists=gists_opt,
         global_mode=bool(args.global_mode),
+        include_unverified_candidates=bool(args.include_unverified_candidates),
     )
     if not args.global_mode:
         ledger = status.get("ledger") or {}
