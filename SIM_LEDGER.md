@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T10:39:25+08:00`
-- **Totals:** 151 entries (122 Accepted, 26 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T10:56:39+08:00`
+- **Totals:** 152 entries (123 Accepted, 26 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -159,6 +159,7 @@
 | SIM-0149 | `PLAN5_PHASE5_3_ERROR_SIGNATURES` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon (Medium) | `crsi_kit/control_wrapper.py, crsi_kit/error_signatures.py, tests/test_plan5_error_signatures.py` | Add stdlib-only crsi_kit/error_signatures.py (<450 lines) with transparent error normalization, anti-false-duplicate guards, repeat-error detection, and fail-closed regression signature comparison; minimally wire into crsi_kit/control_wrapper.py (422 lines); add tests/test_plan5_error_signatures.py (11 tests) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0150 | `PLAN5_PHASE54_TRIAL_COMPARE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/trial_compare.py, tests/test_plan5_trial_compare.py` | Plan 5 Phase 5.4: Implement stdlib-only crsi_kit/trial_compare.py (430 lines) with strict 6-field matching, mismatch refusal, explicit exclusions, null telemetry preservation, conservative evidence-tier & small-N tagging, and focused tests/test_plan5_trial_compare.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0151 | `PLAN5_PHASE55_ZERO_LEAKAGE_TRAP_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-neon-medium | `tests/test_plan5_zero_leakage_trap_audit.py` | Add tests/test_plan5_zero_leakage_trap_audit.py planting unique trap markers across all 9 canonical memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR, proving Arm A zero reads, zero mutations, zero output leakage, and full child-process env separation. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0152 | `PLAN05_P6_1_METRIC_DICTIONARY_AND_VECTORS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py` | Plan 6 Phase 6.1 (HUMAN GATE): add PLAN_05_P6_METRIC_DICTIONARY.md, deterministic hand-derived test vectors TV-01..TV-06 (signed+MAPE token error, anti-survivorship timed_out, baseline-treatment repeat-error reduction, strict completeness cost-per-solved-task), and unittest verification suite with zero production edits. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

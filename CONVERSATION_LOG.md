@@ -538,3 +538,19 @@
 - **5W1H Breakdown:**
   - **Why:** Confirm Arm A zero-memory control validity before Plan 6 metrics and matched 3-arm benchmarks.
   - **How:** Planted unique markers in all 9 memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR in disposable temp fixtures and ran full Arm A lifecycle under crsi-run worktree.
+
+---
+
+## Conversation 36 (`CONV-0036` · `Learning_RSI` · effort: `medium` · Gemini 4 Neon (Medium) · 2026-12-13 10:58:52)
+- **My prompt:**
+  > Execute Plan 6 Phase 6.1 (Metric Dictionary & Formula Review) [HUMAN GATE] and ratify with dual token error (signed+MAPE), anti-survivorship timed_out handling, and (baseline-treatment)/baseline repeat-error reduction.
+- **What? (Distilled question):** How should Plan 6 KPIs, null rules, timeouts, and hand-derived test vectors be specified before implementing Phases 6.2-6.4?
+- **Summarized response:**
+  - **Insight:** Ratified PLAN_05_P6_METRIC_DICTIONARY.md and deterministic test vectors TV-01..TV-06 with 8 stdlib unittest oracle checks (SIM-0152, 5/5 full self-eval, zero production edits).
+  - **Important things to know:** Signed token_estimate_error kept for v1.0 bias compatibility alongside token_estimate_abs_error and headline MAPE.; timed_out runs are included as verified_passed=False with separate timeout_count (rate_limited/aborted/error remain exclusions); Phase 6.3 must align trial_compare.py.; Cost-per-solved-task enforces strict completeness across all 4 separate channels and returns null when solved_count=0 or any eligible run lacks that channel.
+  - **Pareto 80/20:** Locking exact formulas and hand-derived JSON test vectors before writing metric code caught the signed-vs-MAPE token error mismatch and survivorship-bias timeout trap at zero implementation cost.
+- **5W1H Breakdown:**
+  - **Why:** Prevent statistical overclaiming, survivorship bias, and formula drift across Plans 6.2-6.4.
+  - **How:** Authored PLAN_05_P6_METRIC_DICTIONARY.md, plan6_metric_test_vectors.json (TV-01..TV-06), and test_plan6_metric_vectors.py via crsi-run worktree (SIM-0152) and ratified at human gate.
+  - **Where:** docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py
+- **Trace:** tags: `plan6, metrics, human-gate, test-vectors` · SIM: `SIM-0152` · files: `docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md`

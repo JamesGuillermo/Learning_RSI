@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "6.1",
-  "phase_title": "Plan 6 Phase 6.1: Metric Dictionary & Formula Review",
+  "current_phase": "6.2",
+  "phase_title": "Plan 6 Phase 6.2: Dual-Channel Cost Contract",
   "status": "pending",
-  "notes": "Plan 5 Phase 5.5 (VERIFICATION, SIM-0151) completed: added tests/test_plan5_zero_leakage_trap_audit.py (5/5 tests) planting unique trap markers across all 9 canonical memory stores (repo-local and host $CRSI_HOME/.crsi/) plus host $CRSI_HOME and $CRSI_CONTROLLER_DIR; proved Arm A (arm_a_control) performs zero reads/opens/SQLite connects against any memory store, leaves all planted stores bit-identical, emits zero trap marker leakage across observer JSONL / failure signatures / comparator JSON / Markdown reports, preserves strict null telemetry, and enforces full CRSI_HOME/CRSI_CONTROLLER_DIR separation in child processes with zero production edits required; 5/5 full self-eval checks passing (score=1.000). Plan 5 (5.1-5.5) is Done. Next: Plan 6 Phase 6.1 (Metric Dictionary & Formula Review, HUMAN GATE).",
-  "updated_at": "2026-12-13T10:40:00+08:00"
+  "notes": "Plan 6 Phase 6.1 (HUMAN GATE, SIM-0152) completed and ratified by human: added docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json (TV-01..TV-06), and tests/test_plan6_metric_vectors.py (8/8 tests) with zero production edits; ratified dual token_estimate_error (signed bias) + token_estimate_abs_error / token_estimate_mape (headline accuracy), anti-survivorship timed_out handling (counted as verified_passed=False with separate timeout_count while rate_limited/aborted/error remain exclusions), explicit (baseline_mean - treatment_mean) / baseline_mean repeat-error relative reduction, strict completeness null rules across all 4 cost-per-solved-task channels, and small-N/K=1 descriptive auto-tagging. 5/5 full self-eval checks passing (score=1.000). Next: Plan 6 Phase 6.2 (Dual-Channel Cost Contract, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T10:59:00+08:00"
 }
