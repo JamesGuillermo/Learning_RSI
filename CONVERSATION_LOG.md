@@ -773,3 +773,14 @@
   - **Insight:** Keeping subprocess execution in loop_runner.py avoided both exceeding the 500-line module_size_ratchet cap and breaking 5 mock.patch('crsi_kit.loop_runner.subprocess.Popen') tests, while consolidating the Plan 1 crsi.eval.v1 contract + is_eval_timeout cleanly into a 441-line canonical evaluator_contract.py.
   - **Important things to know:** SIM-0173 Accepted (5/5 full self-eval, score=1.000, 63.2s); evaluator_contract.py=441 lines, eval_contract.py shim=22 lines, loop_runner.py=2491 lines; 38/38 targeted tests + full suite green; advanced ACTIVE_PLAN.json to Phase 9.3.
   - **Pareto 80/20:** Preserving object identity across evaluator_contract, eval_contract shim, and loop_runner re-exports delivers the durable LCOS subsystem boundary with zero behavioral drift.
+
+---
+
+## Conversation 53 (`CONV-0053` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 14:41:06)
+- **My prompt:**
+  > Execute Plan 9 Phase 9.3 ONLY (Extract recovery_manager.py) from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Extract snapshot/restore/lock recovery responsibility from crsi_kit/loop_runner.py into canonical crsi_kit/recovery_manager.py (<=450 lines)
+- **Summarized response:**
+  - **Insight:** Extracted crsi_kit/recovery_manager.py (443 lines) and shrank crsi_kit/loop_runner.py by 367 lines (2491 -> 2124) while preserving 100% identity re-exports and lr.atomic_copy_file fault-injection compatibility via copy_file_fn forwarding.
+  - **Important things to know:** SIM-0174 Accepted; 50/50 targeted recovery/contract tests + 5/5 full self-eval passed (score=1.000, 68.7s); ACTIVE_PLAN advanced to 9.4.
+  - **Pareto 80/20:** 20% audit of all mock.patch and lr.atomic_copy_file fault-injection sites before moving code prevented silent crash-test regressions during extraction.

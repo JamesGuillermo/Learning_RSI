@@ -1,9 +1,9 @@
 {
-  "current_phase": "9.3",
-  "notes": "Plan 9 Phase 9.2 (Extract evaluator_contract.py [IMPLEMENTATION]) completed (SIM-0173, 5/5 full self-eval, score=1.000, 3 production files + 1 new test file): extracted canonical crsi_kit/evaluator_contract.py (441 lines <= 450 target / 500 cap, including Plan 1 crsi.eval.v1 validator/parser + legacy compat + extracted is_eval_timeout predicate + explicit __all__), converted crsi_kit/eval_contract.py into a 22-line identity-preserving compatibility shim, updated crsi_kit/loop_runner.py (2,491 lines < 2,493 cap) to import from crsi_kit.evaluator_contract with 100% backward-compatible re-exports, and locked extraction/identity/size bounds in tests/test_plan9_evaluator_contract_extract.py (151 lines). Next: Plan 9 Phase 9.3 (Extract recovery_manager.py [IMPLEMENTATION]).",
-  "phase_title": "Plan 9 Phase 9.3: Extract recovery_manager.py",
+  "current_phase": "9.4",
+  "notes": "Plan 9 Phase 9.3 (Extract recovery_manager.py [IMPLEMENTATION]) completed (SIM-0174, 5/5 full self-eval, score=1.000, 2 production files + 1 new test file): extracted canonical crsi_kit/recovery_manager.py (443 lines <= 450 target / 500 cap, containing snapshot state loading/verification, pre-eval staging/mutation detection, backup/validation/restore with copy_file_fn hook, stray-file cleanup, recovery summary, snapshot cleanup, and @with_project_session_lock abort_snapshot + explicit __all__), updated crsi_kit/loop_runner.py (2,124 lines, -367 lines vs 2,491) with 100% identity-preserving re-exports and copy_file_fn forwarding for monkeypatch compatibility, and locked extraction/identity/size/stdlib/recovery contracts in tests/test_plan9_recovery_manager_extract.py (156 lines). Next: Plan 9 Phase 9.4 (Extract Gate / Persistence Boundary [IMPLEMENTATION]).",
+  "phase_title": "Plan 9 Phase 9.4: Extract Gate / Persistence Boundary",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T14:33:00+08:00"
+  "updated_at": "2026-12-13T14:41:00+08:00"
 }
