@@ -817,3 +817,14 @@
   - **Insight:** Explicit SRC-to-OOD attribution, a 5th irrelevant rule lifecycle state, and counting timed_out as verified_passed=False prevent post-hoc attribution drift and survivorship bias.
   - **Important things to know:** Ratified docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md v1.0 (10 held-out tasks, 5 lifecycle states, 3 Project A->B firewall probes, seed=20261213); SIM-0177 Accepted 5/5 full self-eval (score=1.000); advanced ACTIVE_PLAN.json to 10.2.
   - **Pareto 80/20:** Freeze protocol spec via worktree before running Phase 10.2 benchmark harness
+
+---
+
+## Conversation 57 (`CONV-0057` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 15:22:27)
+- **My prompt:**
+  > Execute Plan 10 Phase 10.2 ONLY (OOD Transfer Evaluation)
+- **What? (Distilled question):** Implement and run plan10_ood_transfer_v1 across 10 held-out tasks and 3 matched arms
+- **Summarized response:**
+  - **Insight:** Implemented plan10_ood_specs.py (OOD-05/OOD-06/EXC-03/EXC-04 + anti-Goodhart audit), plan10_ood_benchmark.py (60-run 3-arm distractor-hardened runner, seed 20261213, strict null telemetry, mechanism_test tier), and tests/test_plan10_ood_transfer.py via isolated crsi-run worktree (SIM-0178, 5/5 full self-eval, score=1.000).
+  - **Important things to know:** Arm A: 0/12 pos, 0/8 exc, 0/8 FAR, 0/20 overall; Arm B FTS5: 8/12 (66.7%) pos, 0/8 exc, 6/8 (75.0%) FAR, 8/20 (40.0%) overall, R@3=7/10/MRR=0.6167; Arm C Full CRSI: 12/12 (100%) pos, 8/8 (100%) exc, 0/8 (0%) FAR, 20/20 (100%) overall, R@3=10/10/MRR=1.0000, exc-surfacing=4/4; 0 leaks, 0 host writes, 0 timeouts.
+  - **Pareto 80/20:** Strictly separate plan10_ood_transfer_v1 from legacy transfer_engineering_12 and attribute FAR strictly to rule-applying arms rather than untouched Arm A starter bugs.

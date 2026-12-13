@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T15:12:10+08:00",
+  "updated_at": "2026-12-13T15:22:12+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6159,6 +6159,44 @@
       "files_changed": 3,
       "lines_added": 130,
       "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0178",
+      "timestamp": "2026-12-13T15:22:12+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN10_P10_2_OOD_TRANSFER_EVAL",
+      "stack_tags": [
+        "python",
+        "benchmark",
+        "ood_transfer"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_ood_benchmark.py, examples/cognitive_transfer_bench/plan10_ood_specs.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_OOD_REPORT.md, examples/cognitive_transfer_bench/plan10_results/plan10_ood_observer_runs.jsonl, examples/cognitive_transfer_bench/plan10_results/plan10_ood_summary.json, tests/test_plan10_ood_transfer.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 10 Phase 10.2 OOD transfer evaluation benchmark (plan10_ood_specs.py with OOD-05/OOD-06/EXC-03/EXC-04, plan10_ood_benchmark.py 60-run 3-arm harness with 26-entry distractor ledger, strict null telemetry, honest mechanism_test tier, and tests/test_plan10_ood_transfer.py)",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including new Plan 10 Phase 10.2 tests, hygiene, and no-prose audit",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 62577,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 9138,
+      "lines_removed": 5,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

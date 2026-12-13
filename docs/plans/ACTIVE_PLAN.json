@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.2",
-  "notes": "Plan 10 Phase 10.1 (Pre-Register Held-Out Transfer Suite [HUMAN GATE]) completed: ratified docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md (v1.0, suite plan10_ood_transfer_v1) with 6 positive OOD transfer tasks (XFER-01..04, OOD-05..06 with explicit SRC-* vs. baseline-spec attribution), 4 exception-abstention tasks (EXC-01..04), 5-state rule lifecycle matrix (active/contested/superseded/exception_matched/irrelevant) + 3 adversarial cross-project firewall scenarios (FW-01..FW-03) for Phase 10.3, Plan 6-aligned anti-survivorship rules (timed_out counted as verified_passed=False + separate timeout_count), fixed seed 20261213, strict null telemetry, and honest evidence-tier tagging. Next: Plan 10 Phase 10.2 (OOD Transfer Evaluation [BENCHMARK]).",
-  "phase_title": "Plan 10 Phase 10.2: OOD Transfer Evaluation",
+  "current_phase": "10.3",
+  "notes": "Plan 10 Phase 10.2 (OOD Transfer Evaluation [BENCHMARK]) completed: implemented plan10_ood_specs.py (OOD-05, OOD-06, EXC-03, EXC-04 + zero-overlap/anti-Goodhart audit), plan10_ood_benchmark.py (60-run 3-arm distractor-hardened OOD benchmark, fixed seed 20261213, strict null telemetry, honest evidence_tier=mechanism_test, anti-survivorship timeout accounting), and tests/test_plan10_ood_transfer.py. Published plan10_results/{plan10_ood_observer_runs.jsonl,plan10_ood_summary.json,PLAN10_OOD_REPORT.md}. Next: Plan 10 Phase 10.3 (Exceptions, Abstention & Cross-Project Firewall Test [VERIFICATION]).",
+  "phase_title": "Plan 10 Phase 10.3: Exceptions, Abstention & Cross-Project Firewall Test",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T15:11:00+08:00"
+  "updated_at": "2026-12-13T15:22:00+08:00"
 }
