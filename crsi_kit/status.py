@@ -1365,12 +1365,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--include-unverified-candidates", action="store_true", help="Opt in to surfacing unverified global_candidate lessons from ~/.crsi/lessons.jsonl")
     parser.add_argument("--context-budget", type=int, default=None, help="Max estimated token budget for Markdown output (~4 chars/token, e.g. 500)")
     parser.add_argument("--max-chars", type=int, default=None, help="Optional exact character ceiling for Markdown output")
+    from crsi_kit.how_map import dispatch_how_args, register_how_args
+    register_how_args(parser)
     args = parser.parse_args(argv)
 
     # Windows consoles/pipes may default to cp1252; never crash on emoji or arrows.
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfigure):
         reconfigure(encoding="utf-8", errors="replace")
+
+    if args.how:
+        return dispatch_how_args(args)
 
     gists_opt: bool | None = False if args.no_gists else (True if args.include_gists else None)
     status = build_status(

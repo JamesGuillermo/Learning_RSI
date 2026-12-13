@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "7.3",
-  "phase_title": "Plan 7 Phase 7.3: /how-Style Human & Agent Suggestion Output",
+  "current_phase": "7.4",
+  "phase_title": "Plan 7 Phase 7.4: Recall & Context Efficiency Benchmark",
   "status": "pending",
-  "notes": "Plan 7 Phase 7.2 (IMPLEMENTATION, SIM-0159) completed: implemented single-purpose stdlib deterministic read-only context ranker crsi_kit/repository_context.py (413 lines, zero external deps) aligned with arch_graph exclusions/AST, cycle-safe forward/reverse BFS, direct test discovery, config linkage, explainable additive scoring with stable tie-breaking, estimated-only byte/token budget (actual_tokens=null), and AST dynamic/untraced dependency risk detection (importlib, pkgutil, getattr, __import__), plus focused tests/test_plan7_repository_context.py (7/7 tests passing, strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.3 (/how-Style Human & Agent Suggestion Output, IMPLEMENTATION).",
-  "updated_at": "2026-12-13T12:42:00+08:00"
+  "notes": "Plan 7 Phase 7.3 (IMPLEMENTATION, SIM-0161; SIM-0160 caught status.py module_size_ratchet 1441>1429 and guided 5-line delegation) completed: implemented crsi_kit/how_map.py (290 lines, stdlib-only, schema crsi.how_suggestion.v1) with build_how_suggestion, render_how_markdown, register_how_args, dispatch_how_args, and standalone CLI; wired 5-line --how hook in crsi_kit/status.py (1422<=1429 lines) preserving default crsi-status; added tests/test_plan7_how_map.py (7/7 tests passing, strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.4 (Recall & Context Efficiency Benchmark, BENCHMARK).",
+  "updated_at": "2026-12-13T12:56:00+08:00"
 }

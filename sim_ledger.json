@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T12:41:34+08:00",
+  "updated_at": "2026-12-13T12:54:55+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5516,6 +5516,79 @@
       "reverted": false,
       "files_changed": 2,
       "lines_added": 609,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0160",
+      "timestamp": "2026-12-13T12:51:07+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN07_PHASE73_HOW_MAP",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/how_map.py, crsi_kit/status.py, tests/test_plan7_how_map.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 7 Phase 7.3 /how-style advisory human and agent suggestion output (crsi_kit/how_map.py + crsi-status --how CLI wiring + tests/test_plan7_how_map.py)",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with /how advisory output, dynamic-risk warnings, expand command, estimated-only budget, and zero regression on default crsi-status",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 2122,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 550,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: status.py (1441 > 1429 lines)"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0161",
+      "timestamp": "2026-12-13T12:54:55+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN07_PHASE73_HOW_MAP",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/how_map.py, crsi_kit/status.py, tests/test_plan7_how_map.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 7 Phase 7.3 /how advisory suggestion output in crsi_kit/how_map.py with 5-line register_how_args/dispatch_how_args hook in crsi_kit/status.py (staying under 1429-line ratchet) plus tests/test_plan7_how_map.py",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including module_size_ratchet, hygiene, and full unittest suite",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 75600,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 538,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],

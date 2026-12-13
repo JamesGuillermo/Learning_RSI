@@ -639,3 +639,17 @@
 - **5W1H Breakdown:**
   - **Why:** Cut irrelevant file reads deterministically without hiding necessary files or introducing LLM calls.
   - **How:** Built bounded traversal, AST import/caller BFS, config/test linkage, dynamic-risk detection, and unittest coverage via crsi-run worktree.
+
+---
+
+## Conversation 43 (`CONV-0043` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 12:55:22)
+- **My prompt:**
+  > Execute Plan 7 Phase 7.3 (/how-Style Human & Agent Suggestion Output)
+- **What? (Distilled question):** Implement advisory /how context suggestion formatter and CLI wiring consuming rank_repository_context without regressing default crsi-status
+- **Summarized response:**
+  - **Insight:** Putting register_how_args and dispatch_how_args inside crsi_kit/how_map.py kept the crsi_kit/status.py hook to 5 lines (1422<=1429 ratchet) after SIM-0160 caught a 1441>1429 breach
+  - **Important things to know:** SIM-0161 Accepted (5/5 full self-eval, score=1.000); crsi_kit/how_map.py (304 lines, schema crsi.how_suggestion.v1), crsi_kit/status.py (+5 lines), tests/test_plan7_how_map.py (7/7 tests passing)
+  - **Pareto 80/20:** 5-line CLI delegation + standalone formatter module delivers read-only /how suggestions, dynamic-risk warnings, estimated-only budgets, and expand commands with zero monolith bloat
+- **5W1H Breakdown:**
+  - **Why:** Cut irrelevant file reads with deterministic advisory context suggestions without silent suppression
+  - **How:** crsi-run worktree cycle with rank_repository_context consumer, Markdown/JSON formatters, and isolated unittest coverage
