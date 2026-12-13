@@ -14,7 +14,6 @@ from datetime import datetime, timezone
 import io
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import threading
@@ -32,19 +31,16 @@ from crsi_kit.control_observer import (
     generate_run_id,
     resolve_observer_dir,
 )
+from crsi_kit.error_signatures import (
+    DEFAULT_SIGNATURE_MAX_LEN,
+    extract_fingerprint_from_signature,
+    normalize_error_signature,
+)
 from crsi_kit.sim_store import sanitize_text
 
 DEFAULT_MAX_CAPTURE_BYTES = 65536
-DEFAULT_SIGNATURE_MAX_LEN = 240
 DEFAULT_GIT_TIMEOUT_SEC = 5.0
 _CHUNK_SIZE = 4096
-
-_ERROR_LINE_RE = re.compile(
-    r"(?:Error|Exception|Traceback|FAILED|AssertionError|SyntaxError|TypeError|"
-    r"ValueError|RuntimeError|ImportError|ModuleNotFoundError|KeyError|"
-    r"AttributeError|OSError|PermissionError|FileNotFoundError|panic:|fatal:|error:)",
-    re.IGNORECASE,
-)
 
 
 @dataclass(frozen=True)
@@ -131,25 +127,9 @@ def extract_failure_signature(
     timed_out: bool = False,
     max_len: int = DEFAULT_SIGNATURE_MAX_LEN,
 ) -> str | None:
-    """Extract a bounded, privacy-sanitized failure signature (`None` on exit_code == 0)."""
-    if timed_out:
-        return "TIMEOUT"
-    if exit_code == 0:
-        return None
-
-    def _lines(raw: bytes) -> list[str]:
-        return [ln.strip() for ln in raw.decode("utf-8", errors="replace").splitlines() if ln.strip()] if raw else []
-
-    lines = _lines(stderr_bytes) or _lines(stdout_bytes)
-    selected = lines[-1] if lines else "<no_output>"
-    for line in reversed(lines):
-        if _ERROR_LINE_RE.search(line):
-            selected = line
-            break
-    cleaned = " ".join(sanitize_text(selected).split()) or "<no_output>"
-    prefix = f"exit={exit_code}: " if exit_code is not None else "error: "
-    sig = f"{prefix}{cleaned}"
-    return sig if len(sig) <= max_len else sig[: max(1, max_len - 3)].rstrip() + "..."
+    """Extract a bounded, deterministic, privacy-sanitized failure signature (`None` on exit_code == 0)."""
+    norm = normalize_error_signature(stderr_bytes, stdout_bytes, exit_code, timed_out=timed_out)
+    return norm.compact_signature(max_len=max_len) if norm is not None else None
 
 
 def _write_chunk(target: BinaryIO | TextIO | None, chunk: bytes) -> None:
@@ -198,6 +178,8 @@ def run_observed_command(
     repo_commit_sha: str,
     run_id: str | None = None,
     command_index: int = 1,
+    repeat_error_count: int = 0,
+    prior_failure_fingerprints: set[str] | None = None,
     cwd: str | Path | None = None,
     env: dict[str, str] | None = None,
     timeout_sec: float | None = None,
@@ -292,6 +274,15 @@ def run_observed_command(
         status, exclusion_reason = "completed", None
         failure_sig = extract_failure_signature(err_state["tail"], out_state["tail"], exit_code)
 
+    effective_repeat_count = repeat_error_count
+    if prior_failure_fingerprints is not None and failure_sig is not None:
+        fp = extract_fingerprint_from_signature(failure_sig)
+        if fp is not None:
+            if fp in prior_failure_fingerprints:
+                effective_repeat_count += 1
+            else:
+                prior_failure_fingerprints.add(fp)
+
     raw_persisted = bool(persist_raw_output)
     record: dict[str, Any] = {
         "schema_version": OBSERVER_SCHEMA_VERSION,
@@ -317,7 +308,7 @@ def run_observed_command(
         "verified_score": None,
         "wall_time_sec": duration_sec,
         "command_count": command_index,
-        "repeat_error_count": 0,
+        "repeat_error_count": effective_repeat_count,
         "unreverted_regression": None,
         "diff_files_changed": diff_stats["diff_files_changed"],
         "diff_lines_added": diff_stats["diff_lines_added"],
@@ -380,6 +371,8 @@ class CommandObserverSession:
     persist_raw_output: bool = False
     max_capture_bytes: int = DEFAULT_MAX_CAPTURE_BYTES
     command_count: int = 0
+    repeat_error_count: int = 0
+    _seen_failure_fingerprints: set[str] = field(default_factory=set, init=False, repr=False)
 
     def run(
         self,
@@ -393,9 +386,9 @@ class CommandObserverSession:
         stderr_stream: BinaryIO | TextIO | None = None,
         base_commit: str | None = None,
     ) -> WrappedCommandResult:
-        """Execute a command under this session and increment `command_count`."""
+        """Execute a command under this session, increment `command_count`, and track repeat failures."""
         self.command_count += 1
-        return run_observed_command(
+        result = run_observed_command(
             argv,
             batch_id=self.batch_id,
             task_id=self.task_id,
@@ -404,6 +397,8 @@ class CommandObserverSession:
             repo_commit_sha=self.repo_commit_sha,
             run_id=self.run_id,
             command_index=self.command_count,
+            repeat_error_count=self.repeat_error_count,
+            prior_failure_fingerprints=self._seen_failure_fingerprints,
             cwd=cwd,
             env=env,
             timeout_sec=timeout_sec,
@@ -423,3 +418,5 @@ class CommandObserverSession:
             stderr_stream=stderr_stream,
             base_commit=base_commit,
         )
+        self.repeat_error_count = int(result.record["repeat_error_count"])
+        return result

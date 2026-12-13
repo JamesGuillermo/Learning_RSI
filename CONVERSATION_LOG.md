@@ -496,3 +496,17 @@
 - **5W1H Breakdown:**
   - **Why:** Phase 5.2 enables passive command observation across Arms A/B/C without perturbing caller stdout/stderr/exit codes or leaking raw outputs
   - **How:** Added fail-closed command_event validation in control_observer.py and stdlib-only control_wrapper.py routed through crsi-run worktree
+
+---
+
+## Conversation 33 (`CONV-0033` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 10:25:23)
+- **My prompt:**
+  > Execute Plan 5 Phase 5.3 (Deterministic Repeat-Error & Regression Signatures)
+- **What? (Distilled question):** Implement transparent deterministic error normalization, repeat-error detection, and regression signature comparison with anti-false-duplicate guards
+- **Summarized response:**
+  - **Insight:** Keeping compact_signature backward-compatible (no inline hash prefix by default) while re-parsing canonical fields in extract_fingerprint_from_signature preserves existing Phase 5.2 assertions without losing deterministic fingerprinting
+  - **Important things to know:** Added crsi_kit/error_signatures.py (447 lines), wired crsi_kit/control_wrapper.py (422 lines), added tests/test_plan5_error_signatures.py (11 tests); SIM-0149 Accepted with 5/5 full self-eval checks (score=1.000)
+  - **Pareto 80/20:** Single-responsibility module under 450 lines avoids module_size_ratchet friction and separates transient noise from semantic tokens cleanly
+- **5W1H Breakdown:**
+  - **Why:** Prevent false duplicate matches and enable honest repeat-error and unreverted-regression metrics in Plan 5-6 trials
+  - **How:** Worktree-isolated implementation verified via crsi-run worktree evaluate (SIM-0149)

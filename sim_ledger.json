@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T10:15:24+08:00",
+  "updated_at": "2026-12-13T10:25:02+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5125,6 +5125,40 @@
       "files_changed": 3,
       "lines_added": 719,
       "lines_removed": 5,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0149",
+      "timestamp": "2026-12-13T10:25:02+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN5_PHASE5_3_ERROR_SIGNATURES",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 5 Phase 5.3 deterministic repeat-error and regression signatures",
+      "target": "crsi_kit/control_wrapper.py, crsi_kit/error_signatures.py, tests/test_plan5_error_signatures.py",
+      "change_category": "mixed",
+      "rationale": "Add stdlib-only crsi_kit/error_signatures.py (<450 lines) with transparent error normalization, anti-false-duplicate guards, repeat-error detection, and fail-closed regression signature comparison; minimally wire into crsi_kit/control_wrapper.py (422 lines); add tests/test_plan5_error_signatures.py (11 tests)",
+      "predicted_outcome": "3/3 fast-only checks pass and 5/5 full self-eval checks pass (score=1.000) with zero hygiene or module_size_ratchet regressions",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=improve).",
+      "eval_duration_ms": 48395,
+      "eval_exit_code": 0,
+      "gate": "improve",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 768,
+      "lines_removed": 31,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

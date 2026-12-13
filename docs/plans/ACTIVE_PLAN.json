@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "5.3",
-  "phase_title": "Plan 5 Phase 5.3: Deterministic Repeat-Error & Regression Signatures",
+  "current_phase": "5.4",
+  "phase_title": "Plan 5 Phase 5.4: Matched Paired Comparator",
   "status": "pending",
-  "notes": "Plan 5 Phase 5.2 (IMPLEMENTATION, SIM-0148; prior cap rejection SIM-0147) completed: extended crsi_kit/control_observer.py (462 lines) with fail-closed command_event schema validation and raw_stdout_stderr_persisted=False privacy guard; added stdlib-only crsi_kit/control_wrapper.py (425 lines) with byte-exact stdout/stderr/exit-code pass-through (shell=False), monotonic timing, git diff numstat (null outside git), sanitized failure signatures, opt-in-only raw capture, timeout kill, and Arm A control isolation; added tests/test_plan5_command_wrapper.py (6/6 tests); 5/5 full self-eval checks passing (score=1.000). Next: Plan 5 Phase 5.3 (Deterministic Repeat-Error & Regression Signatures, IMPLEMENTATION).",
-  "updated_at": "2026-12-13T10:16:00+08:00"
+  "notes": "Plan 5 Phase 5.3 (IMPLEMENTATION, SIM-0149) completed: added stdlib-only crsi_kit/error_signatures.py (447 lines) with transparent privacy-first error normalization (rules_applied audit trail), anti-false-duplicate guards (preserving exception class, file/function/pytest location, exit code, semantic numbers, ports, and short hex constants), deterministic repeat-error counting (detect_repeat_errors), and fail-closed regression signature comparison (compare_regression_signatures with unreverted_regression=None on unknown baseline); minimally wired into crsi_kit/control_wrapper.py (422 lines, net -3 lines) for normalized signatures and live CommandObserverSession repeat_error_count tracking; added tests/test_plan5_error_signatures.py (11/11 tests); 5/5 full self-eval checks passing (score=1.000). Next: Plan 5 Phase 5.4 (Matched Paired Comparator, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T10:25:30+08:00"
 }
