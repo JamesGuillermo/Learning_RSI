@@ -19,6 +19,23 @@
       return "#10b981";
     }
 
+    function _archBadgeTip(badge) {
+      if (badge === "Circular") return "Circular import — two files import each other directly (lower count is better; aim for 0)";
+      if (badge === "Monolith") return "Large file (>500 lines) — harder to review and test (lower count is better)";
+      if (badge === "Core Hub") return "Core Hub — many other files depend on this; edits have a wider blast radius";
+      return "Leaf / Safe — few or no other files depend on this, so edits are safer";
+    }
+
+    function _archPlanStateLabel(state) {
+      const m = {
+        done: "Done (completed)",
+        active: "In Progress (active now)",
+        queued: "Up Next (queued)",
+        locked: "Locked (waiting on earlier gate)"
+      };
+      return m[state] || String(state || "unknown");
+    }
+
     function renderPlanProgressSvg(items) {
       const box = document.getElementById("arch-plan-svg");
       const sec = document.getElementById("arch-plan-map-section");
@@ -102,7 +119,7 @@
         const st = styleMap[p.state] || styleMap.queued;
         const shortGoal = (p.goal || "").length > 26 ? p.goal.slice(0, 25) + "…" : (p.goal || "");
         nodesSvg +=
-          '<g><title>' + escHtml(p.id + ": " + p.goal + " [" + p.status_text + "]") + '</title>' +
+          '<g><title>' + escHtml(p.id + ": " + p.goal + " — Status: " + _archPlanStateLabel(p.state) + " [" + p.status_text + "]") + '</title>' +
             '<rect x="' + pt.x + '" y="' + pt.y + '" width="' + nodeW + '" height="' + nodeH + '" rx="8" fill="' + st.fill + '" stroke="' + st.stroke + '" stroke-width="1.6"' + st.dash + '/>' +
             '<text x="' + (pt.x + 10) + '" y="' + (pt.y + 18) + '" font-size="11.5" font-weight="700" fill="' + st.txt + '">' + escHtml(p.id) + '</text>' +
             '<text x="' + (pt.x + 10) + '" y="' + (pt.y + 33) + '" font-size="9.5" fill="' + st.sub + '">' + escHtml(shortGoal) + '</text>' +
@@ -180,12 +197,16 @@
             else { opacity = 0.38; }
           }
           const lbl = n.label.length > 20 ? n.label.slice(0, 19) + "…" : n.label;
+          const tip = n.id + " (" + Number(n.lines || 0) + " lines · " + (n.primary_badge || "Leaf / Safe") + ")\n" +
+            "Role: " + (n.role || "No description") + "\n" +
+            "Used by " + Number(n.fan_in || 0) + " file(s) (blast radius) · Depends on " + Number(n.fan_out || 0) + " file(s)\n" +
+            _archBadgeTip(n.primary_badge);
           nodesSvg +=
             '<g class="arch-svg-node" data-mod-id="' + escHtml(n.id) + '" style="cursor:pointer;opacity:' + opacity + ';">' +
-              '<title>' + escHtml(n.id + " (" + n.lines + "L · " + n.primary_badge + ")\n" + n.role) + '</title>' +
+              '<title>' + escHtml(tip) + '</title>' +
               '<rect x="' + nx + '" y="' + ny + '" width="' + nodeW + '" height="' + nodeH + '" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
               '<text x="' + (nx + 9) + '" y="' + (ny + 15) + '" font-size="11" font-weight="700" fill="#f8fafc">' + escHtml(lbl) + '</text>' +
-              '<text x="' + (nx + 9) + '" y="' + (ny + 28) + '" font-size="9.5" fill="#cbd5e1">' + Number(n.lines || 0) + 'L · in:' + Number(n.fan_in || 0) + ' out:' + Number(n.fan_out || 0) + '</text>' +
+              '<text x="' + (nx + 9) + '" y="' + (ny + 28) + '" font-size="9.5" fill="#cbd5e1">' + Number(n.lines || 0) + 'L · used by ' + Number(n.fan_in || 0) + ' · uses ' + Number(n.fan_out || 0) + '</text>' +
               '<circle cx="' + (nx + nodeW - 12) + '" cy="' + (ny + 17) + '" r="4.5" fill="' + bc + '"/>' +
             '</g>';
         });
@@ -257,20 +278,20 @@
 
       el.innerHTML =
         '<ul style="margin:4px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px;">' +
-          '<li><strong>Total scanned modules:</strong> ' + Number(summary.module_count || 0) + ' modules (~' + Number(summary.total_lines || 0).toLocaleString() + ' lines of zero-dependency Python 3.11+ stdlib).</li>' +
-          '<li><strong>Zero-internal-dependency leaf modules (cleanest boundaries):</strong> ' +
-            (leaves.length ? leaves.map((n) => modChip(n, n.lines + "L")).join(" ") : '<span class="hint">None</span>') +
+          '<li><strong>Files scanned:</strong> ' + Number(summary.module_count || 0) + ' Python files (~' + Number(summary.total_lines || 0).toLocaleString() + ' lines of zero-dependency Python 3.11+ stdlib).</li>' +
+          '<li><strong>Safe Leaf Files (0 internal dependencies — safest to edit):</strong> ' +
+            (leaves.length ? leaves.map((n) => modChip(n, n.lines + " lines")).join(" ") : '<span class="hint">None</span>') +
           '</li>' +
-          '<li><strong>Highest fan-in (core hub):</strong> ' +
-            (topHub ? modChip(topHub, "imported by " + topHub.fan_in + " modules") : '<span class="hint">n/a</span>') +
+          '<li><strong>Most-Used Core Hub (highest blast radius — edit carefully):</strong> ' +
+            (topHub ? modChip(topHub, "used by " + topHub.fan_in + " file(s)") : '<span class="hint">n/a</span>') +
           '</li>' +
-          '<li><strong>Largest monoliths (Plan 9 decomposition targets):</strong> ' +
-            (monoliths.length ? monoliths.map((n) => modChip(n, n.lines + "L, " + n.fan_out + " out")).join(" ") : '<span class="hint">None (&gt;500L)</span>') +
+          '<li><strong>Largest Files (&gt;500 lines — candidates to split smaller; lower is better):</strong> ' +
+            (monoliths.length ? monoliths.map((n) => modChip(n, n.lines + " lines, uses " + n.fan_out)).join(" ") : '<span class="hint">None (&gt;500 lines)</span>') +
           '</li>' +
-          '<li><strong>Bidirectional / circular import pairs:</strong> ' +
+          '<li><strong>Circular Import Loops (lower is better; 0 is ideal):</strong> ' +
             (circPairs.length
               ? circPairs.map((p) => '<code>' + escHtml(p[0].split(".").pop()) + ' ↔ ' + escHtml(p[1].split(".").pop()) + '</code>').join(" · ")
-              : '<span class="pill live">0 circular pairs</span>') +
+              : '<span class="pill live">0 circular loops (healthy)</span>') +
           '</li>' +
         '</ul>';
 
@@ -300,16 +321,25 @@
       setTxt("arch-kpi-edges", summary.edge_count || 0);
       setTxt("arch-kpi-circular", summary.circular_pair_count || 0);
       setTxt("arch-kpi-scan", (archGraphData.scan_ms || 0) + " ms");
+      const planStatusMap = {
+        pending: "up next",
+        in_progress: "in progress",
+        active: "in progress",
+        done: "completed",
+        completed: "completed",
+        partial: "partially done"
+      };
       setTxt("arch-plan-badge", plan && plan.current_phase
-        ? "Plan Phase " + plan.current_phase + " (" + (plan.status || "active") + "): " + (plan.phase_title || "")
-        : "No ACTIVE_PLAN.json");
+        ? "Active Plan — Phase " + plan.current_phase + " (" + (planStatusMap[plan.status] || plan.status || "in progress") + "): " + (plan.phase_title || "")
+        : "No active plan file found (ACTIVE_PLAN.json)");
 
       if (alertEl) {
         if (circPairs.length) {
           alertEl.style.display = "block";
           alertEl.innerHTML =
-            "<strong>Circular Coupling Alert (" + circPairs.length + " direct pair(s)):</strong> " +
-            circPairs.map((p) => "<code>" + escHtml(p[0].split(".").pop()) + " ↔ " + escHtml(p[1].split(".").pop()) + "</code>").join(" · ");
+            "<strong>Circular Import Warning (" + circPairs.length + " direct loop(s) — lower is better, aim for 0):</strong> " +
+            circPairs.map((p) => "<code>" + escHtml(p[0].split(".").pop()) + " ↔ " + escHtml(p[1].split(".").pop()) + "</code>").join(" · ") +
+            ' <span class="hint">— these files import each other directly, which makes edits riskier.</span>';
         } else {
           alertEl.style.display = "none";
           alertEl.innerHTML = "";
@@ -344,35 +374,36 @@
           let relTag = "";
           if (selNode && n.id === selNode.id) {
             borderStyle = "border:2px solid var(--blue);background:rgba(37,99,235,0.12);";
-            relTag = '<span class="pill stack">SELECTED</span>';
+            relTag = '<span class="pill stack" title="Currently inspected file">Selected</span>';
           } else if (circSet.has(n.id)) {
             borderStyle = "border:2px solid #dc2626;background:rgba(220,38,38,0.12);";
-            relTag = '<span class="pill warn">CIRCULAR ↔</span>';
+            relTag = '<span class="pill warn" title="Imports and is imported by the selected file">Circular Loop ↔</span>';
           } else if (depSet.has(n.id)) {
             borderStyle = "border:2px solid #d97706;background:rgba(217,119,6,0.12);";
-            relTag = '<span class="pill warn">DEPENDS ON →</span>';
+            relTag = '<span class="pill warn" title="The selected file imports this file">Depends On →</span>';
           } else if (usedSet.has(n.id)) {
             borderStyle = "border:2px solid #059669;background:rgba(5,150,105,0.12);";
-            relTag = '<span class="pill live">← USED BY</span>';
+            relTag = '<span class="pill live" title="This file imports the selected file (affected if you edit it)">← Used By (Blast Radius)</span>';
           }
+          const badgeLbl = n.primary_badge || "Leaf / Safe";
           return (
             '<div class="arch-mod-row" data-mod-id="' + escHtml(n.id) + '" style="cursor:pointer;padding:8px 10px;border-radius:8px;margin-bottom:6px;' + borderStyle + '">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
                 '<strong>' + escHtml(n.label) + '</strong>' +
                 '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
                   relTag +
-                  '<span class="hint">' + Number(n.lines || 0) + 'L · in:' + Number(n.fan_in || 0) + ' out:' + Number(n.fan_out || 0) + '</span>' +
-                  '<span class="' + _archBadgeClass(n.primary_badge) + '">' + escHtml(n.primary_badge || "Leaf / Safe") + '</span>' +
+                  '<span class="hint" title="Lines · Used by (blast radius) · Depends on">' + Number(n.lines || 0) + 'L · used by ' + Number(n.fan_in || 0) + ' · uses ' + Number(n.fan_out || 0) + '</span>' +
+                  '<span class="' + _archBadgeClass(badgeLbl) + '" title="' + escHtml(_archBadgeTip(badgeLbl)) + '">' + escHtml(badgeLbl) + '</span>' +
                 '</div>' +
               '</div>' +
               '<div class="hint" style="margin-top:3px;font-size:0.78rem;">' + escHtml(n.role || "") + '</div>' +
             '</div>'
           );
-        }).join("") : '<div class="hint">No modules match current filter.</div>';
+        }).join("") : '<div class="hint">No files match your current search or role filter.</div>';
 
         return (
           '<div class="panel" style="border-top:3px solid ' + escHtml(sub.color || "#2563eb") + ';">' +
-            '<h3><span>' + escHtml(sub.title) + '</span><span class="hint">' + subNodes.length + ' module(s)</span></h3>' +
+            '<h3><span>' + escHtml(sub.title) + '</span><span class="hint">' + subNodes.length + ' file(s)</span></h3>' +
             '<div style="max-height:360px;overflow-y:auto;">' + rowsHtml + '</div>' +
           '</div>'
         );
@@ -387,27 +418,27 @@
 
       if (inspEl) {
         if (!selNode) {
-          inspEl.innerHTML = '<div class="hint">Click any module in the GitDiagram SVG or 4-box cards to inspect its plain-English role, Pareto badges, upstream <strong>Depends on</strong>, and downstream <strong>Used by (blast radius)</strong>.</div>';
+          inspEl.innerHTML = '<div class="hint">Click any file in the Architecture Diagram or 4-box cards to see what it does, what it <strong>Depends on</strong>, and which other files are <strong>Used by (blast radius)</strong> if you edit it.</div>';
         } else {
           const depsHtml = (selNode.depends_on || []).length
             ? selNode.depends_on.map((d) => '<button type="button" class="btn arch-jump-btn" data-mod-id="' + escHtml(d) + '" style="padding:3px 8px;font-size:0.78rem;">→ ' + escHtml(d.split(".").pop()) + '</button>').join(" ")
-            : '<span class="hint">None (zero internal dependencies)</span>';
+            : '<span class="hint">None — standalone file (0 internal imports)</span>';
           const usedHtml = (selNode.used_by || []).length
             ? selNode.used_by.map((u) => '<button type="button" class="btn arch-jump-btn" data-mod-id="' + escHtml(u) + '" style="padding:3px 8px;font-size:0.78rem;">← ' + escHtml(u.split(".").pop()) + '</button>').join(" ")
-            : '<span class="hint">None (leaf entry point)</span>';
+            : '<span class="hint">None — entry point or leaf (low blast radius)</span>';
           const circList = Array.from(circSet);
           const circHtml = circList.length
-            ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,0.1);border:1px solid #dc2626;font-size:0.82rem;"><strong>Circular Coupling:</strong> ' + circList.map((c) => '<code>' + escHtml(c) + '</code>').join(", ") + '</div>'
+            ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,0.1);border:1px solid #dc2626;font-size:0.82rem;"><strong>Circular Import Warning (imports each other):</strong> ' + circList.map((c) => '<code>' + escHtml(c) + '</code>').join(", ") + '</div>'
             : '';
           inspEl.innerHTML =
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
               '<div><strong>' + escHtml(selNode.id) + '</strong> · <code>' + escHtml(selNode.rel_path) + '</code></div>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + (selNode.badges || []).map((b) => '<span class="' + _archBadgeClass(b) + '">' + escHtml(b) + '</span>').join("") + '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + (selNode.badges || []).map((b) => '<span class="' + _archBadgeClass(b) + '" title="' + escHtml(_archBadgeTip(b)) + '">' + escHtml(b) + '</span>').join("") + '</div>' +
             '</div>' +
             '<p style="margin:8px 0;font-size:0.86rem;">' + escHtml(selNode.role || "") + '</p>' +
-            '<div class="hint" style="margin-bottom:8px;">Lines: <strong>' + Number(selNode.lines || 0) + '</strong> · Fan-in (blast radius): <strong>' + Number(selNode.fan_in || 0) + '</strong> · Fan-out (imports): <strong>' + Number(selNode.fan_out || 0) + '</strong></div>' +
-            '<div style="margin-top:6px;"><strong>Depends on (' + (selNode.depends_on || []).length + '):</strong> <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">' + depsHtml + '</div></div>' +
-            '<div style="margin-top:8px;"><strong>Used by / Blast Radius (' + (selNode.used_by || []).length + '):</strong> <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">' + usedHtml + '</div></div>' +
+            '<div class="hint" style="margin-bottom:8px;">Size: <strong>' + Number(selNode.lines || 0) + ' lines</strong> · Used by (blast radius): <strong>' + Number(selNode.fan_in || 0) + ' file(s)</strong> · Depends on: <strong>' + Number(selNode.fan_out || 0) + ' file(s)</strong></div>' +
+            '<div style="margin-top:6px;"><strong>Depends on (' + (selNode.depends_on || []).length + ' file(s) this imports):</strong> <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">' + depsHtml + '</div></div>' +
+            '<div style="margin-top:8px;"><strong>Used by — Blast Radius (' + (selNode.used_by || []).length + ' file(s) affected if edited):</strong> <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;">' + usedHtml + '</div></div>' +
             circHtml;
           inspEl.querySelectorAll(".arch-jump-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -444,7 +475,7 @@
       const bArr = document.getElementById("btn-arch-arrows");
       if (bArr) bArr.addEventListener("click", () => {
         archShowAllArrows = !archShowAllArrows;
-        bArr.textContent = archShowAllArrows ? "Arrows: All (Dimmed)" : "Arrows: Selected Only";
+        bArr.textContent = archShowAllArrows ? "Arrows: Show All (Dimmed)" : "Arrows: Selected File Only";
         renderArchMap();
       });
       const bClr = document.getElementById("btn-arch-clear");

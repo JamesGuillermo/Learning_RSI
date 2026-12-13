@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T20:13:11+08:00`
-- **Totals:** 196 entries (158 Accepted, 35 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T20:21:31+08:00`
+- **Totals:** 197 entries (159 Accepted, 35 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -204,6 +204,7 @@
 | SIM-0194 | `PLAN11_PHASE11_5_CI_LICENSE_SUPPLY_CHAIN_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `.github/workflows/ci.yml, _crsi_build.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_5_CI_LICENSE_AUDIT.md, tests/test_plan11_ci_license_supply_chain_audit.py` | Plan 11 Phase 11.5: Harden ci.yml (least-privilege contents:read, dereferenced 40-char commit-SHA pins, timeouts), bundle LICENSE with PEP 427 RECORD SHA-256 in _crsi_build.py, add automated CI/license/supply-chain audit tests, and record honest [~] Partial audit report pointing ACTIVE_PLAN.json to 11.5b | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0195 | `PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, crsi_kit/ui_assets/proof_ui.js` | Side-Quest 11.4b-3a: Whole-Studio Plain-English (Feynman) UX pass Part 1 of 2 across index.html, live_monitor_ui.js, and proof_ui.js with collapsible plain-English studio guide, direction cues, and preserved honesty/audit tokens, WCAG AA contrast, zero-CDN, and JS line caps | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0196 | `PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, crsi_kit/ui_assets/proof_ui.js` | Preserve legacy test_ui_and_sync markers via title tooltips alongside plain-English Feynman UX pass across index.html, live_monitor_ui.js, and proof_ui.js (resolving SIM-0195) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0197 | `PLAN11_SIDEQUEST_11_4B_3B_FEYNMAN_UX_PART2` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/convo_journal.js, crsi_kit/ui_assets/executive_dashboard.js` | Side-Quest 11.4b-3b: Whole-Studio Plain-English (Feynman) UX pass Part 2 of 2 across executive_dashboard.js (490/500L), convo_journal.js (152L), and arch_map.js (489L), preserving strict-null offline invariants, XSS escHtml, zero-CDN, WCAG AA contrast, and all existing test assertions | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

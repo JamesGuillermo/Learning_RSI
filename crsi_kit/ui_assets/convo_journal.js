@@ -33,7 +33,7 @@
       const elLinked = document.getElementById("convo-kpi-linked");
 
       if (elTotal) elTotal.textContent = String(items.length);
-      if (elScopeSub) elScopeSub.textContent = "Project: " + (convoData.total_project || 0) + " · Global: " + (convoData.total_global || 0);
+      if (elScopeSub) elScopeSub.textContent = "This Project Only: " + (convoData.total_project || 0) + " · All Projects: " + (convoData.total_global || 0);
       const hi = items.filter((x) => x.thinking_effort === "high").length;
       const med = items.filter((x) => x.thinking_effort === "medium").length;
       const lo = items.filter((x) => x.thinking_effort === "low").length;
@@ -42,49 +42,56 @@
       if (el5w1h) el5w1h.textContent = items.length ? Math.round((with5w / items.length) * 100) + "%" : "0%";
       const linked = items.filter((x) => (x.linked_sim_ids && x.linked_sim_ids.length) || x.promoted_gist_id).length;
       if (elLinked) elLinked.textContent = String(linked);
-      if (countEl) countEl.textContent = filtered.length + " / " + items.length + " turn(s)";
+      if (countEl) countEl.textContent = "Showing " + filtered.length + " of " + items.length + " session note(s)";
 
       if (!filtered.length) {
-        listEl.innerHTML = '<div class="hint">No conversation turns logged yet for this view. Run <code>crsi-sim convo add ...</code> to record new turns moving forward.</div>';
+        listEl.innerHTML = '<div class="hint">No session notes logged for this view yet — run <code>crsi-sim convo add ...</code> to save key decisions and takeaways.</div>';
         return;
       }
 
       const wKeys = [
-        ["why", "Why"], ["how", "How"], ["why_this", "Why This"],
-        ["why_now", "Why Now"], ["where", "Where"], ["who", "Who"]
+        ["why", "Why (Goal)"], ["how", "How (Method)"], ["why_this", "Why This (Trade-off)"],
+        ["why_now", "Why Now (Timing)"], ["where", "Where (Scope)"], ["who", "Who (Audience)"]
       ];
+      const effortLabels = {
+        high: "Deep thinking (high)",
+        medium: "Moderate thinking (medium)",
+        low: "Quick check (low)"
+      };
 
       listEl.innerHTML = filtered.map((it) => {
-        const eff = String(it.thinking_effort || "unknown");
+        const eff = String(it.thinking_effort || "unknown").toLowerCase();
         const effCls = eff === "high" ? "pill warn" : (eff === "medium" ? "pill stack" : "pill");
+        const effText = effortLabels[eff] || ("Thinking effort: " + eff);
         const ts = String(it.timestamp || "").slice(0, 19).replace("T", " ");
+        const scopeLabel = it.project ? ("This Project (" + it.project + ")") : "All Projects";
         const whatHtml = it.prompt_what
-          ? '<div style="margin-top:6px;font-size:0.82rem;"><strong>What?:</strong> ' + escHtml(it.prompt_what) + '</div>'
+          ? '<div style="margin-top:6px;font-size:0.82rem;" title="What? — distilled question"><strong>What we asked:</strong> ' + escHtml(it.prompt_what) + '</div>'
           : '';
         const facts = Array.isArray(it.important_facts) && it.important_facts.length
-          ? '<div style="margin-top:4px;font-size:0.81rem;"><strong>Important:</strong> ' + escHtml(it.important_facts.join("; ")) + '</div>'
+          ? '<div style="margin-top:4px;font-size:0.81rem;" title="Important facts recorded during this session"><strong>Key Facts:</strong> ' + escHtml(it.important_facts.join("; ")) + '</div>'
           : '';
         const wBits = wKeys
           .filter(([k]) => it[k])
           .map(([k, label]) => '<div><strong>' + label + ':</strong> ' + escHtml(it[k]) + '</div>')
           .join("");
         const wGrid = wBits
-          ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--card-alt);border:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;font-size:0.78rem;">' + wBits + '</div>'
+          ? '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--card-alt);border:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;font-size:0.78rem;" title="5W1H decision breakdown">' + wBits + '</div>'
           : '';
         const tagsHtml = (it.tags || []).map((t) => '<span class="pill stack">' + escHtml(t) + '</span>').join(" ");
-        const simHtml = (it.linked_sim_ids || []).map((s) => '<span class="pill live">' + escHtml(s) + '</span>').join(" ");
-        const gistHtml = it.promoted_gist_id ? '<span class="pill warn">Gist: ' + escHtml(it.promoted_gist_id) + '</span>' : '';
+        const simHtml = (it.linked_sim_ids || []).map((s) => '<span class="pill live" title="Linked Saved Lesson in sim_ledger.json">Lesson: ' + escHtml(s) + '</span>').join(" ");
+        const gistHtml = it.promoted_gist_id ? '<span class="pill warn" title="Promoted Short Takeaway (Gist)">Takeaway: ' + escHtml(it.promoted_gist_id) + '</span>' : '';
         return (
           '<div class="lesson-card">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<div><strong>' + escHtml(it.turn_id) + '</strong> · <span class="hint">' + escHtml(it.project || "global") + ' · ' + escHtml(it.model || "unknown") + '</span></div>' +
-              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="' + effCls + '">effort: ' + escHtml(eff) + '</span><span class="hint">' + escHtml(ts) + '</span></div>' +
+              '<div><strong>' + escHtml(it.turn_id) + '</strong> · <span class="hint">' + escHtml(scopeLabel) + ' · ' + escHtml(it.model || "unknown model") + '</span></div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="' + effCls + '" title="Thinking effort level for this turn">' + escHtml(effText) + '</span><span class="hint">' + escHtml(ts) + '</span></div>' +
             '</div>' +
             '<div style="margin-top:6px;padding:6px 10px;border-left:3px solid var(--blue);background:var(--card-alt);border-radius:6px;font-size:0.82rem;">' + escHtml(it.prompt || "") + '</div>' +
             whatHtml +
-            '<div style="margin-top:6px;font-size:0.83rem;"><strong>Insight:</strong> ' + escHtml(it.insight || "") + '</div>' +
+            '<div style="margin-top:6px;font-size:0.83rem;" title="Insight — core lesson from this turn"><strong>Key Takeaway:</strong> ' + escHtml(it.insight || "") + '</div>' +
             facts +
-            '<div class="gist-open-q"><strong>Pareto 80/20:</strong> ' + escHtml(it.pareto_80_20 || "") + '</div>' +
+            '<div class="gist-open-q" title="Pareto 80/20 — single highest-leverage takeaway"><strong>80/20 Rule (Highest-Leverage Point):</strong> ' + escHtml(it.pareto_80_20 || "") + '</div>' +
             wGrid +
             ((tagsHtml || simHtml || gistHtml) ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' + tagsHtml + simHtml + gistHtml + '</div>' : '') +
           '</div>'

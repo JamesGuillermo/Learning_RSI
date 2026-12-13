@@ -46,6 +46,13 @@
       return v >= 1000 ? (v / 1000).toFixed(1) + "k" : String(v);
     }
 
+    function _fmtHumanLabel(raw, map) {
+      const key = String(raw || "").trim();
+      if (!key) return "";
+      if (map && map[key]) return map[key];
+      return key.replace(/[_-]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+    }
+
     function renderExecHealthCard(card) {
       const badge = document.getElementById("exec-health-badge");
       const pre = document.getElementById("exec-health-lines");
@@ -53,13 +60,20 @@
       if (!badge || !pre) return;
       const c = card || { verdict: "IDLE", lines: ["Waiting for workspace status..."], source: "derived" };
       const v = String(c.verdict || "IDLE").toUpperCase();
+      const vTips = {
+        PASS: "All quick workspace checks passed",
+        FAIL: "One or more quick workspace checks failed — inspect details below",
+        OFFLINE: "Offline viewer mode — start crsi-ui locally to run live checks",
+        IDLE: "Quick health check has not been run yet"
+      };
       badge.className = "pill " + (v === "PASS" ? "live" : (v === "FAIL" ? "danger" : "warn"));
       badge.textContent = v;
-      pre.textContent = (c.lines && c.lines.length ? c.lines : [c.text || "No health data"]).join("\n");
+      badge.title = vTips[v] || ("Workspace health status: " + v);
+      pre.textContent = (c.lines && c.lines.length ? c.lines : [c.text || "No workspace health data yet."]).join("\n");
       if (meta) {
         meta.textContent = c.source === "eval_fast_card"
-          ? ("Live --fast-only --card · " + (c.duration_ms || 0) + "ms")
-          : "Instant derived card (click Run Fast Health Check for live --fast-only --card)";
+          ? ("Live quick check (--fast-only --card) · " + (c.duration_ms || 0) + "ms")
+          : "Estimated from recent log — click Run Quick Health Check to run live tests now";
       }
     }
 
@@ -90,24 +104,31 @@
         }
         return true;
       });
-      if (countEl) countEl.textContent = filtered.length + " / " + allRows.length + " run(s)";
+      if (countEl) countEl.textContent = "Showing " + filtered.length + " of " + allRows.length + " recorded run(s)";
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="hint">No runs match the current filters.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="hint">No recorded runs match your current filters — try clearing search or switching dropdowns back to All.</td></tr>';
         return;
       }
+      const verdictTips = {
+        Accepted: "Passed checks and kept",
+        Rejected: "Failed checks and auto-reverted",
+        Baseline: "Starting benchmark before edits"
+      };
       tbody.innerHTML = filtered.slice().reverse().map((r) => {
         const vCls = r.verdict === "Accepted" ? "accepted" : (r.verdict === "Rejected" ? "rejected" : "baseline");
         const sc = typeof r.candidate_score === "number" ? r.candidate_score.toFixed(3) : "-";
         const delta = typeof r.score_delta === "number" ? (" (" + (r.score_delta >= 0 ? "+" : "") + r.score_delta.toFixed(3) + ")") : "";
-        const fixTag = r.is_post_hoc_fix ? ' <span class="pill warn">post-hoc fix</span>' : "";
+        const fixTag = r.is_post_hoc_fix
+          ? ' <span class="pill warn" title="post-hoc fix: a later change that patched an earlier accepted edit — lower is better">follow-up fix</span>'
+          : "";
         return (
           "<tr>" +
             "<td><code>" + escHtml(r.id) + "</code></td>" +
-            '<td><span class="pill stack">' + escHtml(r.change_category) + "</span></td>" +
-            '<td><span class="verdict ' + vCls + '">' + escHtml(r.verdict) + "</span></td>" +
+            '<td><span class="pill stack" title="Change type: ' + escHtml(r.change_category) + '">' + escHtml(_fmtHumanLabel(r.change_category)) + "</span></td>" +
+            '<td><span class="verdict ' + vCls + '" title="' + escHtml(verdictTips[r.verdict] || r.verdict) + '">' + escHtml(r.verdict) + "</span></td>" +
             "<td>" + escHtml(r.model || "-") + "</td>" +
             "<td><code>" + escHtml(r.problem_id || "-") + "</code>" + fixTag + "</td>" +
-            "<td>" + escHtml(sc + delta) + "</td>" +
+            '<td title="Score after change (change vs. baseline; higher is better)">' + escHtml(sc + delta) + "</td>" +
             "<td>" + escHtml(r.rationale || r.observed_outcome || "-") + "</td>" +
           "</tr>"
         );
@@ -119,23 +140,32 @@
       const badge = document.getElementById("exec-rules-count");
       if (!el) return;
       const list = rules || [];
-      if (badge) badge.textContent = list.length + " active";
+      if (badge) badge.textContent = list.length + " active guardrail(s)";
       if (!list.length) {
-        el.innerHTML = '<div class="hint">No active Conditional Rules yet (`crsi_rules.jsonl`).</div>';
+        el.innerHTML = '<div class="hint">No active Do / Avoid guardrails yet — add or approve rules in <code>crsi_rules.jsonl</code> as you learn.</div>';
         return;
       }
+      const scopeMap = { project: "This Project", global: "All Projects" };
       el.innerHTML = list.map((r) => {
         const stCls = (r.status === "active" || r.status === "approved") ? "live" : (r.status === "contested" ? "warn" : "");
         const excCount = (r.exceptions || []).length;
+        const salHtml = typeof r.salience === "number"
+          ? '<span class="pill" title="Freshness / Priority (salience): higher means more recently reinforced">Priority ' + escHtml(r.salience.toFixed(2)) + "</span>"
+          : "";
+        const scopeLbl = _fmtHumanLabel(r.scope_tier || "project", scopeMap);
         return (
           '<div class="mini-card lesson">' +
             '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
-              "<strong><code>" + escHtml(r.rule_id) + "</code> · " + escHtml(r.scope_tier || "project") + "</strong>" +
-              '<span class="pill ' + stCls + '">' + escHtml(r.status || "candidate") + (excCount ? " · " + excCount + " exc" : "") + "</span>" +
+              '<strong><code>' + escHtml(r.rule_id) + '</code> · <span title="Rule scope: ' + escHtml(r.scope_tier || "project") + '">' + escHtml(scopeLbl) + "</span></strong>" +
+              '<span style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                salHtml +
+                '<span class="pill ' + stCls + '" title="Guardrail status">' + escHtml(_fmtHumanLabel(r.status || "candidate")) + (excCount ? " · " + excCount + " exception(s)" : "") + "</span>" +
+              "</span>" +
             "</div>" +
             '<div class="hint"><strong>When:</strong> ' + escHtml(r.when || "-") + "</div>" +
             "<div><strong>Do:</strong> " + escHtml(r.action_do || "-") + "</div>" +
             (r.action_avoid ? '<div class="hint"><strong>Avoid:</strong> ' + escHtml(r.action_avoid) + "</div>" : "") +
+            (r.because ? '<div class="hint"><strong>Why:</strong> ' + escHtml(r.because) + "</div>" : "") +
           "</div>"
         );
       }).join("");
@@ -147,12 +177,13 @@
       if (!kindSel || !epSel) return;
       const kinds = Array.from(new Set((gists || []).map((g) => g.kind).filter(Boolean))).sort();
       const eps = Array.from(new Set((gists || []).map((g) => g.epistemic_status).filter(Boolean))).sort();
-      kindSel.innerHTML = '<option value="ALL">All Kinds</option>' +
-        kinds.map((k) => '<option value="' + escHtml(k) + '">' + escHtml(k) + "</option>").join("");
+      const epMap = { grounded_note: "Grounded Note", verified: "Verified", hypothesis: "Working Idea", open_question: "Needs Answer" };
+      kindSel.innerHTML = '<option value="ALL">All Types</option>' +
+        kinds.map((k) => '<option value="' + escHtml(k) + '">' + escHtml(_fmtHumanLabel(k)) + "</option>").join("");
       kindSel.value = kinds.includes(gistKindFilter) ? gistKindFilter : "ALL";
       gistKindFilter = kindSel.value;
-      epSel.innerHTML = '<option value="ALL">All Epistemic</option>' +
-        eps.map((e) => '<option value="' + escHtml(e) + '">' + escHtml(e) + "</option>").join("");
+      epSel.innerHTML = '<option value="ALL">All Confidence Levels</option>' +
+        eps.map((e) => '<option value="' + escHtml(e) + '">' + escHtml(_fmtHumanLabel(e, epMap)) + "</option>").join("");
       epSel.value = eps.includes(gistEpistemicFilter) ? gistEpistemicFilter : "ALL";
       gistEpistemicFilter = epSel.value;
     }
@@ -174,23 +205,28 @@
         }
         return true;
       });
-      if (badge) badge.textContent = filtered.length + " / " + all.length + " gist(s)";
+      if (badge) badge.textContent = "Showing " + filtered.length + " of " + all.length + " takeaway(s)";
       if (!filtered.length) {
-        el.innerHTML = '<div class="hint">No matching gists found (`crsi-sim gist add`).</div>';
+        el.innerHTML = '<div class="hint">No matching takeaways yet — save one with <code>crsi-sim gist add</code>.</div>';
         return;
       }
+      const epMap = { grounded_note: "Grounded Note", verified: "Verified", hypothesis: "Working Idea", open_question: "Needs Answer" };
       el.innerHTML = filtered.map((g) => {
         const when = String(g.created_at || "").slice(0, 10);
         const tags = (g.concept_tags || []).map((t) => '<span class="pill stack">' + escHtml(t) + "</span>").join(" ");
         const openQ = String(g.open_question || "").trim();
+        const kindLbl = _fmtHumanLabel(g.kind || "note");
+        const epLbl = _fmtHumanLabel(g.epistemic_status || "", epMap);
         return (
           '<div class="mini-card">' +
             '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
-              "<strong><code>" + escHtml(g.gist_id) + "</code> · " + escHtml(g.kind || "note") + "</strong>" +
-              '<span class="hint">' + escHtml(when) + " · " + escHtml(g.epistemic_status || "") + " · x" + escHtml(g.recurrence_count || 1) + "</span>" +
+              '<strong><code>' + escHtml(g.gist_id) + '</code> · <span title="Takeaway type: ' + escHtml(g.kind || "note") + '">' + escHtml(kindLbl) + "</span></strong>" +
+              '<span class="hint" title="Confidence: ' + escHtml(g.epistemic_status || "unrated") + ' · Reinforced ' + escHtml(g.recurrence_count || 1) + ' time(s)">' +
+                escHtml(when) + (epLbl ? " · " + escHtml(epLbl) : "") + " · seen " + escHtml(g.recurrence_count || 1) + "×" +
+              "</span>" +
             "</div>" +
             "<div>" + escHtml(g.summary || "") + "</div>" +
-            (openQ ? '<div class="gist-open-q"><strong>Open Question:</strong> ' + escHtml(openQ) + "</div>" : "") +
+            (openQ ? '<div class="gist-open-q"><strong>Open Question (needs answer):</strong> ' + escHtml(openQ) + "</div>" : "") +
             (tags ? '<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">' + tags + "</div>" : "") +
           "</div>"
         );
@@ -383,13 +419,13 @@
       const btn = document.getElementById("btn-exec-health");
       if (!btn || IS_OFFLINE_STATIC) return;
       btn.disabled = true;
-      showToast("Running fast health card (--fast-only --card)...", "");
+      showToast("Running quick workspace health check...", "");
       try {
         const card = await postAction("/api/actions/health-card");
         renderExecHealthCard(card);
-        showToast("Health card: " + (card.verdict || "DONE") + " (" + (card.duration_ms || 0) + "ms)", card.ok ? "ok" : "err");
+        showToast("Quick health check: " + (card.verdict || "DONE") + " (" + (card.duration_ms || 0) + "ms)", card.ok ? "ok" : "err");
       } catch (err) {
-        showToast("Health card error: " + err.message, "err");
+        showToast("Quick health check failed: " + err.message, "err");
       } finally {
         btn.disabled = false;
       }
@@ -397,7 +433,7 @@
 
     async function handleExecDownload(endpoint, filename) {
       if (IS_OFFLINE_STATIC) {
-        showToast("Live server required for " + filename + " export.", "err");
+        showToast("Start crsi-ui locally to export " + filename + " (offline mode is read-only).", "err");
         return;
       }
       try {
@@ -407,9 +443,9 @@
         });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         downloadTextFile(filename, await resp.text());
-        showToast("Downloaded " + filename, "ok");
+        showToast("Saved " + filename + " to your downloads", "ok");
       } catch (err) {
-        showToast("Export error: " + err.message, "err");
+        showToast("Could not export file: " + err.message, "err");
       }
     }
 
