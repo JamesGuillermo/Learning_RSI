@@ -697,3 +697,17 @@
 - **5W1H Breakdown:**
   - **Why:** Anchor Plan 8.2-8.5 strictly in observed telemetry rather than unmeasured optimization guesses.
   - **How:** Inspected sim_ledger.json (164), .crsi_events.jsonl (300), Plan 6 observer JSONL (72), and pilot trials (6) read-only; routed 3 doc/plan edits through crsi-run worktree.
+
+---
+
+## Conversation 47 (`CONV-0047` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 13:42:22)
+- **My prompt:**
+  > Execute Plan 8 Phase 8.2 ONLY (Extract Pure Deterministic Operations) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Extract telemetry-backed pure deterministic operations (F1, F3, F4) with backward-compatible wrappers and focused unit tests
+- **Summarized response:**
+  - **Insight:** Initial worktree attempt SIM-0166 caught a real backward-compatibility contract: test_v082_phase2 expects deterministic exit_code=0 results to cache even with contract blocking_failures; keeping allow_blocking_failures=True default while rejecting timeouts and all nonzero exits fixed F1 cleanly (SIM-0167, 5/5 full self-eval).
+  - **Important things to know:** Modified 3 production files (eval_cache.py 256L, plan_store.py 218L, sim_store.py 1277/1278L) and added tests/test_plan8_pure_deterministic_ops.py (6 tests); SIM-0167 Accepted 5/5 score=1.000; advanced ACTIVE_PLAN.json to Phase 8.3.
+  - **Pareto 80/20:** Pure helpers with thin compatibility wrappers isolate deterministic logic for testing and prevent transient nonzero failure cache poisoning without breaking legacy callers.
+- **5W1H Breakdown:**
+  - **Why:** Eliminate F1 transient-failure cache replay, F4 silent plan-status coercion/notes truncation, and F3 I/O-coupled duplicate matching
+  - **How:** Extracted is_eval_result_cacheable, build_eval_cache_key_payload, validate_plan_pointer_payload, and find_duplicate_rejected_entries via isolated crsi-run worktree

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T13:30:13+08:00",
+  "updated_at": "2026-12-13T13:41:58+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5731,6 +5731,79 @@
       "files_changed": 3,
       "lines_added": 97,
       "lines_removed": 7,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0166",
+      "timestamp": "2026-12-13T13:37:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_P8_2_PURE_DETERMINISTIC_OPS",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/sim_store.py, tests/test_plan8_pure_deterministic_ops.py",
+      "change_category": "mixed",
+      "rationale": "Plan 8 Phase 8.2: Extract pure deterministic operations with backward-compatible wrappers in eval_cache.py (is_eval_result_cacheable, build_eval_cache_key_payload), plan_store.py (validate_plan_pointer_payload, PLAN_NOTES_MAX_CHARS=1000, non-coercing status validation), and sim_store.py (find_duplicate_rejected_entries) plus focused isolated unit tests.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero regressions and all module_size_ratchet caps satisfied.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 57560,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 4,
+      "lines_added": 452,
+      "lines_removed": 78,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/65 module(s) failed (56.3s): test_v082_phase2.py: exit=1 (0.9s): Ran 1 test in 0.627s |  | FAILED (failur…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0167",
+      "timestamp": "2026-12-13T13:41:58+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_P8_2_PURE_DETERMINISTIC_OPS",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/sim_store.py, tests/test_plan8_pure_deterministic_ops.py",
+      "change_category": "mixed",
+      "rationale": "Fix SIM-0166: keep allow_blocking_failures=True default in is_eval_result_cacheable so deterministic exit_code=0 contract checks (test_v082_phase2) stay cacheable while rejecting timeouts and nonzero exits; keep pure build_eval_cache_key_payload, validate_plan_pointer_payload (non-coercing status, 1000-char notes), and find_duplicate_rejected_entries.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including test_v082_phase2 and test_plan8_pure_deterministic_ops.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 52844,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 458,
+      "lines_removed": 78,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

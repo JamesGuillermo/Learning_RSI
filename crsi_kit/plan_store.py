@@ -18,14 +18,16 @@ PLAN_SCHEMA_VERSION = "1"
 TRACKED_PLAN_POINTER_REL = Path("docs") / "plans" / "ACTIVE_PLAN.json"
 LOCAL_PLAN_POINTER_REL = Path(".crsi_local") / "active_plan.json"
 VALID_PLAN_STATUSES = ("pending", "in_progress", "blocked", "completed")
+PLAN_TITLE_MAX_CHARS = 160
+PLAN_NOTES_MAX_CHARS = 1000
 
 
 def _now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def _validate_plan_relpath(root: Path, raw_path: str) -> str:
-    """Confine plan_path strictly inside root as a clean relative POSIX path (no traversal/symlinks)."""
+def _validate_plan_relpath_pure(raw_path: str) -> str:
+    """Pure string/POSIX validation for plan_path (no filesystem I/O)."""
     cleaned = str(raw_path or "").strip().replace("\\", "/")
     if not cleaned:
         raise ValueError("plan_path must be a non-empty relative path inside the project.")
@@ -37,17 +39,78 @@ def _validate_plan_relpath(root: Path, raw_path: str) -> str:
     sanitized = sanitize_text(cleaned)
     if sanitized != cleaned:
         raise ValueError("plan_path must not contain personal home paths, emails, or secrets.")
+    return rel.as_posix()
+
+
+def _validate_plan_relpath(root: Path, raw_path: str) -> str:
+    """Confine plan_path strictly inside root as a clean relative POSIX path (no traversal/symlinks)."""
+    norm_rel = _validate_plan_relpath_pure(raw_path)
+    rel = Path(norm_rel)
 
     resolved_root = root.resolve()
     candidate = resolved_root / rel
     if candidate.is_symlink():
-        raise ValueError(f"plan_path must not be a symlink: {cleaned}")
+        raise ValueError(f"plan_path must not be a symlink: {norm_rel}")
     try:
         resolved_candidate = candidate.resolve()
         resolved_candidate.relative_to(resolved_root)
     except (OSError, ValueError) as exc:
-        raise ValueError(f"plan_path escapes project root: {cleaned}") from exc
+        raise ValueError(f"plan_path escapes project root: {norm_rel}") from exc
     return rel.as_posix()
+
+
+def validate_plan_pointer_payload(
+    data: Any,
+    *,
+    valid_statuses: tuple[str, ...] = VALID_PLAN_STATUSES,
+    max_title_chars: int = PLAN_TITLE_MAX_CHARS,
+    max_notes_chars: int = PLAN_NOTES_MAX_CHARS,
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Pure validator/normalizer for an active plan pointer payload (zero filesystem I/O).
+
+    Returns ``(normalized_payload, [])`` when valid, or ``(None, errors)`` when invalid.
+    Invalid ``status`` values are rejected explicitly rather than silently coerced.
+    """
+    if not isinstance(data, dict):
+        return None, ["Active plan pointer must be a JSON object."]
+
+    errors: list[str] = []
+    norm_path = ""
+    try:
+        norm_path = _validate_plan_relpath_pure(str(data.get("plan_path") or ""))
+    except ValueError as exc:
+        errors.append(str(exc))
+
+    clean_phase = sanitize_text(str(data.get("current_phase") or "")).strip()
+    if not clean_phase:
+        errors.append("current_phase must be non-empty (e.g., '2.1').")
+
+    raw_status = data.get("status")
+    clean_status = (
+        "pending"
+        if raw_status is None or str(raw_status).strip() == ""
+        else str(raw_status).strip().lower()
+    )
+    if clean_status not in valid_statuses:
+        errors.append(
+            f"Invalid plan status '{clean_status}'. Must be one of: {', '.join(valid_statuses)}"
+        )
+
+    if errors:
+        return None, errors
+
+    return (
+        {
+            "schema_version": str(data.get("schema_version") or PLAN_SCHEMA_VERSION),
+            "plan_path": norm_path,
+            "current_phase": clean_phase,
+            "phase_title": sanitize_text(str(data.get("phase_title") or "")).strip()[: max(0, int(max_title_chars))],
+            "status": clean_status,
+            "notes": sanitize_text(str(data.get("notes") or "")).strip()[: max(0, int(max_notes_chars))],
+            "updated_at": str(data.get("updated_at") or ""),
+        },
+        [],
+    )
 
 
 def set_active_plan(
@@ -62,21 +125,23 @@ def set_active_plan(
 ) -> dict[str, Any]:
     """Create or update the active plan pointer (git-tracked by default, or local override)."""
     root = Path(project_dir).resolve()
-    norm_path = _validate_plan_relpath(root, plan_path)
-    clean_phase = sanitize_text(str(current_phase or "")).strip()
-    if not clean_phase:
-        raise ValueError("current_phase must be non-empty (e.g., '2.1').")
-    clean_status = str(status or "pending").strip().lower()
-    if clean_status not in VALID_PLAN_STATUSES:
-        raise ValueError(f"Invalid plan status '{clean_status}'. Must be one of: {', '.join(VALID_PLAN_STATUSES)}")
+    validated, errors = validate_plan_pointer_payload(
+        {
+            "schema_version": PLAN_SCHEMA_VERSION,
+            "plan_path": plan_path,
+            "current_phase": current_phase,
+            "phase_title": phase_title,
+            "status": status,
+            "notes": notes,
+        }
+    )
+    if errors or validated is None:
+        raise ValueError("; ".join(errors))
+    norm_path = _validate_plan_relpath(root, validated["plan_path"])
 
     payload = {
-        "schema_version": PLAN_SCHEMA_VERSION,
+        **validated,
         "plan_path": norm_path,
-        "current_phase": clean_phase,
-        "phase_title": sanitize_text(str(phase_title or "")).strip()[:160],
-        "status": clean_status,
-        "notes": sanitize_text(str(notes or "")).strip()[:240],
         "updated_at": _now_iso(),
     }
 
@@ -106,23 +171,13 @@ def load_active_plan(project_dir: str | Path) -> dict[str, Any] | None:
             continue
         try:
             data = json.loads(pointer_path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
-                raise ValueError("Active plan pointer must be a JSON object.")
-            norm_path = _validate_plan_relpath(root, str(data.get("plan_path") or ""))
-            current_phase = sanitize_text(str(data.get("current_phase") or "")).strip()
-            if not current_phase:
-                raise ValueError("Active plan pointer missing 'current_phase'.")
-            status = str(data.get("status") or "pending").strip().lower()
-            if status not in VALID_PLAN_STATUSES:
-                status = "pending"
+            validated, errors = validate_plan_pointer_payload(data)
+            if errors or validated is None:
+                raise ValueError("; ".join(errors))
+            norm_path = _validate_plan_relpath(root, validated["plan_path"])
             return {
-                "schema_version": str(data.get("schema_version") or PLAN_SCHEMA_VERSION),
+                **validated,
                 "plan_path": norm_path,
-                "current_phase": current_phase,
-                "phase_title": sanitize_text(str(data.get("phase_title") or "")).strip()[:160],
-                "status": status,
-                "notes": sanitize_text(str(data.get("notes") or "")).strip()[:240],
-                "updated_at": str(data.get("updated_at") or ""),
                 "scope": scope,
                 "pointer_file": rel.as_posix(),
                 "plan_exists": (root / norm_path).is_file(),

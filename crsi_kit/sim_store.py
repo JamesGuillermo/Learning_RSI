@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Sequence
 
 SCHEMA_VERSION = "1.2"
 VALID_VERDICTS = ("Accepted", "Rejected", "Baseline")
@@ -942,6 +942,37 @@ def find_prior_attempts(
     return results
 
 
+def find_duplicate_rejected_entries(
+    rejected_entries: Sequence[dict[str, Any]],
+    rationale: str,
+    *,
+    similarity_threshold: float = 0.6,
+    semantic_threshold: float = 0.55,
+) -> list[dict[str, Any]]:
+    """Pure matcher: find prior Rejected entries matching rationale via lexical + semantic overlap."""
+    candidate_tokens = _tokenize_rationale(rationale)
+    candidate_concepts = _semantic_concept_tokens(rationale)
+    if not rejected_entries or (not candidate_tokens and not candidate_concepts):
+        return []
+    matches: list[dict[str, Any]] = []
+    for entry in rejected_entries:
+        prior_text = str(entry.get("rationale", ""))
+        if _has_opposite_polarity(rationale, prior_text):
+            continue
+        prior_tokens = _tokenize_rationale(prior_text)
+        lexical_sim = (len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)) if (candidate_tokens and prior_tokens) else 0.0
+        if lexical_sim >= similarity_threshold:
+            matches.append(entry)
+            continue
+        prior_concepts = _semantic_concept_tokens(prior_text)
+        if candidate_concepts and prior_concepts:
+            shared = candidate_concepts & prior_concepts
+            # Require at least 2 shared concepts/tokens so single-word coincidences never false-block
+            if len(shared) >= 2 and (len(shared) / len(candidate_concepts | prior_concepts)) >= semantic_threshold:
+                matches.append(entry)
+    return matches
+
+
 def check_duplicate_rejection(
     ledger_path: str | Path,
     problem_id: str,
@@ -953,37 +984,7 @@ def check_duplicate_rejection(
     """Find prior Rejected entries under the same problem_id via lexical + semantic concept overlap."""
     _ = target  # Retained for API compatibility; target path tokens must not inflate rationale similarity.
     rejected = find_prior_attempts(ledger_path, problem_id=problem_id, verdict="Rejected")
-    if not rejected:
-        return []
-
-    candidate_tokens = _tokenize_rationale(rationale)
-    candidate_concepts = _semantic_concept_tokens(rationale)
-    if not candidate_tokens and not candidate_concepts:
-        return []
-
-    matches: list[dict[str, Any]] = []
-    for entry in rejected:
-        prior_text = str(entry.get("rationale", ""))
-        if _has_opposite_polarity(rationale, prior_text):
-            continue
-        prior_tokens = _tokenize_rationale(prior_text)
-        lexical_sim = (
-            len(candidate_tokens & prior_tokens) / len(candidate_tokens | prior_tokens)
-            if candidate_tokens and prior_tokens
-            else 0.0
-        )
-        if lexical_sim >= similarity_threshold:
-            matches.append(entry)
-            continue
-
-        prior_concepts = _semantic_concept_tokens(prior_text)
-        if candidate_concepts and prior_concepts:
-            shared = candidate_concepts & prior_concepts
-            semantic_sim = len(shared) / len(candidate_concepts | prior_concepts)
-            # Require at least 2 shared concepts/tokens so single-word coincidences never false-block
-            if len(shared) >= 2 and semantic_sim >= semantic_threshold:
-                matches.append(entry)
-    return matches
+    return find_duplicate_rejected_entries(rejected, rationale, similarity_threshold=similarity_threshold, semantic_threshold=semantic_threshold)
 
 
 def merge_ledgers(

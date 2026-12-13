@@ -8,11 +8,12 @@ files regardless of size; > 20 MiB Class B non-critical binaries use explicitly 
 Contract: Only enable `--cache-eval` for deterministic local evaluators whose results depend
 solely on workspace files and the fingerprinted runtime. Do NOT enable `--cache-eval` for
 evaluators that query live external databases, APIs, or uncontrolled environment state.
-Timed-out runs (exit_code=124) are never cached.
+Timed-out runs (exit_code=124) and nonzero exits are never cached.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 import hashlib
 import json
@@ -38,30 +39,75 @@ def cache_path_for(project_dir: str | Path) -> Path:
     return Path(project_dir).resolve() / EVAL_CACHE_FILENAME
 
 
+def is_eval_result_cacheable(
+    exit_code: int,
+    *,
+    blocking_failures: Sequence[str] | None = None,
+    allow_blocking_failures: bool = True,
+) -> tuple[bool, str]:
+    """Pure cacheability guard: never cache timeouts (124) or nonzero exits (prevents transient flake replay)."""
+    code = int(exit_code)
+    if code == 124:
+        return False, "timeout"
+    if code != 0:
+        return False, "nonzero_exit"
+    if not allow_blocking_failures and blocking_failures:
+        return False, "blocking_failures"
+    return True, "ok"
+
+
+def build_eval_cache_key_payload(
+    eval_cmd: str,
+    manifest: dict[str, Any],
+    evaluator_hashes: dict[str, str] | None = None,
+    *,
+    extra_inputs: dict[str, Any] | None = None,
+    python_version: str | None = None,
+    platform_name: str | None = None,
+    schema_version: str = EVAL_CACHE_SCHEMA_VERSION,
+) -> dict[str, Any]:
+    """Pure deterministic payload builder for content-hash evaluator cache keys."""
+    py_ver = (
+        str(python_version)
+        if python_version is not None
+        else f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    )
+    plat = str(platform_name) if platform_name is not None else sys.platform
+    return {
+        "schema": str(schema_version),
+        "eval_cmd": str(eval_cmd).strip(),
+        "runtime": {
+            "python": py_ver,
+            "platform": plat,
+        },
+        "manifest": sorted(manifest.items()),
+        "evaluator_hashes": sorted((evaluator_hashes or {}).items()),
+        "extra_inputs": sorted((extra_inputs or {}).items()),
+    }
+
+
 def compute_eval_cache_key(
     eval_cmd: str,
     manifest: dict[str, Any],
     evaluator_hashes: dict[str, str] | None = None,
     *,
     extra_inputs: dict[str, Any] | None = None,
+    python_version: str | None = None,
+    platform_name: str | None = None,
 ) -> str:
     """Compute a deterministic SHA-256 key over command, runtime, workspace hashes, and evaluator hashes.
 
     Contract: opt-in `--cache-eval` is intended strictly for deterministic local evaluators whose
     outputs depend only on workspace files, evaluator scripts, Python runtime, and optional `extra_inputs`.
     """
-    runtime_fp = {
-        "python": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
-        "platform": sys.platform,
-    }
-    payload = {
-        "schema": EVAL_CACHE_SCHEMA_VERSION,
-        "eval_cmd": str(eval_cmd).strip(),
-        "runtime": runtime_fp,
-        "manifest": sorted(manifest.items()),
-        "evaluator_hashes": sorted((evaluator_hashes or {}).items()),
-        "extra_inputs": sorted((extra_inputs or {}).items()),
-    }
+    payload = build_eval_cache_key_payload(
+        eval_cmd,
+        manifest,
+        evaluator_hashes,
+        extra_inputs=extra_inputs,
+        python_version=python_version,
+        platform_name=platform_name,
+    )
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -135,8 +181,9 @@ def put_cached_eval(
     duration_ms: int | None = None,
     max_entries: int = EVAL_CACHE_MAX_ENTRIES,
 ) -> bool:
-    """Persist an evaluation result under cache_key (never caches timeouts)."""
-    if int(exit_code) == 124:
+    """Persist an evaluation result under cache_key (never caches timeouts or nonzero exits)."""
+    cacheable, _reason = is_eval_result_cacheable(exit_code, blocking_failures=blocking_failures)
+    if not cacheable:
         return False
     path = cache_path_for(project_dir)
     lock_path = path.with_name(EVAL_CACHE_LOCK_FILENAME)
