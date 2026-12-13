@@ -402,3 +402,18 @@
 - **5W1H Breakdown:**
   - **Why:** Close the Plan 3.1 locking gap before moving to Plan 4 CoALA memory provenance.
   - **How:** Built crsi_kit/session_lock.py with O_EXCL + PID liveness + token-checked release, wired decorators into loop_runner and git_isolation, verified via crsi-run worktree evaluate.
+
+---
+
+## Conversation 27 (`CONV-0027` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 09:19:58)
+- **My prompt:**
+  > Execute Plan 4 Phase 4.1 (CoALA 4x3 Data Authority Table) and ratify quarantine, global_candidate vs global_verified, and opt-in export redaction-limit rules
+- **What? (Distilled question):** Ratify the CoALA 4x3 Data Authority Table and three privacy/corruption governance decisions before Phase 4.2-4.4 runtime edits
+- **Summarized response:**
+  - **Insight:** Separating non-mutating read-only corruption reporting from explicit/deduped quarantine repair prevents side-effect drift on reads, and gating global_candidate lessons keeps unverified cross-project noise out of global_verified procedural rules
+  - **Important things to know:** Added Section 5 to docs/COGNITIVE_MEMORY_ARCHITECTURE.md (SIM-0141, score=1.000, 5/5 full checks); locked pre-implementation conflict-check gate for Phases 4.2-4.4; zero runtime Python changes
+  - **Pareto 80/20:** Ratifying exact authority, quarantine, and promotion boundaries in docs first prevents rework and accidental privacy leaks across Phases 4.2-4.4
+- **5W1H Breakdown:**
+  - **Why:** Prevent silent journal corruption, unverified cross-project rule contamination, and false confidence in regex redaction
+  - **How:** Mapped all crsi-kit stores onto CoALA 4x3 (Type x Scope x Authority/Versioning) and recorded ratified human decisions in docs/COGNITIVE_MEMORY_ARCHITECTURE.md
+  - **Why now:** Plan 3 is complete and Phase 4.1 is the mandatory HUMAN GATE before modifying convo_store.py, workspace_sync.py, and memory_index.py

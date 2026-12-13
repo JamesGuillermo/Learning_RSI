@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T08:52:43+08:00",
+  "updated_at": "2026-12-13T09:19:35+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4824,6 +4824,40 @@
       "files_changed": 1,
       "lines_added": 12,
       "lines_removed": 13,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0141",
+      "timestamp": "2026-12-13T09:19:35+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN4_PHASE41_COALA_AUTHORITY_TABLE",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI cycle",
+      "target": "docs/COGNITIVE_MEMORY_ARCHITECTURE.md",
+      "change_category": "docs",
+      "rationale": "Add ratified CoALA 4x3 Data Authority Table, privacy firewall, promotion contract, and pre-implementation conflict-check gate for Plan 4 Phase 4.1 (DOCS ONLY)",
+      "predicted_outcome": "All fast and full self-eval checks pass with score=1.000 and zero hygiene regressions",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 46937,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 66,
+      "lines_removed": 1,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -2,7 +2,7 @@
 
 > **Design Stance:** Engineering-first, zero hype, strict epistemic separation, zero new core dependencies (Python 3.11+ stdlib only), and additive zero-loss upgrades.
 
-This specification defines the storage model, `v1` event-sourced schemas, validation invariants, scientific boundaries, and privacy/upgrade contracts for `crsi-kit`'s dual-layer cognitive memory architecture planned in [PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md](plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md) and [00_MASTER_ROADMAP.md](plans/00_MASTER_ROADMAP.md).
+This specification defines the storage model, `v1` event-sourced schemas, validation invariants, scientific boundaries, privacy/upgrade contracts, and the ratified **CoALA 4x3 Data Authority Table** (§5, aligned with [ADR 0002](adr/0002-memory-authority.md)) for `crsi-kit`'s cognitive memory architecture planned in [PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md](plans/PLAN_03_DUAL_LAYER_COGNITIVE_MEMORY.md), [PLAN_05_LCOS_MASTER_BACKLOG.md](plans/PLAN_05_LCOS_MASTER_BACKLOG.md), and [00_MASTER_ROADMAP.md](plans/00_MASTER_ROADMAP.md).
 
 ### Empirical Motivation (From Plan 02 Baseline)
 
@@ -216,3 +216,68 @@ Consistent with [UPGRADE_GUIDE.md](UPGRADE_GUIDE.md):
 - **Forward-compatible JSONL replay:** Readers ignore/preserve unrecognized keys on `schema_version >= 1` records so future minor additions remain non-breaking.
 - **Disposable index rebuilds:** `.crsi_index.sqlite` is auto-rebuilt on `INDEX_SCHEMA_VERSION` or streaming SHA-256 content-signature changes; deleting it loses zero memory.
 - **Automated upgrade proof:** `crsi-sim upgrade` creates SHA-256 backups before touching a project and reports rule/gist inventory in its Memory Retention Receipt. `tests/test_v087_upgrade_compatibility.py` enforces permanent zero-loss regression fixtures across `v0.5/v0.6 → v0.7 → v0.8.7 → v0.9.0 → v0.9.1`, including byte-identical preservation of all canonical stores and automatic `.crsi_index.sqlite` Schema `v2 → v3` rebuilds.
+
+---
+
+## 5. CoALA 4x3 Data Authority Table, Privacy Firewall & Promotion Contract (Plan 4, Phase `4.1`)
+
+> **Status:** Ratified by Human (`[HUMAN GATE]`, Plan 4 Phase `4.1`, `2026-12-13`). Grounded in [ADR 0002](adr/0002-memory-authority.md) and governing implementation in Phases `4.2`–`4.4`.
+
+### 5.1 CoALA 4x3 Taxonomy & Authority Invariants
+
+Every persistent or transient store in `crsi-kit` maps onto two orthogonal axes:
+
+- **Cognitive Memory Type (4):**
+  - `working` — Ephemeral active-session context, controller locks/backups, active plan pointers, device identity, and disposable retrieval caches.
+  - `episodic` — Timestamped empirical runs, SIM ledger entries, cross-project episodic summaries, workspace sync exports, and private conversation turns.
+  - `semantic` — Distilled domain facts, Architecture Decision Records (ADRs), and exploratory Fuzzy-Trace gists.
+  - `procedural` — Evaluator-backed conditional rules (`SIM-XXXX` provenance) and verified workflows.
+- **Privacy & Sharing Scope (4, governed across 3 isolation tiers: local-only, candidate, verified-global):**
+  - `project_private` — Strictly scoped to one local repository.
+  - `user_profile` — Strictly local to one user under `$CRSI_HOME` (never auto-exported, cloud-synced, or committed to Git).
+  - `global_candidate` — Scrubbed cross-project candidate knowledge that is **advisory / unverified only** until explicitly promoted.
+  - `global_verified` — Cross-project verified knowledge eligible for default cross-project reuse after scrubbing, provenance verification, and human approval.
+- **Canonical vs. Derived & Non-Destructive Versioning:**
+  - Human-readable files (JSON, append-only JSONL, Markdown) are the sole **canonical** sources of truth.
+  - `.crsi_index.sqlite` is strictly a **derived, rebuildable** SQLite FTS5/BM25 retrieval cache. Rebuilding `.crsi_index.sqlite` from canonical files MUST leave every canonical file **bit-identical**.
+  - Superseding or refining records uses non-destructive lineage links (`superseded_by` / `supersedes` on rules; `revised_by` / `revises` on gists; `resolves_ids` on SIM entries) and terminal `archived` status rather than erasing history.
+
+### 5.2 Complete Store Authority Matrix
+
+| Store / Artifact | Location | CoALA Type | Scope | Authority | Derived Views | Retention & Versioning | Privacy, Sync & Promotion Rules |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Controller state & session locks** (`session.lock`, snapshot backups, worktree metadata) | `$CRSI_CONTROLLER_DIR/sessions/<repo_hash>/`, `.crsi_backups/`, `.crsi_worktrees/` | `working` | `project_private` | **Canonical** (ephemeral) | None | Ephemeral; cleaned on evaluate/commit or stale-PID recovery | Strictly out-of-workspace / gitignored; isolated via `CRSI_CONTROLLER_DIR` |
+| **Active Plan pointer** (`ACTIVE_PLAN.json`) | `docs/plans/ACTIVE_PLAN.json` | `working` | `project_private` | **Canonical** | None | Updated per phase (`schema_version: "1"`) | Git-tracked; scanned by `tests/test_hygiene.py` |
+| **Device alias config** (`device.json`) | `$CRSI_HOME/.crsi/device.json` | `working` | `user_profile` | **Canonical** | None | Persistent local short alias (`d<hex4>`) | Strictly local-only; never uses OS hostname or username |
+| **Unified search index** (`.crsi_index.sqlite` + `-wal`, `-shm`, `-journal`, `.crsi_index.lock`) | Project root | `working` (retrieval cache) | `project_private` | **Derived / Disposable** | — | Rebuilt atomically on 1-byte canonical change or schema bump (`INDEX_SCHEMA_VERSION = "3"`); deleting loses zero memory | Gitignored; rebuild MUST leave all canonical files bit-identical |
+| **Project SIM Ledger** (`sim_ledger.json`) | Project root | `episodic` | `project_private` | **Canonical** | `SIM_LEDGER.md`, `.crsi_index.sqlite`, `.crsi_sync/*` | Append-only immutable history (`SCHEMA_VERSION = "1.2"`); `resolves_ids` links | Git-tracked; lock `.crsi_ledger.lock`; scanned by `tests/test_hygiene.py`; sanitized before any global/cloud export |
+| **SIM Ledger Markdown** (`SIM_LEDGER.md`) | Project root | `episodic` | `project_private` | **Derived** (from `sim_ledger.json`) | — | Deterministically rendered from `sim_ledger.json` | Git-tracked; same hygiene gate as `sim_ledger.json` |
+| **Cross-Project Episodic Lessons** (`lessons.jsonl`) | `$CRSI_HOME/.crsi/lessons.jsonl` | `episodic` | `global_candidate` | **Canonical** (cross-project episodic cache) | `.crsi_index.sqlite` | Append-only sanitized summaries of SIM entries | User-home only (`$CRSI_HOME`); `sanitize_text()` applied; **advisory/unverified only** — never auto-promoted to `global_rules.jsonl` (see §5.3 Decision 2) |
+| **Human Conversation Journal** (`conversations.jsonl`, Layer C) | `$CRSI_HOME/.crsi/conversations.jsonl` | `episodic` | `user_profile` | **Canonical** | Opt-in `CONVERSATION_LOG.md` / CSV; sidecar quarantine (`conversations.quarantine.jsonl`) | Append-only JSONL (`CONVO_SCHEMA_VERSION = 1`); corrupt lines reported fail-loud and quarantined non-destructively (see §5.3 Decision 1) | **Strictly local-only**; lock `.crsi_conversations.lock`; never auto-exported, cloud-synced, or committed to Git |
+| **Conversation Quarantine Sidecar** (`conversations.quarantine.jsonl`) | `$CRSI_HOME/.crsi/conversations.quarantine.jsonl` | `episodic` (recovery) | `user_profile` | **Canonical** (recovery sidecar) | None | Non-destructive append/dedupe of malformed lines or missing-`turn_id` rows on explicit repair only | Strictly local under `$CRSI_HOME/.crsi/`; out of Git; preserves `CRSI_HOME` test isolation |
+| **Opt-in Conversation Exports** (`CONVERSATION_LOG.md`, CSV) | Project root or explicit `--out` path | `episodic` | `project_private` / `user_profile` | **Derived** (explicit opt-in) | — | Regenerated on explicit `--sync-md` or `convo export` | Passes `sanitize_convo_text()`; MUST print/embed best-effort redaction notice (see §5.3 Decision 3) |
+| **Workspace Sync Exports & Cloud Config** (`.crsi_sync/*`, `crsi_cloud_config.json`) | Project root (`.crsi_sync/`, `crsi_cloud_config.json`) | `episodic` (export) | `global_candidate` | **Derived** (from `sim_ledger.json` only) | — | Regenerated on explicit `workspace_sync` export/merge | Explicit opt-in only; `crsi_cloud_config.json` gitignored; MUST NEVER read or export Layer C `conversations.jsonl` |
+| **ADRs & Architecture Docs** (`docs/adr/*.md`, `docs/*.md`) | Repository `docs/` | `semantic` | `project_private` | **Canonical** | None | Versioned in Git; non-destructive superseding via ADR status headers | Git-tracked; scanned by `tests/test_hygiene.py` |
+| **Generalized Chat Gists** (`gists.jsonl`, Layer B) | `$CRSI_HOME/.crsi/gists.jsonl` | `semantic` | `user_profile` | **Canonical** | `.crsi_index.sqlite`, opt-in Markdown export | Append-only JSONL (`GIST_SCHEMA_VERSION = 1`); `revises` / `revised_by` reconsolidation + `archived`; `<=400`-char cap | User-home only; lock `.crsi_gists.lock`; `sanitize_text()` + public-URL-only check; never masquerades as `SIM-XXXX` proof |
+| **Project Conditional Rules** (`crsi_rules.jsonl`, Layer A) | Project root | `procedural` | `project_private` (`candidate`/`contested`) → `global_candidate` (`active`) | **Canonical** | `.crsi_index.sqlite`, `AGENTS.md` Learned Rules | Append-only event-sourced (`RULE_SCHEMA_VERSION = 1`); `supersedes` / `superseded_by` + `archived` | Git-tracked; lock `.crsi_rules.lock`; requires verified `SIM-XXXX` provenance; scanned by `tests/test_hygiene.py` |
+| **Promoted Learned Rules Block** (`AGENTS.md` `CRSI-LEARNED-RULES`) | Project root (`AGENTS.md`) | `procedural` | `project_private` | **Derived** (from `sim_ledger.json` / `crsi_rules.jsonl`) | — | Updated deterministically via explicit promotion command | Git-tracked; scanned by `tests/test_hygiene.py` |
+| **Sanitized Global Rules** (`global_rules.jsonl`, Layer A) | `$CRSI_HOME/.crsi/global_rules.jsonl` | `procedural` | `global_verified` | **Canonical** (promoted) | `.crsi_index.sqlite` | Append-only promoted rules; non-destructive superseding/archival | **Promotion firewall:** only `active`, human-approved rules with verified `SIM-XXXX` provenance + `sanitize_text()` + relative-only `path_patterns` |
+
+### 5.3 Ratified Human Gate Decisions (Phases `4.2`–`4.4` Contract)
+
+1. **Decision 1 — Fail-Loud Conversation Journal Quarantine (Phase `4.2`):**
+   - The quarantine sidecar lives at `$CRSI_HOME/.crsi/conversations.quarantine.jsonl` (strictly local, out of Git, preserving `CRSI_HOME` test isolation).
+   - Read-only loads (`load_conversations()`) MUST report exact 1-based corrupt line numbers (malformed JSON or missing `turn_id`) **without mutating disk**.
+   - Actual moves/writes to `conversations.quarantine.jsonl` happen **only** via an explicit repair command (or are strictly deduplicated by line content/hash so repeated calls never append duplicate junk).
+2. **Decision 2 — `global_candidate` vs. `global_verified` Promotion Firewall (Phase `4.4`):**
+   - `$CRSI_HOME/.crsi/lessons.jsonl` is classified as `episodic` / `global_candidate`; `$CRSI_HOME/.crsi/global_rules.jsonl` is classified as `procedural` / `global_verified`.
+   - `global_candidate` lessons are **advisory/unverified only**: they MUST NEVER be auto-promoted into `global_rules.jsonl`.
+   - Cross-project retrieval MUST either exclude unverified `global_candidate` lessons by default or clearly tag them `[UNVERIFIED CANDIDATE]` and require an explicit opt-in flag when pulling unverified candidates from another project.
+   - No `project_private` record may enter `global_verified` without all three gates: (a) secret/PII scrubbing (`sanitize_text()` + relative-only `path_patterns`), (b) verifiable provenance linking to real `SIM-XXXX` entries in `sim_ledger.json`, and (c) an explicit human approval gate.
+3. **Decision 3 — Layer C Local-Only Default & Redaction-Limit Notice (Phase `4.3`):**
+   - `$CRSI_HOME/.crsi/conversations.jsonl` remains strictly `user_profile` (local-only; never auto-exported, cloud-synced, or committed to Git).
+   - Explicit opt-in sanitized exports (`--sync-md`, `convo export`) are permitted and MUST print/embed a concise notice stating that regex redaction (`sanitize_convo_text()`) is **best-effort** (cannot guarantee detection of natural-language secrets, proprietary context, or private names) and should be human-reviewed before committing to Git.
+
+### 5.4 Pre-Implementation Conflict Check Gate (Mandatory Before Phases `4.2`–`4.4`)
+
+Before modifying any runtime Python file in Phases `4.2`, `4.3`, or `4.4`, the implementing agent MUST inspect existing tests (`tests/test_v093_conversation_journal.py`, `tests/test_v091_global_status.py`, `tests/test_v091_unified_index.py`, `tests/test_ui_and_sync.py`, `tests/test_hygiene.py`), ADRs (`docs/adr/0001`–`0003`), and Plans 1–3 changes to verify whether Decisions 1, 2, or 3 conflict with any existing assertion or contract—and flag any conflict to the human before proceeding.

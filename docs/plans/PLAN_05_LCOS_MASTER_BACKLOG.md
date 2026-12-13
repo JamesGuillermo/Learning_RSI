@@ -59,7 +59,7 @@ Human decision needed:
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
-| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.1`) |
+| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.2`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
@@ -206,7 +206,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Enforce canonical file vs. derived SQLite boundaries, fail loud on corruption, and lock cross-project privacy and promotion rules.
 **Files:** `crsi_kit/sim_store.py`, `crsi_kit/rule_store.py`, `crsi_kit/gist_store.py`, `crsi_kit/convo_store.py`, `crsi_kit/memory_index.py`, `crsi_kit/workspace_sync.py`, `docs/COGNITIVE_MEMORY_ARCHITECTURE.md`, focused tests.
 
-- [ ] **Phase 4.1 — CoALA 4x3 Data Authority Table** `[DOCS ONLY]` `[HUMAN GATE]`
+- [x] **Phase 4.1 — CoALA 4x3 Data Authority Table** `[DOCS ONLY]` `[HUMAN GATE]`
   - **Tasks:** Document exact canonical source, derived views, retention, privacy class, and promotion rules mapping all stores onto:
     - **Type:** `working` | `episodic` (runs, SIM episodes, private convos) | `semantic` (facts, ADRs, exploratory gists) | `procedural` (SIM-backed rules, verified workflows)
     - **Scope:** `project_private` | `user_profile` | `global_candidate` | `global_verified`

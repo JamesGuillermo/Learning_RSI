@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T08:52:43+08:00`
-- **Totals:** 140 entries (113 Accepted, 24 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T09:19:35+08:00`
+- **Totals:** 141 entries (114 Accepted, 24 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -148,6 +148,7 @@
 | SIM-0138 | `PLAN3_PHASE3_4_PER_PROJECT_LOCKING` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon Medium | `crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/session_lock.py, tests/test_plan3_project_locking.py` | Add deterministic per-project cross-process session locking with PID-aware stale-lock diagnostics in crsi_kit/session_lock.py, wire thin decorators into loop_runner.py and git_isolation.py within module_size_ratchet caps, and add multi-process locking and global index atomicity tests in tests/test_plan3_project_locking.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0139 | `PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini 4 Neon Medium | `crsi_kit/controller_store.py` | Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -1 line, 731/732) | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0140 | `PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `crsi_kit/controller_store.py` | Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -1 line, 731/732) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0141 | `PLAN4_PHASE41_COALA_AUTHORITY_TABLE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` | Add ratified CoALA 4x3 Data Authority Table, privacy firewall, promotion contract, and pre-implementation conflict-check gate for Plan 4 Phase 4.1 (DOCS ONLY) | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
