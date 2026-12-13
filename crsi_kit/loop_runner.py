@@ -24,11 +24,12 @@ from crsi_kit.eval_cache import (
     get_cached_eval,
     put_cached_eval,
 )
-from crsi_kit.eval_contract import (
+from crsi_kit.evaluator_contract import (
     LEGACY_EVAL_DEPRECATION_WARNING,
     EvalResult,
     _extract_failure_signatures,
     _normalize_blocking_failures,
+    is_eval_timeout,
     parse_eval_output,
 )
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
@@ -1182,9 +1183,7 @@ def _restore_targets_from_stage(
     return restored
 
 
-def _is_eval_timeout(result: EvalResult) -> bool:
-    """Return True if an EvalResult represents a timed-out evaluator invocation."""
-    return result.exit_code == 124 and "evaluator_timeout" in (result.failure_signatures or [])
+_is_eval_timeout = is_eval_timeout
 
 
 def _backup_targets(

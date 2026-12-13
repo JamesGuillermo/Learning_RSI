@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T14:23:31+08:00",
+  "updated_at": "2026-12-13T14:32:09+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5979,6 +5979,40 @@
       "files_changed": 1,
       "lines_added": 430,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0173",
+      "timestamp": "2026-12-13T14:32:09+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN9_PHASE9_2_EVALUATOR_CONTRACT",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/eval_contract.py, crsi_kit/evaluator_contract.py, crsi_kit/loop_runner.py, tests/test_plan9_evaluator_contract_extract.py",
+      "change_category": "mixed",
+      "rationale": "Plan 9 Phase 9.2: extract canonical crsi_kit/evaluator_contract.py (441 lines), convert crsi_kit/eval_contract.py to compatibility shim (22 lines), update crsi_kit/loop_runner.py imports and _is_eval_timeout alias, and add tests/test_plan9_evaluator_contract_extract.py",
+      "predicted_outcome": "5/5 self-eval (full) checks pass with score=1.000, zero behavioral drift, and all module_size_ratchet caps respected",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 63180,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 613,
+      "lines_removed": 448,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

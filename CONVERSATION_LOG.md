@@ -762,3 +762,14 @@
   - **Insight:** Locked 8 public contract surfaces in tests/test_plan9_loop_runner_contract.py (430 lines) via isolated worktree (SIM-0172, 5/5 full self-eval, score=1.000, 0 production edits)
   - **Important things to know:** strict crsi.eval.v1 checks require detail:str; .crsi_events.jsonl uses stage and event_type; restore order on reject is _restore_targets -> _cleanup_unexpected_created_files -> _cleanup_snapshot
   - **Pareto 80/20:** Zero-risk read-only test lock before Phases 9.2-9.4 decomposition
+
+---
+
+## Conversation 52 (`CONV-0052` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 14:32:29)
+- **My prompt:**
+  > Execute Plan 9 Phase 9.2 ONLY: extract canonical crsi_kit/evaluator_contract.py from eval_contract.py and loop_runner.py with backward-compatible shims
+- **What? (Distilled question):** Extract crsi_kit/evaluator_contract.py (Plan 9 Phase 9.2)
+- **Summarized response:**
+  - **Insight:** Keeping subprocess execution in loop_runner.py avoided both exceeding the 500-line module_size_ratchet cap and breaking 5 mock.patch('crsi_kit.loop_runner.subprocess.Popen') tests, while consolidating the Plan 1 crsi.eval.v1 contract + is_eval_timeout cleanly into a 441-line canonical evaluator_contract.py.
+  - **Important things to know:** SIM-0173 Accepted (5/5 full self-eval, score=1.000, 63.2s); evaluator_contract.py=441 lines, eval_contract.py shim=22 lines, loop_runner.py=2491 lines; 38/38 targeted tests + full suite green; advanced ACTIVE_PLAN.json to Phase 9.3.
+  - **Pareto 80/20:** Preserving object identity across evaluator_contract, eval_contract shim, and loop_runner re-exports delivers the durable LCOS subsystem boundary with zero behavioral drift.

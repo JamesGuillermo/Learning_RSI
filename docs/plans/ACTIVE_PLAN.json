@@ -1,9 +1,9 @@
 {
-  "current_phase": "9.2",
-  "notes": "Plan 9 Phase 9.1 (Public Contract Characterization [READ-ONLY / TESTS]) completed (SIM-0172, 5/5 full self-eval, score=1.000, 0 production files modified): performed read-only /how trace of crsi_kit/loop_runner.py and locked 8-area public contract characterization tests in tests/test_plan9_loop_runner_contract.py (430 lines: public exports/constants, CLI commands + exit code 2 on ExecutionPolicyError, gate matrix, timeout/launch error contracts, strict+legacy parse_eval_output re-export, restore/cleanup call ordering + run_cycle exception restore, .crsi_events.jsonl stage/event_type sequences, and SIM ledger writes across Accepted/Rejected/Tier-1 short-circuit/Tamper/Baseline). Next: Plan 9 Phase 9.2 (Extract evaluator_contract.py [IMPLEMENTATION]).",
-  "phase_title": "Plan 9 Phase 9.2: Extract evaluator_contract.py",
+  "current_phase": "9.3",
+  "notes": "Plan 9 Phase 9.2 (Extract evaluator_contract.py [IMPLEMENTATION]) completed (SIM-0173, 5/5 full self-eval, score=1.000, 3 production files + 1 new test file): extracted canonical crsi_kit/evaluator_contract.py (441 lines <= 450 target / 500 cap, including Plan 1 crsi.eval.v1 validator/parser + legacy compat + extracted is_eval_timeout predicate + explicit __all__), converted crsi_kit/eval_contract.py into a 22-line identity-preserving compatibility shim, updated crsi_kit/loop_runner.py (2,491 lines < 2,493 cap) to import from crsi_kit.evaluator_contract with 100% backward-compatible re-exports, and locked extraction/identity/size bounds in tests/test_plan9_evaluator_contract_extract.py (151 lines). Next: Plan 9 Phase 9.3 (Extract recovery_manager.py [IMPLEMENTATION]).",
+  "phase_title": "Plan 9 Phase 9.3: Extract recovery_manager.py",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T14:24:00+08:00"
+  "updated_at": "2026-12-13T14:33:00+08:00"
 }
