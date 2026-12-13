@@ -64,7 +64,7 @@ Human decision needed:
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
-| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Active (`9.4`) |
+| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Active (`9.5`) |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
@@ -310,8 +310,8 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Move Plan 1 parser/validator cleanly; preserve public imports. (Completed in `SIM-0173`: canonical `crsi_kit/evaluator_contract.py` at 441 lines with `is_eval_timeout` + `__all__`, 22-line compatibility shim in `crsi_kit/eval_contract.py`, updated imports in `crsi_kit/loop_runner.py` with 100% preserved re-exports, and `tests/test_plan9_evaluator_contract_extract.py`; 5/5 full self-eval `score=1.000`.)
 - [x] **Phase 9.3 — Extract `recovery_manager.py`** `[IMPLEMENTATION]`
   - **Tasks:** Move snapshot/restore/lock responsibility after verifying crash tests remain green. (Completed in `SIM-0174`: canonical `crsi_kit/recovery_manager.py` at 443 lines with snapshot state, staging/backup/restore, cleanup, recovery summary, and lock-guarded `abort_snapshot` + explicit `__all__`; updated `crsi_kit/loop_runner.py` to 2,124 lines (`-367` lines) with 100% identity-preserving re-exports and `copy_file_fn` monkeypatch forwarding; locked in `tests/test_plan9_recovery_manager_extract.py`; 5/5 full self-eval `score=1.000`.)
-- [ ] **Phase 9.4 — Extract Gate / Persistence Boundary** `[IMPLEMENTATION]`
-  - **Tasks:** Separate verdict evaluation from ledger/event persistence; confirm identical outputs on fixtures.
+- [x] **Phase 9.4 — Extract Gate / Persistence Boundary** `[IMPLEMENTATION]`
+  - **Tasks:** Separate verdict evaluation from ledger/event persistence; confirm identical outputs on fixtures. (Completed in `SIM-0175`: canonical `crsi_kit/gate_persistence.py` at 436 lines separating pure `GateVerdict`/tamper/notes evaluation from `DecisionContext`-driven SIM ledger/event/global-lesson/sync persistence + explicit `__all__`; updated `crsi_kit/loop_runner.py` to 1,876 lines (`-248` lines) with 100% identity-preserving re-exports and callable hook forwarding; locked in `tests/test_plan9_gate_persistence_extract.py`; 5/5 full self-eval `score=1.000`.)
 - [ ] **Phase 9.5 — Measured Next-Module Review** `[HUMAN GATE]`
   - **Tasks:** Decide whether to extract `memory_facade.py` from `memory_index.py` based on defect/change frequency, not byte size alone.
 

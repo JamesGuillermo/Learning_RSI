@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T14:40:47+08:00",
+  "updated_at": "2026-12-13T14:51:34+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6047,6 +6047,42 @@
       "files_changed": 3,
       "lines_added": 634,
       "lines_removed": 402,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0175",
+      "timestamp": "2026-12-13T14:51:34+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN9_PHASE9_4_EXTRACT_GATE_PERSISTENCE",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 9 Phase 9.4 implementation",
+      "target": "crsi_kit/gate_persistence.py, crsi_kit/loop_runner.py, tests/test_plan9_gate_persistence_extract.py",
+      "change_category": "mixed",
+      "rationale": "Plan 9 Phase 9.4: extract pure gate/verdict evaluation and SIM ledger/event persistence boundary from crsi_kit/loop_runner.py into canonical crsi_kit/gate_persistence.py (436 lines <= 450 cap), preserve 100% identity-preserving re-exports and monkeypatch forwarding, and add extraction contract tests in tests/test_plan9_gate_persistence_extract.py",
+      "predicted_outcome": "5/5 full self-eval passes (score=1.000) with zero behavioral drift and loop_runner.py reduced by 248 lines",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 63042,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 717,
+      "lines_removed": 321,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

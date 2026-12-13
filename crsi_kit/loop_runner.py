@@ -33,6 +33,20 @@ from crsi_kit.evaluator_contract import (
     parse_eval_output,
 )
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
+from crsi_kit.gate_persistence import (
+    VALID_GATES,
+    DecisionContext,
+    GateVerdict,
+    _fast_eval_regressed,
+    _resolve_gate,
+    assess_integrity_tamper,
+    build_fast_short_circuit_notes,
+    build_full_decision_notes,
+    evaluate_gate_verdict,
+    persist_fast_short_circuit_rejection,
+    persist_full_eval_decision,
+    persist_tamper_rejection,
+)
 from crsi_kit.loop_cli import (
     EXECUTION_MODE_HOST_ARGV,
     EXECUTION_MODE_SANDBOX,
@@ -86,7 +100,6 @@ from crsi_kit.sim_store import (
     sanitize_text,
 )
 
-VALID_GATES = ("auto", "improve", "no-regress")
 DEFAULT_TIMEOUT_SECONDS = 300
 DEFAULT_FAST_TIMEOUT_SECONDS = 30
 MANIFEST_SKIP_DIRS = {
@@ -968,25 +981,6 @@ def _resolve_targets(project_root: Path, targets: list[str | Path]) -> list[Path
     return resolved
 
 
-def _fast_eval_regressed(
-    fast_res: EvalResult,
-    baseline_score: float | None,
-    baseline_exit_code: int | None,
-    baseline_blocking: list[str] | None = None,
-) -> bool:
-    """Return True if Tier 1 fast eval introduced a regression or triggered any mandatory blocking failure."""
-    _ = baseline_blocking  # Mandatory blocking failures ALWAYS block regardless of baseline.
-    if fast_res.blocking_failures:
-        return True
-    if baseline_score is None:
-        return fast_res.exit_code != 0 or fast_res.score < 1.0
-    if fast_res.score < float(baseline_score):
-        return True
-    if baseline_exit_code == 0 and fast_res.exit_code != 0:
-        return True
-    return False
-
-
 _is_eval_timeout = is_eval_timeout
 
 
@@ -1064,21 +1058,6 @@ def _diff_manifest(
         if before[key] != after[key]
     )
     return {"modified": modified, "created": created, "deleted": deleted}
-
-
-def _resolve_gate(
-    gate: str,
-    allow_tie: bool,
-    baseline_score: float,
-    baseline_exit_code: int,
-) -> str:
-    if gate not in VALID_GATES:
-        raise ValueError(f"Invalid gate '{gate}'. Must be one of: {', '.join(VALID_GATES)}")
-    if allow_tie:
-        return "no-regress"
-    if gate == "auto":
-        return "no-regress" if (baseline_score >= 1.0 and baseline_exit_code == 0) else "improve"
-    return gate
 
 
 def get_snapshot_status(
@@ -1564,25 +1543,47 @@ def evaluate_and_select(
             protected_test_hashes,
             set(),
         )
-    tampered_evaluators = [] if allow_eval_change else changed_evaluators
-    tampered_tests = [] if allow_eval_change else changed_tests
-    tampered_all = sorted(set(tampered_evaluators + tampered_tests))
-    eval_changed = bool(allow_eval_change and (changed_evaluators or changed_tests))
+    def _decision_ctx(recovery_summary: dict[str, Any]) -> DecisionContext:
+        return DecisionContext(
+            root=root,
+            ledger_path=ledger_path,
+            problem_id=problem_id,
+            stack_tags=stack_tags,
+            model=model,
+            context=context,
+            target_display=target_display,
+            rationale=rationale,
+            predicted_outcome=predicted_outcome,
+            baseline_score=baseline_score,
+            effective_gate=effective_gate,
+            changed_count=changed_count,
+            total_lines_added=total_lines_added,
+            total_lines_removed=total_lines_removed,
+            unexpected_changes=unexpected_changes,
+            recovery_summary=recovery_summary,
+            global_log=global_log,
+            home_dir=home_dir,
+            auto_export=auto_export,
+            append_entry_fn=append_entry,
+            emit_event_fn=emit_event,
+            record_global_lesson_fn=record_global_lesson,
+        )
+
+    tamper = assess_integrity_tamper(
+        changed_evaluators,
+        changed_tests,
+        allow_eval_change=allow_eval_change,
+    )
+    tampered_all = tamper["tampered_all"]
+    tampered_tests = tamper["tampered_tests"]
+    eval_changed = tamper["eval_changed"]
 
     if tampered_all:
-        tamper_list = ", ".join(tampered_all)
-        block_tags: list[str] = []
-        if tampered_evaluators:
-            block_tags.append("evaluator_tampered")
-        if tampered_tests:
-            block_tags.append("test_tampered")
-        violation_label = "Evaluator/test integrity violation" if tampered_tests else "Evaluator integrity violation"
-        tamper_summary = f"{violation_label}: unauthorized modification to {tamper_list}"
         emit_event(
             root,
             "evaluate",
             "eval_tampered",
-            tamper_summary,
+            tamper["tamper_summary"],
             status="error",
             data={
                 "problem_id": problem_id,
@@ -1604,78 +1605,10 @@ def evaluate_and_select(
             reverted=True,
             cleaned_created=cleaned_created,
         )
-        entry = append_entry(
-            ledger_path,
-            {
-                "problem_id": problem_id,
-                "stack_tags": stack_tags or [],
-                "model": model,
-                "context": context,
-                "target": target_display,
-                "rationale": rationale,
-                "predicted_outcome": predicted_outcome,
-                "observed_outcome": tamper_summary,
-                "baseline_score": baseline_score,
-                "candidate_score": 0.0,
-                "verdict": "Rejected",
-                "notes": (
-                    f"Auto-reverted to snapshot ({violation_label.lower()}: {tamper_list}). "
-                    "Pass --allow-eval-change explicitly if updating evaluator scripts or existing tests is intentional."
-                ),
-                "eval_duration_ms": 0,
-                "eval_exit_code": None,
-                "gate": effective_gate,
-                "reverted": True,
-                "files_changed": changed_count,
-                "lines_added": total_lines_added,
-                "lines_removed": total_lines_removed,
-                "failure_signatures": block_tags,
-                "blocking_failures": block_tags,
-            },
+        return persist_tamper_rejection(
+            _decision_ctx(recovery_summary),
+            tamper_assessment=tamper,
         )
-        emit_event(
-            root,
-            "decision",
-            "rejected",
-            f"{entry['id']} Rejected (integrity tampered: {tamper_list}) for {problem_id}",
-            status="rejected",
-            data={
-                "id": entry["id"],
-                "problem_id": problem_id,
-                "verdict": "Rejected",
-                "reverted": True,
-                "gate": effective_gate,
-                "baseline_score": baseline_score,
-                "candidate_score": 0.0,
-                "score_delta": entry["score_delta"],
-                "target": target_display,
-                "rationale": rationale,
-                "evaluator_tampered": tampered_all,
-                "test_tampered": tampered_tests,
-                "recovery_summary": recovery_summary,
-            },
-        )
-        recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
-        result: dict[str, Any] = {
-            "verdict": "Rejected",
-            "gate": effective_gate,
-            "reverted": True,
-            "baseline_score": baseline_score,
-            "candidate_score": 0.0,
-            "score_delta": entry["score_delta"],
-            "unexpected_changes": unexpected_changes,
-            "recovery_summary": recovery_summary,
-            "evaluator_tampered": tampered_all,
-            "test_tampered": tampered_tests,
-            "blocking_failures": block_tags,
-            "global_lesson_recorded": recorded is not None,
-            "sim_entry": entry,
-        }
-        if auto_export:
-            from crsi_kit.workspace_sync import export_sync_bundle
-
-            result["sync_export"] = export_sync_bundle(ledger_path)
-        return result
 
     from crsi_kit.stack_detector import is_eval_cache_allowed
 
@@ -1761,98 +1694,12 @@ def evaluate_and_select(
                 reverted=True,
                 cleaned_created=cleaned_created,
             )
-            short_notes = [
-                f"Short-circuited at Tier 1 fast eval (skipped full eval; gate={effective_gate}). Auto-reverted to snapshot."
-            ]
-            if fast_res.blocking_failures:
-                short_notes.append(
-                    f"Blocked by critical failure(s): {', '.join(fast_res.blocking_failures)}."
-                )
-            unexpected_flat = (
-                unexpected_changes["modified"]
-                + unexpected_changes["created"]
-                + unexpected_changes["deleted"]
+            return persist_fast_short_circuit_rejection(
+                _decision_ctx(short_recovery),
+                fast_res=fast_res,
+                fast_cache_hit=fast_cache_hit,
+                exec_policy=exec_policy,
             )
-            if unexpected_flat:
-                short_notes.append(
-                    f"Warning: non-target files changed ({', '.join(unexpected_flat[:5])}) and were not in --target backup."
-                )
-            entry = append_entry(
-                ledger_path,
-                {
-                    "problem_id": problem_id,
-                    "stack_tags": stack_tags or [],
-                    "model": model,
-                    "context": context,
-                    "target": target_display,
-                    "rationale": rationale,
-                    "predicted_outcome": predicted_outcome,
-                    "observed_outcome": f"[Tier 1 fast eval] {fast_res.summary}",
-                    "baseline_score": baseline_score,
-                    "candidate_score": fast_res.score,
-                    "verdict": "Rejected",
-                    "notes": " ".join(short_notes),
-                    "eval_duration_ms": fast_res.duration_ms,
-                    "eval_exit_code": fast_res.exit_code,
-                    "gate": effective_gate,
-                    "reverted": True,
-                    "files_changed": changed_count,
-                    "lines_added": total_lines_added,
-                    "lines_removed": total_lines_removed,
-                    "failure_signatures": fast_res.failure_signatures,
-                    "blocking_failures": fast_res.blocking_failures,
-                },
-            )
-            emit_event(
-                root,
-                "decision",
-                "rejected",
-                f"{entry['id']} Rejected at Tier 1 fast eval ({fast_res.summary}) for {problem_id}",
-                status="rejected",
-                data={
-                    "id": entry["id"],
-                    "problem_id": problem_id,
-                    "verdict": "Rejected",
-                    "reverted": True,
-                    "eval_tier": "fast",
-                    "short_circuited": True,
-                    "cache_hit": fast_cache_hit,
-                    "gate": effective_gate,
-                    "baseline_score": baseline_score,
-                    "candidate_score": fast_res.score,
-                    "score_delta": entry["score_delta"],
-                    "target": target_display,
-                    "rationale": rationale,
-                    "blocking_failures": fast_res.blocking_failures,
-                    "recovery_summary": short_recovery,
-                },
-            )
-            recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
-            short_result: dict[str, Any] = {
-                "verdict": "Rejected",
-                "gate": effective_gate,
-                "reverted": True,
-                "eval_tier": "fast",
-                "short_circuited": True,
-                "cache_hit": fast_cache_hit,
-                "fast_eval_duration_ms": fast_res.duration_ms,
-                "baseline_score": baseline_score,
-                "candidate_score": fast_res.score,
-                "score_delta": entry["score_delta"],
-                "unexpected_changes": unexpected_changes,
-                "recovery_summary": short_recovery,
-                "evaluator_tampered": [],
-                "test_tampered": [],
-                "blocking_failures": fast_res.blocking_failures,
-                **exec_policy,
-                "global_lesson_recorded": recorded is not None,
-                "sim_entry": entry,
-            }
-            if auto_export:
-                from crsi_kit.workspace_sync import export_sync_bundle
-
-                short_result["sync_export"] = export_sync_bundle(ledger_path)
-            return short_result
 
         emit_event(
             root,
@@ -1889,19 +1736,9 @@ def evaluate_and_select(
         execution_mode=exec_policy["execution_mode"],
     )
 
-    improved = (
-        candidate.score >= baseline_score
-        if effective_gate == "no-regress"
-        else candidate.score > baseline_score
-    )
-    has_blocking = bool(candidate.blocking_failures)
-    passed_gate = (
-        improved
-        and candidate.exit_code == 0
-        and not has_blocking
-        and candidate.passed is not False
-    )
-    verdict = "Accepted" if passed_gate else "Rejected"
+    gate_verdict = evaluate_gate_verdict(candidate, baseline_score, effective_gate)
+    passed_gate = gate_verdict.passed_gate
+    verdict = gate_verdict.verdict
 
     emit_event(
         root,
@@ -1940,104 +1777,19 @@ def evaluate_and_select(
         cleaned_created=cleaned_created,
     )
 
-    notes_parts = [
-        f"Auto-reverted to snapshot (gate={effective_gate})."
-        if reverted
-        else f"Kept candidate edit (gate={effective_gate})."
-    ]
-    if has_blocking:
-        notes_parts.append(
-            f"Blocked by critical failure(s): {', '.join(candidate.blocking_failures)}."
-        )
-    unexpected_flat = (
-        unexpected_changes["modified"]
-        + unexpected_changes["created"]
-        + unexpected_changes["deleted"]
+    return persist_full_eval_decision(
+        _decision_ctx(recovery_summary),
+        gate_verdict=gate_verdict,
+        candidate=candidate,
+        reverted=reverted,
+        eval_changed=eval_changed,
+        changed_evaluators=changed_evaluators,
+        changed_tests=changed_tests,
+        cache_hit=cache_hit,
+        fast_duration_ms=fast_duration_ms,
+        effective_legacy_eval=effective_legacy_eval,
+        exec_policy=exec_policy,
     )
-    if unexpected_flat:
-        notes_parts.append(
-            f"Warning: non-target files changed ({', '.join(unexpected_flat[:5])}) and were not in --target backup."
-        )
-    if eval_changed:
-        all_eval_changed = sorted(set(changed_evaluators + changed_tests))
-        notes_parts.append(f"[eval_changed=true: {', '.join(all_eval_changed)}]")
-
-    entry = append_entry(
-        ledger_path,
-        {
-            "problem_id": problem_id,
-            "stack_tags": stack_tags or [],
-            "model": model,
-            "context": context,
-            "target": target_display,
-            "rationale": rationale,
-            "predicted_outcome": predicted_outcome,
-            "observed_outcome": candidate.summary,
-            "baseline_score": baseline_score,
-            "candidate_score": candidate.score,
-            "verdict": verdict,
-            "notes": " ".join(notes_parts),
-            "eval_duration_ms": candidate.duration_ms,
-            "eval_exit_code": candidate.exit_code,
-            "gate": effective_gate,
-            "reverted": reverted,
-            "files_changed": changed_count,
-            "lines_added": total_lines_added,
-            "lines_removed": total_lines_removed,
-            "failure_signatures": candidate.failure_signatures,
-            "blocking_failures": candidate.blocking_failures,
-        },
-    )
-    emit_event(
-        root,
-        "decision",
-        verdict.lower(),
-        f"{entry['id']} {verdict} ({baseline_score:.3f} -> {candidate.score:.3f}) for {problem_id}",
-        status="accepted" if verdict == "Accepted" else "rejected",
-        data={
-            "id": entry["id"],
-            "problem_id": problem_id,
-            "verdict": verdict,
-            "reverted": reverted,
-            "gate": effective_gate,
-            "baseline_score": baseline_score,
-            "candidate_score": candidate.score,
-            "score_delta": entry["score_delta"],
-            "target": target_display,
-            "rationale": rationale,
-            "blocking_failures": candidate.blocking_failures,
-            **exec_policy,
-            "recovery_summary": recovery_summary,
-        },
-    )
-    recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
-    result = {
-        "verdict": verdict,
-        "gate": effective_gate,
-        "eval_changed": eval_changed,
-        "reverted": reverted,
-        "eval_tier": "full",
-        "short_circuited": False,
-        "cache_hit": cache_hit,
-        "fast_eval_duration_ms": fast_duration_ms,
-        "baseline_score": baseline_score,
-        "candidate_score": candidate.score,
-        "score_delta": entry["score_delta"],
-        "unexpected_changes": unexpected_changes,
-        "recovery_summary": recovery_summary,
-        "evaluator_tampered": [],
-        "test_tampered": [],
-        "blocking_failures": candidate.blocking_failures,
-        "legacy_eval": effective_legacy_eval,
-        **exec_policy,
-        "global_lesson_recorded": recorded is not None,
-        "sim_entry": entry,
-    }
-    if auto_export:
-        from crsi_kit.workspace_sync import export_sync_bundle
-
-        result["sync_export"] = export_sync_bundle(ledger_path)
-    return result
 
 
 def run_cycle(

@@ -1,9 +1,9 @@
 {
-  "current_phase": "9.4",
-  "notes": "Plan 9 Phase 9.3 (Extract recovery_manager.py [IMPLEMENTATION]) completed (SIM-0174, 5/5 full self-eval, score=1.000, 2 production files + 1 new test file): extracted canonical crsi_kit/recovery_manager.py (443 lines <= 450 target / 500 cap, containing snapshot state loading/verification, pre-eval staging/mutation detection, backup/validation/restore with copy_file_fn hook, stray-file cleanup, recovery summary, snapshot cleanup, and @with_project_session_lock abort_snapshot + explicit __all__), updated crsi_kit/loop_runner.py (2,124 lines, -367 lines vs 2,491) with 100% identity-preserving re-exports and copy_file_fn forwarding for monkeypatch compatibility, and locked extraction/identity/size/stdlib/recovery contracts in tests/test_plan9_recovery_manager_extract.py (156 lines). Next: Plan 9 Phase 9.4 (Extract Gate / Persistence Boundary [IMPLEMENTATION]).",
-  "phase_title": "Plan 9 Phase 9.4: Extract Gate / Persistence Boundary",
+  "current_phase": "9.5",
+  "notes": "Plan 9 Phase 9.4 (Extract Gate / Persistence Boundary [IMPLEMENTATION]) completed (SIM-0175, 5/5 full self-eval, score=1.000, 2 production files + 1 new test file): extracted canonical crsi_kit/gate_persistence.py (436 lines <= 450 target / 500 cap, separating pure GateVerdict/tamper/notes evaluation from SIM ledger/event/global-lesson/sync persistence via DecisionContext + explicit __all__), updated crsi_kit/loop_runner.py (1,876 lines, -248 lines vs 2,124) with 100% identity-preserving re-exports and callable hook forwarding, and locked extraction/identity/size/stdlib/verdict/persistence contracts in tests/test_plan9_gate_persistence_extract.py (199 lines). Next: Plan 9 Phase 9.5 (Measured Next-Module Review [HUMAN GATE]).",
+  "phase_title": "Plan 9 Phase 9.5: Measured Next-Module Review",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T14:41:00+08:00"
+  "updated_at": "2026-12-13T14:52:00+08:00"
 }

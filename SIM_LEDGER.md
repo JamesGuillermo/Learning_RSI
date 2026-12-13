@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T14:40:47+08:00`
-- **Totals:** 174 entries (140 Accepted, 31 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T14:51:34+08:00`
+- **Totals:** 175 entries (141 Accepted, 31 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -182,6 +182,7 @@
 | SIM-0172 | `PLAN9_P9_1_LOOP_RUNNER_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `tests/test_plan9_loop_runner_contract.py` | Add Plan 9 Phase 9.1 read-only public contract characterization tests for crsi_kit/loop_runner.py covering public exports, CLI commands, gate resolution, timeouts/launch errors, evaluator parsing, restore/cleanup order, event stream sequences, and SIM ledger writes with zero production code edits | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0173 | `PLAN9_PHASE9_2_EVALUATOR_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/eval_contract.py, crsi_kit/evaluator_contract.py, crsi_kit/loop_runner.py, tests/test_plan9_evaluator_contract_extract.py` | Plan 9 Phase 9.2: extract canonical crsi_kit/evaluator_contract.py (441 lines), convert crsi_kit/eval_contract.py to compatibility shim (22 lines), update crsi_kit/loop_runner.py imports and _is_eval_timeout alias, and add tests/test_plan9_evaluator_contract_extract.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0174 | `PLAN9_PHASE9_3_EXTRACT_RECOVERY_MANAGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/loop_runner.py, crsi_kit/recovery_manager.py, tests/test_plan9_recovery_manager_extract.py` | Plan 9 Phase 9.3: Extract snapshot/restore/lock recovery responsibility into canonical crsi_kit/recovery_manager.py (443 lines <= 450) with 100% identity-preserving re-exports on crsi_kit/loop_runner.py (2,124 lines, -367 lines) and copy_file_fn monkeypatch compatibility; add tests/test_plan9_recovery_manager_extract.py | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0175 | `PLAN9_PHASE9_4_EXTRACT_GATE_PERSISTENCE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gate_persistence.py, crsi_kit/loop_runner.py, tests/test_plan9_gate_persistence_extract.py` | Plan 9 Phase 9.4: extract pure gate/verdict evaluation and SIM ledger/event persistence boundary from crsi_kit/loop_runner.py into canonical crsi_kit/gate_persistence.py (436 lines <= 450 cap), preserve 100% identity-preserving re-exports and monkeypatch forwarding, and add extraction contract tests in tests/test_plan9_gate_persistence_extract.py | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

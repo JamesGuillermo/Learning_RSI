@@ -784,3 +784,14 @@
   - **Insight:** Extracted crsi_kit/recovery_manager.py (443 lines) and shrank crsi_kit/loop_runner.py by 367 lines (2491 -> 2124) while preserving 100% identity re-exports and lr.atomic_copy_file fault-injection compatibility via copy_file_fn forwarding.
   - **Important things to know:** SIM-0174 Accepted; 50/50 targeted recovery/contract tests + 5/5 full self-eval passed (score=1.000, 68.7s); ACTIVE_PLAN advanced to 9.4.
   - **Pareto 80/20:** 20% audit of all mock.patch and lr.atomic_copy_file fault-injection sites before moving code prevented silent crash-test regressions during extraction.
+
+---
+
+## Conversation 54 (`CONV-0054` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 14:51:59)
+- **My prompt:**
+  > Execute Plan 9 Phase 9.4 ONLY (Extract Gate / Persistence Boundary) with always-wait-for-Approved guardrail and isolated crsi-run worktree
+- **What? (Distilled question):** Extract pure gate/verdict evaluation and SIM ledger/event persistence from loop_runner.py into canonical gate_persistence.py
+- **Summarized response:**
+  - **Insight:** Bundling shared cycle fields in a frozen DecisionContext and factoring a single _persist_decision helper kept gate_persistence.py at 436 lines (<=450 cap) while shrinking loop_runner.py by 248 lines to 1,876 with zero behavioral drift.
+  - **Important things to know:** SIM-0175 Accepted (5/5 full self-eval, score=1.000, 63.0s); created crsi_kit/gate_persistence.py (436 lines) and tests/test_plan9_gate_persistence_extract.py (199 lines); updated crsi_kit/loop_runner.py (1,876 lines); advanced ACTIVE_PLAN.json to Phase 9.5.
+  - **Pareto 80/20:** Prefer one canonical gate_persistence.py with frozen DecisionContext over multi-arg persistence wrappers to stay under the 500-line module_size_ratchet cap while keeping 100% identity-preserving re-exports.
