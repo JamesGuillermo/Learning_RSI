@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.4",
-  "notes": "Plan 10 Phase 10.3 (Exceptions, Abstention & Cross-Project Firewall Test [VERIFICATION]) completed: verified LC-01..LC-05 (5/5) and FW-01..FW-03 (3/3, canary_leaks=0, 0 host ~/.crsi/ writes) in tests/test_plan10_lifecycle_and_firewall.py; fixed two real cross-project firewall leaks in crsi_kit/convo_store.py (FW-01 project filter in query_conversations) and crsi_kit/status.py (FW-02 allow_unverified gate on relevant_memories); published examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_3_FIREWALL_VERIFICATION.md. Next: Plan 10 Phase 10.4 (Blind Human Audit Rubric [HUMAN GATE]).",
-  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Rubric",
+  "current_phase": "10.5",
+  "notes": "Plan 10 Phase 10.4 (Blind Human Audit Rubric [HUMAN GATE]) ratified via Option B human sign-off (SIM-0180, commit fbf0a3e): rubric (docs/plans/PLAN_10_BLIND_AUDIT_RUBRIC.md), deterministic blinded packet/validator/unblinder (examples/cognitive_transfer_bench/plan10_blind_audit.py), 30-item Phase 10.2 blinded packet/template/separate key (0 blinding leaks, strict not_assessable/null preservation, explicit multi-rater disagreement tracking), and tests/test_plan10_blind_audit.py complete; live human scoring (human_scoring_status=\"pending\") deferred to Plan 11.4 & Plan 11.6 Go/No-Go. Next: Plan 10 Phase 10.5 (Independent Replication [BENCHMARK]).",
+  "phase_title": "Plan 10 Phase 10.5: Independent Replication",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T15:32:00+08:00"
+  "updated_at": "2026-12-13T15:56:00+08:00"
 }
