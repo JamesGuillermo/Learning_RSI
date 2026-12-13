@@ -83,6 +83,10 @@ def _write_wheel(wheel_directory: str, editable: bool) -> str:
                 add_bytes(zf, arcname, asset_file.read_bytes())
 
         add_bytes(zf, f"{dist_info}/METADATA", _metadata_text(proj).encode("utf-8"))
+        license_path = ROOT / "LICENSE"
+        if not license_path.is_file():
+            raise FileNotFoundError(f"Missing required LICENSE file at {license_path}")
+        add_bytes(zf, f"{dist_info}/LICENSE", license_path.read_bytes())
         add_bytes(
             zf,
             f"{dist_info}/WHEEL",

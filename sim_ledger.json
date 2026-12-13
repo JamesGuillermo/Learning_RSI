@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T19:32:43+08:00",
+  "updated_at": "2026-12-13T19:48:18+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6727,6 +6727,40 @@
       "files_changed": 5,
       "lines_added": 671,
       "lines_removed": 179,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0194",
+      "timestamp": "2026-12-13T19:48:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_5_CI_LICENSE_SUPPLY_CHAIN_AUDIT",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": ".github/workflows/ci.yml, _crsi_build.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_5_CI_LICENSE_AUDIT.md, tests/test_plan11_ci_license_supply_chain_audit.py",
+      "change_category": "mixed",
+      "rationale": "Plan 11 Phase 11.5: Harden ci.yml (least-privilege contents:read, dereferenced 40-char commit-SHA pins, timeouts), bundle LICENSE with PEP 427 RECORD SHA-256 in _crsi_build.py, add automated CI/license/supply-chain audit tests, and record honest [~] Partial audit report pointing ACTIVE_PLAN.json to 11.5b",
+      "predicted_outcome": "5/5 full self-eval passes (score=1.000) with zero regressions and 6/6 new CI/license/supply-chain audit tests passing",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 68575,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 345,
+      "lines_removed": 14,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

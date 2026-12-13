@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.5",
-  "notes": "Plan 11 Phase 11.4 (Real Counterbalanced Paired Human Trial [HUMAN GATE]) recorded as honest [~] Partial checkpoint: scaffold + 29/29 isolation audit committed in SIM-0188 (5c285f0); 2/8 genuine human sessions executed and logged on T02 (pinned Antigravity + Gemini 4 Neon Medium, evidence_tier=paired_human_trial, arm_a_control 1.000 / 83.0s / 1 cmd / 0 reg vs arm_c_full_crsi 1.000 / 121.0s / 5 cmds / 0 reg -> honest Tie with +38.0s CRSI loop overhead, 0/0 interventions, strict null tokens/USD, descriptive/insufficient evidence). Remaining T03/T06/T12 sessions explicitly deferred by human decision (never simulated). Open items carried into Plan 11.6 Go/No-Go: (1) Phase 10.4 blind human audit scoring of Phase 10.2 packet (rubric/tooling in fbf0a3e), and (2) Phase 11.4 partial N=1 human trial caveat (2/8 sessions). Next: Plan 11 Phase 11.5 (CI, License & Supply-Chain Audit [VERIFICATION]).",
-  "phase_title": "Plan 11 Phase 11.5: CI, License & Supply-Chain Audit",
+  "current_phase": "11.5b",
+  "notes": "Plan 11 Phase 11.5 (CI, License & Supply-Chain Audit [VERIFICATION]) recorded as honest [~] Partial checkpoint: hardened .github/workflows/ci.yml (top-level permissions: contents: read, dereferenced 40-char commit-SHA action pins, job timeout-minutes), updated _crsi_build.py to bundle LICENSE with valid PEP 427 RECORD SHA-256 hashes in standard + editable wheels, verified 100% stdlib AST purity and permissive licenses (MIT/BSD-3-Clause/Apache-2.0) across all optional [ml] and CI deps, locked in tests/test_plan11_ci_license_supply_chain_audit.py and docs/plans/PLAN_05_P11_5_CI_LICENSE_AUDIT.md. Blockers before Phase 11.6 Go/No-Go: (1) Phase 11.5b — fix 151 CI-blocking ruff lint errors across 17 files (checking module_size_ratchet headroom on crsi_kit/*.py) and observe passing remote Windows/Linux Python 3.11-3.13 GitHub Actions CI on Horizon-1 HEAD (currently 62+ commits ahead of origin/main 6d9c898, UNVERIFIED remotely); (2) Phase 10.4 blind human audit scoring of Phase 10.2 packet; (3) Phase 11.4 partial N=1 human trial caveat (2/8 sessions on T02).",
+  "phase_title": "Plan 11 Phase 11.5b: Pre-Push Ruff Lint Cleanup & Remote CI Verification",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T18:54:30+08:00"
+  "updated_at": "2026-12-13T19:47:00+08:00"
 }
