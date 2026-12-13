@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T09:50:02+08:00`
-- **Totals:** 144 entries (117 Accepted, 24 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T10:04:58+08:00`
+- **Totals:** 146 entries (118 Accepted, 25 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -152,6 +152,8 @@
 | SIM-0142 | `PLAN4_PHASE4_2_CONVO_QUARANTINE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_cli.py, crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, tests/test_plan4_convo_quarantine.py` | Implement fail-loud read-only load_conversations reporting exact 1-based corrupt line numbers without disk mutation, plus explicit non-destructive SHA-256-deduplicated repair into conversations.quarantine.jsonl via convo_quarantine.py and crsi-sim convo repair | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0143 | `PLAN4_PHASE43_PRIVACY_REDACTION_EXPORTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_export.py, crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, tests/test_plan4_privacy_redaction_exports.py` | Expand sanitize_text token/secret redaction, re-sanitize convo Markdown/CSV exports and workspace_sync bundles/community exports, embed best-effort redaction-limit notice, and add adversarial privacy export fixtures | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0144 | `PLAN4_PHASE44_PROMOTION_FIREWALL_REBUILD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/promotion_firewall.py, crsi_kit/status.py, tests/test_plan4_promotion_firewall_and_rebuild.py` | Plan 4 Phase 4.4: Add promotion_firewall.py for CoALA global_candidate vs global_verified firewall verification, 3-gate promotion audit, lineage verification, and SHA-256 rebuild integrity; wire [UNVERIFIED CANDIDATE] tagging and --include-unverified-candidates opt-in in status.py within 1429-line cap; add tests/test_plan4_promotion_firewall_and_rebuild.py. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0145 | `PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/control_observer.py, tests/test_plan5_control_observer.py` | Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py implementing append-only JSONL passive control observer schema under isolated CRSI_HOME/output_dir with explicit nullable token/cost fields and zero memory-layer reads in Arm A control mode | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
+| SIM-0146 | `PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon (Medium) | `crsi_kit/control_observer.py, tests/test_arch_graph_ui.py, tests/test_plan5_control_observer.py` | Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py for Plan 5 Phase 5.1 passive control observer schema and isolated storage, and sync tests/test_arch_graph_ui.py active-plan assertion to ACTIVE_PLAN.json (resolving pre-existing HEAD failure SIM-0145) | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
@@ -179,3 +181,4 @@
 - **SIM-0124** (`PLAN05_PHASE14_E2E_GATE_VERIFY` on `Gemini 4 Neon (Medium)`): Run Phase 1.4 end-to-end crsi-run gate verification tests uncached (resolving SIM-0122 transient parallel timeout flake and SIM-0123 cached replay) — *Observed:* 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)
 - **SIM-0133** (`PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP` on `Gemini 4 Neon`): Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG (parsed dynamically from PLAN_05_LCOS_MASTER_BACKLOG.md), GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coupling Hotspots summary, and updated SVG export arrows/legend while keeping arch_graph.py under 300 lines and zero contradictions with Plans 3-12. — *Observed:* Evaluator/test integrity violation in worktree: tests/test_arch_graph_ui.py
 - **SIM-0139** (`PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK` on `Gemini 4 Neon Medium`): Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -1 line, 731/732) — *Observed:* 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)
+- **SIM-0145** (`PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE` on `Gemini 4 Neon (Medium)`): Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py implementing append-only JSONL passive control observer schema under isolated CRSI_HOME/output_dir with explicit nullable token/cost fields and zero memory-layer reads in Arm A control mode — *Observed:* 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)

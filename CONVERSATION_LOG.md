@@ -468,3 +468,17 @@
   - **How:** Built verify_promotion_gates, verify_memory_lineage, and verify_index_rebuild_integrity in promotion_firewall.py and wired opt-in tagging in status.py via crsi-run worktree.
   - **Where:** crsi_kit/promotion_firewall.py, crsi_kit/status.py, tests/test_plan4_promotion_firewall_and_rebuild.py
 - **Trace:** SIM: `SIM-0144`
+
+---
+
+## Conversation 31 (`CONV-0031` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 10:05:18)
+- **My prompt:**
+  > Execute Plan 5 Phase 5.1 (Observer Schema & Isolated Storage) with always-wait-for-approval and strict nullability/isolation guardrails
+- **What? (Distilled question):** Build passive control observer schema & isolated append-only JSONL storage in crsi_kit/control_observer.py
+- **Summarized response:**
+  - **Insight:** Strict nullability + fail-loud JSONL validation + syncing live-repo tests to ACTIVE_PLAN.json prevents false HEAD regressions across plan transitions
+  - **Important things to know:** SIM-0145 caught pre-existing HEAD failure in test_arch_graph_ui.py (Plan 4 done vs hardcoded active); SIM-0146 accepted with 5/5 full self-eval checks (score=1.000), control_observer.py 434 lines, 6/6 focused tests
+  - **Pareto 80/20:** Verify live-repo test assertions read ACTIVE_PLAN.json rather than hardcoding current plan phase
+- **5W1H Breakdown:**
+  - **Why:** Plan 5.1 establishes honest, leakage-free telemetry storage before command wrapping (5.2) and 3-arm comparisons (5.4-5.5)
+  - **How:** Added crsi_kit/control_observer.py and tests/test_plan5_control_observer.py via crsi-run worktree plus approved ACTIVE_PLAN.json sync in tests/test_arch_graph_ui.py

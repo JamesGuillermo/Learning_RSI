@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T09:50:02+08:00",
+  "updated_at": "2026-12-13T10:04:58+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4969,6 +4969,89 @@
       "files_changed": 3,
       "lines_added": 769,
       "lines_removed": 36,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0145",
+      "timestamp": "2026-12-13T09:59:21+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE",
+      "stack_tags": [
+        "python",
+        "observer",
+        "telemetry",
+        "plan5"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 5 Phase 5.1: Observer Schema & Isolated Storage",
+      "target": "crsi_kit/control_observer.py, tests/test_plan5_control_observer.py",
+      "change_category": "mixed",
+      "rationale": "Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py implementing append-only JSONL passive control observer schema under isolated CRSI_HOME/output_dir with explicit nullable token/cost fields and zero memory-layer reads in Arm A control mode",
+      "predicted_outcome": "All 6 Phase 5.1 observer unit tests and 5/5 full self-eval checks pass with zero regressions",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 0.0,
+      "candidate_score": 0.0,
+      "score_delta": 0.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 43671,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 2,
+      "lines_added": 672,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/51 module(s) failed (42.7s): test_arch_graph_ui.py: exit=1 (1.0s): Ran 5 tests in 0.644s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0146",
+      "timestamp": "2026-12-13T10:04:58+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE",
+      "stack_tags": [
+        "python",
+        "observer",
+        "telemetry",
+        "plan5"
+      ],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "Plan 5 Phase 5.1: Observer Schema & Isolated Storage",
+      "target": "crsi_kit/control_observer.py, tests/test_arch_graph_ui.py, tests/test_plan5_control_observer.py",
+      "change_category": "mixed",
+      "rationale": "Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py for Plan 5 Phase 5.1 passive control observer schema and isolated storage, and sync tests/test_arch_graph_ui.py active-plan assertion to ACTIVE_PLAN.json (resolving pre-existing HEAD failure SIM-0145)",
+      "predicted_outcome": "All 51/51 test modules and 5/5 full self-eval checks pass (score=1.000)",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 43989,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 667,
+      "lines_removed": 1,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
