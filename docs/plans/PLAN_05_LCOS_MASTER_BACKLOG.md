@@ -66,7 +66,7 @@ Human decision needed:
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[x]` Done (`9.1`–`9.5`) |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[~]` Partial (`10.1`–`10.3`, `10.5` Done; `10.4` scoring pending -> `11.6`) |
-| P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Active (`11.1`) |
+| P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[~]` Active (`11.1` Done; next `11.2`) |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
 
 ---
@@ -335,7 +335,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Deliver an auditable local UI with human-in-the-loop approvals, user data ownership controls, verified CI/licenses, and an honest paired human trial.
 **Files:** `crsi_kit/ui_dashboard.py`, `crsi_kit/ui_server.py`, `crsi_kit/ui_assets/`, `examples/real_transfer_trial/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`.
 
-- [ ] **Phase 11.1 — Auditable Scorecard Export First** (CSV/JSON/Markdown with raw counts, `null`s, evidence tier, and source links before UI charts) `[IMPLEMENTATION]`
+- [x] **Phase 11.1 — Auditable Scorecard Export First** (CSV/JSON/Markdown with raw counts, `null`s, evidence tier, and source links before UI charts) `[IMPLEMENTATION]` (Completed in `SIM-0183`: canonical `crsi_kit/scorecard_export.py` at 447 lines exposing `build_auditable_scorecard(...)` + JSON/CSV/Markdown exporters and `write_scorecard_bundle`, wired to `crsi-sim scorecard` in `sim_cli_parser.py`/`sim_cli.py`, locked in `tests/test_plan11_scorecard_export.py` with raw `numerator/denominator`, strict `null`/`not_assessable` telemetry, fail-closed anti-laundering `--evidence-tier`, anti-survivorship per-arm `timeout_count` + `exclusions`, LF byte-identical cross-platform determinism, and sanitized relative source artifact links; 5/5 full self-eval `score=1.000`.)
 - [ ] **Phase 11.2 — Proof UI + Human Approval Queue + Data Ownership** (render only validated report metrics; add `global_candidate -> global_verified` approve/reject queue and one-click inspect/export/supersede/delete memory controls) `[IMPLEMENTATION]`
 - [ ] **Phase 11.3 — Localhost Security & Accessibility Audit** (verify strict `127.0.0.1` bind, per-session token, Host/Origin/Fetch-Metadata CSRF checks, keyboard/contrast/offline behavior) `[VERIFICATION]`
 - [ ] **Phase 11.4 — Real Counterbalanced Paired Human Trial** (human-run only; matched tasks, isolated homes, honest win/tie/loss reporting) `[HUMAN GATE]`

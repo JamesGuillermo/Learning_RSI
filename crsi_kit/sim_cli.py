@@ -239,6 +239,60 @@ def main(argv: list[str] | None = None) -> int:
                 f"(ledger ~{s['ledger_tokens_est']} vs brief ~{s['status_brief_tokens_est']} tokens)"
             )
         return 0
+    if args.command == "scorecard":
+        from crsi_kit.scorecard_export import (
+            build_auditable_scorecard,
+            export_scorecard_csv,
+            export_scorecard_json,
+            export_scorecard_markdown,
+            write_scorecard_bundle,
+        )
+
+        ledger_path = Path(args.ledger).resolve()
+        try:
+            scorecard = build_auditable_scorecard(
+                observer_logs=args.observer_logs or None,
+                project_dir=ledger_path.parent,
+                ledger_name=ledger_path.name,
+                include_ledger=not args.no_ledger,
+                source_artifacts=args.artifacts or None,
+                title=args.title,
+                generated_at=args.generated_at,
+                evidence_tier_override=args.evidence_tier,
+            )
+        except (ValueError, OSError) as exc:
+            print(f"Scorecard export failed: {exc}", file=sys.stderr)
+            return 1
+
+        exported_any = False
+        if args.out_dir:
+            written = write_scorecard_bundle(scorecard, args.out_dir)
+            print(json.dumps({"exported": written, "evidence_tier": scorecard["evidence_tier"]}, indent=2, sort_keys=True))
+            exported_any = True
+        if args.json_path is not None:
+            txt = export_scorecard_json(scorecard, output_path=None if args.json_path == "-" else args.json_path)
+            if args.json_path == "-":
+                print(txt, end="")
+            else:
+                print(f"Exported scorecard JSON to {Path(args.json_path).resolve()}")
+            exported_any = True
+        if args.csv_path is not None:
+            txt = export_scorecard_csv(scorecard, output_path=None if args.csv_path == "-" else args.csv_path)
+            if args.csv_path == "-":
+                print(txt, end="")
+            else:
+                print(f"Exported scorecard CSV to {Path(args.csv_path).resolve()}")
+            exported_any = True
+        if args.md_path is not None:
+            txt = export_scorecard_markdown(scorecard, output_path=None if args.md_path == "-" else args.md_path)
+            if args.md_path == "-":
+                print(txt, end="")
+            else:
+                print(f"Exported scorecard Markdown to {Path(args.md_path).resolve()}")
+            exported_any = True
+        if not exported_any:
+            print(export_scorecard_markdown(scorecard), end="")
+        return 0
     if args.command == "plan":
         from crsi_kit.plan_store import clear_active_plan, load_active_plan, set_active_plan
 

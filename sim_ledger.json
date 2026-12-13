@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T16:07:18+08:00",
+  "updated_at": "2026-12-13T16:23:18+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6333,6 +6333,40 @@
       "files_changed": 8,
       "lines_added": 6576,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0183",
+      "timestamp": "2026-12-13T16:23:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_1_AUDITABLE_SCORECARD_EXPORT",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/scorecard_export.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, tests/test_plan11_scorecard_export.py",
+      "change_category": "mixed",
+      "rationale": "Plan 11 Phase 11.1: implement deterministic auditable scorecard export (JSON/CSV/Markdown) in crsi_kit/scorecard_export.py (<450 lines) and crsi-sim scorecard CLI with raw numerator/denominator counts, strict null/not_assessable telemetry, fail-closed anti-laundering evidence_tier, anti-survivorship timeouts/exclusions, LF byte-identical determinism, and sanitized relative source artifact links",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including test_plan11_scorecard_export, test_hygiene, and test_plan8_no_prose_audit",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 59514,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 885,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

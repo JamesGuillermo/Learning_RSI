@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.1",
-  "notes": "Plan 10 Phase 10.5 (Independent Replication [BENCHMARK]) completed on frozen 8-task nested monorepo suite (plan10_p105_independent_replication_v1, 56-entry ledger, seed=20261214, K=2, 48 runs, evidence_tier=mechanism_test, 0 Arm A leaks, 0 host ~/.crsi/ writes): Arm A 0/16 (0.0%), Arm B FTS5 6/16 (37.5%; 6/8 pos, 0/6 exc, 0/2 novel), Arm C Full CRSI 12/16 (75.0%; 8/8 pos, 4/6 [66.7%] exc with verbatim 2/6 [33.3%] FAR attenuation on REP-EXC-02 caught by fail-closed rollback [0/16 unreverted], 0/2 novel zero-lift tie on REP-NOVEL-01). Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling complete in fbf0a3e; Plan 10 marked [~] Partial). Next: Plan 11 Phase 11.1 (Auditable Scorecard Export First [IMPLEMENTATION]).",
-  "phase_title": "Plan 11 Phase 11.1: Auditable Scorecard Export First",
+  "current_phase": "11.2",
+  "notes": "Plan 11 Phase 11.1 (Auditable Scorecard Export First [IMPLEMENTATION]) completed in SIM-0183 (5/5 full self-eval score=1.000): added crsi_kit/scorecard_export.py (447 lines, build_auditable_scorecard + JSON/CSV/Markdown + write_scorecard_bundle), wired crsi-sim scorecard CLI, and locked raw numerator/denominator counts, strict null/not_assessable telemetry, fail-closed anti-laundering --evidence-tier, anti-survivorship timeouts/exclusions, LF byte-identical determinism, and sanitized relative source links in tests/test_plan11_scorecard_export.py. Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling in fbf0a3e). Next: Plan 11 Phase 11.2 (Proof UI + Human Approval Queue + Data Ownership [IMPLEMENTATION]).",
+  "phase_title": "Plan 11 Phase 11.2: Proof UI + Human Approval Queue + Data Ownership",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T16:04:00+08:00"
+  "updated_at": "2026-12-13T16:23:34+08:00"
 }

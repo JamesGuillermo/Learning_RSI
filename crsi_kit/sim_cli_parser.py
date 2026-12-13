@@ -82,6 +82,21 @@ def _build_cli() -> argparse.ArgumentParser:
     p_met.add_argument("--context-budget", type=int, default=800, help="Status brief token budget for savings estimate (default: 800)")
     p_met.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
+    p_sc = sub.add_parser(
+        "scorecard",
+        help="Export deterministic auditable scorecard (JSON/CSV/Markdown) with raw counts, strict nulls, evidence tier, and source links",
+    )
+    p_sc.add_argument("--observer-log", action="extend", nargs="+", default=[], dest="observer_logs", help="Observer JSONL log path(s)")
+    p_sc.add_argument("--artifact", action="extend", nargs="+", default=[], dest="artifacts", help="Extra source artifact path(s) to link")
+    p_sc.add_argument("--no-ledger", action="store_true", help="Omit SIM ledger summary from scorecard")
+    p_sc.add_argument("--title", default=None, help="Optional scorecard title")
+    p_sc.add_argument("--generated-at", default=None, dest="generated_at", help="Optional explicit ISO-8601 timestamp (omitted by default for determinism)")
+    p_sc.add_argument("--evidence-tier", default=None, dest="evidence_tier", help="Conservative evidence_tier override (downgrade/fallback only; upgrades fail closed)")
+    p_sc.add_argument("--json", nargs="?", const="-", default=None, dest="json_path", help="Export canonical JSON to stdout or <path>")
+    p_sc.add_argument("--csv", nargs="?", const="-", default=None, dest="csv_path", help="Export RFC-4180 CSV (LF) to stdout or <path>")
+    p_sc.add_argument("--md", nargs="?", const="-", default=None, dest="md_path", help="Export auditable Markdown to stdout or <path>")
+    p_sc.add_argument("--out-dir", default=None, dest="out_dir", help="Write scorecard.json, scorecard.csv, and SCORECARD.md into <dir>")
+
     p_plan = sub.add_parser("plan", help="Manage the active roadmap/plan pointer surfaced by crsi-status across chat windows")
     plan_sub = p_plan.add_subparsers(dest="plan_action", required=True)
 

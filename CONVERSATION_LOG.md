@@ -865,3 +865,15 @@
   - **Insight:** Freezing specs before first run surfaced honest exception-surfacing attenuation on REP-EXC-02 (FAR 2/6, 0 unreverted via rollback) and exact 0/2 novel-task zero-lift tie.
   - **Important things to know:** plan10_p105_independent_replication_v1: 48 runs (8 tasks x K=2 x 3 arms, seed 20261214, mechanism_test); Arm A 0/16, Arm B 6/16 (37.5%), Arm C 12/16 (75.0%: 8/8 pos, 4/6 exc, 0/2 novel); 0 Arm A leaks, 0 host ~/.crsi/ writes; SIM-0182 5/5 full self-eval score=1.000.
   - **Pareto 80/20:** Zero production edits; both new scripts <450 lines; Plan 10 marked [~] Partial with 10.4 scoring carried into Plan 11.6 Go/No-Go.
+
+---
+
+## Conversation 61 (`CONV-0061` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 16:23:36)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.1 (Auditable Scorecard Export First) with anti-laundering evidence_tier, cross-platform LF determinism, and clean Phase 11.2 API
+- **What? (Distilled question):** Implement deterministic auditable scorecard export (JSON/CSV/Markdown) and crsi-sim scorecard CLI before UI charts
+- **Summarized response:**
+  - **Insight:** Derived per-arm excluded_runs directly from stat_report exclusions (catching a 0-count gap when eligible_runs are pre-filtered), enforced fail-closed tier-laundering rejection on --evidence-tier, and kept scorecard_export.py at 447 lines with LF atomic writes.
+  - **Important things to know:** SIM-0183 Accepted (5/5 full self-eval score=1.000); 3 production files (scorecard_export.py 447L, sim_cli_parser.py, sim_cli.py) + tests/test_plan11_scorecard_export.py (7/7 tests passing); real Plan 10.5 JSONL verified (Arm A 0/16, Arm B 6/16, Arm C 12/16, strict null cost/tokens).
+  - **Pareto 80/20:** Shipping the canonical build_auditable_scorecard() contract first gives Phase 11.2 Proof UI a single validated data source with zero chart-layer metric drift.
+- **Trace:** tags: `plan11, phase11-1, scorecard, determinism`
