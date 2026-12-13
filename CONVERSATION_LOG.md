@@ -892,3 +892,18 @@
   - **Why:** Deliver auditable Proof UI APIs with strict null telemetry, human-gated global promotion, and user data ownership controls
   - **How:** Implemented crsi_kit/ui_proof.py with minimal wiring in ui_server.py and ui_dashboard.py inside an isolated crsi-run worktree
 - **Trace:** tags: `plan11,phase11.2a,proof_ui,approval_queue,data_ownership`
+
+---
+
+## Conversation 63 (`CONV-0063` · `Learning_RSI` · effort: `medium` · Gemini 4 Neon · 2026-12-13 17:40:35)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.2b Offline Proof UI Frontend Tab (Scorecard + Approval Queue + Data Ownership)
+- **What? (Distilled question):** Build offline Proof & Governance tab in crsi-ui rendering validated scorecards, firewall-gated approval queue, and CoALA data ownership controls
+- **Summarized response:**
+  - **Insight:** Wrapping setMainTab/renderState from proof_ui.js avoids touching executive_dashboard.js (498/500 cap); real wheel build and 303 cookie-bootstrap live server tests catch packaging and auth redirect nuances early
+  - **Important things to know:** proof_ui.js is 387 lines (<450), zero CDNs/external URLs, passes node --check, live 303->200 CSP injection, and _crsi_build wheel bundling; SIM-0186 passed 5/5 full self-eval score=1.000
+  - **Pareto 80/20:** Deliver 100% offline Proof & Governance UI in 2 production files without loosening any size cap or security gate
+- **5W1H Breakdown:**
+  - **Why:** Expose Phase 11.1/11.2a validated scorecard, promotion firewall, and data ownership APIs in a trustworthy local UI
+  - **How:** Inject proof_ui.js via PROOF_UI_JS_PLACEHOLDER in index.html using event delegation, escHtml/textContent, fmtNullable, and X-CRSI-Token
+- **Trace:** tags: `plan11, proof-ui, offline, governance` · SIM: `SIM-0186` · files: `crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_assets/index.html, tests/test_plan11_proof_ui_frontend.py`

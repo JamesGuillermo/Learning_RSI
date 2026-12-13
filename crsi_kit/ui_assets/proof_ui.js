@@ -1,0 +1,387 @@
+    /* === Proof & Governance Tab (Plan 11 Phase 11.2b — 100% Offline, Zero CDN) === */
+    let proofScorecardData = null, proofQueueData = null, proofOwnershipData = null;
+    let proofLogFilter = "", proofOwnershipStore = "all", proofOwnershipScope = "project";
+
+    function proofHeaders(isJson) {
+      const h = { "X-CRSI-Token": window.__CRSI_TOKEN__ };
+      if (isJson) h["Content-Type"] = "application/json";
+      return h;
+    }
+
+    async function proofFetchJson(url, opts) {
+      const o = opts || {}, method = o.method || "GET";
+      const fetchOpts = { method: method, headers: proofHeaders(method === "POST"), credentials: "same-origin" };
+      if (o.body !== undefined) fetchOpts.body = JSON.stringify(o.body);
+      const resp = await fetch(url, fetchOpts);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
+      return data;
+    }
+
+    function fmtNullable(val, opts) {
+      const o = opts || {};
+      if (val === null || val === undefined || val === "" || (typeof val === "number" && !Number.isFinite(val))) {
+        return '<span class="pill nullable" data-null-state="not_assessable">null / not_assessable</span>';
+      }
+      if (typeof val === "number") {
+        const txt = o.pct ? (val * 100).toFixed(1) + "%" : (o.usd ? "$" + val.toFixed(4) : val.toFixed(o.digits != null ? o.digits : 3));
+        return "<code>" + escHtml(txt) + "</code>";
+      }
+      return "<code>" + escHtml(String(val)) + "</code>";
+    }
+
+    function fmtCi(lo, hi) {
+      if (typeof lo !== "number" || typeof hi !== "number" || !Number.isFinite(lo) || !Number.isFinite(hi)) return fmtNullable(null);
+      return "<code>[" + escHtml(lo.toFixed(3)) + ", " + escHtml(hi.toFixed(3)) + "]</code>";
+    }
+
+    function fmtGateBadge(label, passed) {
+      return '<span class="' + (passed ? "pill live" : "pill danger") + '">' + escHtml(label + ": " + (passed ? "PASS" : "BLOCKED")) + "</span>";
+    }
+
+    function proofScorecardUrl(basePath) {
+      const logVal = (proofLogFilter || "").trim();
+      return logVal ? (basePath + "?log=" + encodeURIComponent(logVal)) : basePath;
+    }
+
+    function renderProofScorecard(sc) {
+      proofScorecardData = sc;
+      const tierEl = document.getElementById("proof-sc-tier");
+      const labelEl = document.getElementById("proof-sc-label");
+      const supEl = document.getElementById("proof-sc-suppression");
+      const armsTbody = document.getElementById("proof-sc-arms-tbody");
+      const pairsTbody = document.getElementById("proof-sc-pairs-tbody");
+      const ledgerEl = document.getElementById("proof-sc-ledger");
+      const metaEl = document.getElementById("proof-sc-meta");
+      if (!armsTbody) return;
+
+      if (!sc) {
+        armsTbody.innerHTML = '<tr><td colspan="9" class="hint">Scorecard unavailable in offline file mode. Run <code>crsi-ui</code> to inspect validated scorecards.</td></tr>';
+        if (pairsTbody) pairsTbody.innerHTML = '<tr><td colspan="7" class="hint">No pairwise rows loaded.</td></tr>';
+        return;
+      }
+
+      if (tierEl) tierEl.textContent = "tier: " + String(sc.evidence_tier || "unknown");
+      if (labelEl) labelEl.textContent = String(sc.evidence_label || "unlabeled");
+      if (supEl) {
+        const sup = !!sc.inferential_stats_suppressed;
+        supEl.className = sup ? "pill warn" : "pill live";
+        supEl.textContent = sup ? "Inferential Stats Suppressed" : "Inferential Stats Eligible";
+      }
+
+      const anti = sc.anti_survivorship || {};
+      [
+        ["proof-kpi-eligible", anti.eligible_runs],
+        ["proof-kpi-timeouts", anti.timeout_count],
+        ["proof-kpi-exclusions", anti.exclusions_count],
+        ["proof-kpi-mismatched", anti.mismatched_groups_count]
+      ].forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.textContent = v == null ? "0" : String(v); });
+
+      const arms = Array.isArray(sc.arm_rows) ? sc.arm_rows : [];
+      armsTbody.innerHTML = arms.length ? arms.map((r) => {
+        const reason = r.cost_per_solved_task_null_reason ? '<div class="hint">' + escHtml(r.cost_per_solved_task_null_reason) + "</div>" : "";
+        return (
+          "<tr><td><strong>" + escHtml(r.arm) + "</strong></td>" +
+          "<td><code>" + escHtml(r.verified_solve_display || "not_assessable") + "</code></td>" +
+          "<td><code>" + escHtml(r.zero_repeat_error_display || "not_assessable") + "</code></td>" +
+          "<td><code>" + escHtml(r.unreverted_regression_display || "not_assessable") + "</code></td>" +
+          "<td><code>" + escHtml(r.timeout_display || "0/0") + "</code></td>" +
+          "<td><code>" + escHtml(String(r.excluded_runs != null ? r.excluded_runs : 0)) + "</code></td>" +
+          "<td>" + fmtNullable(r.actual_tokens_mean, { digits: 1 }) + " / " + fmtNullable(r.actual_cost_usd_mean, { usd: true }) + "</td>" +
+          "<td>" + fmtNullable(r.estimated_tokens_mean, { digits: 1 }) + "</td>" +
+          "<td>" + fmtNullable(r.cost_per_solved_task_usd, { usd: true }) + reason + "</td></tr>"
+        );
+      }).join("") : '<tr><td colspan="9" class="hint">No observer arm rows loaded (ledger-only view). Enter an allowlisted observer <code>.jsonl</code> path above to load arm metrics.</td></tr>';
+
+      if (pairsTbody) {
+        const pairs = Array.isArray(sc.pairwise_rows) ? sc.pairwise_rows : [];
+        pairsTbody.innerHTML = pairs.length ? pairs.map((p) => (
+          "<tr><td><code>" + escHtml(p.pair_key) + "</code></td>" +
+          "<td><code>" + escHtml(p.metric) + "</code></td>" +
+          "<td><code>" + escHtml(String(p.observed) + " / " + String(p.paired_group_count)) + "</code></td>" +
+          "<td>" + fmtNullable(p.mean_delta, { digits: 4 }) + "</td>" +
+          "<td><code>" + escHtml(String(p.wins) + "W / " + String(p.ties) + "T / " + String(p.losses) + "L") + "</code></td>" +
+          "<td>" + fmtNullable(p.sign_test_p_value, { digits: 4 }) + "</td>" +
+          "<td>" + fmtCi(p.bootstrap_ci_low, p.bootstrap_ci_high) + "</td></tr>"
+        )).join("") : '<tr><td colspan="7" class="hint">No paired arm deltas in this scorecard.</td></tr>';
+      }
+
+      if (ledgerEl) {
+        const ls = sc.ledger_summary;
+        ledgerEl.innerHTML = ls ? (
+          '<div class="mini-card"><strong>Project SIM Ledger Summary:</strong> ' +
+          "<code>" + escHtml(String(ls.total_entries)) + "</code> entries (<code>" +
+          escHtml(String(ls.accepted) + "A / " + String(ls.rejected) + "R / " + String(ls.baseline) + "B") + "</code>) · " +
+          "Code acceptance: <code>" + escHtml(String(ls.code_accepted) + "/" + String(ls.code_runs)) + "</code> (" + fmtNullable(ls.code_acceptance_rate, { pct: true }) + ") · " +
+          "Post-hoc rework: <code>" + escHtml(ls.post_hoc_rework_display || "not_assessable") + "</code> · " +
+          "Repeat-rejection avoidance: <code>" + escHtml(ls.repeat_rejection_avoidance_display || "not_assessable") + "</code></div>"
+        ) : '<span class="hint">No project SIM ledger summary attached.</span>';
+      }
+
+      if (metaEl) {
+        const reasons = (sc.insufficiency_reasons || []).map((r) => "<li>" + escHtml(r) + "</li>").join("");
+        const caveats = (sc.scope_caveats || []).map((c) => "<li>" + escHtml(c) + "</li>").join("");
+        const arts = (sc.source_artifacts || []).map((a) => "<code>" + escHtml((a.role || "artifact") + ": " + (a.path || "")) + "</code>").join(" · ");
+        metaEl.innerHTML =
+          (reasons ? '<div class="hint" style="margin-bottom:4px;"><strong>Insufficiency / Suppression Reasons:</strong><ul class="risk-list">' + reasons + "</ul></div>" : "") +
+          (caveats ? '<div class="hint" style="margin-bottom:4px;"><strong>Scope Caveats:</strong><ul class="risk-list">' + caveats + "</ul></div>" : "") +
+          (arts ? '<div class="hint"><strong>Source Artifacts:</strong> ' + arts + "</div>" : "");
+      }
+    }
+
+    function renderApprovalQueue(q) {
+      proofQueueData = q;
+      const countsEl = document.getElementById("proof-aq-counts");
+      const pendEl = document.getElementById("proof-aq-pending");
+      const verEl = document.getElementById("proof-aq-verified");
+      const unvEl = document.getElementById("proof-aq-unverified");
+      if (!pendEl) return;
+
+      if (!q) {
+        pendEl.innerHTML = '<div class="hint">Approval Queue requires live <code>crsi-ui</code> server mode.</div>';
+        return;
+      }
+      if (countsEl) {
+        countsEl.textContent = (q.pending_count || 0) + " pending · " + (q.verified_count || 0) + " global_verified · " + (q.unverified_lessons_count || 0) + " advisory";
+      }
+
+      const pending = Array.isArray(q.pending_rules) ? q.pending_rules : [];
+      pendEl.innerHTML = pending.length ? pending.map((r) => {
+        const g = r.gates || {}, ready = !!r.pre_approval_ready;
+        const viols = (r.violations || []).length
+          ? '<div class="hint" style="color:var(--red);margin-top:4px;"><strong>Firewall blocks:</strong> ' + escHtml(r.violations.join("; ")) + "</div>"
+          : "";
+        const refs = (r.source_refs || []).map((s) => '<span class="pill stack">' + escHtml(s) + "</span>").join(" ");
+        return (
+          '<div class="mini-card" data-rule-card="' + escHtml(r.rule_id) + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<div><strong><code>' + escHtml(r.rule_id) + '</code></strong> <span class="pill">' + escHtml(r.status || "candidate") + "</span> " +
+              '<span class="hint">' + escHtml(r.current_scope || "project_private") + " → " + escHtml(r.target_scope || "global_verified") + "</span></div>" +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                fmtGateBadge("secret_scrubbed", !!g.secret_scrubbed) +
+                fmtGateBadge("verifiable_provenance", !!g.verifiable_provenance) +
+                fmtGateBadge("explicit_approval", !!g.explicit_approval) +
+              "</div></div>" +
+            '<div style="margin-top:6px;"><strong>When:</strong> ' + escHtml(r.when || "") + "</div>" +
+            (r.action_do ? "<div><strong>Do:</strong> " + escHtml(r.action_do) + "</div>" : "") +
+            (r.action_avoid ? "<div><strong>Avoid:</strong> " + escHtml(r.action_avoid) + "</div>" : "") +
+            (r.because ? '<div class="hint"><strong>Because:</strong> ' + escHtml(r.because) + "</div>" : "") +
+            (refs ? '<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap;">' + refs + "</div>" : "") + viols +
+            '<div class="proof-actions">' +
+              '<input type="text" class="proof-note-input" placeholder="Optional review note..." aria-label="Review note for ' + escHtml(r.rule_id) + '" />' +
+              '<button type="button" class="btn primary" data-aq-action="approve" data-rule-id="' + escHtml(r.rule_id) + '"' + (ready ? "" : " disabled") + '>Approve → global_verified</button>' +
+              '<button type="button" class="btn danger" data-aq-action="reject" data-rule-id="' + escHtml(r.rule_id) + '">Reject (Archive)</button>' +
+            "</div></div>"
+        );
+      }).join("") : '<div class="hint">No pending project rules awaiting <code>global_verified</code> promotion.</div>';
+
+      if (verEl) {
+        const verified = Array.isArray(q.global_verified_rules) ? q.global_verified_rules : [];
+        verEl.innerHTML = verified.length ? verified.map((gr) => (
+          '<div class="mini-card"><strong><code>' + escHtml(gr.global_key || gr.rule_id) + '</code></strong> ' +
+          '<span class="pill live">global_verified</span> <span class="pill stack">' + escHtml(gr.authority || "canonical") + "</span>" +
+          '<div style="margin-top:4px;">' + escHtml(gr.when || "") + (gr.action_do ? " → " + escHtml(gr.action_do) : "") + "</div></div>"
+        )).join("") : '<div class="hint">No <code>global_verified</code> rules promoted yet.</div>';
+      }
+
+      if (unvEl) {
+        const unv = Array.isArray(q.unverified_candidate_lessons) ? q.unverified_candidate_lessons : [];
+        unvEl.innerHTML = unv.length ? unv.slice(0, 20).map((u) => (
+          '<div class="mini-card"><span class="pill warn">' + escHtml(u.advisory_tag || "[UNVERIFIED CANDIDATE]") + "</span> " +
+          "<strong>" + escHtml(u.problem_id || u.verdict || "lesson") + "</strong>" +
+          '<div style="margin-top:4px;">' + escHtml(u.rationale || u.observed_outcome || "") + "</div>" +
+          '<div class="hint">' + escHtml(u.promotion_policy || "Advisory only") + "</div></div>"
+        )).join("") : '<div class="hint">No unverified candidate lessons in <code>lessons.jsonl</code>.</div>';
+      }
+    }
+
+    function renderOwnershipInventory(inv) {
+      proofOwnershipData = inv;
+      const listEl = document.getElementById("proof-own-list");
+      const countsEl = document.getElementById("proof-own-counts");
+      if (!listEl) return;
+
+      if (!inv) {
+        listEl.innerHTML = '<div class="hint">Data Ownership controls require live <code>crsi-ui</code> server mode.</div>';
+        return;
+      }
+
+      const recsObj = inv.records || {}, flat = [];
+      Object.keys(recsObj).forEach((s) => (recsObj[s] || []).forEach((it) => flat.push(it)));
+      if (countsEl) countsEl.textContent = flat.length + " record(s) · ledger entries: " + String(inv.sim_ledger_entries || 0);
+      if (!flat.length) {
+        listEl.innerHTML = '<div class="hint">No records in the selected memory store.</div>';
+        return;
+      }
+
+      listEl.innerHTML = flat.slice(0, 80).map((rec) => {
+        const st = String(rec.store || ""), rid = String(rec.id || "");
+        const summary = rec.summary || rec.when || rec.prompt || rec.action_do || "";
+        const canSup = st === "local_rules" || st === "gists";
+        const delLabel = st === "global_rules" ? "Retract" : (st === "conversations" ? "Delete" : "Archive");
+        return (
+          '<div class="mini-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<div><strong><code>' + escHtml(rid) + '</code></strong> <span class="pill">' + escHtml(st) + "</span></div>" +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                '<span class="pill stack">CoALA: ' + escHtml(rec.coala_type || "unknown") + "</span>" +
+                '<span class="pill">' + escHtml(rec.scope_class || "") + "</span>" +
+                '<span class="pill live">' + escHtml(rec.authority || "canonical") + "</span>" +
+              "</div></div>" +
+            '<div style="margin-top:4px;">' + escHtml(String(summary).slice(0, 220)) + "</div>" +
+            '<div class="proof-actions">' +
+              '<button type="button" class="btn" data-own-action="inspect" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Inspect</button>' +
+              '<button type="button" class="btn" data-own-action="export" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Export JSON</button>' +
+              (canSup ? '<button type="button" class="btn" data-own-action="supersede" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Supersede</button>' : "") +
+              '<button type="button" class="btn danger" data-own-action="delete" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">' + escHtml(delLabel) + "</button>" +
+            "</div></div>"
+        );
+      }).join("");
+    }
+
+    async function refreshProofScorecard() {
+      if (IS_OFFLINE_STATIC) { renderProofScorecard(null); return; }
+      try { renderProofScorecard(await proofFetchJson(proofScorecardUrl("/api/proof/scorecard"))); }
+      catch (err) { showToast("Scorecard error: " + err.message, "err"); }
+    }
+
+    async function refreshApprovalQueue() {
+      if (IS_OFFLINE_STATIC) { renderApprovalQueue(null); return; }
+      try { renderApprovalQueue(await proofFetchJson("/api/proof/approval-queue")); }
+      catch (err) { showToast("Approval queue error: " + err.message, "err"); }
+    }
+
+    async function refreshOwnershipInventory() {
+      if (IS_OFFLINE_STATIC) { renderOwnershipInventory(null); return; }
+      const url = "/api/proof/ownership?store=" + encodeURIComponent(proofOwnershipStore) + "&scope=" + encodeURIComponent(proofOwnershipScope);
+      try { renderOwnershipInventory(await proofFetchJson(url)); }
+      catch (err) { showToast("Ownership load error: " + err.message, "err"); }
+    }
+
+    async function refreshProofTab() {
+      const offBanner = document.getElementById("proof-offline-banner");
+      if (offBanner) offBanner.style.display = IS_OFFLINE_STATIC ? "block" : "none";
+      await Promise.all([refreshProofScorecard(), refreshApprovalQueue(), refreshOwnershipInventory()]);
+    }
+
+    async function handleApprovalDecision(action, ruleId, note) {
+      if (IS_OFFLINE_STATIC) return;
+      try {
+        const res = await proofFetchJson("/api/proof/approval-queue/decide", {
+          method: "POST", body: { rule_id: ruleId, decision: action, review_note: note || "" }
+        });
+        showToast("Rule " + ruleId + ": " + (res.action || res.decision || "updated"), "ok");
+        await Promise.all([refreshApprovalQueue(), refreshOwnershipInventory()]);
+      } catch (err) { showToast("Decision blocked: " + err.message, "err"); }
+    }
+
+    async function handleOwnershipExport(store, recordId) {
+      if (IS_OFFLINE_STATIC) return;
+      const params = new URLSearchParams({ store: store || "all" });
+      if (recordId) params.set("id", recordId);
+      try {
+        const bundle = await proofFetchJson("/api/proof/ownership/export?" + params.toString());
+        const caveatEl = document.getElementById("proof-own-caveat");
+        if (caveatEl && bundle.redaction_caveat) {
+          caveatEl.textContent = "Redaction Caveat: " + bundle.redaction_caveat;
+          caveatEl.style.display = "block";
+        }
+        downloadTextFile("crsi_ownership_" + (store || "all") + (recordId ? "_" + recordId : "") + ".json", JSON.stringify(bundle, null, 2) + "\n");
+        showToast("Exported " + (bundle.record_count || 0) + " record(s). Review redaction caveat before sharing.", "ok");
+      } catch (err) { showToast("Export error: " + err.message, "err"); }
+    }
+
+    async function handleOwnershipAction(action, store, recordId) {
+      if (action === "inspect") {
+        const list = ((proofOwnershipData && proofOwnershipData.records) || {})[store] || [];
+        const rec = list.find((r) => String(r.id || "") === recordId);
+        const panel = document.getElementById("proof-own-inspect-panel"), pre = document.getElementById("proof-own-inspect-pre");
+        if (panel && pre) { pre.textContent = rec ? JSON.stringify(rec, null, 2) : "Record not found."; panel.style.display = "block"; }
+        return;
+      }
+      if (action === "export") { await handleOwnershipExport(store, recordId); return; }
+      if (IS_OFFLINE_STATIC) return;
+      if (action === "supersede") {
+        const msg = store === "local_rules" ? "Replacement rule ID for " + recordId + ":" : "Revised summary for gist " + recordId + ":";
+        const val = window.prompt(msg);
+        if (!val || !val.trim()) return;
+        const body = store === "local_rules" ? { store: store, id: recordId, by_rule_id: val.trim() } : { store: store, id: recordId, summary: val.trim() };
+        try {
+          await proofFetchJson("/api/proof/ownership/supersede", { method: "POST", body: body });
+          showToast("Superseded " + recordId + " in " + store + ".", "ok");
+          await Promise.all([refreshOwnershipInventory(), refreshApprovalQueue()]);
+        } catch (err) { showToast("Supersede error: " + err.message, "err"); }
+        return;
+      }
+      if (action === "delete") {
+        if (!window.confirm("Confirm " + store + " removal/archival for '" + recordId + "'?")) return;
+        try {
+          const res = await proofFetchJson("/api/proof/ownership/delete", { method: "POST", body: { store: store, id: recordId } });
+          showToast("Record " + recordId + " (" + (res.action || "removed") + ").", "ok");
+          await Promise.all([refreshOwnershipInventory(), refreshApprovalQueue()]);
+        } catch (err) { showToast("Delete error: " + err.message, "err"); }
+      }
+    }
+
+    function wireProofUiEvents() {
+      const prevSetTab = typeof setMainTab === "function" ? setMainTab : null;
+      setMainTab = function (tab) {
+        const proofPane = document.getElementById("tab-pane-proof"), btnProof = document.getElementById("tab-btn-proof");
+        if (tab === "proof") {
+          activeTab = "proof";
+          ["executive", "arch", "convo", "classic"].forEach((k) => {
+            const p = document.getElementById("tab-pane-" + k), b = document.getElementById("tab-btn-" + k);
+            if (p) p.style.display = "none";
+            if (b) { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); }
+          });
+          if (proofPane) proofPane.style.display = "flex";
+          if (btnProof) { btnProof.classList.add("active"); btnProof.setAttribute("aria-selected", "true"); }
+          refreshProofTab();
+          return;
+        }
+        if (proofPane) proofPane.style.display = "none";
+        if (btnProof) { btnProof.classList.remove("active"); btnProof.setAttribute("aria-selected", "false"); }
+        if (prevSetTab) prevSetTab(tab);
+      };
+
+      const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("tab-btn-proof", "click", () => setMainTab("proof"));
+      on("btn-proof-sc-load", "click", () => { const i = document.getElementById("proof-sc-log-input"); proofLogFilter = (i && i.value) || ""; refreshProofScorecard(); });
+      on("btn-proof-sc-json", "click", () => handleExecDownload(proofScorecardUrl("/api/proof/scorecard.json"), "scorecard.json"));
+      on("btn-proof-sc-csv", "click", () => handleExecDownload(proofScorecardUrl("/api/proof/scorecard.csv"), "scorecard.csv"));
+      on("btn-proof-sc-md", "click", () => handleExecDownload(proofScorecardUrl("/api/proof/scorecard.md"), "SCORECARD.md"));
+      on("btn-proof-aq-refresh", "click", refreshApprovalQueue);
+      on("proof-aq-pending", "click", (ev) => {
+        const btn = ev.target.closest("button[data-aq-action]");
+        if (!btn || btn.disabled) return;
+        const card = btn.closest("[data-rule-card]"), noteInp = card ? card.querySelector(".proof-note-input") : null;
+        handleApprovalDecision(btn.dataset.aqAction, btn.dataset.ruleId, noteInp ? noteInp.value : "");
+      });
+      on("proof-own-store", "change", (ev) => { proofOwnershipStore = ev.target.value || "all"; refreshOwnershipInventory(); });
+      on("proof-own-scope-project", "click", () => {
+        proofOwnershipScope = "project";
+        const p = document.getElementById("proof-own-scope-project"), g = document.getElementById("proof-own-scope-global");
+        if (p) p.classList.add("active"); if (g) g.classList.remove("active");
+        refreshOwnershipInventory();
+      });
+      on("proof-own-scope-global", "click", () => {
+        proofOwnershipScope = "global";
+        const p = document.getElementById("proof-own-scope-project"), g = document.getElementById("proof-own-scope-global");
+        if (g) g.classList.add("active"); if (p) p.classList.remove("active");
+        refreshOwnershipInventory();
+      });
+      on("btn-proof-own-refresh", "click", refreshOwnershipInventory);
+      on("btn-proof-own-export-all", "click", () => handleOwnershipExport(proofOwnershipStore, null));
+      on("btn-proof-own-inspect-close", "click", () => { const p = document.getElementById("proof-own-inspect-panel"); if (p) p.style.display = "none"; });
+      on("proof-own-list", "click", (ev) => {
+        const btn = ev.target.closest("button[data-own-action]");
+        if (btn) handleOwnershipAction(btn.dataset.ownAction, btn.dataset.store, btn.dataset.id);
+      });
+
+      if (typeof renderState === "function") {
+        const prevRender = renderState;
+        renderState = function (st) { prevRender(st); if (activeTab === "proof") refreshProofTab(); };
+      }
+    }
+
+    wireProofUiEvents();

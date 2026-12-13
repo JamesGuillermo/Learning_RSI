@@ -514,6 +514,10 @@
     .exec-filters input[type="search"] { flex: 1; min-width: 180px; }
     .gist-open-q { margin-top: 6px; padding: 6px 9px; border-radius: 8px; background: var(--amber-soft); border-left: 3px solid var(--amber); font-size: 0.78rem; }
     .risk-ml-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); margin-top: 6px; cursor: pointer; }
+    .pill.nullable { border-style: dashed; border-color: var(--muted); color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+    .proof-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    .proof-note-input { flex: 1; min-width: 170px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font-size: 0.8rem; }
+    .proof-caveat { display: none; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--amber); background: var(--amber-soft); font-size: 0.82rem; color: var(--ink); }
 
     @media (max-width: 960px) {
       .two-col { grid-template-columns: 1fr; }
@@ -544,10 +548,11 @@
 
     <div class="tab-bar">
       <div class="seg" role="tablist" aria-label="CRSI Studio Views">
-        <button id="tab-btn-executive" class="active" role="tab" type="button">Executive Dashboard</button>
-        <button id="tab-btn-arch" role="tab" type="button">Architecture Map</button>
-        <button id="tab-btn-convo" role="tab" type="button">Conversation Journal</button>
-        <button id="tab-btn-classic" role="tab" type="button">Pipeline (Classic)</button>
+        <button id="tab-btn-executive" class="active" role="tab" aria-selected="true" aria-controls="tab-pane-executive" type="button">Executive Dashboard</button>
+        <button id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="tab-pane-proof" type="button">Proof &amp; Governance</button>
+        <button id="tab-btn-arch" role="tab" aria-selected="false" aria-controls="tab-pane-arch" type="button">Architecture Map</button>
+        <button id="tab-btn-convo" role="tab" aria-selected="false" aria-controls="tab-pane-convo" type="button">Conversation Journal</button>
+        <button id="tab-btn-classic" role="tab" aria-selected="false" aria-controls="tab-pane-classic" type="button">Pipeline (Classic)</button>
       </div>
       <div class="action-bar" id="action-bar">
         <button id="btn-run-eval" class="btn primary live-only" type="button">▶ Run Safety Check</button>
@@ -657,6 +662,111 @@
           </div>
           <div id="exec-gists-list" class="list-cards" style="max-height:340px;overflow-y:auto;"></div>
         </div>
+      </section>
+    </div>
+
+    <div id="tab-pane-proof" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-proof" style="display:none;">
+      <div id="proof-offline-banner" class="banner" style="display:none;">
+        <strong>Offline Static Viewer:</strong> Proof &amp; Governance live APIs (Validated Scorecard, Human Approval Queue, Data Ownership) require the local <code>crsi-ui</code> server.
+      </div>
+
+      <section class="panel" id="proof-scorecard-panel">
+        <h3>
+          <span>1. Validated Auditable Scorecard (<code>crsi.auditable_scorecard.v1</code>)</span>
+          <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="proof-sc-tier" class="pill stack">tier: -</span>
+            <span id="proof-sc-label" class="pill">-</span>
+            <span id="proof-sc-suppression" class="pill warn">Inferential Stats Suppressed</span>
+          </span>
+        </h3>
+        <div class="exec-filters">
+          <input id="proof-sc-log-input" type="search" aria-label="Observer JSONL log path" placeholder="Optional allowlisted observer .jsonl path (project dir or $CRSI_HOME/.crsi/)..." />
+          <button id="btn-proof-sc-load" class="btn primary live-only" type="button">Load Scorecard</button>
+          <button id="btn-proof-sc-json" class="btn live-only" type="button">⬇ JSON</button>
+          <button id="btn-proof-sc-csv" class="btn live-only" type="button">⬇ CSV</button>
+          <button id="btn-proof-sc-md" class="btn live-only" type="button">⬇ MD</button>
+        </div>
+        <div class="kpi-grid" id="proof-sc-anti">
+          <div class="kpi"><div class="kpi-label">Eligible Runs</div><div id="proof-kpi-eligible" class="kpi-val blue">0</div><div class="kpi-sub">Anti-survivorship denominator</div></div>
+          <div class="kpi"><div class="kpi-label">Timeouts (Counted Fail)</div><div id="proof-kpi-timeouts" class="kpi-val amber">0</div><div class="kpi-sub">Never dropped from solve rate</div></div>
+          <div class="kpi"><div class="kpi-label">Exclusions</div><div id="proof-kpi-exclusions" class="kpi-val red">0</div><div class="kpi-sub">Non-timeout invalid runs</div></div>
+          <div class="kpi"><div class="kpi-label">Mismatched Groups</div><div id="proof-kpi-mismatched" class="kpi-val">0</div><div class="kpi-sub">Excluded from paired deltas</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Arm</th><th>Verified Solve</th><th>Zero-Repeat Error</th><th>Unreverted Regr.</th>
+                <th>Timeouts</th><th>Excl.</th><th>Actual Tok / USD</th><th>Est. Tok</th><th>Cost / Solved</th>
+              </tr>
+            </thead>
+            <tbody id="proof-sc-arms-tbody"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Pair</th><th>Metric</th><th>Obs / Groups</th><th>Mean Δ</th><th>W / T / L</th><th>Sign-Test p</th><th>Bootstrap CI</th></tr>
+            </thead>
+            <tbody id="proof-sc-pairs-tbody"></tbody>
+          </table>
+        </div>
+        <div id="proof-sc-ledger"></div>
+        <div id="proof-sc-meta"></div>
+      </section>
+
+      <section class="panel" id="proof-approval-panel">
+        <h3>
+          <span>2. Human Approval Queue (<code>global_candidate → global_verified</code>)</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="proof-aq-counts" class="hint">0 pending</span>
+            <button id="btn-proof-aq-refresh" class="btn live-only" type="button">↻ Refresh Queue</button>
+          </span>
+        </h3>
+        <div id="proof-aq-pending" class="list-cards"></div>
+        <div class="two-col">
+          <div>
+            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Promoted <code>global_verified</code> Rules</span></h3>
+            <div id="proof-aq-verified" class="list-cards" style="max-height:260px;overflow-y:auto;"></div>
+          </div>
+          <div>
+            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Advisory <code>[UNVERIFIED CANDIDATE]</code> Lessons</span></h3>
+            <div id="proof-aq-unverified" class="list-cards" style="max-height:260px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="proof-ownership-panel">
+        <h3>
+          <span>3. One-Click Data Ownership (Inspect · Export · Supersede · Delete)</span>
+          <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="proof-own-counts" class="hint">0 record(s)</span>
+            <div class="seg" role="group" aria-label="Ownership Scope">
+              <button id="proof-own-scope-project" class="active" type="button">This Project</button>
+              <button id="proof-own-scope-global" type="button">All Projects</button>
+            </div>
+            <button id="btn-proof-own-refresh" class="btn live-only" type="button">↻ Refresh</button>
+            <button id="btn-proof-own-export-all" class="btn live-only" type="button">⬇ Export Store JSON</button>
+          </span>
+        </h3>
+        <div class="exec-filters">
+          <select id="proof-own-store" aria-label="Select Memory Store">
+            <option value="all">All Canonical Stores</option>
+            <option value="local_rules">local_rules (crsi_rules.jsonl)</option>
+            <option value="global_rules">global_rules (global_rules.jsonl)</option>
+            <option value="gists">gists (gists.jsonl)</option>
+            <option value="conversations">conversations (conversations.jsonl)</option>
+          </select>
+        </div>
+        <div id="proof-own-caveat" class="proof-caveat" role="status"></div>
+        <div id="proof-own-inspect-panel" class="mini-card" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Record Inspector (Safe JSON Preview)</strong>
+            <button id="btn-proof-own-inspect-close" class="btn" type="button">Close</button>
+          </div>
+          <pre id="proof-own-inspect-pre" class="code-box"></pre>
+        </div>
+        <div id="proof-own-list" class="list-cards" style="max-height:420px;overflow-y:auto;"></div>
       </section>
     </div>
 
@@ -1624,6 +1734,7 @@
 /* __CRSI_EXEC_DASHBOARD_JS__ */
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
+/* __CRSI_PROOF_UI_JS__ */
 
     connectLive();
   </script>

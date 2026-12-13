@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T17:31:37+08:00",
+  "updated_at": "2026-12-13T17:39:48+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6440,6 +6440,40 @@
       "files_changed": 6,
       "lines_added": 885,
       "lines_removed": 12,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0186",
+      "timestamp": "2026-12-13T17:39:48+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_2B_PROOF_UI_FRONTEND",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "Plan 11 Phase 11.2b Offline Proof UI Frontend Tab (Validated Scorecard + Human Approval Queue + Data Ownership)",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/proof_ui.js, tests/test_plan11_proof_ui_frontend.py",
+      "change_category": "mixed",
+      "rationale": "Add 100% offline zero-CDN crsi_kit/ui_assets/proof_ui.js (<450 lines), wire Proof & Governance tab and placeholder into crsi_kit/ui_assets/index.html, and add tests/test_plan11_proof_ui_frontend.py verifying injection, CSP/XSS hygiene, CSRF token headers, strict null/not_assessable display, and wheel bundling",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) with zero regressions and zero external dependencies",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 70911,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 697,
+      "lines_removed": 4,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

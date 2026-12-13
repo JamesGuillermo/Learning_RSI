@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T17:31:37+08:00`
-- **Totals:** 185 entries (150 Accepted, 32 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T17:39:48+08:00`
+- **Totals:** 186 entries (151 Accepted, 32 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -193,6 +193,7 @@
 | SIM-0183 | `PLAN11_PHASE11_1_AUDITABLE_SCORECARD_EXPORT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/scorecard_export.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, tests/test_plan11_scorecard_export.py` | Plan 11 Phase 11.1: implement deterministic auditable scorecard export (JSON/CSV/Markdown) in crsi_kit/scorecard_export.py (<450 lines) and crsi-sim scorecard CLI with raw numerator/denominator counts, strict null/not_assessable telemetry, fail-closed anti-laundering evidence_tier, anti-survivorship timeouts/exclusions, LF byte-identical determinism, and sanitized relative source artifact links | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0184 | `PLAN11_PHASE11_2A_PROOF_UI_API` | **Rejected** | 1.000 -> 0.000 | -1.000 | gemini-neon-medium | `crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, tests/test_plan11_proof_ui_api.py` | Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) and wire ui_server.py/ui_dashboard.py for validated Proof Scorecard APIs (strict log allowlist), zero-mutation fail-closed Human Approval Queue (global_candidate->global_verified), and one-click Data Ownership inspect/export/supersede/delete with redaction_caveat and SQLite index sync | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0185 | `PLAN11_PHASE11_2A_PROOF_UI_API` | **Accepted** | 0.000 -> 1.000 | +1.000 | gemini-neon-medium | `crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_plan11_proof_ui_api.py` | Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) + ui_server.py/ui_dashboard.py wiring + tests/test_plan11_proof_ui_api.py, and fix Plan 11 active status wording in PLAN_05_LCOS_MASTER_BACKLOG.md so arch_graph classifies Plan 11 as active | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0186 | `PLAN11_PHASE11_2B_PROOF_UI_FRONTEND` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/proof_ui.js, tests/test_plan11_proof_ui_frontend.py` | Add 100% offline zero-CDN crsi_kit/ui_assets/proof_ui.js (<450 lines), wire Proof & Governance tab and placeholder into crsi_kit/ui_assets/index.html, and add tests/test_plan11_proof_ui_frontend.py verifying injection, CSP/XSS hygiene, CSRF token headers, strict null/not_assessable display, and wheel bundling | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
