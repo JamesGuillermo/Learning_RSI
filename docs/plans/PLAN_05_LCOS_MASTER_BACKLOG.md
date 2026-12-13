@@ -20,7 +20,7 @@ Every Antigravity / Neon Medium run MUST obey all rules below:
    - The exact files listed in that phase and their direct callers
 3. **Strict Edit Scope:** One cohesive behavior per phase. Touch at most **1–3 production files** plus focused tests/docs. If a phase requires >3 production files, STOP and propose a split before editing.
 4. **Read-Only `/how` Trace Before Big Edits:** Before editing any legacy file over 40 KB (`loop_runner.py`, `memory_index.py`, `status.py`, `rule_store.py`, `git_isolation.py`, `sim_store.py`, `gist_store.py`), output a brief read-only trace of entry points, state ownership, and unverified paths.
-5. **Plan Before Edit:** Before modifying any file, post a concise plan listing exact files, intended behavior, risks, and tests. Wait for human approval whenever the phase is tagged `[HUMAN GATE]`.
+5. **Plan & Approve Before Edit (Always Default):** Before modifying any file in **any** phase (including `[IMPLEMENTATION]`, `[VERIFICATION]`, `[DOCS ONLY]`, and `[HUMAN GATE]`), post a concise plan listing exact files, intended behavior, risks, and tests, and **WAIT for explicit human `"Approved"`** before editing. Carry this always-wait-for-approval default forward into every handoff prompt.
 6. **New Module Discipline:** Single responsibility, generally under 450 lines. Never split files solely to hit a line count.
 7. **Deterministic-First Rule:** Never add an LLM call, background daemon, or new agent role when deterministic Python + SQLite FTS5 solves the task reliably.
 8. **No Weakened Gates:** Never skip, delete, or loosen an existing test assertion to make a check pass. A test failure is evidence to diagnose.
