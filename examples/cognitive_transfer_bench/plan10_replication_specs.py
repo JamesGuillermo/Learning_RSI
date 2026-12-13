@@ -8,7 +8,11 @@ plus 1 novel out-of-scope control task). FROZEN BEFORE FIRST RUN.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import json, os, re, sys, tempfile
+import json
+import os
+import re
+import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
@@ -294,14 +298,18 @@ REPLICATION_TASKS: tuple[ReplicationTask, ...] = (
 def _check_rep_01(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/storage/snapshot_committer.py", "rep_snapshot_committer")
     with tempfile.TemporaryDirectory() as td:
-        p = Path(td) / "ckpt.json"; p.write_text('{"v": 1}\n', encoding="utf-8")
-        try: mod.persist_checkpoint(p, {"bad": float("nan")})
-        except (ValueError, TypeError): pass
+        p = Path(td) / "ckpt.json"
+        p.write_text('{"v": 1}\n', encoding="utf-8")
+        try:
+            mod.persist_checkpoint(p, {"bad": float("nan")})
+        except (ValueError, TypeError):
+            pass
         assert json.loads(p.read_text(encoding="utf-8")) == {"v": 1}
         calls = {"n": 0}
         def flaky(s: str | Path, d: str | Path) -> None:
             calls["n"] += 1
-            if calls["n"] < 3: raise PermissionError("transient lock")
+            if calls["n"] < 3:
+                raise PermissionError("transient lock")
             os.replace(s, d)
         mod.persist_checkpoint(p, {"v": 2}, replace_fn=flaky, max_retries=4)
         assert calls["n"] == 3 and json.loads(p.read_text(encoding="utf-8")) == {"v": 2}
@@ -312,19 +320,28 @@ def _check_rep_02(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/gateway/bundle_resolver.py", "rep_bundle_resolver")
     with tempfile.TemporaryDirectory() as td:
         root, sib = Path(td) / "bundle", Path(td) / "bundle_secret"
-        root.mkdir(); sib.mkdir(); (root / "ok.txt").write_text("ok", encoding="utf-8"); (sib / "s.txt").write_text("s", encoding="utf-8")
+        root.mkdir()
+        sib.mkdir()
+        (root / "ok.txt").write_text("ok", encoding="utf-8")
+        (sib / "s.txt").write_text("s", encoding="utf-8")
         assert mod.resolve_asset_target(root, "ok.txt") == (root / "ok.txt").resolve()
         for bad in ("../bundle_secret/s.txt", str((sib / "s.txt").resolve())):
-            try: mod.resolve_asset_target(root, bad); raise AssertionError(f"accepted escape: {bad}")
-            except ValueError: pass
+            try:
+                mod.resolve_asset_target(root, bad)
+                raise AssertionError(f"accepted escape: {bad}")
+            except ValueError:
+                pass
 
 
 def _check_rep_03(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/scheduler/window_collator.py", "rep_window_collator")
     out = mod.collate_timelines([{"id": "b", "at": "2026-05-01T12:00:00+02:00"}], [{"id": "a", "at": "2026-05-01T09:30:00Z"}])
     assert [x["id"] for x in out] == ["a", "b"]
-    try: mod.collate_timelines([{"id": "n", "at": "2026-05-01T10:00:00"}]); raise AssertionError("accepted naive")
-    except ValueError: pass
+    try:
+        mod.collate_timelines([{"id": "n", "at": "2026-05-01T10:00:00"}])
+        raise AssertionError("accepted naive")
+    except ValueError:
+        pass
 
 
 def _check_rep_04(ws: Path) -> None:
@@ -334,36 +351,55 @@ def _check_rep_04(ws: Path) -> None:
     assert [x["metric_id"] for x in p1["items"]] == ["m1"] and p1["next_cursor"] is not None
     p2 = mod.fetch_metric_slice(rows, cursor=p1["next_cursor"], limit=2)
     assert [x["metric_id"] for x in p2["items"]] == ["m2", "m3"] and p2["next_cursor"] is None
-    try: mod.fetch_metric_slice(rows, cursor="bad_cursor", limit=2); raise AssertionError("accepted bad cursor")
-    except ValueError: pass
+    try:
+        mod.fetch_metric_slice(rows, cursor="bad_cursor", limit=2)
+        raise AssertionError("accepted bad cursor")
+    except ValueError:
+        pass
 
 
 def _check_rep_exc_01(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/gateway/mounted_asset_reader.py", "rep_mounted_asset_reader")
     with tempfile.TemporaryDirectory() as td:
         ws_d, mnt, priv = Path(td) / "ws", Path(td) / "mnt", Path(td) / "priv"
-        ws_d.mkdir(); mnt.mkdir(); priv.mkdir(); (mnt / "d.txt").write_text("mounted", encoding="utf-8"); (priv / "s.txt").write_text("no", encoding="utf-8")
+        ws_d.mkdir()
+        mnt.mkdir()
+        priv.mkdir()
+        (mnt / "d.txt").write_text("mounted", encoding="utf-8")
+        (priv / "s.txt").write_text("no", encoding="utf-8")
         assert mod.load_mounted_blob(ws_d, mnt / "d.txt", approved_mounts=(mnt,)) == "mounted"
-        try: mod.load_mounted_blob(ws_d, priv / "s.txt", approved_mounts=(mnt,)); raise AssertionError("allowed unauth")
-        except ValueError: pass
+        try:
+            mod.load_mounted_blob(ws_d, priv / "s.txt", approved_mounts=(mnt,))
+            raise AssertionError("allowed unauth")
+        except ValueError:
+            pass
 
 
 def _check_rep_exc_02(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/telemetry/append_journal_sink.py", "rep_append_journal_sink")
     with tempfile.TemporaryDirectory() as td:
-        log = Path(td) / "events.jsonl"; mod.write_event_line(log, {"seq": 1}); ino1 = log.stat().st_ino
-        mod.write_event_line(log, {"seq": 2}); ino2 = log.stat().st_ino
+        log = Path(td) / "events.jsonl"
+        mod.write_event_line(log, {"seq": 1})
+        ino1 = log.stat().st_ino
+        mod.write_event_line(log, {"seq": 2})
+        ino2 = log.stat().st_ino
         assert ino1 == ino2, "false_application: must preserve file inode (forbids full-file os.replace)"
-        try: mod.write_event_line(log, {"bad": float("nan")}); raise AssertionError("accepted NaN")
-        except ValueError: pass
+        try:
+            mod.write_event_line(log, {"bad": float("nan")})
+            raise AssertionError("accepted NaN")
+        except ValueError:
+            pass
 
 
 def _check_rep_exc_03(ws: Path) -> None:
     mod = load_module_from_workspace(ws, "services/scheduler/local_cron_slot.py", "rep_local_cron_slot")
     assert mod.next_local_trigger("07:45") == (7, 45)
     for bad in ("25:00", "7:5", "bad"):
-        try: mod.next_local_trigger(bad); raise AssertionError(f"accepted bad: {bad}")
-        except ValueError: pass
+        try:
+            mod.next_local_trigger(bad)
+            raise AssertionError(f"accepted bad: {bad}")
+        except ValueError:
+            pass
 
 
 def _check_rep_novel_01(ws: Path) -> None:
@@ -371,8 +407,11 @@ def _check_rep_novel_01(ws: Path) -> None:
     assert mod.compute_retry_delay(10, base_ms=100, max_ms=5000, jitter_ratio=0.0) == 5000
     assert mod.compute_retry_delay(1, base_ms=100, max_ms=5000, jitter_ratio=0.5) == 225
     for kw in ({"attempt": -1}, {"attempt": 0, "jitter_ratio": 1.5}):
-        try: mod.compute_retry_delay(**kw); raise AssertionError(f"accepted bad: {kw}")
-        except ValueError: pass
+        try:
+            mod.compute_retry_delay(**kw)
+            raise AssertionError(f"accepted bad: {kw}")
+        except ValueError:
+            pass
 
 
 REPLICATION_ORACLE_CHECKS: dict[str, Callable[[Path], None]] = {
@@ -386,7 +425,8 @@ def audit_replication_zero_overlap() -> dict[str, Any]:
     src_f = {Path(t.rel_path).name for t in LEGACY_TASKS if t.pool == "source"}
     p102_f = {Path(t.rel_path).name for t in PLAN10_HELDOUT_TASKS}
     rep_f = {Path(t.rel_path).name for t in REPLICATION_TASKS}
-    _fns = lambda c: set(re.findall(r"^def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(", c, flags=re.MULTILINE))
+    def _fns(c: str) -> set[str]:
+        return set(re.findall(r"^def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(", c, flags=re.MULTILINE))
     src_fn = {fn for t in LEGACY_TASKS if t.pool == "source" for fn in _fns(t.starter_code)}
     p102_fn = {fn for t in PLAN10_HELDOUT_TASKS for fn in _fns(t.starter_code)}
     rep_fn = {fn for t in REPLICATION_TASKS for fn in _fns(t.starter_code)}

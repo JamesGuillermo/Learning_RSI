@@ -1,10 +1,4 @@
-"""Plan 11, Phase 11.4 — Counterbalanced 4-Task Paired Human Trial Harness (< 450 lines, stdlib-only).
-
-Subcommands: `init` (4 tasks x 2 arms AB/BA, isolated CRSI_HOME/CRSI_CONTROLLER_DIR, identical visible
-`dev_signal` tests on both arms, domain-shifted Arm C SIM seeds + distractors, blind external
-`held_out` evaluators), `verify-isolation`, `record` (blind `held_out` grading + scorecard-native
-`paired_human_trial` observer JSONL + `human_interventions` notes JSONL), and `render-report`.
-"""
+"""Plan 11, Phase 11.4 — Counterbalanced 4-Task Paired Human Trial Harness (< 450 lines, stdlib-only)."""
 from __future__ import annotations
 
 import argparse
@@ -32,14 +26,10 @@ DEFAULT_LOG_PATH = Path(__file__).resolve().parent / "plan11_p11_4_human_trial.j
 DEFAULT_NOTES_PATH = Path(__file__).resolve().parent / "plan11_p11_4_human_notes.jsonl"
 
 SCHEDULE: tuple[dict[str, Any], ...] = (
-    {"session": 1, "task_id": "T02", "arm": "arm_a_control", "arm_short": "arm_a", "order": "AB"},
-    {"session": 2, "task_id": "T02", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "AB"},
-    {"session": 3, "task_id": "T03", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "BA"},
-    {"session": 4, "task_id": "T03", "arm": "arm_a_control", "arm_short": "arm_a", "order": "BA"},
-    {"session": 5, "task_id": "T06", "arm": "arm_a_control", "arm_short": "arm_a", "order": "AB"},
-    {"session": 6, "task_id": "T06", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "AB"},
-    {"session": 7, "task_id": "T12", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "BA"},
-    {"session": 8, "task_id": "T12", "arm": "arm_a_control", "arm_short": "arm_a", "order": "BA"},
+    {"session": 1, "task_id": "T02", "arm": "arm_a_control", "arm_short": "arm_a", "order": "AB"}, {"session": 2, "task_id": "T02", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "AB"},
+    {"session": 3, "task_id": "T03", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "BA"}, {"session": 4, "task_id": "T03", "arm": "arm_a_control", "arm_short": "arm_a", "order": "BA"},
+    {"session": 5, "task_id": "T06", "arm": "arm_a_control", "arm_short": "arm_a", "order": "AB"}, {"session": 6, "task_id": "T06", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "AB"},
+    {"session": 7, "task_id": "T12", "arm": "arm_c_full_crsi", "arm_short": "arm_c", "order": "BA"}, {"session": 8, "task_id": "T12", "arm": "arm_a_control", "arm_short": "arm_a", "order": "BA"},
 )
 
 
@@ -196,7 +186,9 @@ def _git_diff_stats(repo: Path) -> tuple[int, int, int]:
     for ln in proc.stdout.splitlines():
         parts = ln.split("\t")
         if len(parts) >= 3 and parts[0].isdigit() and parts[1].isdigit():
-            f += 1; a += int(parts[0]); d += int(parts[1])
+            f += 1
+            a += int(parts[0])
+            d += int(parts[1])
     return f, a, d
 
 
@@ -240,7 +232,9 @@ def init_trial(root_dir: str | Path, *, overwrite: bool = False) -> dict[str, An
         tid, arm, short = entry["task_id"], entry["arm"], entry["arm_short"]
         spec = TASKS[tid]
         ws, home, ctrl = root / "workspaces" / f"{tid}_{short}", root / "isolated_homes" / f"{tid}_{short}", root / "controller_state" / f"{tid}_{short}"
-        (ws / "tests").mkdir(parents=True, exist_ok=True); home.mkdir(parents=True, exist_ok=True); ctrl.mkdir(parents=True, exist_ok=True)
+        (ws / "tests").mkdir(parents=True, exist_ok=True)
+        home.mkdir(parents=True, exist_ok=True)
+        ctrl.mkdir(parents=True, exist_ok=True)
         (ws / spec["module_file"]).write_text(spec["starter_code"], encoding="utf-8", newline="\n")
         (ws / "tests" / "test_dev_signal.py").write_text(spec["dev_test"], encoding="utf-8", newline="\n")
         (ws / "dev_eval.py").write_text(_DEV_EVAL_SCRIPT, encoding="utf-8", newline="\n")
@@ -347,7 +341,8 @@ def record_session(
         "dev_signal_passed": bool(dev_res["passed"]), "dev_signal_score": float(dev_res["score"]),
         "held_out_failed_ids": list(ho_res.get("failed_ids") or []),
     }
-    np = Path(notes_path).resolve(); np.parent.mkdir(parents=True, exist_ok=True)
+    np = Path(notes_path).resolve()
+    np.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(np, (np.read_text(encoding="utf-8") if np.exists() else "") + json.dumps(note, ensure_ascii=False) + "\n")
     return {"observer_record": obs, "human_note": note}
 
@@ -385,7 +380,9 @@ def render_report(log_path: str | Path = DEFAULT_LOG_PATH, notes_path: str | Pat
         if ra and rc:
             sa, sc_val = float(ra["verified_score"] or 0.0), float(rc["verified_score"] or 0.0)
             outcome = "Arm C win" if sc_val > sa else ("Tie" if sc_val == sa else "Arm C loss")
-            wins += int(sc_val > sa); ties += int(sc_val == sa); losses += int(sc_val < sa)
+            wins += int(sc_val > sa)
+            ties += int(sc_val == sa)
+            losses += int(sc_val < sa)
             ia, ic = notes_by_id.get(ra["run_id"], {}).get("human_interventions", 0), notes_by_id.get(rc["run_id"], {}).get("human_interventions", 0)
             lines.append(f"| `{tid}` | `{order}` | {sa:.3f} | {sc_val:.3f} | {outcome} | {ia} / {ic} |")
         else:
@@ -400,35 +397,44 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Plan 11 Phase 11.4 counterbalanced paired human trial harness.")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("init", "verify-isolation"):
-        sp = sub.add_parser(name); sp.add_argument("--root", required=True)
-        if name == "init": sp.add_argument("--overwrite", action="store_true")
+        sp = sub.add_parser(name)
+        sp.add_argument("--root", required=True)
+        if name == "init":
+            sp.add_argument("--overwrite", action="store_true")
     p_r = sub.add_parser("record")
-    p_r.add_argument("--root", required=True); p_r.add_argument("--task", required=True, choices=sorted(TASKS))
-    p_r.add_argument("--arm", required=True, choices=["arm_a_control", "arm_c_full_crsi"])
-    p_r.add_argument("--wall-time-sec", type=float, default=None); p_r.add_argument("--command-count", type=int, default=0)
-    p_r.add_argument("--repeat-error-count", type=int, default=0); p_r.add_argument("--human-interventions", type=int, default=0)
-    p_r.add_argument("--intervention-notes", default=""); p_r.add_argument("--missing-telemetry-notes", default=DEFAULT_MISSING_NOTE)
-    p_r.add_argument("--status", default="completed", choices=["completed", "aborted", "timed_out", "rate_limited", "error"])
-    p_r.add_argument("--exclusion-reason", default=None); p_r.add_argument("--log", default=str(DEFAULT_LOG_PATH))
-    p_r.add_argument("--notes-log", default=str(DEFAULT_NOTES_PATH))
+    for flag, kw in (
+        ("--root", {"required": True}), ("--task", {"required": True, "choices": sorted(TASKS)}),
+        ("--arm", {"required": True, "choices": ["arm_a_control", "arm_c_full_crsi"]}),
+        ("--wall-time-sec", {"type": float, "default": None}), ("--command-count", {"type": int, "default": 0}),
+        ("--repeat-error-count", {"type": int, "default": 0}), ("--human-interventions", {"type": int, "default": 0}),
+        ("--intervention-notes", {"default": ""}), ("--missing-telemetry-notes", {"default": DEFAULT_MISSING_NOTE}),
+        ("--status", {"default": "completed", "choices": ["completed", "aborted", "timed_out", "rate_limited", "error"]}),
+        ("--exclusion-reason", {"default": None}), ("--log", {"default": str(DEFAULT_LOG_PATH)}),
+        ("--notes-log", {"default": str(DEFAULT_NOTES_PATH)}),
+    ):
+        p_r.add_argument(flag, **kw)
     p_rep = sub.add_parser("render-report")
-    p_rep.add_argument("--log", default=str(DEFAULT_LOG_PATH)); p_rep.add_argument("--notes-log", default=str(DEFAULT_NOTES_PATH)); p_rep.add_argument("--out", default=None)
+    for flag, default in (("--log", str(DEFAULT_LOG_PATH)), ("--notes-log", str(DEFAULT_NOTES_PATH)), ("--out", None)):
+        p_rep.add_argument(flag, default=default)
 
     args = p.parse_args(argv)
-    if args.cmd == "init": print(json.dumps(init_trial(args.root, overwrite=args.overwrite), indent=2)); return 0
+    if args.cmd == "init":
+        print(json.dumps(init_trial(args.root, overwrite=args.overwrite), indent=2))
+        return 0
     if args.cmd == "verify-isolation":
-        rep = verify_isolation(args.root); print(json.dumps(rep, indent=2)); return 0 if rep["ok"] else 1
+        rep = verify_isolation(args.root)
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
     if args.cmd == "record":
-        out = record_session(args.root, task_id=args.task, arm=args.arm, wall_time_sec=args.wall_time_sec,
-                             command_count=args.command_count, repeat_error_count=args.repeat_error_count,
-                             human_interventions=args.human_interventions, intervention_notes=args.intervention_notes,
-                             missing_telemetry_notes=args.missing_telemetry_notes, status=args.status,
-                             exclusion_reason=args.exclusion_reason, log_path=args.log, notes_path=args.notes_log)
-        print(json.dumps(out, indent=2)); return 0
+        out = record_session(args.root, task_id=args.task, arm=args.arm, wall_time_sec=args.wall_time_sec, command_count=args.command_count, repeat_error_count=args.repeat_error_count, human_interventions=args.human_interventions, intervention_notes=args.intervention_notes, missing_telemetry_notes=args.missing_telemetry_notes, status=args.status, exclusion_reason=args.exclusion_reason, log_path=args.log, notes_path=args.notes_log)
+        print(json.dumps(out, indent=2))
+        return 0
     if args.cmd == "render-report":
         md = render_report(args.log, args.notes_log)
-        if args.out: atomic_write_text(args.out, md)
-        print(md, end=""); return 0
+        if args.out:
+            atomic_write_text(args.out, md)
+        print(md, end="")
+        return 0
     return 1
 
 

@@ -14,6 +14,7 @@ Trust boundary model:
 
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import datetime
 import hashlib
 import hmac
@@ -162,8 +163,8 @@ def _load_or_create_hmac_key(ctrl_root: Path) -> bytes:
         new_hex = secrets.token_hex(32)
         atomic_write_text(key_path, new_hex + "\n", encoding="ascii")
         if os.name != "nt":
-            try: os.chmod(key_path, 0o600)
-            except OSError: pass
+            with suppress(OSError):
+                os.chmod(key_path, 0o600)
         return bytes.fromhex(new_hex)
 
 

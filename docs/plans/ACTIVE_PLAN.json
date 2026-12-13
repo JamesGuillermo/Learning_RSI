@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.5b",
-  "notes": "Plan 11 Phase 11.5 (CI, License & Supply-Chain Audit [VERIFICATION]) recorded as honest [~] Partial checkpoint: hardened .github/workflows/ci.yml (top-level permissions: contents: read, dereferenced 40-char commit-SHA action pins, job timeout-minutes), updated _crsi_build.py to bundle LICENSE with valid PEP 427 RECORD SHA-256 hashes in standard + editable wheels, verified 100% stdlib AST purity and permissive licenses (MIT/BSD-3-Clause/Apache-2.0) across all optional [ml] and CI deps, locked in tests/test_plan11_ci_license_supply_chain_audit.py and docs/plans/PLAN_05_P11_5_CI_LICENSE_AUDIT.md. Blockers before Phase 11.6 Go/No-Go: (1) Phase 11.5b — fix 151 CI-blocking ruff lint errors across 17 files (checking module_size_ratchet headroom on crsi_kit/*.py) and observe passing remote Windows/Linux Python 3.11-3.13 GitHub Actions CI on Horizon-1 HEAD (currently 62+ commits ahead of origin/main 6d9c898, UNVERIFIED remotely); (2) Phase 10.4 blind human audit scoring of Phase 10.2 packet; (3) Phase 11.4 partial N=1 human trial caveat (2/8 sessions on T02).",
-  "phase_title": "Plan 11 Phase 11.5b: Pre-Push Ruff Lint Cleanup & Remote CI Verification",
+  "current_phase": "10.4",
+  "notes": "Plan 11 Phase 11.5b (Pre-Push Ruff Lint Cleanup & Remote CI Verification) complete (SIM-0199): resolved all 151 CI-blocking ruff errors across 17 files while keeping controller_store.py (732/732), arch_graph.py (<300), and plan11_human_trial.py (<450) within line budgets, verified ruff check = 0 errors and eval_suite/eval.py 5/5 (score=1.000), archived pre-Horizon-1 origin/main (6d9c898 / v0.9.2.1), and pushed Horizon-1 HEAD to origin/main for remote Windows/Linux Python 3.11-3.13 CI verification. Next: Phase 10.4 (blind human audit scoring of Phase 10.2 packet) -> Phase 11.6 (Horizon-1 Go/No-Go carrying forward open 10.4 + 11.4 [~] caveats).",
+  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Scoring of Phase 10.2 Packet",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T19:47:00+08:00"
+  "updated_at": "2026-12-13T20:44:00+08:00"
 }

@@ -1,7 +1,6 @@
 """Tests for Plan 11, Phase 11.4 — Counterbalanced 4-Task Paired Human Trial Harness."""
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 import sys

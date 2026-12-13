@@ -44,7 +44,6 @@ from crsi_kit.git_isolation import (
 from crsi_kit.loop_runner import (
     BACKUP_DIRNAME,
     STATE_FILENAME,
-    abort_snapshot,
     evaluate_and_select,
     get_snapshot_status,
     snapshot_baseline,

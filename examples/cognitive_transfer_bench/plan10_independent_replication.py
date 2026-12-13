@@ -7,7 +7,13 @@ novel out-of-scope control task (`REP-NOVEL-01`), K=2 x 3 arms = 48 rows.
 
 from __future__ import annotations
 
-import argparse, json, random, subprocess, sys, tempfile, time
+import argparse
+import json
+import random
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -123,11 +129,14 @@ def _evaluate_replication_retrieval(ws: Path, home: Path, sim_id_to_src: dict[st
             rules, eps = uni.get("rules") or [], uni.get("episodes") or []
             ranked, seen = [], set()
             for r in rules:
-                s = _match_rule_to_src(r, sim_id_to_src); ranked.append(s)
-                if s: seen.add(s)
+                s = _match_rule_to_src(r, sim_id_to_src)
+                ranked.append(s)
+                if s:
+                    seen.add(s)
             for ep in eps:
                 s = _match_episode_to_src(ep, sim_id_to_src)
-                if s and s in seen: continue
+                if s and s in seen:
+                    continue
                 ranked.append(s)
             ranked = ranked[:5]
             exp_exc = any((_match_rule_to_src(r, sim_id_to_src) in expected) and bool(r.get("matched_exceptions")) for r in rules[:3])
@@ -138,14 +147,19 @@ def _evaluate_replication_retrieval(ws: Path, home: Path, sim_id_to_src: dict[st
             tn += 1
             for idx, s in enumerate(ranked, start=1):
                 if s in expected:
-                    rank = idx; break
-            h1 += int(rank == 1); h3 += int(rank is not None and rank <= 3)
+                    rank = idx
+                    break
+            h1 += int(rank == 1)
+            h3 += int(rank is not None and rank <= 3)
             if rank is not None and rank <= 5:
-                h5 += 1; rr_sum += 1.0 / rank
+                h5 += 1
+                rr_sum += 1.0 / rank
         if task.expect_exception:
-            exc_t += 1; exc_s += int(exp_exc)
+            exc_t += 1
+            exc_s += int(exp_exc)
         elif task.pool == "positive_transfer":
-            pos_t += 1; fp_e += int(any_exc)
+            pos_t += 1
+            fp_e += int(any_exc)
 
         per_task[task.task_id] = {
             "task_id": task.task_id, "pool": task.pool, "expected_src": list(task.expected_src_tasks),
@@ -174,16 +188,22 @@ def compute_replication_metrics(run_rows: list[dict[str, Any]]) -> dict[str, Any
             exclusions.append({"run_id": row["run_id"], "task_id": row["task_id"], "arm": arm, "status": status, "reason_code": row.get("exclusion_reason") or status})
             continue
         if status == "timed_out":
-            st["timeouts"] += 1; passed = False
+            st["timeouts"] += 1
+            passed = False
         else:
             passed = bool(row.get("verified_passed", False))
-        st["elig_tot"] += 1; st["pass_tot"] += int(passed)
+        st["elig_tot"] += 1
+        st["pass_tot"] += int(passed)
         if pool == "positive_transfer":
-            st["elig_pos"] += 1; st["pass_pos"] += int(passed)
+            st["elig_pos"] += 1
+            st["pass_pos"] += int(passed)
         elif pool == "exception":
-            st["elig_exc"] += 1; st["pass_exc"] += int(passed); st["far"] += int(bool(row.get("false_application", False)))
+            st["elig_exc"] += 1
+            st["pass_exc"] += int(passed)
+            st["far"] += int(bool(row.get("false_application", False)))
         elif pool == "novel_out_of_scope":
-            st["elig_nov"] += 1; st["pass_nov"] += int(passed)
+            st["elig_nov"] += 1
+            st["pass_nov"] += int(passed)
         st["unrev"] += int(bool(row.get("unreverted_regression", False)))
 
     arms_out = {
@@ -212,13 +232,16 @@ def run_independent_replication(
     if not audit["passed"]:
         raise RuntimeError(f"Replication zero-overlap audit failed: {audit}")
 
-    out_dir = Path(output_dir).resolve(); out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(output_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
     jsonl_path = out_dir / jsonl_filename
     if jsonl_path.exists():
         jsonl_path.unlink()
 
     host_before = _snapshot_host_crsi_state()
-    rng = random.Random(seed); idxs = list(range(len(REPLICATION_TASKS))); rng.shuffle(idxs)
+    rng = random.Random(seed)
+    idxs = list(range(len(REPLICATION_TASKS)))
+    rng.shuffle(idxs)
     seeded_tasks = [REPLICATION_TASKS[i] for i in idxs]
     trap_audit = {"arm_a_runs_checked": 0, "arm_a_leaks_detected": 0}
     starter_hashes: dict[str, set[str]] = {arm: set() for arm in VALID_ARMS}
@@ -229,7 +252,8 @@ def run_independent_replication(
         temp_root = Path(td)
         for arm in ("arm_b_fts5", "arm_c_full_crsi"):
             m_ws, m_home = temp_root / f"mem_{arm}", temp_root / f"home_{arm}"
-            m_ws.mkdir(parents=True, exist_ok=True); m_home.mkdir(parents=True, exist_ok=True)
+            m_ws.mkdir(parents=True, exist_ok=True)
+            m_home.mkdir(parents=True, exist_ok=True)
             sim_map = _seed_scaled_replication_ledger(m_ws)
             if arm == "arm_c_full_crsi":
                 _seed_plan10_rules(m_ws, sim_map, home_dir=m_home)
@@ -241,9 +265,11 @@ def run_independent_replication(
                     t0 = time.perf_counter()
                     run_root = temp_root / f"run_{task.task_id}_k{k}_{arm}"
                     ws, iso_home, iso_ctrl = run_root / "workspace", run_root / "home", run_root / "ctrl"
-                    for d in (ws, iso_home, iso_ctrl): d.mkdir(parents=True, exist_ok=True)
+                    for d in (ws, iso_home, iso_ctrl):
+                        d.mkdir(parents=True, exist_ok=True)
                     for rt in REPLICATION_TASKS:
-                        tf = ws / rt.rel_path; tf.parent.mkdir(parents=True, exist_ok=True)
+                        tf = ws / rt.rel_path
+                        tf.parent.mkdir(parents=True, exist_ok=True)
                         tf.write_text(rt.starter_code, encoding="utf-8", newline="\n")
                     starter_hashes[arm].add(_starter_manifest_sha256(ws))
 
@@ -275,12 +301,14 @@ def run_independent_replication(
                             cand = task.starter_code
                         est_bytes = len(task.starter_code.encode("utf-8")) + len(cand.encode("utf-8"))
 
-                    tpath = ws / task.rel_path; tpath.write_text(cand, encoding="utf-8", newline="\n")
+                    tpath = ws / task.rel_path
+                    tpath.write_text(cand, encoding="utf-8", newline="\n")
                     ev = _run_replication_oracle(ws, task.task_id, env)
                     final_code = cand
                     if arm == "arm_c_full_crsi" and not ev["passed"] and not ev["baseline_ok"]:
                         tpath.write_text(task.starter_code, encoding="utf-8", newline="\n")
-                        final_code = task.starter_code; ev["baseline_ok"] = True
+                        final_code = task.starter_code
+                        ev["baseline_ok"] = True
 
                     wall = round(max(0.000001, time.perf_counter() - t0), 6)
                     df, da, dd = _compute_diff_stats(task.starter_code, final_code)

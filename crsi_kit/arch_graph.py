@@ -1,14 +1,13 @@
-"""Zero-token deterministic AST architecture & dependency graph for crsi-kit.
-
-100% Python 3.11+ stdlib (< 300 lines, zero internal crsi_kit deps):
-- Scans local Python modules while pruning frozen/vendor directories
-- Extracts docstrings, line counts, internal imports, fan-in/out, and circular pairs
-- Reads live Plan 05 progress table and emits JSON, directed-arrow SVG, and offline HTML
-"""
+"""Zero-token deterministic AST architecture & dependency graph for crsi-kit (100% Python 3.11+ stdlib, < 300 lines)."""
 
 from __future__ import annotations
 
-import ast, html as html_lib, json, os, re, time
+import ast
+import html as html_lib
+import json
+import os
+import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -18,10 +17,8 @@ EXCLUDED_DIR_NAMES = frozenset({
 })
 EXCLUDED_REL_PREFIXES = ("experiments/latent_bridge",)
 SUBSYSTEMS: tuple[tuple[str, str, str], ...] = (
-    ("cli_ui", "CLI / UI", "#2563eb"),
-    ("execution_isolation", "Execution / Isolation", "#d97706"),
-    ("memory_sim", "Memory / SIM", "#7c3aed"),
-    ("analytics_sync", "Analytics / Sync", "#059669"),
+    ("cli_ui", "CLI / UI", "#2563eb"), ("execution_isolation", "Execution / Isolation", "#d97706"),
+    ("memory_sim", "Memory / SIM", "#7c3aed"), ("analytics_sync", "Analytics / Sync", "#059669"),
 )
 _SUBSYSTEM_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("cli_ui", ("cli", "ui_", "status", "init_", "plan_", "arch_graph")),

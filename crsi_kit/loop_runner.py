@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
 from datetime import datetime
-import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import re
@@ -25,37 +22,37 @@ from crsi_kit.eval_cache import (
     put_cached_eval,
 )
 from crsi_kit.evaluator_contract import (
-    LEGACY_EVAL_DEPRECATION_WARNING,
+    LEGACY_EVAL_DEPRECATION_WARNING as LEGACY_EVAL_DEPRECATION_WARNING,
     EvalResult,
-    _extract_failure_signatures,
-    _normalize_blocking_failures,
+    _extract_failure_signatures as _extract_failure_signatures,
+    _normalize_blocking_failures as _normalize_blocking_failures,
     is_eval_timeout,
     parse_eval_output,
 )
 from crsi_kit.events import EVENTS_FILENAME, compute_snapshot_diffs, emit_event
 from crsi_kit.gate_persistence import (
-    VALID_GATES,
+    VALID_GATES as VALID_GATES,
     DecisionContext,
-    GateVerdict,
+    GateVerdict as GateVerdict,
     _fast_eval_regressed,
     _resolve_gate,
     assess_integrity_tamper,
-    build_fast_short_circuit_notes,
-    build_full_decision_notes,
+    build_fast_short_circuit_notes as build_fast_short_circuit_notes,
+    build_full_decision_notes as build_full_decision_notes,
     evaluate_gate_verdict,
     persist_fast_short_circuit_rejection,
     persist_full_eval_decision,
     persist_tamper_rejection,
 )
 from crsi_kit.loop_cli import (
-    EXECUTION_MODE_HOST_ARGV,
+    EXECUTION_MODE_HOST_ARGV as EXECUTION_MODE_HOST_ARGV,
     EXECUTION_MODE_SANDBOX,
     EXECUTION_MODE_TRUSTED,
-    HOST_ARGV_WARNING_BANNER,
-    TRUSTED_EXEC_WARNING_BANNER,
-    VALID_EXECUTION_MODES,
+    HOST_ARGV_WARNING_BANNER as HOST_ARGV_WARNING_BANNER,
+    TRUSTED_EXEC_WARNING_BANNER as TRUSTED_EXEC_WARNING_BANNER,
+    VALID_EXECUTION_MODES as VALID_EXECUTION_MODES,
     ExecutionPolicyError,
-    _load_repo_execution_mode,
+    _load_repo_execution_mode as _load_repo_execution_mode,
     _require_runnable_policy,
     resolve_execution_policy,
 )
@@ -66,7 +63,7 @@ from crsi_kit.recovery_manager import (
     _build_recovery_summary,
     _cleanup_snapshot,
     _cleanup_unexpected_created_files,
-    _ensure_storage_dir_safe,
+    _ensure_storage_dir_safe as _ensure_storage_dir_safe,
     _ensure_within_root,
     _find_mutated_targets,
     _load_snapshot_state,
@@ -76,9 +73,9 @@ from crsi_kit.recovery_manager import (
     _restore_targets,
     _restore_targets_from_stage,
     _sha256_file,
-    _stage_target_backups,
+    _stage_target_backups as _stage_target_backups,
     _validate_backup_map,
-    abort_snapshot,
+    abort_snapshot as abort_snapshot,
 )
 from crsi_kit.sandbox_adapter import (
     MAX_EVAL_OUTPUT_BYTES,
@@ -97,7 +94,6 @@ from crsi_kit.sim_store import (
     check_duplicate_rejection,
     init_ledger,
     record_global_lesson,
-    sanitize_text,
 )
 
 DEFAULT_TIMEOUT_SECONDS = 300
@@ -193,21 +189,27 @@ def _find_unquoted_shell_metacharacters(eval_cmd: str) -> list[str]:
     while i < n:
         ch, two = eval_cmd[i], eval_cmd[i : i + 2]
         if ch == "\\" and i + 1 < n and ((os.name != "nt" and not in_s) or (os.name == "nt" and in_d and eval_cmd[i + 1] in ('"', "\\"))):
-            i += 2; continue
+            i += 2
+            continue
         if ch == "'" and not in_d:
             in_s = not in_s
         elif ch == '"' and not in_s:
             in_d = not in_d
         elif in_d:
-            if ch == "`" and "`" not in found: found.append("`")
-            elif two == "$(" and "$(" not in found: found.append("$("); i += 1
+            if ch == "`" and "`" not in found:
+                found.append("`")
+            elif two == "$(" and "$(" not in found:
+                found.append("$(")
+                i += 1
         elif not in_s:
             if two in ("&&", "||", ">>", "<<", "$("):
-                if two not in found: found.append(two)
+                if two not in found:
+                    found.append(two)
                 i += 1
             elif ch in (";", "|", "&", ">", "<", "`", "\n", "\r"):
                 tok = "\\n" if ch in ("\n", "\r") else ch
-                if tok not in found: found.append(tok)
+                if tok not in found:
+                    found.append(tok)
         i += 1
     return found
 
@@ -228,17 +230,29 @@ def _parse_eval_argv(eval_cmd: str) -> list[str]:
             ch = text[i]
             if in_d:
                 if ch == "\\" and i + 1 < n and text[i + 1] == '"':
-                    buf.append('"'); i += 2; continue
-                if ch == '"': in_d = False
-                else: buf.append(ch)
+                    buf.append('"')
+                    i += 2
+                    continue
+                if ch == '"':
+                    in_d = False
+                else:
+                    buf.append(ch)
             elif in_s:
-                if ch == "'": in_s = False
-                else: buf.append(ch)
+                if ch == "'":
+                    in_s = False
+                else:
+                    buf.append(ch)
             elif ch.isspace():
-                if has_tok: argv.append("".join(buf)); buf, has_tok = [], False
-            elif ch == '"': in_d, has_tok = True, True
-            elif ch == "'": in_s, has_tok = True, True
-            else: buf.append(ch); has_tok = True
+                if has_tok:
+                    argv.append("".join(buf))
+                    buf, has_tok = [], False
+            elif ch == '"':
+                in_d, has_tok = True, True
+            elif ch == "'":
+                in_s, has_tok = True, True
+            else:
+                buf.append(ch)
+                has_tok = True
             i += 1
         if in_s or in_d:
             raise ExecutionPolicyError(f"Malformed evaluator command (unclosed quote): {eval_cmd!r}")

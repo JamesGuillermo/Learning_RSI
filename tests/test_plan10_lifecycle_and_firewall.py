@@ -31,7 +31,6 @@ from crsi_kit.rule_store import (
     contest_rule,
     global_rules_path,
     load_global_rules,
-    load_rules,
     match_rule_exceptions,
     promote_rule_to_global,
     propose_rule,

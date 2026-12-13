@@ -14,7 +14,6 @@ import unittest
 
 from crsi_kit.memory_index import search_unified_memories
 from crsi_kit.session_lock import (
-    ProjectLockError,
     inspect_project_session_lock,
     project_session_lock,
     session_lock_path,

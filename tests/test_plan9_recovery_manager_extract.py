@@ -8,7 +8,6 @@ compatibility, and lock-guarded abort_snapshot recovery.
 from __future__ import annotations
 
 import ast
-import json
 from pathlib import Path
 import sys
 import tempfile

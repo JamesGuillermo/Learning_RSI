@@ -20,7 +20,6 @@ import argparse
 import difflib
 import hashlib
 import json
-import os
 from pathlib import Path
 import random
 import subprocess
@@ -56,7 +55,6 @@ from plan10_ood_specs import (  # noqa: E402
     PLAN10_PROTOCOL_VERSION,
     PLAN10_SOURCE_RULE_SPECS,
     PLAN10_SUITE_ID,
-    Plan10OODTask,
     audit_plan10_zero_overlap_and_anti_goodhart,
 )
 from prepare_bench import DISTRACTOR_EPISODES  # noqa: E402

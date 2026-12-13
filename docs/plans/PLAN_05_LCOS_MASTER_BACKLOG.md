@@ -65,8 +65,8 @@ Human decision needed:
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[x]` Done (`9.1`–`9.5`) |
-| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[~]` Partial (`10.1`–`10.3`, `10.5` Done; `10.4` scoring pending -> `11.6`) |
-| P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[~]` Active (`11.1`–`11.3` Complete, `11.4`–`11.5` Partial; next `11.5b`) |
+| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[~]` Active (`10.1`–`10.3`, `10.5` Complete; `10.4` blind human scoring pending -> `11.6`) |
+| P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[~]` Active (`11.1`–`11.3`, `11.5`–`11.5b` Complete; `11.4` Partial; next `10.4` -> `11.6`) |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
 
 ---

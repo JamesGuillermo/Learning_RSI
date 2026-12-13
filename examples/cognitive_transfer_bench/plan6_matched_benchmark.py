@@ -930,7 +930,7 @@ def render_plan6_benchmark_report(
                 "",
                 "### Manual Check Steps for `T08`",
                 f"1. Open `{jsonl_filename}` at lines `{', '.join(str(n) for n, _ in t08_k1_rows)}` and confirm `actual_total_tokens`, `actual_cost_usd`, and `token_estimate_error` are all `null` (never `0`).",
-                f"2. Confirm `arm_a_control` has `memory_reads_disabled: true`, `memory_reads_count: 0`, `verified_passed: false`, and `repeat_error_count: 1` (repeated documented cursor-boundary trap).",
+                "2. Confirm `arm_a_control` has `memory_reads_disabled: true`, `memory_reads_count: 0`, `verified_passed: false`, and `repeat_error_count: 1` (repeated documented cursor-boundary trap).",
                 f"3. Confirm per-task `T08` rollup (`K={attempts_per_arm}`): "
                 f"Arm A solve=`{t08_group['arms']['arm_a_control']['verified_solve']['display']}`, "
                 f"Arm B solve=`{t08_group['arms']['arm_b_fts5']['verified_solve']['display']}`, "

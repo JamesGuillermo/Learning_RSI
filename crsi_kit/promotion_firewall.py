@@ -14,7 +14,6 @@ Enforces the ratified CoALA 4x3 Data Authority Table & Decision 2 contract from
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
