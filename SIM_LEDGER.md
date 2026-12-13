@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T09:27:38+08:00`
-- **Totals:** 142 entries (115 Accepted, 24 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T09:35:49+08:00`
+- **Totals:** 143 entries (116 Accepted, 24 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -150,6 +150,7 @@
 | SIM-0140 | `PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `crsi_kit/controller_store.py` | Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -1 line, 731/732) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0141 | `PLAN4_PHASE41_COALA_AUTHORITY_TABLE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/COGNITIVE_MEMORY_ARCHITECTURE.md` | Add ratified CoALA 4x3 Data Authority Table, privacy firewall, promotion contract, and pre-implementation conflict-check gate for Plan 4 Phase 4.1 (DOCS ONLY) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0142 | `PLAN4_PHASE4_2_CONVO_QUARANTINE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_cli.py, crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, tests/test_plan4_convo_quarantine.py` | Implement fail-loud read-only load_conversations reporting exact 1-based corrupt line numbers without disk mutation, plus explicit non-destructive SHA-256-deduplicated repair into conversations.quarantine.jsonl via convo_quarantine.py and crsi-sim convo repair | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0143 | `PLAN4_PHASE43_PRIVACY_REDACTION_EXPORTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_export.py, crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, tests/test_plan4_privacy_redaction_exports.py` | Expand sanitize_text token/secret redaction, re-sanitize convo Markdown/CSV exports and workspace_sync bundles/community exports, embed best-effort redaction-limit notice, and add adversarial privacy export fixtures | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -1,6 +1,7 @@
 # Conversation Log — Learning_RSI
 
 > Human backtracking & learning record (sanitized; never auto-dumped into AI `crsi-status` context).
+> **Redaction notice:** Best-effort regex redaction only (sanitize_text / sanitize_convo_text): cannot guarantee detection of natural-language secrets, proprietary context, or private names; human-review before committing to Git or sharing.
 
 ---
 
@@ -434,3 +435,20 @@
   - **Where:** crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, crsi_kit/convo_cli.py, tests/test_plan4_convo_quarantine.py
   - **Who:** Local developers and agents relying on auditable Layer C conversation logs.
 - **Trace:** tags: `plan4, phase4_2, quarantine, convo_store, fail_loud` · SIM: `SIM-0142` · files: `crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, crsi_kit/convo_cli.py, tests/test_plan4_convo_quarantine.py`
+
+---
+
+## Conversation 29 (`CONV-0029` · `Learning_RSI` · effort: `medium` · Gemini 4 Neon · 2026-12-13 09:36:08)
+- **My prompt:**
+  > Execute Plan 4 Phase 4.3 (Adversarial Privacy & Redaction Export Fixtures)
+- **What? (Distilled question):** How do we enforce adversarial secret/PII redaction and local-only conversation privacy across all export and sync paths?
+- **Summarized response:**
+  - **Insight:** Expanded sanitize_text() token/secret patterns, added defense-in-depth re-sanitization and best-effort redaction-limit notices in convo_export and workspace_sync, and verified local-only Layer C isolation with adversarial fixtures.
+  - **Important things to know:** SIM-0143 accepted with 5/5 full self-eval checks; Stayed within 3 production files and all module_size_ratchet caps; 4/4 adversarial fixtures pass without triggering test_hygiene
+  - **Pareto 80/20:** Re-sanitizing at export boundaries plus auto-redacting project IDs in community exports closes legacy-row and sync-path leak vectors with minimal code.
+- **5W1H Breakdown:**
+  - **Why:** Export/sync boundaries are the primary leak surface for secrets, spaced home paths, and private conversation turns.
+  - **How:** Expanded _SANITIZE_PATTERNS in sim_store.py, re-sanitized all fields in convo_export.py, sanitized workspace_sync.py bundles/community exports, and tested via isolated adversarial fixtures.
+  - **Where:** crsi_kit/sim_store.py, crsi_kit/convo_export.py, crsi_kit/workspace_sync.py, tests/test_plan4_privacy_redaction_exports.py
+  - **Who:** crsi-kit users sharing sanitized exports or syncing ledgers across devices
+- **Trace:** tags: `plan4, privacy, redaction, exports` · SIM: `SIM-0143`

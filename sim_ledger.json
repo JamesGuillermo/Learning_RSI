@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T09:27:38+08:00",
+  "updated_at": "2026-12-13T09:35:49+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -4896,6 +4896,45 @@
       "files_changed": 4,
       "lines_added": 628,
       "lines_removed": 31,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0143",
+      "timestamp": "2026-12-13T09:35:49+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN4_PHASE43_PRIVACY_REDACTION_EXPORTS",
+      "stack_tags": [
+        "python",
+        "privacy",
+        "redaction",
+        "plan4"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/convo_export.py, crsi_kit/sim_store.py, crsi_kit/workspace_sync.py, tests/test_plan4_privacy_redaction_exports.py",
+      "change_category": "mixed",
+      "rationale": "Expand sanitize_text token/secret redaction, re-sanitize convo Markdown/CSV exports and workspace_sync bundles/community exports, embed best-effort redaction-limit notice, and add adversarial privacy export fixtures",
+      "predicted_outcome": "5/5 full self-eval checks pass including module_size_ratchet, privacy_hygiene, and all adversarial privacy/redaction export tests",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 44916,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 438,
+      "lines_removed": 86,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -12,50 +12,37 @@ import subprocess
 from typing import Any, Callable
 
 from crsi_kit.profiles import get_active_profile
-from crsi_kit.sim_store import load_ledger, sanitize_text
+from crsi_kit.sim_store import REDACTION_LIMIT_NOTICE, load_ledger, sanitize_text
 
 CLOUD_CONFIG_FILENAME = "crsi_cloud_config.json"
 
 # Columns A..O preserve exact indices expected by Apps Script Code.gs; Stack_Tags is appended as col P.
 SHEET_HEADERS = [
-    "ID",
-    "Timestamp",
-    "Project",
-    "Problem_ID",
-    "Model",
-    "Context",
-    "Target",
-    "Rationale",
-    "Predicted_Outcome",
-    "Observed_Outcome",
-    "Baseline_Score",
-    "Candidate_Score",
-    "Score_Delta",
-    "Verdict",
-    "Notes",
-    "Stack_Tags",
+    "ID", "Timestamp", "Project", "Problem_ID", "Model", "Context", "Target",
+    "Rationale", "Predicted_Outcome", "Observed_Outcome", "Baseline_Score",
+    "Candidate_Score", "Score_Delta", "Verdict", "Notes", "Stack_Tags",
 ]
 
 
 def _entry_to_row_dict(entry: dict[str, Any]) -> dict[str, Any]:
     tags = entry.get("stack_tags") or []
-    tag_str = ", ".join(str(t) for t in tags) if isinstance(tags, list) else str(tags)
+    tag_str = ", ".join(sanitize_text(str(t)) for t in tags) if isinstance(tags, list) else sanitize_text(str(tags))
     return {
         "ID": entry.get("id", ""),
         "Timestamp": entry.get("timestamp", ""),
-        "Project": entry.get("project", ""),
-        "Problem_ID": entry.get("problem_id", ""),
-        "Model": entry.get("model", ""),
-        "Context": entry.get("context", ""),
-        "Target": entry.get("target", ""),
-        "Rationale": entry.get("rationale", ""),
-        "Predicted_Outcome": entry.get("predicted_outcome", ""),
-        "Observed_Outcome": entry.get("observed_outcome", ""),
+        "Project": sanitize_text(str(entry.get("project", ""))),
+        "Problem_ID": sanitize_text(str(entry.get("problem_id", ""))),
+        "Model": sanitize_text(str(entry.get("model", ""))),
+        "Context": sanitize_text(str(entry.get("context", ""))),
+        "Target": sanitize_text(str(entry.get("target", ""))),
+        "Rationale": sanitize_text(str(entry.get("rationale", ""))),
+        "Predicted_Outcome": sanitize_text(str(entry.get("predicted_outcome", ""))),
+        "Observed_Outcome": sanitize_text(str(entry.get("observed_outcome", ""))),
         "Baseline_Score": "" if entry.get("baseline_score") is None else entry.get("baseline_score"),
         "Candidate_Score": "" if entry.get("candidate_score") is None else entry.get("candidate_score"),
         "Score_Delta": "" if entry.get("score_delta") is None else entry.get("score_delta"),
         "Verdict": entry.get("verdict", ""),
-        "Notes": entry.get("notes", ""),
+        "Notes": sanitize_text(str(entry.get("notes", ""))),
         "Stack_Tags": tag_str,
     }
 
@@ -150,6 +137,7 @@ def export_sync_bundle(
         "csv_path": str(csv_path),
         "batch_path": str(batch_path),
         "playbook_path": str(playbook_path),
+        "redaction_notice": REDACTION_LIMIT_NOTICE,
     }
 
 
@@ -178,6 +166,11 @@ def export_community_lessons(
     data = load_ledger(lpath)
     target_dir = Path(out_dir).resolve() if out_dir else (lpath.parent / ".crsi_sync")
 
+    effective_terms = list(redact_terms or [])
+    proj_name = str(data.get("project") or "").strip()
+    if len(proj_name) >= 3 and proj_name not in effective_terms:
+        effective_terms.append(proj_name)
+
     lessons: list[dict[str, Any]] = []
     for entry in data.get("entries", []):
         verdict = entry.get("verdict")
@@ -186,13 +179,13 @@ def export_community_lessons(
         target_name = Path(str(entry.get("target", ""))).name or "harness"
         lessons.append(
             {
-                "problem_id": _apply_custom_redactions(str(entry.get("problem_id", "")), redact_terms),
-                "stack_tags": entry.get("stack_tags") or [],
+                "problem_id": _apply_custom_redactions(str(entry.get("problem_id", "")), effective_terms),
+                "stack_tags": [_apply_custom_redactions(str(t), effective_terms) for t in (entry.get("stack_tags") or []) if str(t).strip()],
                 "verdict": verdict,
                 "score_delta": entry.get("score_delta"),
-                "target_type": _apply_custom_redactions(target_name, redact_terms),
-                "rationale": _apply_custom_redactions(str(entry.get("rationale", "")), redact_terms),
-                "observed_outcome": _apply_custom_redactions(str(entry.get("observed_outcome", "")), redact_terms),
+                "target_type": _apply_custom_redactions(target_name, effective_terms),
+                "rationale": _apply_custom_redactions(str(entry.get("rationale", "")), effective_terms),
+                "observed_outcome": _apply_custom_redactions(str(entry.get("observed_outcome", "")), effective_terms),
             }
         )
 
@@ -202,7 +195,7 @@ def export_community_lessons(
         "# Community Stack Lessons (Sanitized — Review Before Public Sharing)",
         "",
         "Sanitized patterns and pitfalls exported with `crsi-sync export-community`.",
-        "Always review output (and use `--redact` for internal client/repo names) before sharing publicly.",
+        f"> **Redaction notice:** {REDACTION_LIMIT_NOTICE}",
         "",
         "## Proven Patterns (Accepted)",
         "",
@@ -235,12 +228,13 @@ def export_community_lessons(
             "md_path": str(md_path),
             "preview_markdown": md_text,
             "lessons": lessons,
+            "redaction_notice": REDACTION_LIMIT_NOTICE,
         }
 
     target_dir.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps({"lessons": lessons}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     md_path.write_text(md_text, encoding="utf-8")
-    return {"dry_run": False, "lesson_count": len(lessons), "json_path": str(json_path), "md_path": str(md_path)}
+    return {"dry_run": False, "lesson_count": len(lessons), "json_path": str(json_path), "md_path": str(md_path), "redaction_notice": REDACTION_LIMIT_NOTICE}
 
 
 def build_playbook_markdown(data: dict[str, Any]) -> str:
@@ -252,8 +246,9 @@ def build_playbook_markdown(data: dict[str, Any]) -> str:
     lines = [
         "# Antigravity CRSI + SIM Playbook",
         "",
-        f"Project: {data.get('project', 'Workspace')}",
+        f"Project: {sanitize_text(str(data.get('project', 'Workspace')))}",
         f"Last Updated: {data.get('updated_at', '')}",
+        f"> **Redaction notice:** {REDACTION_LIMIT_NOTICE}",
         "",
         "## Proven Practices (Accepted)",
         "",
@@ -263,8 +258,8 @@ def build_playbook_markdown(data: dict[str, Any]) -> str:
             delta = e.get("score_delta")
             delta_str = f"{delta:+.3f}" if isinstance(delta, (int, float)) else "n/a"
             lines.append(
-                f"- [{e.get('problem_id')}] ({e.get('model')}): {e.get('rationale')} "
-                f"(Delta: {delta_str} on {e.get('target')})"
+                f"- [{sanitize_text(str(e.get('problem_id')))}] ({sanitize_text(str(e.get('model')))}): "
+                f"{sanitize_text(str(e.get('rationale')))} (Delta: {delta_str} on {sanitize_text(str(e.get('target')))})"
             )
     else:
         lines.append("- No accepted optimizations logged yet.")
@@ -273,8 +268,8 @@ def build_playbook_markdown(data: dict[str, Any]) -> str:
     if rejected:
         for e in rejected:
             lines.append(
-                f"- [{e.get('problem_id')}] ({e.get('model')}): {e.get('rationale')} "
-                f"— Observed: {e.get('observed_outcome')}"
+                f"- [{sanitize_text(str(e.get('problem_id')))}] ({sanitize_text(str(e.get('model')))}): "
+                f"{sanitize_text(str(e.get('rationale')))} — Observed: {sanitize_text(str(e.get('observed_outcome')))}"
             )
     else:
         lines.append("- No rejected experiments logged yet.")
@@ -497,7 +492,7 @@ def export_global_lessons(
             cleaned_lines.append(json.dumps(rec, ensure_ascii=False))
 
     atomic_write_text(dest, ("\n".join(cleaned_lines) + "\n") if cleaned_lines else "")
-    return {"exported": len(cleaned_lines), "out_path": str(dest)}
+    return {"exported": len(cleaned_lines), "out_path": str(dest), "redaction_notice": REDACTION_LIMIT_NOTICE}
 
 
 def import_global_lessons(

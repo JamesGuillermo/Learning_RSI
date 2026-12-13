@@ -132,8 +132,10 @@ _SANITIZE_PATTERNS = [
         "[USER_HOME]",
     ),
     (re.compile(r"(?:https?://)?\b(?:docs|drive|sheets|slides)\.google\.com/\S+", re.IGNORECASE), "[DRIVE_URL]"),
-    (re.compile(r"(?<![A-Za-z0-9])(?:AIza|ghp_|sk-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
+    (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|(?i:\bBearer\s+[A-Za-z0-9._\-]{16,})|\bAKIA[0-9A-Z]{16}\b|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b|(?<![A-Za-z0-9])(?:AIza|gh[pousr]_|github_pat_|sk-|sk_live_|rk_live_|xox[baprs]-)[0-9A-Za-z\-_]{16,}\b"), "[REDACTED_SECRET]"),
 ]
+
+REDACTION_LIMIT_NOTICE = "Best-effort regex redaction only (sanitize_text / sanitize_convo_text): cannot guarantee detection of natural-language secrets, proprietary context, or private names; human-review before committing to Git or sharing."
 
 
 def sanitize_text(text: str) -> str:
