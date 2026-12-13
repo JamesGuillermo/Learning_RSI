@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T16:23:18+08:00",
+  "updated_at": "2026-12-13T17:31:37+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6367,6 +6367,79 @@
       "files_changed": 4,
       "lines_added": 885,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0184",
+      "timestamp": "2026-12-13T16:39:09+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_2A_PROOF_UI_API",
+      "stack_tags": [],
+      "model": "gemini-neon-medium",
+      "context": "Plan 11 Phase 11.2a implementation (3 production files + tests/test_plan11_proof_ui_api.py)",
+      "target": "crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, tests/test_plan11_proof_ui_api.py",
+      "change_category": "mixed",
+      "rationale": "Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) and wire ui_server.py/ui_dashboard.py for validated Proof Scorecard APIs (strict log allowlist), zero-mutation fail-closed Human Approval Queue (global_candidate->global_verified), and one-click Data Ownership inspect/export/supersede/delete with redaction_caveat and SQLite index sync",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero regressions and all Phase 11.2a API/CSRF/firewall/ownership tests passing",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 69459,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 4,
+      "lines_added": 902,
+      "lines_removed": 6,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/78 module(s) failed (67.8s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.682s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0185",
+      "timestamp": "2026-12-13T17:31:37+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_2A_PROOF_UI_API",
+      "stack_tags": [],
+      "model": "gemini-neon-medium",
+      "context": "Plan 11 Phase 11.2a (3 production files + 1 test file + plan status docs)",
+      "target": "crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_plan11_proof_ui_api.py",
+      "change_category": "mixed",
+      "rationale": "Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) + ui_server.py/ui_dashboard.py wiring + tests/test_plan11_proof_ui_api.py, and fix Plan 11 active status wording in PLAN_05_LCOS_MASTER_BACKLOG.md so arch_graph classifies Plan 11 as active",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) across all 78 test modules including test_arch_graph_ui and test_plan11_proof_ui_api",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 69242,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 885,
+      "lines_removed": 12,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

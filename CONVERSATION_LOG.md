@@ -877,3 +877,18 @@
   - **Important things to know:** SIM-0183 Accepted (5/5 full self-eval score=1.000); 3 production files (scorecard_export.py 447L, sim_cli_parser.py, sim_cli.py) + tests/test_plan11_scorecard_export.py (7/7 tests passing); real Plan 10.5 JSONL verified (Arm A 0/16, Arm B 6/16, Arm C 12/16, strict null cost/tokens).
   - **Pareto 80/20:** Shipping the canonical build_auditable_scorecard() contract first gives Phase 11.2 Proof UI a single validated data source with zero chart-layer metric drift.
 - **Trace:** tags: `plan11, phase11-1, scorecard, determinism`
+
+---
+
+## Conversation 62 (`CONV-0062` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 17:32:01)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.2a Proof UI, Human Approval Queue, and Data Ownership backend APIs
+- **What? (Distilled question):** Split Plan 11.2 into 11.2a (3 backend files) and 11.2b (2 frontend files) and implement 11.2a with zero-mutation fail-closed approve, tight observer log allowlist, redaction_caveat, atomic turn delete, and SQLite sync
+- **Summarized response:**
+  - **Insight:** Checking verify_promotion_gates before approve_rule guarantees zero-mutation fail-closed rejection on bad rules; fixing Plan 11 active row wording in PLAN_05_LCOS_MASTER_BACKLOG.md resolved a pre-existing arch_graph active-state classification mismatch
+  - **Important things to know:** SIM-0185 accepted with 5/5 full self-eval score=1.000; ui_proof.py=446 lines, ui_server.py=800/804, ui_dashboard.py=497/500; 30/30 focused API/security/hygiene/arch tests pass; ACTIVE_PLAN.json advanced to 11.2b
+  - **Pareto 80/20:** Isolating new UI APIs in a single <450-line module kept ui_server.py and ui_dashboard.py under ratchet caps and respected the <=3 production file rule
+- **5W1H Breakdown:**
+  - **Why:** Deliver auditable Proof UI APIs with strict null telemetry, human-gated global promotion, and user data ownership controls
+  - **How:** Implemented crsi_kit/ui_proof.py with minimal wiring in ui_server.py and ui_dashboard.py inside an isolated crsi-run worktree
+- **Trace:** tags: `plan11,phase11.2a,proof_ui,approval_queue,data_ownership`

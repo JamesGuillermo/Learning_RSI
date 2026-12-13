@@ -38,6 +38,7 @@ from crsi_kit.metrics import (
 from crsi_kit.rule_store import load_global_rules, load_rules, rules_path_for
 from crsi_kit.sim_store import load_ledger
 from crsi_kit.status import build_status
+from crsi_kit.ui_proof import PROOF_UI_JS_PLACEHOLDER, handle_proof_get, handle_proof_post
 
 EXEC_DASHBOARD_JS_PLACEHOLDER = "/* __CRSI_EXEC_DASHBOARD_JS__ */"
 CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
@@ -72,6 +73,7 @@ def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
         (EXEC_DASHBOARD_JS_PLACEHOLDER, "executive_dashboard.js"),
         (CONVO_JOURNAL_JS_PLACEHOLDER, "convo_journal.js"),
         (ARCH_MAP_JS_PLACEHOLDER, "arch_map.js"),
+        (PROOF_UI_JS_PLACEHOLDER, "proof_ui.js"),
     ):
         asset_path = assets_dir / fname
         out = out.replace(placeholder, asset_path.read_text(encoding="utf-8") if asset_path.exists() else "")
@@ -482,14 +484,14 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
             extra_headers=[("Content-Disposition", 'attachment; filename="crsi_architecture.html"')], is_html=True,
         )
         return True
-    return False
+    return handle_proof_get(handler, path, parsed)
 
 
-def handle_dashboard_post(handler: Any, path: str) -> bool:
+def handle_dashboard_post(handler: Any, path: str, body_bytes: bytes = b"") -> bool:
     """Handle CSRF-protected Executive Dashboard POST actions; return True if handled."""
     if path == "/api/actions/health-card":
         card = run_fast_health_card(handler.server.project_dir)
         handler.server.cached_health_card = card
         handler._send_json(HTTPStatus.OK, card)
         return True
-    return False
+    return handle_proof_post(handler, path, body_bytes)

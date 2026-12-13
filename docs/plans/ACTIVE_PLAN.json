@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.2",
-  "notes": "Plan 11 Phase 11.1 (Auditable Scorecard Export First [IMPLEMENTATION]) completed in SIM-0183 (5/5 full self-eval score=1.000): added crsi_kit/scorecard_export.py (447 lines, build_auditable_scorecard + JSON/CSV/Markdown + write_scorecard_bundle), wired crsi-sim scorecard CLI, and locked raw numerator/denominator counts, strict null/not_assessable telemetry, fail-closed anti-laundering --evidence-tier, anti-survivorship timeouts/exclusions, LF byte-identical determinism, and sanitized relative source links in tests/test_plan11_scorecard_export.py. Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling in fbf0a3e). Next: Plan 11 Phase 11.2 (Proof UI + Human Approval Queue + Data Ownership [IMPLEMENTATION]).",
-  "phase_title": "Plan 11 Phase 11.2: Proof UI + Human Approval Queue + Data Ownership",
+  "current_phase": "11.2b",
+  "notes": "Plan 11 Phase 11.2a (Proof UI + Human Approval Queue + Data Ownership Backend APIs [IMPLEMENTATION]) completed: added crsi_kit/ui_proof.py (446 lines, validated scorecard endpoints with strict .jsonl allowlist under project_dir/$CRSI_HOME/.crsi/ forbidding conversations.jsonl & non-observer files, zero-mutation fail-closed global_candidate->global_verified approval queue, and one-click data ownership inspect/export/supersede/delete with redaction_caveat, atomic file_lock turn deletion, and derived SQLite index sync), wired ui_server.py/ui_dashboard.py, and locked tests/test_plan11_proof_ui_api.py. Phase 11.2 stays unchecked until 11.2b completes. Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling in fbf0a3e). Next: Plan 11 Phase 11.2b (Offline Proof UI Frontend Tab [IMPLEMENTATION]).",
+  "phase_title": "Plan 11 Phase 11.2b: Offline Proof UI Frontend Tab (Scorecard + Approval Queue + Data Ownership)",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T16:23:34+08:00"
+  "updated_at": "2026-12-13T17:30:00+08:00"
 }

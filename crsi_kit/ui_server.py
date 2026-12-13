@@ -690,7 +690,7 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if handle_dashboard_post(self, path):
+        if handle_dashboard_post(self, path, body_bytes):
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown action: {path}"})
