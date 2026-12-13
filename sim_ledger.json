@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T18:55:58+08:00",
+  "updated_at": "2026-12-13T19:20:36+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6654,6 +6654,40 @@
       "files_changed": 3,
       "lines_added": 26,
       "lines_removed": 10,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0192",
+      "timestamp": "2026-12-13T19:20:36+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_SIDEQUEST_11_4B_1_LIVE_MONITOR_BACKEND",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/live_learning_monitor.py, crsi_kit/ui_dashboard.py, tests/test_plan11_live_learning_monitor.py",
+      "change_category": "mixed",
+      "rationale": "Side-Quest 11.4b-1: Add canonical crsi_kit/live_learning_monitor.py (crsi.live_learning_monitor.v1) aligned with learning_metrics.py and scorecard_export.py, wire /api/dashboard/learning-monitor and /api/export/learning-monitor.json in ui_dashboard.py, and lock with unit+HTTP parity tests.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with exact scorecard parity, strict null provider telemetry, and <450 line budget.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 60509,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 635,
+      "lines_removed": 15,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

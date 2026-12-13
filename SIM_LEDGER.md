@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T18:55:58+08:00`
-- **Totals:** 191 entries (154 Accepted, 34 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T19:20:36+08:00`
+- **Totals:** 192 entries (155 Accepted, 34 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -199,6 +199,7 @@
 | SIM-0189 | `PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT` | **Rejected** | 1.000 -> 0.000 | -1.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md` | Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 explicitly deferred by human decision) and advance ACTIVE_PLAN.json to Phase 11.5 | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0190 | `PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT` | **Rejected** | 1.000 -> 0.000 | -1.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md` | Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 explicitly deferred by human decision) and advance ACTIVE_PLAN.json to Phase 11.5 | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0191 | `PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md` | Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 deferred by human decision), keep Plan 11 table cell free of Done token so arch_graph classifies Plan 11 as active, and advance ACTIVE_PLAN.json to Phase 11.5 | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0192 | `PLAN11_SIDEQUEST_11_4B_1_LIVE_MONITOR_BACKEND` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/live_learning_monitor.py, crsi_kit/ui_dashboard.py, tests/test_plan11_live_learning_monitor.py` | Side-Quest 11.4b-1: Add canonical crsi_kit/live_learning_monitor.py (crsi.live_learning_monitor.v1) aligned with learning_metrics.py and scorecard_export.py, wire /api/dashboard/learning-monitor and /api/export/learning-monitor.json in ui_dashboard.py, and lock with unit+HTTP parity tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

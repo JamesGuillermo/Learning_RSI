@@ -28,12 +28,9 @@ from crsi_kit.convo_store import (
     load_conversations,
 )
 from crsi_kit.gist_store import gists_path, load_gists
+from crsi_kit.live_learning_monitor import build_live_learning_monitor, export_live_learning_monitor_json
 from crsi_kit.metrics import (
-    VALID_CHANGE_CATEGORIES,
-    compute_ledger_metrics,
-    export_gists_csv,
-    export_gists_markdown,
-    export_metrics_csv,
+    VALID_CHANGE_CATEGORIES, compute_ledger_metrics, export_gists_csv, export_gists_markdown, export_metrics_csv,
 )
 from crsi_kit.rule_store import load_global_rules, load_rules, rules_path_for
 from crsi_kit.sim_store import load_ledger
@@ -41,6 +38,7 @@ from crsi_kit.status import build_status
 from crsi_kit.ui_proof import PROOF_UI_JS_PLACEHOLDER, handle_proof_get, handle_proof_post
 
 EXEC_DASHBOARD_JS_PLACEHOLDER = "/* __CRSI_EXEC_DASHBOARD_JS__ */"
+LIVE_MONITOR_JS_PLACEHOLDER = "/* __CRSI_LIVE_MONITOR_JS__ */"
 CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
 ARCH_MAP_JS_PLACEHOLDER = "/* __CRSI_ARCH_MAP_JS__ */"
 
@@ -71,6 +69,7 @@ def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
     out = template_html
     for placeholder, fname in (
         (EXEC_DASHBOARD_JS_PLACEHOLDER, "executive_dashboard.js"),
+        (LIVE_MONITOR_JS_PLACEHOLDER, "live_monitor_ui.js"),
         (CONVO_JOURNAL_JS_PLACEHOLDER, "convo_journal.js"),
         (ARCH_MAP_JS_PLACEHOLDER, "arch_map.js"),
         (PROOF_UI_JS_PLACEHOLDER, "proof_ui.js"),
@@ -344,13 +343,10 @@ def collect_dashboard_payload(
     return {
         "health_card": health_card,
         "summary": summary_out,
+        "live_learning_monitor": build_live_learning_monitor(root, home_dir=home_dir, status_budget=status_budget),
         "charts": {
             "score_progression": score_series,
-            "verdict_counts": {
-                "accepted": int(summary.get("accepted") or 0),
-                "rejected": int(summary.get("rejected") or 0),
-                "baseline": int(summary.get("baseline") or 0),
-            },
+            "verdict_counts": {"accepted": int(summary.get("accepted") or 0), "rejected": int(summary.get("rejected") or 0), "baseline": int(summary.get("baseline") or 0)},
             "token_savings": token_series,
             "category_breakdown": category_breakdown,
         },
@@ -370,12 +366,15 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
         refresh = (qs.get("refresh_health") or ["0"])[0].strip().lower() in ("1", "true", "yes")
         if refresh:
             handler.server.cached_health_card = run_fast_health_card(root)
-        payload = collect_dashboard_payload(
-            root,
-            home_dir=home_dir,
-            cached_health_card=getattr(handler.server, "cached_health_card", None),
-        )
+        payload = collect_dashboard_payload(root, home_dir=home_dir, cached_health_card=getattr(handler.server, "cached_health_card", None))
         handler._send_json(HTTPStatus.OK, payload)
+        return True
+    if path == "/api/dashboard/learning-monitor":
+        handler._send_json(HTTPStatus.OK, build_live_learning_monitor(root, home_dir=home_dir))
+        return True
+    if path == "/api/export/learning-monitor.json":
+        body = export_live_learning_monitor_json(build_live_learning_monitor(root, home_dir=home_dir)).encode("utf-8")
+        handler._send_bytes(HTTPStatus.OK, "application/json; charset=utf-8", body, extra_headers=[("Content-Disposition", 'attachment; filename="crsi_live_learning_monitor.json"')])
         return True
 
     if path == "/api/export/metrics.csv":
