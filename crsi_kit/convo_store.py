@@ -320,7 +320,7 @@ def query_conversations(
     if not q_terms:
         return []
     capped_limit = max(1, min(10, int(limit)))
-    entries = load_conversations(home_dir=home_dir, store_path=store_path)
+    entries = load_conversations(project=project, home_dir=home_dir, store_path=store_path)
     if not entries:
         return []
 

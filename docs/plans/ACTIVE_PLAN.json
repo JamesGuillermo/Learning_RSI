@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.3",
-  "notes": "Plan 10 Phase 10.2 (OOD Transfer Evaluation [BENCHMARK]) completed: implemented plan10_ood_specs.py (OOD-05, OOD-06, EXC-03, EXC-04 + zero-overlap/anti-Goodhart audit), plan10_ood_benchmark.py (60-run 3-arm distractor-hardened OOD benchmark, fixed seed 20261213, strict null telemetry, honest evidence_tier=mechanism_test, anti-survivorship timeout accounting), and tests/test_plan10_ood_transfer.py. Published plan10_results/{plan10_ood_observer_runs.jsonl,plan10_ood_summary.json,PLAN10_OOD_REPORT.md}. Next: Plan 10 Phase 10.3 (Exceptions, Abstention & Cross-Project Firewall Test [VERIFICATION]).",
-  "phase_title": "Plan 10 Phase 10.3: Exceptions, Abstention & Cross-Project Firewall Test",
+  "current_phase": "10.4",
+  "notes": "Plan 10 Phase 10.3 (Exceptions, Abstention & Cross-Project Firewall Test [VERIFICATION]) completed: verified LC-01..LC-05 (5/5) and FW-01..FW-03 (3/3, canary_leaks=0, 0 host ~/.crsi/ writes) in tests/test_plan10_lifecycle_and_firewall.py; fixed two real cross-project firewall leaks in crsi_kit/convo_store.py (FW-01 project filter in query_conversations) and crsi_kit/status.py (FW-02 allow_unverified gate on relevant_memories); published examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_3_FIREWALL_VERIFICATION.md. Next: Plan 10 Phase 10.4 (Blind Human Audit Rubric [HUMAN GATE]).",
+  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Rubric",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T15:22:00+08:00"
+  "updated_at": "2026-12-13T15:32:00+08:00"
 }

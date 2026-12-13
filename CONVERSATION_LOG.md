@@ -828,3 +828,18 @@
   - **Insight:** Implemented plan10_ood_specs.py (OOD-05/OOD-06/EXC-03/EXC-04 + anti-Goodhart audit), plan10_ood_benchmark.py (60-run 3-arm distractor-hardened runner, seed 20261213, strict null telemetry, mechanism_test tier), and tests/test_plan10_ood_transfer.py via isolated crsi-run worktree (SIM-0178, 5/5 full self-eval, score=1.000).
   - **Important things to know:** Arm A: 0/12 pos, 0/8 exc, 0/8 FAR, 0/20 overall; Arm B FTS5: 8/12 (66.7%) pos, 0/8 exc, 6/8 (75.0%) FAR, 8/20 (40.0%) overall, R@3=7/10/MRR=0.6167; Arm C Full CRSI: 12/12 (100%) pos, 8/8 (100%) exc, 0/8 (0%) FAR, 20/20 (100%) overall, R@3=10/10/MRR=1.0000, exc-surfacing=4/4; 0 leaks, 0 host writes, 0 timeouts.
   - **Pareto 80/20:** Strictly separate plan10_ood_transfer_v1 from legacy transfer_engineering_12 and attribute FAR strictly to rule-applying arms rather than untouched Arm A starter bugs.
+
+---
+
+## Conversation 58 (`CONV-0058` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 15:33:43)
+- **My prompt:**
+  > Execute Plan 10 Phase 10.3 (Exceptions, Abstention & Cross-Project Firewall Test) and fix any real firewall leaks uncovered
+- **What? (Distilled question):** Verify 5-state rule lifecycle (LC-01..LC-05) and 3 adversarial Project A -> B privacy firewall probes (FW-01..FW-03) with canary_leaks=0
+- **Summarized response:**
+  - **Insight:** Reading query paths before writing tests uncovered two real cross-project leaks: convo_store.query_conversations boosted instead of filtering by project (FW-01), and status.build_status exposed global_candidate lessons in relevant_memories under --query when include_unverified_candidates=False (FW-02).
+  - **Important things to know:** LC-01..LC-05 5/5 passed across SQLite FTS5 & Python BM25; FW-01..FW-03 3/3 passed with canary_leaks=0 and 0 host ~/.crsi/ writes; SIM-0179 Accepted 5/5 full self-eval (score=1.000); gists.jsonl documented as user_profile exploratory under shared CRSI_HOME.
+  - **Pareto 80/20:** Always audit query/search retrieval paths alongside list/export paths when verifying privacy firewalls.
+- **5W1H Breakdown:**
+  - **Why:** Prevent cross-project data leakage and false rule application before blind human audit (Phase 10.4).
+  - **How:** Fixed convo_store.py and status.py inside an isolated crsi-run worktree, added tests/test_plan10_lifecycle_and_firewall.py, published PLAN10_P10_3_FIREWALL_VERIFICATION.md, and verified via full eval_suite/eval.py.
+- **Trace:** tags: `plan10, phase10_3, privacy_firewall, rule_lifecycle` · SIM: `SIM-0179`

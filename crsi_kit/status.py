@@ -832,6 +832,7 @@ def build_status(
             'Clean state — plan first, run `crsi-sim advise --target <files> --rationale "<plan>"`, then `crsi-run snapshot` (1–2 files) or `crsi-run worktree start` (new/3+ files).'
         )
 
+    allow_unverified = bool(include_global) if include_unverified_candidates is None else (bool(include_global) and bool(include_unverified_candidates))
     clean_query = str(query or "").strip()
     relevant_memories: list[dict[str, Any]] = []
     if clean_query:
@@ -853,7 +854,7 @@ def build_status(
             msg = f"CORRUPT MEMORY STORE ({uwarn})"
             if msg not in warnings:
                 warnings.append(msg)
-        relevant_memories = list(unified.get("episodes") or [])
+        relevant_memories = [ep for ep in (unified.get("episodes") or []) if allow_unverified or ep.get("source") != "global"]
         active_rules = [
             _format_rule_summary(r, default_source="project")
             for r in (unified.get("rules") or [])[:q_lim]
@@ -896,7 +897,7 @@ def build_status(
         "environment_notes": _read_environment_notes(home, project_root=root),
         "cross_project_lessons": (
             [tag_unverified_candidate(item) for item in query_global_lessons(stacks=stacks, limit=5, home_dir=home)]
-            if (bool(include_global) if include_unverified_candidates is None else (bool(include_global) and bool(include_unverified_candidates)))
+            if allow_unverified
             else []
         ),
         "active_rules": active_rules,
