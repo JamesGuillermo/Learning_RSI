@@ -751,3 +751,14 @@
   - **Insight:** Only AGENTS.md and .agents/rules/crsi-sim.md burn recurring per-turn tokens (START_PROMPT.md is a human copy-paste sheet pinned by v0.9.2 tests); converting stdlib/budget/ratchet rules to deterministic tests cut auto-injected bytes by 29.6% (-1277B) at 6/6 harness parity
   - **Important things to know:** SIM-0171 accepted (5/5 full self-eval, score=1.000, 0 production code edits); auto-injected prose 4315B->3038B (-29.6%, -319 est. tokens/turn); actual_tokens=null; live_llm_compliance_delta=null; evidence_tier=mechanism_test; Plan 8 marked Done, ACTIVE_PLAN advanced to 9.1
   - **Pareto 80/20:** Enforceable rules belong in deterministic AST/ratchet tests, not repeated prose; keep a single-source-of-truth AGENTS.md with a mandatory pointer in .agents/rules/crsi-sim.md
+
+---
+
+## Conversation 51 (`CONV-0051` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 14:24:07)
+- **My prompt:**
+  > Execute Plan 9 Phase 9.1 (Public Contract Characterization) for crsi_kit/loop_runner.py with zero production edits
+- **What? (Distilled question):** Perform read-only /how trace of loop_runner.py and lock public contract characterization tests
+- **Summarized response:**
+  - **Insight:** Locked 8 public contract surfaces in tests/test_plan9_loop_runner_contract.py (430 lines) via isolated worktree (SIM-0172, 5/5 full self-eval, score=1.000, 0 production edits)
+  - **Important things to know:** strict crsi.eval.v1 checks require detail:str; .crsi_events.jsonl uses stage and event_type; restore order on reject is _restore_targets -> _cleanup_unexpected_created_files -> _cleanup_snapshot
+  - **Pareto 80/20:** Zero-risk read-only test lock before Phases 9.2-9.4 decomposition

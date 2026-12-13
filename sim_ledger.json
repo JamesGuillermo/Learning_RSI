@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T14:09:15+08:00",
+  "updated_at": "2026-12-13T14:23:31+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5945,6 +5945,40 @@
       "files_changed": 4,
       "lines_added": 333,
       "lines_removed": 25,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0172",
+      "timestamp": "2026-12-13T14:23:31+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN9_P9_1_LOOP_RUNNER_CONTRACT",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "tests/test_plan9_loop_runner_contract.py",
+      "change_category": "tests",
+      "rationale": "Add Plan 9 Phase 9.1 read-only public contract characterization tests for crsi_kit/loop_runner.py covering public exports, CLI commands, gate resolution, timeouts/launch errors, evaluator parsing, restore/cleanup order, event stream sequences, and SIM ledger writes with zero production code edits",
+      "predicted_outcome": "5/5 full self-eval passes (score=1.000) with zero production edits and new characterization suite locked",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 55245,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 430,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

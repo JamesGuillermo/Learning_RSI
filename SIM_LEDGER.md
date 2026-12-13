@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T14:09:15+08:00`
-- **Totals:** 171 entries (137 Accepted, 31 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T14:23:31+08:00`
+- **Totals:** 172 entries (138 Accepted, 31 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -179,6 +179,7 @@
 | SIM-0169 | `PLAN8_P8_4_EFFICIENCY_VERIFICATION` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon | `docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md, tests/test_plan8_efficiency_verification.py` | Plan 8 Phase 8.4: Add reproducible efficiency verification tests and before/after (ae8c41b vs 54a1162) verification report confirming zero regressions and retaining Phase 8.2-8.3 changes (F1, F3, F4) | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0170 | `PLAN8_P8_4_EFFICIENCY_VERIFICATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md, tests/test_plan8_efficiency_verification.py` | Plan 8 Phase 8.4 retry after unrelated transient parallel flake in test_plan3_project_locking.py (SIM-0169): add reproducible efficiency verification tests and before/after (ae8c41b vs 54a1162) verification report retaining Phase 8.2-8.3 changes | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0171 | `PLAN8_PHASE8_5_NO_PROSE_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `.agents/rules/crsi-sim.md, AGENTS.md, docs/plans/PLAN_05_P8_5_NO_PROSE_AUDIT.md, tests/test_plan8_no_prose_audit.py` | Plan 8 Phase 8.5 P-Stack /no-prose audit (Option A): convert enforceable F2/F5 standing rules into deterministic Python checks (sys.stdlib_module_names AST zero-dep check, module_size_ratchet cap check, harness 6/6 + 7-rule preservation, prose byte/line budget ratchet, mechanism-test ablation) and prune duplicated auto-injected prose in AGENTS.md and .agents/rules/crsi-sim.md (-29.6% auto-injected bytes, 0 production code edits) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0172 | `PLAN9_P9_1_LOOP_RUNNER_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `tests/test_plan9_loop_runner_contract.py` | Add Plan 9 Phase 9.1 read-only public contract characterization tests for crsi_kit/loop_runner.py covering public exports, CLI commands, gate resolution, timeouts/launch errors, evaluator parsing, restore/cleanup order, event stream sequences, and SIM ledger writes with zero production code edits | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

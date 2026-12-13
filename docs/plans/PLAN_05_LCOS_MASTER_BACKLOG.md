@@ -64,7 +64,7 @@ Human decision needed:
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
-| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Active (`9.1`) |
+| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Active (`9.2`) |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
@@ -304,8 +304,8 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Reduce coupling in high-risk monoliths along durable LCOS subsystem boundaries with zero behavioral drift.
 **Files:** `crsi_kit/loop_runner.py` (first target), later `memory_index.py` only if measured coupling demands it; compatibility re-exports preserved.
 
-- [ ] **Phase 9.1 — Public Contract Characterization** `[READ-ONLY / TESTS]`
-  - **Tasks:** Lock characterization tests covering CLI commands, gates, timeouts, evaluator parsing, restore order, events, and ledger writes before moving code.
+- [x] **Phase 9.1 — Public Contract Characterization** `[READ-ONLY / TESTS]`
+  - **Tasks:** Lock characterization tests covering CLI commands, gates, timeouts, evaluator parsing, restore order, events, and ledger writes before moving code. (Completed in `SIM-0172`: read-only `/how` trace of `loop_runner.py` + `tests/test_plan9_loop_runner_contract.py`, `0` production edits, 5/5 full self-eval `score=1.000`.)
 - [ ] **Phase 9.2 — Extract `evaluator_contract.py`** `[IMPLEMENTATION]`
   - **Tasks:** Move Plan 1 parser/validator cleanly; preserve public imports.
 - [ ] **Phase 9.3 — Extract `recovery_manager.py`** `[IMPLEMENTATION]`

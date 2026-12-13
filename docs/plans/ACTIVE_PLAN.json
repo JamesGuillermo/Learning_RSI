@@ -1,9 +1,9 @@
 {
-  "current_phase": "9.1",
-  "notes": "Plan 8 Phase 8.5 (P-Stack /no-prose Audit [HUMAN GATE]) completed (SIM-0171, 5/5 full self-eval, score=1.000, 0 production files modified, Option A approved): converted enforceable F2/F5 rules into deterministic Python checks in tests/test_plan8_no_prose_audit.py (sys.stdlib_module_names AST zero-dep check, module_size_ratchet cap check, harness 6/6 + 7-rule preservation, prose byte/line budget ratchet, mechanism-test ablation with null live LLM delta) and pruned duplicated auto-injected prose in AGENTS.md and .agents/rules/crsi-sim.md (-1,277 B / -29.6% auto-injected bytes; START_PROMPT.md untouched). Plan 8 is now Done (8.1-8.5). Next: Plan 9 Phase 9.1 (Public Contract Characterization [READ-ONLY / TESTS]).",
-  "phase_title": "Plan 9 Phase 9.1: Public Contract Characterization",
+  "current_phase": "9.2",
+  "notes": "Plan 9 Phase 9.1 (Public Contract Characterization [READ-ONLY / TESTS]) completed (SIM-0172, 5/5 full self-eval, score=1.000, 0 production files modified): performed read-only /how trace of crsi_kit/loop_runner.py and locked 8-area public contract characterization tests in tests/test_plan9_loop_runner_contract.py (430 lines: public exports/constants, CLI commands + exit code 2 on ExecutionPolicyError, gate matrix, timeout/launch error contracts, strict+legacy parse_eval_output re-export, restore/cleanup call ordering + run_cycle exception restore, .crsi_events.jsonl stage/event_type sequences, and SIM ledger writes across Accepted/Rejected/Tier-1 short-circuit/Tamper/Baseline). Next: Plan 9 Phase 9.2 (Extract evaluator_contract.py [IMPLEMENTATION]).",
+  "phase_title": "Plan 9 Phase 9.2: Extract evaluator_contract.py",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T14:10:00+08:00"
+  "updated_at": "2026-12-13T14:24:00+08:00"
 }
