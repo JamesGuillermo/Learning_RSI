@@ -597,3 +597,17 @@
 - **5W1H Breakdown:**
   - **Why:** Prevent statistical overclaiming on small-N, K=1, unpinned, or mismatched benchmark batches while providing reproducible nonparametric inference on sufficient batches.
   - **How:** Routed new module and unittest suite through crsi-run worktree start/evaluate with Tier 1 + Tier 2 eval_suite/eval.py and strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation.
+
+---
+
+## Conversation 40 (`CONV-0040` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 11:50:36)
+- **My prompt:**
+  > Execute Plan 6, Phase 6.5 ONLY (Matched 3-Arm Benchmark Runs) [BENCHMARK]
+- **What? (Distilled question):** Run pre-registered 12-task 3-arm matched benchmark with strict isolation, raw JSONL, dual-channel null telemetry, conservative statistical summary, and human hand-verification row guide.
+- **Summarized response:**
+  - **Insight:** Offline deterministic 3-arm runs must carry evidence_tier=mechanism_test so statistical_summary automatically suppresses inferential p-values and tags the batch descriptive / insufficient evidence until live held-out or human trials run.
+  - **Important things to know:** SIM-0157 Accepted (5/5 full self-eval, score=1.000); 72 matched runs (T01-T12 x K=2 x 3 arms) at pinned snapshot 416f3f8; 24/24 Arm A trap checks passed with 0 leaks; Arm A 18/24 (75.0%), Arm B 22/24 (91.7%), Arm C 24/24 (100.0%); Arm C 0/24 unreverted regressions vs 2/24 in A/B; actual token/USD fields strictly null; T08 attempt 1 spotlighted at JSONL lines 43-45.
+  - **Pareto 80/20:** Verify end-to-end observer -> metrics -> conservative summary pipeline with zero paid APIs and auditable raw-row hand-verification before advancing to Plan 7.
+- **5W1H Breakdown:**
+  - **Why:** Close Plan 6 with reproducible, auditable 3-arm evidence and zero statistical overclaiming.
+  - **How:** Built stdlib plan6_matched_benchmark.py in isolated crsi-run worktree, ran 72 isolated runs, verified via test_plan6_matched_benchmark.py and full eval_suite/eval.py.

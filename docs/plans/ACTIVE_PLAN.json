@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "6.5",
-  "phase_title": "Plan 6 Phase 6.5: Matched 3-Arm Benchmark Runs",
+  "current_phase": "7.1",
+  "phase_title": "Plan 7 Phase 7.1: Labeled Dependency Benchmark Fixtures",
   "status": "pending",
-  "notes": "Plan 6 Phase 6.4 (IMPLEMENTATION, SIM-0156) completed: added bounded stdlib module crsi_kit/statistical_summary.py (368 lines; learning_metrics.py, proof_metrics.py, trial_compare.py untouched) implementing Conservative Statistical Summary (5-condition evidence sufficiency auto-tagging to 'descriptive / insufficient evidence', strict inferential_stats_suppressed=True / inferential_summaries=null when insufficient, exact two-sided binomial sign test via math.comb + Fraction ignoring exact zero ties and deterministic seeded percentile bootstrap CI via random.Random(seed) ONLY when is_sufficient=True, explicit scope caveats, log loader, and Markdown renderer) plus tests/test_plan6_statistical_summary.py (6/6 tests verifying TV-01..TV-06, all 5 insufficiency conditions independently, sufficient-batch sign test & bootstrap determinism, and fail-closed validation with strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). 5/5 full self-eval checks passing (score=1.000). Next: Plan 6 Phase 6.5 (Matched 3-Arm Benchmark Runs, BENCHMARK).",
-  "updated_at": "2026-12-13T11:40:00+08:00"
+  "notes": "Plan 6 Phase 6.5 (BENCHMARK, SIM-0157) completed — Plan 6 Done (6.1-6.5): added stdlib matched 3-arm benchmark harness examples/cognitive_transfer_bench/plan6_matched_benchmark.py executing all 12 pre-registered tasks (T01-T12) x K=2 attempts x 3 arms = 72 matched runs at pinned snapshot 416f3f8 with strict per-run CRSI_HOME/CRSI_CONTROLLER_DIR isolation and active Arm A zero-leakage trap audit (24/24 Arm A runs audited, 0 leaks); published raw observer JSONL (examples/cognitive_transfer_bench/plan6_results/plan6_3arm_observer_runs.jsonl) and auditable report (examples/cognitive_transfer_bench/plan6_results/PLAN6_BENCHMARK_REPORT.md) with explicit exclusions/timeout_count (0/0), strict null actual token/USD telemetry, conservative statistical summary auto-tagged 'descriptive / insufficient evidence' (inferential_stats_suppressed=True, evidence_tier=mechanism_test), and Human Hand-Verification Guide (T08 attempt_index=1, lines 43-45), plus focused tests/test_plan6_matched_benchmark.py (2/2). 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.1 (Labeled Dependency Benchmark Fixtures, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T11:51:00+08:00"
 }

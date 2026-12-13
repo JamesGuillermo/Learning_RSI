@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T11:39:51+08:00`
-- **Totals:** 156 entries (126 Accepted, 27 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T11:50:10+08:00`
+- **Totals:** 157 entries (127 Accepted, 27 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -164,6 +164,7 @@
 | SIM-0154 | `PLAN05_P6_3_DESCRIPTIVE_LEARNING_METRICS` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/learning_metrics.py, tests/test_plan6_learning_metrics.py` | Plan 6 Phase 6.3 (IMPLEMENTATION): add bounded stdlib crsi_kit/learning_metrics.py (445 lines) implementing verified solve rate with anti-survivorship timed_out inclusion, observer repeat-error reduction, SIM ledger repeat-rejection avoidance and post-hoc rework rate, unreverted regression rate, strict 6-field match-key pairing, and pairwise deltas with win/tie/loss counts and raw denominators, plus tests/test_plan6_learning_metrics.py verifying TV-01, TV-02, TV-04, TV-05/05b, TV-06 and edge cases | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0155 | `PLAN6_PHASE64_STATISTICAL_SUMMARY` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon (Medium) | `crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py` | Plan 6 Phase 6.4: Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression when insufficient, exact two-sided sign test and deterministic seeded percentile bootstrap CI when sufficient, explicit scope caveats, and tests/test_plan6_statistical_summary.py verifying TV-01 through TV-06 plus sufficient-batch inferential cases | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0156 | `PLAN6_PHASE64_STATISTICAL_SUMMARY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py` | Plan 6 Phase 6.4 (retry after transient Windows parallel-load flake in unrelated test_v081_hardening.py during SIM-0155): Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression when insufficient, exact two-sided sign test and deterministic seeded percentile bootstrap CI when sufficient, explicit scope caveats, and tests/test_plan6_statistical_summary.py verifying TV-01 through TV-06 plus sufficient-batch inferential cases | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0157 | `PLAN6_PHASE65_MATCHED_3ARM_BENCHMARK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `examples/cognitive_transfer_bench/plan6_matched_benchmark.py, examples/cognitive_transfer_bench/plan6_results/PLAN6_BENCHMARK_REPORT.md, examples/cognitive_transfer_bench/plan6_results/plan6_3arm_observer_runs.jsonl, tests/test_plan6_matched_benchmark.py` | Execute Plan 6 Phase 6.5 matched 3-arm benchmark (T01-T12 x K=2 x 3 arms = 72 runs) with strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation, Arm A zero-leakage trap audit, raw observer JSONL, conservative statistical summary report, and focused verification tests | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

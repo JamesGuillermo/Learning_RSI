@@ -61,8 +61,8 @@ Human decision needed:
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
-| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Active (`6.5`) |
-| P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
+| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
+| P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Active (`7.1`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
@@ -258,7 +258,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Compute verified solve rate, repeat-rejection avoidance, post-hoc rework rate, unreverted regression rate, and paired deltas, always displaying raw counts and denominators.
 - [x] **Phase 6.4 — Conservative Statistical Summary** `[IMPLEMENTATION]`
   - **Tasks:** Implement reviewed calculations verified against hand-derived test vectors. Auto-tag small-N or single-run batches as `"descriptive / insufficient evidence"`.
-- [ ] **Phase 6.5 — Matched 3-Arm Benchmark Runs** `[BENCHMARK]`
+- [x] **Phase 6.5 — Matched 3-Arm Benchmark Runs** `[BENCHMARK]`
   - **Tasks:** Execute pre-registered matched tasks across Arms A, B, and C (2–3 attempts per task, pinned model/snapshot); publish raw data and exclusions. Human hand-verifies at least one row.
 
 ---
