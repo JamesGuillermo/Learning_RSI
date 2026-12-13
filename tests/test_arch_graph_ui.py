@@ -195,8 +195,8 @@ class TestArchGraphAndUI(IsolatedCRSITestCase):
         plan_states = {p["id"]: p["state"] for p in g["plan_progress"]}
         self.assertEqual(plan_states.get("Plan 0"), "done")
         self.assertEqual(plan_states.get("Side-Quest 2.5"), "done")
-        self.assertEqual(plan_states.get("Plan 3"), "active")
-        self.assertEqual(plan_states.get("Plan 4"), "queued")
+        self.assertEqual(plan_states.get("Plan 3"), "done")
+        self.assertEqual(plan_states.get("Plan 4"), "active")
         self.assertEqual(plan_states.get("Plan 12"), "locked")
         svg = render_arch_graph_svg(g)
         self.assertIn("<path ", svg)

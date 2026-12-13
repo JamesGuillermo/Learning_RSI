@@ -58,8 +58,8 @@ Human decision needed:
 | P1 | **Plan 1** | H1 | Fail-closed evaluator JSON contract | Plan 0 | `[x]` Done (`1.1`–`1.4`) |
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
-| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[ ]` Active (`3.4`) |
-| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Blocked |
+| P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
+| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.1`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
@@ -195,7 +195,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Kill child processes at snapshot init, backup promotion, restore, ledger write, and cleanup; verify exact byte hashes after recovery and zero unrelated file deletion.
   - **Acceptance:** All crash points recover cleanly with hash verification.
 
-- [ ] **Phase 3.4 — Per-Project Cross-Process Locking** `[IMPLEMENTATION]`
+- [x] **Phase 3.4 — Per-Project Cross-Process Locking** `[IMPLEMENTATION]`
   - **Tasks:** Implement deterministic per-project locks with stale-lock diagnostics so concurrent sessions on Project A serialize or fail cleanly, while Project B runs independently without contention. Keep shared global SQLite index updates atomic.
   - **Acceptance:** Multi-process tests pass for same-project conflict and cross-project independence.
 

@@ -33,6 +33,7 @@ from crsi_kit.controller_store import (
     verify_worktree_controller_session,
 )
 from crsi_kit.events import emit_event
+from crsi_kit.session_lock import bind_project_session_locks
 from crsi_kit.loop_runner import (
     BACKUP_DIRNAME,
     DEFAULT_FAST_TIMEOUT_SECONDS,
@@ -1286,3 +1287,4 @@ def evaluate_worktree_session(
         "global_lesson_recorded": recorded is not None,
         "sim_entry": entry,
     }
+bind_project_session_locks(globals(), ("create_worktree_session", "evaluate_worktree_session", "abort_worktree_session"))

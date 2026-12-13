@@ -52,6 +52,7 @@ from crsi_kit.sandbox_adapter import (
     run_bounded_capture,
     terminate_process_tree,
 )
+from crsi_kit.session_lock import with_project_session_lock
 from crsi_kit.sim_store import (
     LEDGER_LOCK_FILENAME,
     append_entry,
@@ -1520,6 +1521,7 @@ def get_snapshot_status(
     return out
 
 
+@with_project_session_lock("abort_snapshot")
 def abort_snapshot(
     project_dir: str | Path,
     *,
@@ -1606,6 +1608,7 @@ def abort_snapshot(
     return {"aborted": True, "restored": restored}
 
 
+@with_project_session_lock("snapshot_baseline")
 def snapshot_baseline(
     project_dir: str | Path,
     targets: list[str | Path],
@@ -1825,6 +1828,7 @@ def snapshot_baseline(
     return state
 
 
+@with_project_session_lock("evaluate_and_select")
 def evaluate_and_select(
     project_dir: str | Path,
     problem_id: str,

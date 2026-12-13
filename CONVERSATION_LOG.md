@@ -388,3 +388,17 @@
 - **5W1H Breakdown:**
   - **Why:** Ensure CRSI recovers byte-identically without torn files, stale-lock deadlocks, or unrelated deletions after abrupt process kills.
   - **How:** Routed 3 production files + 1 new strict-mode test file through crsi-run worktree and verified full self-eval.
+
+---
+
+## Conversation 26 (`CONV-0026` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 08:47:56)
+- **My prompt:**
+  > Execute Plan 3 Phase 3.4 ONLY (Per-Project Cross-Process Locking)
+- **What? (Distilled question):** Implement deterministic per-project cross-process session locks with stale-lock diagnostics while preserving cross-project independence and global SQLite/lessons atomicity
+- **Summarized response:**
+  - **Insight:** Placing session.lock under controller sessions/<repo_hash>/ avoids workspace manifest pollution, inherits CRSI_CONTROLLER_DIR isolation, and lets tight-headroom monoliths (loop_runner +4, git_isolation +2) stay strictly within module_size_ratchet caps via thin decorators/binders.
+  - **Important things to know:** SIM-0138 Accepted (5/5 full self-eval, score=1.000); added crsi_kit/session_lock.py and 6 multi-process tests in tests/test_plan3_project_locking.py; Plan 3 (3.1-3.4) marked Done and ACTIVE_PLAN.json advanced to Plan 4 Phase 4.1.
+  - **Pareto 80/20:** Single-purpose session_lock.py + 6-line total wiring across 2 monoliths solved same-project serialization, dead-PID recovery, and cross-project independence with zero external deps.
+- **5W1H Breakdown:**
+  - **Why:** Close the Plan 3.1 locking gap before moving to Plan 4 CoALA memory provenance.
+  - **How:** Built crsi_kit/session_lock.py with O_EXCL + PID liveness + token-checked release, wired decorators into loop_runner and git_isolation, verified via crsi-run worktree evaluate.

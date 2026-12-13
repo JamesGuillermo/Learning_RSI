@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "3.4",
-  "phase_title": "Plan 3 Phase 3.4: Per-Project Cross-Process Locking",
+  "current_phase": "4.1",
+  "phase_title": "Plan 4 Phase 4.1: CoALA 4x3 Data Authority Table",
   "status": "pending",
-  "notes": "Plan 3 Phase 3.3 (VERIFICATION, SIM-0137) completed: added atomic_copy_file() with 20-attempt Windows PermissionError backoff in sim_store.py and wired it into _restore_targets(), _restore_targets_from_stage(), and _restore_targets_from_controller_body() to eliminate non-atomic shutil.copy2 torn-write windows; fixed immediate dead-PID stale-lock reclamation in file_lock() exposed by hard-kill ledger crash injection; and added strict-mode subprocess fault-injection tests in tests/test_plan3_crash_point_recovery.py covering all 5 crash points (snapshot init, backup promotion, target restore, ledger write, cleanup) with exact SHA-256 verification and zero unrelated file deletion. Next: Plan 3 Phase 3.4 (per-project cross-process locking).",
-  "updated_at": "2026-12-13T07:50:00+08:00"
+  "notes": "Plan 3 Phase 3.4 (IMPLEMENTATION, SIM-0138) completed and Plan 3 (3.1-3.4) is Done: added crsi_kit/session_lock.py (299 lines, 100% stdlib) providing deterministic out-of-workspace per-project cross-process locking ($CRSI_CONTROLLER_DIR/sessions/<repo_hash>/session.lock) with PID-aware dead-PID and expired-corrupt stale-lock recovery, ProjectLockError diagnostics, and thread-reentrant leases; wired thin decorators into loop_runner.py (+4 lines, 2492/2493) and git_isolation.py (+2 lines, 1290/1290) within module_size_ratchet caps; and added multi-process tests in tests/test_plan3_project_locking.py proving same-project serialization/clean failure, stale-lock recovery, cross-project independence, and concurrent multi-project global lessons.jsonl + SQLite FTS5 index atomicity. Next: Plan 4 Phase 4.1 (CoALA 4x3 Data Authority Table, DOCS ONLY, HUMAN GATE).",
+  "updated_at": "2026-12-13T08:48:00+08:00"
 }

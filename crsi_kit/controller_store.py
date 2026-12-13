@@ -25,7 +25,7 @@ import shutil
 import stat
 from typing import Any
 
-from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_copy_file, atomic_write_text, resolve_home_dir
+from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_copy_file, atomic_write_text, file_lock, resolve_home_dir
 
 CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
 KEY_FILENAME = "controller.key"
@@ -154,18 +154,17 @@ def _load_or_create_hmac_key(ctrl_root: Path) -> bytes:
     key_path = ctrl_root / KEY_FILENAME
     if _is_link_or_reparse(key_path):
         raise StateTamperedError(f"Refusing to read symlinked controller key: {key_path}")
-    if key_path.is_file():
-        raw_hex = key_path.read_text(encoding="ascii", errors="strict").strip()
-        if len(raw_hex) >= 64:
-            return bytes.fromhex(raw_hex)
-    new_hex = secrets.token_hex(32)
-    atomic_write_text(key_path, new_hex + "\n", encoding="ascii")
-    if os.name != "nt":
-        try:
-            os.chmod(key_path, 0o600)
-        except OSError:
-            pass
-    return bytes.fromhex(new_hex)
+    if key_path.is_file() and len(raw := key_path.read_text(encoding="ascii", errors="strict").strip()) >= 64:
+        return bytes.fromhex(raw)
+    with file_lock(ctrl_root / ".controller_key.lock"):
+        if key_path.is_file() and len(raw := key_path.read_text(encoding="ascii", errors="strict").strip()) >= 64:
+            return bytes.fromhex(raw)
+        new_hex = secrets.token_hex(32)
+        atomic_write_text(key_path, new_hex + "\n", encoding="ascii")
+        if os.name != "nt":
+            try: os.chmod(key_path, 0o600)
+            except OSError: pass
+        return bytes.fromhex(new_hex)
 
 
 def _sign_envelope(body: dict[str, Any], key: bytes) -> str:
