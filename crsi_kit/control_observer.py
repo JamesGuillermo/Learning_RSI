@@ -255,7 +255,15 @@ def validate_observer_record(record: dict[str, Any]) -> dict[str, Any]:
     else:
         token_estimate_error = expected_err
 
-    return {
+    raw_persisted = _req_bool(record.get("raw_stdout_stderr_persisted"), "raw_stdout_stderr_persisted")
+    raw_stdout = record.get("raw_stdout")
+    raw_stderr = record.get("raw_stderr")
+    if (raw_stdout is not None and not isinstance(raw_stdout, str)) or (raw_stderr is not None and not isinstance(raw_stderr, str)):
+        raise ValueError("raw_stdout and raw_stderr must be strings or null")
+    if not raw_persisted and (raw_stdout is not None or raw_stderr is not None):
+        raise ValueError("raw_stdout/raw_stderr must be null when raw_stdout_stderr_persisted is False")
+
+    out: dict[str, Any] = {
         "schema_version": schema_version,
         "record_type": record_type,
         "run_id": _req_str(record.get("run_id"), "run_id"),
@@ -291,13 +299,33 @@ def validate_observer_record(record: dict[str, Any]) -> dict[str, Any]:
         "actual_cost_usd": actual_cost_usd,
         "estimated_tokens": estimated_tokens,
         "token_estimate_error": token_estimate_error,
-        "raw_stdout_stderr_persisted": _req_bool(
-            record.get("raw_stdout_stderr_persisted"),
-            "raw_stdout_stderr_persisted",
-        ),
+        "raw_stdout_stderr_persisted": raw_persisted,
         "memory_reads_disabled": memory_reads_disabled,
         "memory_reads_count": memory_reads_count,
     }
+    if record_type == "command_event":
+        argv_val = record.get("command_argv")
+        if argv_val is not None:
+            if not isinstance(argv_val, list) or not all(isinstance(a, str) and a.strip() for a in argv_val):
+                raise ValueError("command_argv must be a list of non-empty strings or null")
+            argv_val = [sanitize_text(a) for a in argv_val]
+        exit_val = record.get("exit_code")
+        if exit_val is not None and (isinstance(exit_val, bool) or not isinstance(exit_val, int)):
+            raise ValueError("exit_code must be an integer or null")
+        out.update(
+            {
+                "command_argv": argv_val,
+                "exit_code": exit_val,
+                "duration_sec": _opt_float(record.get("duration_sec"), "duration_sec"),
+                "timed_out": _opt_bool(record.get("timed_out"), "timed_out"),
+                "failure_signature": _opt_str(record.get("failure_signature"), "failure_signature", sanitize=True),
+                "stdout_bytes": _opt_int(record.get("stdout_bytes"), "stdout_bytes"),
+                "stderr_bytes": _opt_int(record.get("stderr_bytes"), "stderr_bytes"),
+                "raw_stdout": raw_stdout if raw_persisted else None,
+                "raw_stderr": raw_stderr if raw_persisted else None,
+            }
+        )
+    return out
 
 
 def build_observer_record(

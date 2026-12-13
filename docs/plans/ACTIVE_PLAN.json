@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "5.2",
-  "phase_title": "Plan 5 Phase 5.2: Non-Interfering Command Wrapper",
+  "current_phase": "5.3",
+  "phase_title": "Plan 5 Phase 5.3: Deterministic Repeat-Error & Regression Signatures",
   "status": "pending",
-  "notes": "Plan 5 Phase 5.1 (IMPLEMENTATION, SIM-0146) completed: added crsi_kit/control_observer.py (434 lines, stdlib-only) with append-only JSONL passive control observer schema under isolated $CRSI_HOME/output_dir, strict nullable actual_tokens/actual_cost_usd (never coerced to 0), separate estimated_tokens channel, fail-loud ObserverCorruptRecordError, and zero memory-layer reads in Arm A control mode; added tests/test_plan5_control_observer.py (6/6 tests) and synced tests/test_arch_graph_ui.py active-plan check to ACTIVE_PLAN.json (resolving pre-existing HEAD failure SIM-0145); 5/5 full self-eval checks passing (score=1.000). Next: Plan 5 Phase 5.2 (Non-Interfering Command Wrapper, IMPLEMENTATION).",
-  "updated_at": "2026-12-13T10:05:30+08:00"
+  "notes": "Plan 5 Phase 5.2 (IMPLEMENTATION, SIM-0148; prior cap rejection SIM-0147) completed: extended crsi_kit/control_observer.py (462 lines) with fail-closed command_event schema validation and raw_stdout_stderr_persisted=False privacy guard; added stdlib-only crsi_kit/control_wrapper.py (425 lines) with byte-exact stdout/stderr/exit-code pass-through (shell=False), monotonic timing, git diff numstat (null outside git), sanitized failure signatures, opt-in-only raw capture, timeout kill, and Arm A control isolation; added tests/test_plan5_command_wrapper.py (6/6 tests); 5/5 full self-eval checks passing (score=1.000). Next: Plan 5 Phase 5.3 (Deterministic Repeat-Error & Regression Signatures, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T10:16:00+08:00"
 }

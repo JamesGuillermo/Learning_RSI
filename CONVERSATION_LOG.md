@@ -482,3 +482,17 @@
 - **5W1H Breakdown:**
   - **Why:** Plan 5.1 establishes honest, leakage-free telemetry storage before command wrapping (5.2) and 3-arm comparisons (5.4-5.5)
   - **How:** Added crsi_kit/control_observer.py and tests/test_plan5_control_observer.py via crsi-run worktree plus approved ACTIVE_PLAN.json sync in tests/test_arch_graph_ui.py
+
+---
+
+## Conversation 32 (`CONV-0032` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 10:15:46)
+- **My prompt:**
+  > Execute Plan 5, Phase 5.2 ONLY (Non-Interfering Command Wrapper) [IMPLEMENTATION]
+- **What? (Distilled question):** Implement passive non-interfering command wrapper with byte-exact pass-through, monotonic timing, git diff stats, sanitized failure signatures, and privacy-first opt-in raw persistence
+- **Summarized response:**
+  - **Insight:** Concurrent pipe-pumping threads prevent stdout/stderr deadlocks while preserving exact bytes/CRLF/non-UTF-8; module_size_ratchet caught an initial 524-line draft (SIM-0147) and dataclass refactoring brought control_wrapper.py cleanly to 425 lines (SIM-0148 Accepted)
+  - **Important things to know:** control_observer.py 462 lines, control_wrapper.py 425 lines, test_plan5_command_wrapper.py 6 tests, 5/5 full self-eval passed (score=1.000), ACTIVE_PLAN.json advanced to Phase 5.3
+  - **Pareto 80/20:** Verify line counts against module_size_ratchet before worktree evaluate and construct synthetic secret/path test fixtures dynamically so test_hygiene.py stays green
+- **5W1H Breakdown:**
+  - **Why:** Phase 5.2 enables passive command observation across Arms A/B/C without perturbing caller stdout/stderr/exit codes or leaking raw outputs
+  - **How:** Added fail-closed command_event validation in control_observer.py and stdlib-only control_wrapper.py routed through crsi-run worktree

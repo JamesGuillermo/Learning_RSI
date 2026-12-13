@@ -60,7 +60,7 @@ Human decision needed:
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
-| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Active (`5.2`) |
+| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Active (`5.3`) |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
@@ -234,7 +234,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 
 - [x] **Phase 5.1 — Observer Schema & Isolated Storage** `[IMPLEMENTATION]`
   - **Tasks:** Build append-only JSONL observer schema under isolated `$CRSI_HOME`/output dir with explicit nullable token/cost fields and zero memory-layer reads in control mode.
-- [ ] **Phase 5.2 — Non-Interfering Command Wrapper** `[IMPLEMENTATION]`
+- [x] **Phase 5.2 — Non-Interfering Command Wrapper** `[IMPLEMENTATION]`
   - **Tasks:** Preserve exact stdout/stderr/exit code to caller; log monotonic timing, exit code, diff stats, and sanitized failure signatures (never persist raw stdout/stderr without explicit opt-in).
 - [ ] **Phase 5.3 — Deterministic Repeat-Error & Regression Signatures** `[IMPLEMENTATION]`
   - **Tasks:** Implement transparent error normalization and tests guarding against false duplicate matches.
