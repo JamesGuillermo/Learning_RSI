@@ -795,3 +795,14 @@
   - **Insight:** Bundling shared cycle fields in a frozen DecisionContext and factoring a single _persist_decision helper kept gate_persistence.py at 436 lines (<=450 cap) while shrinking loop_runner.py by 248 lines to 1,876 with zero behavioral drift.
   - **Important things to know:** SIM-0175 Accepted (5/5 full self-eval, score=1.000, 63.0s); created crsi_kit/gate_persistence.py (436 lines) and tests/test_plan9_gate_persistence_extract.py (199 lines); updated crsi_kit/loop_runner.py (1,876 lines); advanced ACTIVE_PLAN.json to Phase 9.5.
   - **Pareto 80/20:** Prefer one canonical gate_persistence.py with frozen DecisionContext over multi-arg persistence wrappers to stay under the 500-line module_size_ratchet cap while keeping 100% identity-preserving re-exports.
+
+---
+
+## Conversation 55 (`CONV-0055` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 14:58:13)
+- **My prompt:**
+  > Execute Plan 9 Phase 9.5 Measured Next-Module Review human gate for memory_index.py vs memory_facade.py
+- **What? (Distilled question):** Evaluate whether to extract memory_facade.py from memory_index.py using measured git churn, SIM defect rate, and caller coupling
+- **Summarized response:**
+  - **Insight:** Option A approved: close Plan 9 without extracting memory_facade.py because memory_index.py has 0 commits and 0 SIM entries since Plan 0 baseline; defer 4 private helper imports in status.py and risk_advisor.py until Plan 12.2 unlocks after Plan 11.6 Go
+  - **Important things to know:** memory_index.py: 2058 lines at legacy cap, 6 commits all-time, 0 commits since 6d9c898, 5A/2R SIM all-time, 0A/0R since Plan 0, 3-module fan-out, 8 production callers, 8 direct test files
+  - **Pareto 80/20:** Prefer evidence-based non-extraction over speculative refactoring of stable modules
