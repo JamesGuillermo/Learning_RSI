@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T11:11:31+08:00`
-- **Totals:** 153 entries (124 Accepted, 26 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T11:28:19+08:00`
+- **Totals:** 154 entries (125 Accepted, 26 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -161,6 +161,7 @@
 | SIM-0151 | `PLAN5_PHASE55_ZERO_LEAKAGE_TRAP_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-neon-medium | `tests/test_plan5_zero_leakage_trap_audit.py` | Add tests/test_plan5_zero_leakage_trap_audit.py planting unique trap markers across all 9 canonical memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR, proving Arm A zero reads, zero mutations, zero output leakage, and full child-process env separation. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0152 | `PLAN05_P6_1_METRIC_DICTIONARY_AND_VECTORS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_05_P6_METRIC_DICTIONARY.md, tests/fixtures/plan6_metric_test_vectors.json, tests/test_plan6_metric_vectors.py` | Plan 6 Phase 6.1 (HUMAN GATE): add PLAN_05_P6_METRIC_DICTIONARY.md, deterministic hand-derived test vectors TV-01..TV-06 (signed+MAPE token error, anti-survivorship timed_out, baseline-treatment repeat-error reduction, strict completeness cost-per-solved-task), and unittest verification suite with zero production edits. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0153 | `PLAN05_P6_2_DUAL_CHANNEL_COST_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `crsi_kit/proof_metrics.py, tests/test_plan6_cost_contract.py` | Plan 6 Phase 6.2 (IMPLEMENTATION): add crsi_kit/proof_metrics.py (313 lines, stdlib-only) implementing the ratified Dual-Channel Cost Contract (strict measured vs estimated channel separation, signed token_estimate_error + unsigned token_estimate_abs_error / MAPE, all 4 cost-per-solved-task channels with strict completeness and zero-solved null rules, anti-survivorship timed_out cost inclusion, fail-closed NaN/Inf/negative rejection) and tests/test_plan6_cost_contract.py verifying TV-01..TV-03 and edge cases. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0154 | `PLAN05_P6_3_DESCRIPTIVE_LEARNING_METRICS` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/learning_metrics.py, tests/test_plan6_learning_metrics.py` | Plan 6 Phase 6.3 (IMPLEMENTATION): add bounded stdlib crsi_kit/learning_metrics.py (445 lines) implementing verified solve rate with anti-survivorship timed_out inclusion, observer repeat-error reduction, SIM ledger repeat-rejection avoidance and post-hoc rework rate, unreverted regression rate, strict 6-field match-key pairing, and pairwise deltas with win/tie/loss counts and raw denominators, plus tests/test_plan6_learning_metrics.py verifying TV-01, TV-02, TV-04, TV-05/05b, TV-06 and edge cases | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

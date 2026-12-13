@@ -569,3 +569,17 @@
   - **Why:** Prevent blended/fabricated cost claims and sign-cancellation in token estimation accuracy
   - **How:** Bounded stdlib module crsi_kit/proof_metrics.py + unittest suite routed through crsi-run worktree
   - **Where:** crsi_kit/proof_metrics.py, tests/test_plan6_cost_contract.py
+
+---
+
+## Conversation 38 (`CONV-0038` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 11:28:40)
+- **My prompt:**
+  > Execute Plan 6, Phase 6.3 ONLY (Descriptive Learning Metrics) [IMPLEMENTATION]
+- **What? (Distilled question):** Implement verified solve rate (with anti-survivorship timed_out), observer repeat-error reduction, SIM ledger repeat-rejection avoidance & post-hoc rework rate, unreverted regression rate, and strict 6-field match-key pairwise deltas verified against TV-01, TV-02, TV-04, TV-05/05b, TV-06
+- **Summarized response:**
+  - **Insight:** Putting Phase 6.3 in a dedicated bounded stdlib module (crsi_kit/learning_metrics.py, 445 lines) that composes proof_metrics.py, metrics.py, and trial_compare.py avoids breaking Plan 5.4 tests and stays strictly under module_size_ratchet caps.
+  - **Important things to know:** SIM-0154 Accepted (5/5 full self-eval checks, score=1.000); 6/6 tests in tests/test_plan6_learning_metrics.py and 2/2 hygiene checks pass; ACTIVE_PLAN.json advanced to Phase 6.4.
+  - **Pareto 80/20:** Verified solve rate with anti-survivorship timed_out=False, paired repeat-error relative reduction with baseline<=0 guard, and strict 6-field match-key pairing prevent survivorship bias and cross-commit contamination.
+- **5W1H Breakdown:**
+  - **Why:** Deliver honest descriptive learning metrics before adding Phase 6.4 conservative statistical summaries
+  - **How:** Routed through crsi-run worktree start/evaluate with Tier-1 and Tier-2 eval gates
