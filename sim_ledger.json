@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T17:39:48+08:00",
+  "updated_at": "2026-12-13T17:54:31+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6474,6 +6474,40 @@
       "files_changed": 3,
       "lines_added": 697,
       "lines_removed": 4,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0187",
+      "timestamp": "2026-12-13T17:54:31+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_PHASE11_3_SECURITY_A11Y_AUDIT",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_3_SECURITY_A11Y_AUDIT.md, tests/test_plan11_security_and_a11y_audit.py",
+      "change_category": "mixed",
+      "rationale": "Plan 11 Phase 11.3: Localhost security & accessibility audit across crsi-ui and Proof UI routes; fix 4 WCAG 2.1 AA contrast & ARIA/keyboard defects in index.html/proof_ui.js; add tests/test_plan11_security_and_a11y_audit.py and audit report",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) with zero regressions and >=5.14:1 WCAG AA contrast across light/dark surfaces and tinted pills",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 71106,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 659,
+      "lines_removed": 45,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

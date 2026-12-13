@@ -907,3 +907,14 @@
   - **Why:** Expose Phase 11.1/11.2a validated scorecard, promotion firewall, and data ownership APIs in a trustworthy local UI
   - **How:** Inject proof_ui.js via PROOF_UI_JS_PLACEHOLDER in index.html using event delegation, escHtml/textContent, fmtNullable, and X-CRSI-Token
 - **Trace:** tags: `plan11, proof-ui, offline, governance` · SIM: `SIM-0186` · files: `crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_assets/index.html, tests/test_plan11_proof_ui_frontend.py`
+
+---
+
+## Conversation 64 (`CONV-0064` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 17:54:42)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.3 Localhost Security and Accessibility Audit across crsi-ui and Proof UI routes and assets
+- **What? (Distilled question):** Verify loopback bind, token/cookie/CSRF/CSP/export headers, and static+dynamic WCAG 2.1 AA accessibility
+- **Summarized response:**
+  - **Insight:** Backend localhost security passed untouched; static+dynamic a11y audit uncovered 4 real defects (missing tabpanel ARIA, unlabeled inputs, missing focus-visible/keyboard tablist nav, and failing WCAG AA contrast on solid and alpha-composited tinted pills)
+  - **Important things to know:** SIM-0187 Accepted (5/5 full self-eval score=1.000); fixed index.html and proof_ui.js so all light/dark solid and alpha-composited pill pairs clear >=5.14:1; added tests/test_plan11_security_and_a11y_audit.py and PLAN_05_P11_3_SECURITY_A11Y_AUDIT.md
+  - **Pareto 80/20:** 2 UI asset files fixed, 0 backend changes, 26/26 focused security+a11y tests and full 5/5 self-eval green

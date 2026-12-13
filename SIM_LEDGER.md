@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T17:39:48+08:00`
-- **Totals:** 186 entries (151 Accepted, 32 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T17:54:31+08:00`
+- **Totals:** 187 entries (152 Accepted, 32 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -194,6 +194,7 @@
 | SIM-0184 | `PLAN11_PHASE11_2A_PROOF_UI_API` | **Rejected** | 1.000 -> 0.000 | -1.000 | gemini-neon-medium | `crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, tests/test_plan11_proof_ui_api.py` | Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) and wire ui_server.py/ui_dashboard.py for validated Proof Scorecard APIs (strict log allowlist), zero-mutation fail-closed Human Approval Queue (global_candidate->global_verified), and one-click Data Ownership inspect/export/supersede/delete with redaction_caveat and SQLite index sync | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0185 | `PLAN11_PHASE11_2A_PROOF_UI_API` | **Accepted** | 0.000 -> 1.000 | +1.000 | gemini-neon-medium | `crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, tests/test_plan11_proof_ui_api.py` | Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) + ui_server.py/ui_dashboard.py wiring + tests/test_plan11_proof_ui_api.py, and fix Plan 11 active status wording in PLAN_05_LCOS_MASTER_BACKLOG.md so arch_graph classifies Plan 11 as active | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0186 | `PLAN11_PHASE11_2B_PROOF_UI_FRONTEND` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/proof_ui.js, tests/test_plan11_proof_ui_frontend.py` | Add 100% offline zero-CDN crsi_kit/ui_assets/proof_ui.js (<450 lines), wire Proof & Governance tab and placeholder into crsi_kit/ui_assets/index.html, and add tests/test_plan11_proof_ui_frontend.py verifying injection, CSP/XSS hygiene, CSRF token headers, strict null/not_assessable display, and wheel bundling | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0187 | `PLAN11_PHASE11_3_SECURITY_A11Y_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_3_SECURITY_A11Y_AUDIT.md, tests/test_plan11_security_and_a11y_audit.py` | Plan 11 Phase 11.3: Localhost security & accessibility audit across crsi-ui and Proof UI routes; fix 4 WCAG 2.1 AA contrast & ARIA/keyboard defects in index.html/proof_ui.js; add tests/test_plan11_security_and_a11y_audit.py and audit report | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

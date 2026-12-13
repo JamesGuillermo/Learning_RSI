@@ -12,19 +12,21 @@
       --card: #ffffff;
       --card-alt: #f8fafc;
       --ink: #0f172a;
-      --muted: #64748b;
+      --muted: #475569;
       --border: #dbe3ef;
       --wire: #94a3b8;
-      --blue: #2563eb;
-      --blue-soft: rgba(37, 99, 235, 0.12);
-      --green: #16a34a;
-      --green-soft: rgba(22, 163, 74, 0.13);
-      --red: #dc2626;
-      --red-soft: rgba(220, 38, 38, 0.12);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.14);
-      --purple: #7c3aed;
-      --purple-soft: rgba(124, 58, 237, 0.13);
+      --blue: #1d4ed8;
+      --blue-soft: rgba(29, 78, 216, 0.11);
+      --green: #166534;
+      --green-soft: rgba(22, 101, 52, 0.12);
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.11);
+      --amber: #92400e;
+      --amber-soft: rgba(146, 64, 14, 0.12);
+      --purple: #6d28d9;
+      --purple-soft: rgba(109, 40, 217, 0.12);
+      --btn-primary-bg: #1d4ed8;
+      --btn-primary-ink: #ffffff;
       --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
       --radius: 14px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -41,16 +43,18 @@
       --muted: #94a3b8;
       --border: #28364f;
       --wire: #475569;
-      --blue: #60a5fa;
-      --blue-soft: rgba(96, 165, 250, 0.18);
+      --blue: #93c5fd;
+      --blue-soft: rgba(147, 197, 253, 0.16);
       --green: #4ade80;
       --green-soft: rgba(74, 222, 128, 0.16);
-      --red: #f87171;
-      --red-soft: rgba(248, 113, 113, 0.16);
+      --red: #fca5a5;
+      --red-soft: rgba(252, 165, 165, 0.15);
       --amber: #fbbf24;
       --amber-soft: rgba(251, 191, 36, 0.16);
-      --purple: #a78bfa;
-      --purple-soft: rgba(167, 139, 250, 0.16);
+      --purple: #c4b5fd;
+      --purple-soft: rgba(196, 181, 253, 0.16);
+      --btn-primary-bg: #1d4ed8;
+      --btn-primary-ink: #ffffff;
       --shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
     }
 
@@ -149,8 +153,8 @@
       transition: background 0.15s, color 0.15s;
     }
     .seg button.active {
-      background: var(--blue);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
     }
     .btn {
       border: 1px solid var(--border);
@@ -159,8 +163,12 @@
     }
     .btn:hover { border-color: var(--blue); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn.primary { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn.primary { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: var(--btn-primary-ink); }
     .btn.danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
 
     .action-bar {
       display: flex;
@@ -560,7 +568,7 @@
         <button id="btn-export-comm" class="btn" type="button">🌍 Export Safe Lessons</button>
         <button id="btn-open-file" class="btn" type="button">📂 Load JSON / CSV</button>
         <input id="file-picker" type="file" accept=".json,.csv" style="display:none;" />
-        <span id="action-toast" class="toast"></span>
+        <span id="action-toast" class="toast" role="status" aria-live="polite"></span>
       </div>
     </div>
 
@@ -572,7 +580,7 @@
 
     <div id="snapshot-banner" class="banner"></div>
 
-    <div id="tab-pane-executive" class="tab-pane">
+    <div id="tab-pane-executive" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-executive">
       <section class="health-card" id="exec-health-card">
         <div class="health-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -626,7 +634,7 @@
             <option value="docs">docs</option>
             <option value="mixed">mixed</option>
           </select>
-          <input id="story-filter-search" type="search" placeholder="Filter by Problem ID, target, or rationale..." />
+          <input id="story-filter-search" type="search" aria-label="Filter story table by problem ID, target, or rationale" placeholder="Filter by Problem ID, target, or rationale..." />
         </div>
         <div class="table-wrap">
           <table>
@@ -653,7 +661,7 @@
             </span>
           </h3>
           <div class="exec-filters">
-            <input id="gist-filter-search" type="search" placeholder="Search gists, concepts, open questions..." />
+            <input id="gist-filter-search" type="search" aria-label="Search gists, concepts, and open questions" placeholder="Search gists, concepts, open questions..." />
             <select id="gist-filter-kind" aria-label="Filter by Kind"><option value="ALL">All Kinds</option></select>
             <select id="gist-filter-epistemic" aria-label="Filter by Epistemic Status"><option value="ALL">All Epistemic</option></select>
             <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
@@ -742,8 +750,8 @@
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="proof-own-counts" class="hint">0 record(s)</span>
             <div class="seg" role="group" aria-label="Ownership Scope">
-              <button id="proof-own-scope-project" class="active" type="button">This Project</button>
-              <button id="proof-own-scope-global" type="button">All Projects</button>
+              <button id="proof-own-scope-project" class="active" aria-pressed="true" type="button">This Project</button>
+              <button id="proof-own-scope-global" aria-pressed="false" type="button">All Projects</button>
             </div>
             <button id="btn-proof-own-refresh" class="btn live-only" type="button">↻ Refresh</button>
             <button id="btn-proof-own-export-all" class="btn live-only" type="button">⬇ Export Store JSON</button>
@@ -770,7 +778,7 @@
       </section>
     </div>
 
-    <div id="tab-pane-convo" class="tab-pane" style="display:none;">
+    <div id="tab-pane-convo" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-convo" style="display:none;">
       <section class="kpi-grid" id="convo-kpi-grid">
         <div class="kpi"><div class="kpi-label">Logged Turns</div><div id="convo-kpi-total" class="kpi-val blue">0</div><div id="convo-kpi-scope-sub" class="kpi-sub">Project / Global</div></div>
         <div class="kpi"><div class="kpi-label">Thinking Effort Split</div><div id="convo-kpi-effort" class="kpi-val purple">-</div><div class="kpi-sub">high / medium / low</div></div>
@@ -791,7 +799,7 @@
           </span>
         </h3>
         <div class="exec-filters">
-          <input id="convo-filter-search" type="search" placeholder="Search prompts, What?, insight, 80/20, 5W1H, tags..." />
+          <input id="convo-filter-search" type="search" aria-label="Search conversation journal" placeholder="Search prompts, What?, insight, 80/20, 5W1H, tags..." />
           <select id="convo-filter-effort" aria-label="Filter by Thinking Effort">
             <option value="ALL">All Efforts</option>
             <option value="high">high</option>
@@ -804,7 +812,7 @@
       </section>
     </div>
 
-    <div id="tab-pane-arch" class="tab-pane" style="display:none;">
+    <div id="tab-pane-arch" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-arch" style="display:none;">
       <section class="panel">
         <h3>
           <span>Zero-Token Interactive Architecture &amp; Dependency Map</span>
@@ -870,7 +878,7 @@
       <section class="panel">
         <h3><span>4. Interactive Module Cards (Filter &amp; Search)</span><span class="hint">4-Box Pareto Subsystems</span></h3>
         <div class="exec-filters" style="margin-top:6px;">
-          <input id="arch-filter-search" type="search" placeholder="Filter modules by name or plain-English role..." />
+          <input id="arch-filter-search" type="search" aria-label="Filter modules by name or role" placeholder="Filter modules by name or plain-English role..." />
           <select id="arch-filter-badge" aria-label="Filter by Pareto Badge">
             <option value="ALL">All Pareto Roles</option>
             <option value="Circular">Circular</option>
@@ -883,7 +891,7 @@
       <section id="arch-subsystem-grid" class="two-col"></section>
     </div>
 
-    <div id="tab-pane-classic" class="tab-pane" style="display:none;">
+    <div id="tab-pane-classic" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-classic" style="display:none;">
     <section class="canvas-card">
       <div class="canvas-head">
         <h2 id="pipeline-heading">Live AI Safety Pipeline</h2>
@@ -933,9 +941,9 @@
         <span id="risk-engine-badge" class="hint">Check planned edits against SIM memory before touching files</span>
       </h3>
       <form id="risk-form" class="risk-form">
-        <input id="risk-target" type="text" placeholder="Target file(s), e.g. firestore.rules or app.py" />
-        <input id="risk-rationale" type="text" placeholder="Planned change rationale..." />
-        <input id="risk-problem" type="text" placeholder="Problem ID (optional)" />
+        <input id="risk-target" type="text" aria-label="Target files for risk check" placeholder="Target file(s), e.g. firestore.rules or app.py" />
+        <input id="risk-rationale" type="text" aria-label="Planned change rationale" placeholder="Planned change rationale..." />
+        <input id="risk-problem" type="text" aria-label="Optional problem ID" placeholder="Problem ID (optional)" />
         <button id="btn-check-risk" class="btn primary" type="submit">Check Risk</button>
       </form>
       <label class="risk-ml-toggle">
@@ -949,7 +957,7 @@
       <div class="panel">
         <h3><span>Experiment Diary (SIM Ledger)</span><span id="search-mode-badge" class="hint"></span></h3>
         <div class="filter-bar">
-          <input id="diary-search" type="search" placeholder="BM25 search by error, problem, file, or rationale..." />
+          <input id="diary-search" type="search" aria-label="Search experiment diary" placeholder="BM25 search by error, problem, file, or rationale..." />
           <div class="seg" id="verdict-filters">
             <button data-verdict="ALL" class="active" type="button">All</button>
             <button data-verdict="Accepted" type="button">Accepted</button>
@@ -1040,7 +1048,7 @@
         const title = mode === "builder" ? meta.builder : meta.simple;
         const sel = stage === selectedStage ? " selected" : "";
         return (
-          '<div class="node' + sel + '" data-stage="' + escHtml(stage) + '" data-status="' + escHtml(node.status || "idle") + '">' +
+          '<div class="node' + sel + '" role="button" tabindex="0" data-stage="' + escHtml(stage) + '" data-status="' + escHtml(node.status || "idle") + '">' +
             '<div class="node-head">' +
               '<span class="node-title">' + escHtml(title) + '</span>' +
               '<span class="node-badge">' + escHtml(node.status || "idle") + '</span>' +
@@ -1052,10 +1060,14 @@
       }).join("");
 
       row.querySelectorAll(".node").forEach((el) => {
-        el.addEventListener("click", () => {
+        const selectNode = () => {
           selectedStage = el.dataset.stage;
           renderPipeline(currentState);
           renderInspector(currentState);
+        };
+        el.addEventListener("click", selectNode);
+        el.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectNode(); }
         });
       });
     }
@@ -1735,6 +1747,26 @@
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
 /* __CRSI_PROOF_UI_JS__ */
+
+    (function wireTablistKeyboard() {
+      const tablist = document.querySelector('[role="tablist"]');
+      if (!tablist) return;
+      tablist.addEventListener("keydown", (ev) => {
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx < 0 || !tabs.length) return;
+        let next = -1;
+        if (ev.key === "ArrowRight") next = (idx + 1) % tabs.length;
+        else if (ev.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+        else if (ev.key === "Home") next = 0;
+        else if (ev.key === "End") next = tabs.length - 1;
+        if (next >= 0) {
+          ev.preventDefault();
+          tabs[next].focus();
+          tabs[next].click();
+        }
+      });
+    })();
 
     connectLive();
   </script>

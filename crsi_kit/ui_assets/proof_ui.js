@@ -361,13 +361,15 @@
       on("proof-own-scope-project", "click", () => {
         proofOwnershipScope = "project";
         const p = document.getElementById("proof-own-scope-project"), g = document.getElementById("proof-own-scope-global");
-        if (p) p.classList.add("active"); if (g) g.classList.remove("active");
+        if (p) { p.classList.add("active"); p.setAttribute("aria-pressed", "true"); }
+        if (g) { g.classList.remove("active"); g.setAttribute("aria-pressed", "false"); }
         refreshOwnershipInventory();
       });
       on("proof-own-scope-global", "click", () => {
         proofOwnershipScope = "global";
         const p = document.getElementById("proof-own-scope-project"), g = document.getElementById("proof-own-scope-global");
-        if (g) g.classList.add("active"); if (p) p.classList.remove("active");
+        if (g) { g.classList.add("active"); g.setAttribute("aria-pressed", "true"); }
+        if (p) { p.classList.remove("active"); p.setAttribute("aria-pressed", "false"); }
         refreshOwnershipInventory();
       });
       on("btn-proof-own-refresh", "click", refreshOwnershipInventory);
