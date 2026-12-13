@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T19:48:18+08:00",
+  "updated_at": "2026-12-13T20:13:11+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6761,6 +6761,79 @@
       "files_changed": 6,
       "lines_added": 345,
       "lines_removed": 14,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0195",
+      "timestamp": "2026-12-13T20:03:14+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, crsi_kit/ui_assets/proof_ui.js",
+      "change_category": "mixed",
+      "rationale": "Side-Quest 11.4b-3a: Whole-Studio Plain-English (Feynman) UX pass Part 1 of 2 across index.html, live_monitor_ui.js, and proof_ui.js with collapsible plain-English studio guide, direction cues, and preserved honesty/audit tokens, WCAG AA contrast, zero-CDN, and JS line caps",
+      "predicted_outcome": "All 39 UI/hygiene tests and full 5/5 eval_suite/eval.py pass 100% with score=1.000",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 69296,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 247,
+      "lines_removed": 209,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/84 module(s) failed (68.0s): test_ui_and_sync.py: exit=1 (4.5s): Ran 12 tests in 3.969s |  | FAILED (fail…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0196",
+      "timestamp": "2026-12-13T20:13:11+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, crsi_kit/ui_assets/proof_ui.js",
+      "change_category": "mixed",
+      "rationale": "Preserve legacy test_ui_and_sync markers via title tooltips alongside plain-English Feynman UX pass across index.html, live_monitor_ui.js, and proof_ui.js (resolving SIM-0195)",
+      "predicted_outcome": "All 51 UI/sync/hygiene tests and full 5/5 eval_suite/eval.py (84/84 modules) pass 100% with score=1.000",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 69157,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 247,
+      "lines_removed": 209,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

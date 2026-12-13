@@ -21,7 +21,7 @@
     function fmtNullable(val, opts) {
       const o = opts || {};
       if (val === null || val === undefined || val === "" || (typeof val === "number" && !Number.isFinite(val))) {
-        return '<span class="pill nullable" data-null-state="not_assessable">null / not_assessable</span>';
+        return '<span class="pill nullable" data-null-state="not_assessable" title="null / not_assessable">Not Measurable Yet (null)</span>';
       }
       if (typeof val === "number") {
         const txt = o.pct ? (val * 100).toFixed(1) + "%" : (o.usd ? "$" + val.toFixed(4) : val.toFixed(o.digits != null ? o.digits : 3));
@@ -35,8 +35,9 @@
       return "<code>[" + escHtml(lo.toFixed(3)) + ", " + escHtml(hi.toFixed(3)) + "]</code>";
     }
 
-    function fmtGateBadge(label, passed) {
-      return '<span class="' + (passed ? "pill live" : "pill danger") + '">' + escHtml(label + ": " + (passed ? "PASS" : "BLOCKED")) + "</span>";
+    function fmtGateBadge(label, passed, techKey) {
+      const ttl = techKey ? (' title="' + escHtml(techKey) + '"') : "";
+      return '<span class="' + (passed ? "pill live" : "pill danger") + '"' + ttl + ">" + escHtml(label + ": " + (passed ? "PASS" : "BLOCKED")) + "</span>";
     }
 
     function proofScorecardUrl(basePath) {
@@ -56,17 +57,17 @@
       if (!armsTbody) return;
 
       if (!sc) {
-        armsTbody.innerHTML = '<tr><td colspan="9" class="hint">Scorecard unavailable in offline file mode. Run <code>crsi-ui</code> to inspect validated scorecards.</td></tr>';
-        if (pairsTbody) pairsTbody.innerHTML = '<tr><td colspan="7" class="hint">No pairwise rows loaded.</td></tr>';
+        armsTbody.innerHTML = '<tr><td colspan="9" class="hint">Verified Scorecard needs live local mode. Run <code>crsi-ui</code> to inspect scorecards.</td></tr>';
+        if (pairsTbody) pairsTbody.innerHTML = '<tr><td colspan="7" class="hint">No head-to-head comparison rows loaded.</td></tr>';
         return;
       }
 
-      if (tierEl) tierEl.textContent = "tier: " + String(sc.evidence_tier || "unknown");
+      if (tierEl) tierEl.textContent = "Evidence Strength: " + String(sc.evidence_tier || "unknown");
       if (labelEl) labelEl.textContent = String(sc.evidence_label || "unlabeled");
       if (supEl) {
         const sup = !!sc.inferential_stats_suppressed;
         supEl.className = sup ? "pill warn" : "pill live";
-        supEl.textContent = sup ? "Inferential Stats Suppressed" : "Inferential Stats Eligible";
+        supEl.textContent = sup ? "Not Enough Paired Data for Final Proof" : "Ready for Statistical Proof";
       }
 
       const anti = sc.anti_survivorship || {};
@@ -91,7 +92,7 @@
           "<td>" + fmtNullable(r.estimated_tokens_mean, { digits: 1 }) + "</td>" +
           "<td>" + fmtNullable(r.cost_per_solved_task_usd, { usd: true }) + reason + "</td></tr>"
         );
-      }).join("") : '<tr><td colspan="9" class="hint">No observer arm rows loaded (ledger-only view). Enter an allowlisted observer <code>.jsonl</code> path above to load arm metrics.</td></tr>';
+      }).join("") : '<tr><td colspan="9" class="hint">No benchmark comparison rows loaded yet (showing project history only). Enter a local benchmark <code>.jsonl</code> path above to compare groups.</td></tr>';
 
       if (pairsTbody) {
         const pairs = Array.isArray(sc.pairwise_rows) ? sc.pairwise_rows : [];
@@ -103,19 +104,19 @@
           "<td><code>" + escHtml(String(p.wins) + "W / " + String(p.ties) + "T / " + String(p.losses) + "L") + "</code></td>" +
           "<td>" + fmtNullable(p.sign_test_p_value, { digits: 4 }) + "</td>" +
           "<td>" + fmtCi(p.bootstrap_ci_low, p.bootstrap_ci_high) + "</td></tr>"
-        )).join("") : '<tr><td colspan="7" class="hint">No paired arm deltas in this scorecard.</td></tr>';
+        )).join("") : '<tr><td colspan="7" class="hint">No head-to-head comparison pairs in this scorecard yet.</td></tr>';
       }
 
       if (ledgerEl) {
         const ls = sc.ledger_summary;
         ledgerEl.innerHTML = ls ? (
-          '<div class="mini-card"><strong>Project SIM Ledger Summary:</strong> ' +
-          "<code>" + escHtml(String(ls.total_entries)) + "</code> entries (<code>" +
-          escHtml(String(ls.accepted) + "A / " + String(ls.rejected) + "R / " + String(ls.baseline) + "B") + "</code>) · " +
-          "Code acceptance: <code>" + escHtml(String(ls.code_accepted) + "/" + String(ls.code_runs)) + "</code> (" + fmtNullable(ls.code_acceptance_rate, { pct: true }) + ") · " +
-          "Post-hoc rework: <code>" + escHtml(ls.post_hoc_rework_display || "not_assessable") + "</code> · " +
-          "Repeat-rejection avoidance: <code>" + escHtml(ls.repeat_rejection_avoidance_display || "not_assessable") + "</code></div>"
-        ) : '<span class="hint">No project SIM ledger summary attached.</span>';
+          '<div class="mini-card"><strong>Saved Lessons Summary (This Project):</strong> ' +
+          "<code>" + escHtml(String(ls.total_entries)) + "</code> runs (<code>" +
+          escHtml(String(ls.accepted) + " Kept / " + String(ls.rejected) + " Undone / " + String(ls.baseline) + " Baseline") + "</code>) · " +
+          "Code pass rate: <code>" + escHtml(String(ls.code_accepted) + "/" + String(ls.code_runs)) + "</code> (" + fmtNullable(ls.code_acceptance_rate, { pct: true }) + ") · " +
+          "Follow-up fix rate: <code>" + escHtml(ls.post_hoc_rework_display || "Not Measurable Yet") + "</code> · " +
+          "Avoided repeating rejected ideas: <code>" + escHtml(ls.repeat_rejection_avoidance_display || "Not Measurable Yet") + "</code></div>"
+        ) : '<span class="hint">No project history summary attached.</span>';
       }
 
       if (metaEl) {
@@ -123,9 +124,9 @@
         const caveats = (sc.scope_caveats || []).map((c) => "<li>" + escHtml(c) + "</li>").join("");
         const arts = (sc.source_artifacts || []).map((a) => "<code>" + escHtml((a.role || "artifact") + ": " + (a.path || "")) + "</code>").join(" · ");
         metaEl.innerHTML =
-          (reasons ? '<div class="hint" style="margin-bottom:4px;"><strong>Insufficiency / Suppression Reasons:</strong><ul class="risk-list">' + reasons + "</ul></div>" : "") +
-          (caveats ? '<div class="hint" style="margin-bottom:4px;"><strong>Scope Caveats:</strong><ul class="risk-list">' + caveats + "</ul></div>" : "") +
-          (arts ? '<div class="hint"><strong>Source Artifacts:</strong> ' + arts + "</div>" : "");
+          (reasons ? '<div class="hint" style="margin-bottom:4px;"><strong>Why This Is Not Final Proof Yet:</strong><ul class="risk-list">' + reasons + "</ul></div>" : "") +
+          (caveats ? '<div class="hint" style="margin-bottom:4px;"><strong>Important Limits:</strong><ul class="risk-list">' + caveats + "</ul></div>" : "") +
+          (arts ? '<div class="hint"><strong>Source Files:</strong> ' + arts + "</div>" : "");
       }
     }
 
@@ -138,50 +139,50 @@
       if (!pendEl) return;
 
       if (!q) {
-        pendEl.innerHTML = '<div class="hint">Approval Queue requires live <code>crsi-ui</code> server mode.</div>';
+        pendEl.innerHTML = '<div class="hint">Pending Cross-Project Lessons require running <code>crsi-ui</code> locally.</div>';
         return;
       }
       if (countsEl) {
-        countsEl.textContent = (q.pending_count || 0) + " pending · " + (q.verified_count || 0) + " global_verified · " + (q.unverified_lessons_count || 0) + " advisory";
+        countsEl.textContent = (q.pending_count || 0) + " pending · " + (q.verified_count || 0) + " shared across projects · " + (q.unverified_lessons_count || 0) + " advisory notes";
       }
 
       const pending = Array.isArray(q.pending_rules) ? q.pending_rules : [];
       pendEl.innerHTML = pending.length ? pending.map((r) => {
         const g = r.gates || {}, ready = !!r.pre_approval_ready;
         const viols = (r.violations || []).length
-          ? '<div class="hint" style="color:var(--red);margin-top:4px;"><strong>Firewall blocks:</strong> ' + escHtml(r.violations.join("; ")) + "</div>"
+          ? '<div class="hint" style="color:var(--red);margin-top:4px;"><strong>Safety checks blocking approval:</strong> ' + escHtml(r.violations.join("; ")) + "</div>"
           : "";
         const refs = (r.source_refs || []).map((s) => '<span class="pill stack">' + escHtml(s) + "</span>").join(" ");
         return (
           '<div class="mini-card" data-rule-card="' + escHtml(r.rule_id) + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<div><strong><code>' + escHtml(r.rule_id) + '</code></strong> <span class="pill">' + escHtml(r.status || "candidate") + "</span> " +
-              '<span class="hint">' + escHtml(r.current_scope || "project_private") + " → " + escHtml(r.target_scope || "global_verified") + "</span></div>" +
+              '<div><strong><code>' + escHtml(r.rule_id) + '</code></strong> <span class="pill">' + escHtml(r.status || "pending") + "</span> " +
+              '<span class="hint" title="' + escHtml((r.current_scope || "project_private") + " → " + (r.target_scope || "global_verified")) + '">This Project Only → Shared Across Projects</span></div>' +
               '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-                fmtGateBadge("secret_scrubbed", !!g.secret_scrubbed) +
-                fmtGateBadge("verifiable_provenance", !!g.verifiable_provenance) +
-                fmtGateBadge("explicit_approval", !!g.explicit_approval) +
+                fmtGateBadge("Secrets Scrubbed", !!g.secret_scrubbed, "secret_scrubbed") +
+                fmtGateBadge("Verified Proof", !!g.verifiable_provenance, "verifiable_provenance") +
+                fmtGateBadge("Human Approval", !!g.explicit_approval, "explicit_approval") +
               "</div></div>" +
             '<div style="margin-top:6px;"><strong>When:</strong> ' + escHtml(r.when || "") + "</div>" +
             (r.action_do ? "<div><strong>Do:</strong> " + escHtml(r.action_do) + "</div>" : "") +
             (r.action_avoid ? "<div><strong>Avoid:</strong> " + escHtml(r.action_avoid) + "</div>" : "") +
-            (r.because ? '<div class="hint"><strong>Because:</strong> ' + escHtml(r.because) + "</div>" : "") +
+            (r.because ? '<div class="hint"><strong>Why:</strong> ' + escHtml(r.because) + "</div>" : "") +
             (refs ? '<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap;">' + refs + "</div>" : "") + viols +
             '<div class="proof-actions">' +
-              '<input type="text" class="proof-note-input" placeholder="Optional review note..." aria-label="Review note for ' + escHtml(r.rule_id) + '" />' +
-              '<button type="button" class="btn primary" data-aq-action="approve" data-rule-id="' + escHtml(r.rule_id) + '"' + (ready ? "" : " disabled") + '>Approve → global_verified</button>' +
-              '<button type="button" class="btn danger" data-aq-action="reject" data-rule-id="' + escHtml(r.rule_id) + '">Reject (Archive)</button>' +
+              '<input type="text" class="proof-note-input" placeholder="Optional review note (why approve or reject)..." aria-label="Review note for ' + escHtml(r.rule_id) + '" />' +
+              '<button type="button" class="btn primary" title="Share this verified lesson across all your projects" data-aq-action="approve" data-rule-id="' + escHtml(r.rule_id) + '"' + (ready ? "" : " disabled") + '>Approve (Share Across Projects)</button>' +
+              '<button type="button" class="btn danger" title="Keep it out of global memory" data-aq-action="reject" data-rule-id="' + escHtml(r.rule_id) + '">Reject (Keep Out of Global)</button>' +
             "</div></div>"
         );
-      }).join("") : '<div class="hint">No pending project rules awaiting <code>global_verified</code> promotion.</div>';
+      }).join("") : '<div class="hint">No pending project lessons waiting for your approval.</div>';
 
       if (verEl) {
         const verified = Array.isArray(q.global_verified_rules) ? q.global_verified_rules : [];
         verEl.innerHTML = verified.length ? verified.map((gr) => (
           '<div class="mini-card"><strong><code>' + escHtml(gr.global_key || gr.rule_id) + '</code></strong> ' +
-          '<span class="pill live">global_verified</span> <span class="pill stack">' + escHtml(gr.authority || "canonical") + "</span>" +
+          '<span class="pill live" title="global_verified">Shared Across Projects</span> <span class="pill stack">' + escHtml(gr.authority || "canonical") + "</span>" +
           '<div style="margin-top:4px;">' + escHtml(gr.when || "") + (gr.action_do ? " → " + escHtml(gr.action_do) : "") + "</div></div>"
-        )).join("") : '<div class="hint">No <code>global_verified</code> rules promoted yet.</div>';
+        )).join("") : '<div class="hint">No lessons have been shared across projects yet.</div>';
       }
 
       if (unvEl) {
@@ -190,8 +191,8 @@
           '<div class="mini-card"><span class="pill warn">' + escHtml(u.advisory_tag || "[UNVERIFIED CANDIDATE]") + "</span> " +
           "<strong>" + escHtml(u.problem_id || u.verdict || "lesson") + "</strong>" +
           '<div style="margin-top:4px;">' + escHtml(u.rationale || u.observed_outcome || "") + "</div>" +
-          '<div class="hint">' + escHtml(u.promotion_policy || "Advisory only") + "</div></div>"
-        )).join("") : '<div class="hint">No unverified candidate lessons in <code>lessons.jsonl</code>.</div>';
+          '<div class="hint">' + escHtml(u.promotion_policy || "Advisory only — never auto-shared") + "</div></div>"
+        )).join("") : '<div class="hint">No unverified advisory notes in <code>lessons.jsonl</code>.</div>';
       }
     }
 
@@ -202,37 +203,40 @@
       if (!listEl) return;
 
       if (!inv) {
-        listEl.innerHTML = '<div class="hint">Data Ownership controls require live <code>crsi-ui</code> server mode.</div>';
+        listEl.innerHTML = '<div class="hint">Your Data &amp; Privacy Controls require running <code>crsi-ui</code> locally.</div>';
         return;
       }
 
       const recsObj = inv.records || {}, flat = [];
       Object.keys(recsObj).forEach((s) => (recsObj[s] || []).forEach((it) => flat.push(it)));
-      if (countsEl) countsEl.textContent = flat.length + " record(s) · ledger entries: " + String(inv.sim_ledger_entries || 0);
+      if (countsEl) countsEl.textContent = flat.length + " saved item(s) · history entries: " + String(inv.sim_ledger_entries || 0);
       if (!flat.length) {
-        listEl.innerHTML = '<div class="hint">No records in the selected memory store.</div>';
+        listEl.innerHTML = '<div class="hint">No saved items in the selected memory store.</div>';
         return;
       }
 
+      const storeNames = { local_rules: "This Project Guardrails", global_rules: "Shared Guardrails", gists: "Short Takeaways", conversations: "Session Notes" };
+      const scopeNames = { project_private: "This Project Only", global_verified: "Shared Across Projects" };
       listEl.innerHTML = flat.slice(0, 80).map((rec) => {
         const st = String(rec.store || ""), rid = String(rec.id || "");
         const summary = rec.summary || rec.when || rec.prompt || rec.action_do || "";
         const canSup = st === "local_rules" || st === "gists";
-        const delLabel = st === "global_rules" ? "Retract" : (st === "conversations" ? "Delete" : "Archive");
+        const delLabel = st === "global_rules" ? "Retract from Shared" : (st === "conversations" ? "Delete" : "Archive");
+        const scTxt = scopeNames[rec.scope_class] || rec.scope_class || "";
         return (
           '<div class="mini-card">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
-              '<div><strong><code>' + escHtml(rid) + '</code></strong> <span class="pill">' + escHtml(st) + "</span></div>" +
+              '<div><strong><code>' + escHtml(rid) + '</code></strong> <span class="pill" title="' + escHtml(st) + '">' + escHtml(storeNames[st] || st) + "</span></div>" +
               '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-                '<span class="pill stack">CoALA: ' + escHtml(rec.coala_type || "unknown") + "</span>" +
-                '<span class="pill">' + escHtml(rec.scope_class || "") + "</span>" +
+                '<span class="pill stack" title="CoALA memory type">Type: ' + escHtml(rec.coala_type || "unknown") + "</span>" +
+                '<span class="pill" title="' + escHtml(rec.scope_class || "") + '">' + escHtml(scTxt) + "</span>" +
                 '<span class="pill live">' + escHtml(rec.authority || "canonical") + "</span>" +
               "</div></div>" +
             '<div style="margin-top:4px;">' + escHtml(String(summary).slice(0, 220)) + "</div>" +
             '<div class="proof-actions">' +
               '<button type="button" class="btn" data-own-action="inspect" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Inspect</button>' +
-              '<button type="button" class="btn" data-own-action="export" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Export JSON</button>' +
-              (canSup ? '<button type="button" class="btn" data-own-action="supersede" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Supersede</button>' : "") +
+              '<button type="button" class="btn" data-own-action="export" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Export Copy</button>' +
+              (canSup ? '<button type="button" class="btn" data-own-action="supersede" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">Replace (Supersede)</button>' : "") +
               '<button type="button" class="btn danger" data-own-action="delete" data-store="' + escHtml(st) + '" data-id="' + escHtml(rid) + '">' + escHtml(delLabel) + "</button>" +
             "</div></div>"
         );

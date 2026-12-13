@@ -533,6 +533,15 @@
     .attr-caveat { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--amber); background: var(--amber-soft); color: var(--ink); font-size: 0.77rem; }
     .attr-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .compaction-note { margin-top: 8px; padding: 7px 10px; border-radius: 8px; border: 1px dashed var(--border); background: var(--card-alt); font-size: 0.77rem; color: var(--muted); }
+    .kpi-dir { font-size: 0.72rem; color: var(--muted); margin-top: 2px; font-weight: 500; }
+    .guide-drawer { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; box-shadow: var(--shadow); font-size: 0.84rem; }
+    .guide-drawer summary { cursor: pointer; font-weight: 700; color: var(--ink); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .guide-drawer summary::-webkit-details-marker { display: none; }
+    .guide-drawer summary::after { content: "▾ Show guide"; font-size: 0.76rem; font-weight: 600; color: var(--blue); }
+    .guide-drawer[open] summary::after { content: "▴ Hide guide"; }
+    .guide-list { margin: 10px 0 2px 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; color: var(--ink); }
+    .guide-list li { line-height: 1.45; }
+    .guide-list .hint { color: var(--muted); }
 
     @media (max-width: 960px) {
       .two-col { grid-template-columns: 1fr; }
@@ -554,35 +563,45 @@
       </div>
       <div class="controls">
         <div class="seg" role="group" aria-label="View mode">
-          <button id="mode-simple" class="active" type="button">Simple Mode</button>
-          <button id="mode-builder" type="button">Under-the-Hood</button>
+          <button id="mode-simple" class="active" type="button" title="Simple Mode">Everyday View</button>
+          <button id="mode-builder" type="button" title="Under-the-Hood">Developer Details</button>
         </div>
-        <button id="theme-toggle" class="btn" type="button">Dark ComfyUI</button>
+        <button id="theme-toggle" class="btn" type="button" title="Dark ComfyUI">Dark Theme</button>
       </div>
     </header>
 
     <div class="tab-bar">
       <div class="seg" role="tablist" aria-label="CRSI Studio Views">
-        <button id="tab-btn-executive" class="active" role="tab" aria-selected="true" aria-controls="tab-pane-executive" type="button">Executive Dashboard</button>
-        <button id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="tab-pane-proof" type="button">Proof &amp; Governance</button>
-        <button id="tab-btn-arch" role="tab" aria-selected="false" aria-controls="tab-pane-arch" type="button">Architecture Map</button>
-        <button id="tab-btn-convo" role="tab" aria-selected="false" aria-controls="tab-pane-convo" type="button">Conversation Journal</button>
-        <button id="tab-btn-classic" role="tab" aria-selected="false" aria-controls="tab-pane-classic" type="button">Pipeline (Classic)</button>
+        <button id="tab-btn-executive" class="active" role="tab" aria-selected="true" aria-controls="tab-pane-executive" type="button" title="Executive Dashboard">Overview &amp; Learning</button>
+        <button id="tab-btn-proof" role="tab" aria-selected="false" aria-controls="tab-pane-proof" type="button" title="Proof &amp; Governance">Proof &amp; Approvals</button>
+        <button id="tab-btn-arch" role="tab" aria-selected="false" aria-controls="tab-pane-arch" type="button" title="Architecture Map">Code Map</button>
+        <button id="tab-btn-convo" role="tab" aria-selected="false" aria-controls="tab-pane-convo" type="button" title="Conversation Journal">Session Notes</button>
+        <button id="tab-btn-classic" role="tab" aria-selected="false" aria-controls="tab-pane-classic" type="button" title="Pipeline (Classic)">Full Controls &amp; Memory</button>
       </div>
       <div class="action-bar" id="action-bar">
-        <button id="btn-run-eval" class="btn primary live-only" type="button">▶ Run Safety Check</button>
-        <button id="btn-copy-prompt" class="btn" type="button">📋 Copy Plan-First Prompt</button>
-        <button id="btn-export-comm" class="btn" type="button">🌍 Export Safe Lessons</button>
-        <button id="btn-open-file" class="btn" type="button">📂 Load JSON / CSV</button>
+        <button id="btn-run-eval" class="btn primary live-only" type="button" title="Run Automated Safety Check (Eval Gate)">▶ Run Safety Check</button>
+        <button id="btn-copy-prompt" class="btn" type="button" title="Copy starter prompt that asks your AI to plan first">📋 Copy Plan-First Prompt</button>
+        <button id="btn-export-comm" class="btn" type="button" title="Export anonymized lessons safe to share">🌍 Export Safe Lessons</button>
+        <button id="btn-open-file" class="btn" type="button" title="Open a local sim_ledger.json or CSV file in your browser">📂 Load Local File (JSON / CSV)</button>
         <input id="file-picker" type="file" accept=".json,.csv" style="display:none;" />
         <span id="action-toast" class="toast" role="status" aria-live="polite"></span>
       </div>
     </div>
 
+    <details id="studio-guide-drawer" class="guide-drawer">
+      <summary>How to Read This Studio (Plain-English Guide)</summary>
+      <ul class="guide-list">
+        <li><strong>Safe Test-Before-Keep Loop:</strong> Before changing files, CRSI saves a <strong>Safe Sandbox Copy</strong> (Worktree or Snapshot), runs your <strong>Automated Safety Check</strong> (Eval Gate), and automatically undoes any edit that breaks tests.</li>
+        <li><strong>What the System Remembers:</strong> <strong>Saved Lessons</strong> (<code>SIM Ledger</code>) log every kept or undone run; <strong>Short Takeaways</strong> (<code>Gists</code>) store bite-sized insights; <strong>Do / Avoid Guardrails</strong> (<code>Rules</code>) turn proven lessons into active checklists ranked by <strong>Freshness / Priority</strong> (salience &amp; decay); <strong>Session Notes</strong> record why decisions were made.</li>
+        <li><strong>Honest Missing Data:</strong> Anything not directly measured (such as real AI provider API tokens or dollar cost) is shown as <strong>Not Measured (<code>null</code>)</strong> — never faked as <code>0</code> or a false pass.</li>
+        <li><strong>Project Roadmap:</strong> <code>11.4b-3</code> Plain-English UX Polish → <code>11.5b</code> Lint &amp; Remote CI → <code>10.4</code> Blind Human Review → <code>11.6</code> Release Go/No-Go → Plan 12.</li>
+      </ul>
+    </details>
+
     <div id="dropzone" class="dropzone">
-      <h3>Zero-Install Offline Viewer — Drop your Diary here</h3>
-      <p>Drag &amp; drop <code>sim_ledger.json</code> or Google Sheets <code>SIM_Master_Ledger.csv</code> (100% private in your browser, nothing uploaded).</p>
-      <button id="btn-drop-choose" class="btn primary" type="button">Choose sim_ledger.json or CSV</button>
+      <h3>Offline Local Viewer — Drop Your History File Here</h3>
+      <p>Drag &amp; drop <code>sim_ledger.json</code> or Google Sheets <code>SIM_Master_Ledger.csv</code> (stays 100% private on your computer; nothing is uploaded).</p>
+      <button id="btn-drop-choose" class="btn primary" type="button">Choose Local JSON or CSV File</button>
     </div>
 
     <div id="snapshot-banner" class="banner"></div>
@@ -591,60 +610,65 @@
       <section class="health-card" id="exec-health-card">
         <div class="health-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.95rem;">Workspace Health Card</strong>
+            <strong style="font-size:0.95rem;" title="Workspace Health Card">Quick Workspace Health Check</strong>
             <span id="exec-health-badge" class="pill warn">IDLE</span>
             <span id="exec-health-meta" class="hint"></span>
           </div>
-          <button id="btn-exec-health" class="btn primary live-only" type="button">⚡ Run Fast Health Check</button>
+          <button id="btn-exec-health" class="btn primary live-only" type="button">⚡ Run Fast Safety Check</button>
         </div>
         <pre id="exec-health-lines" class="health-pre">Loading health status...</pre>
       </section>
 
       <section class="monitor-strip" id="exec-monitor-strip" aria-label="Live Learning Monitor Honesty Notice">
         <div class="monitor-strip-meta">
-          <span id="exec-monitor-tier" class="pill warn">evidence_tier: dev_signal</span>
-          <span id="exec-monitor-contract" class="hint">Single-arm dev telemetry; provider tokens &amp; USD remain strictly <code>null</code> (<code>not_assessable</code>).</span>
+          <span id="exec-monitor-plain" class="pill warn">Early Dev Signal — Descriptive Only (Not Final Proof)</span>
+          <span id="exec-monitor-tier" class="pill">evidence_tier: dev_signal</span>
+          <span id="exec-monitor-contract" class="hint">Unmeasured values stay blank (<code>null</code>), never faked as 0 or pass (<code>not_assessable</code>).</span>
         </div>
         <button id="btn-export-live-monitor" class="btn" type="button">⬇ Export Live Monitor JSON</button>
       </section>
 
       <section class="kpi-grid" id="exec-kpi-grid">
         <div class="kpi">
-          <div class="kpi-label">First-Try Acceptance</div>
+          <div class="kpi-label" title="First-Try Acceptance">Got It Right on the First Try</div>
+          <div class="kpi-dir">Higher is better — passed all checks without retries or rollback</div>
           <div id="exec-kpi-first-try" class="kpi-val green">-</div>
-          <div id="exec-kpi-first-try-sub" class="kpi-sub">Recent vs. Early (raw num/den)</div>
+          <div id="exec-kpi-first-try-sub" class="kpi-sub">Recent vs. early runs (raw passed/total)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Failure-Signature Non-Recurrence</div>
+          <div class="kpi-label" title="Failure-Signature Non-Recurrence">Mistakes Stayed Fixed</div>
+          <div class="kpi-dir">Higher is better — past bug patterns that never returned</div>
           <div id="exec-kpi-nonrec" class="kpi-val blue">-</div>
-          <div id="exec-kpi-nonrec-sub" class="kpi-sub">0-recurrence · open vs. resolved</div>
+          <div id="exec-kpi-nonrec-sub" class="kpi-sub">Stayed fixed · still open vs. resolved</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Post-Hoc Rework &amp; Repeat-Rej. Avoidance</div>
+          <div class="kpi-label" title="Post-Hoc Rework &amp; Repeat-Rej. Avoidance">Follow-Up Fix Rate (Rework)</div>
+          <div class="kpi-dir">Lower is better — accepted changes that later needed another fix</div>
           <div id="exec-kpi-rework-avoid" class="kpi-val amber">-</div>
-          <div id="exec-kpi-rework-avoid-sub" class="kpi-sub">Aligned with Proof &amp; Governance</div>
+          <div id="exec-kpi-rework-avoid-sub" class="kpi-sub">Avoided repeating rejected ideas (matches Proof &amp; Approvals)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Local Context Served (Heuristic)</div>
+          <div class="kpi-label" title="Local Context Served (Heuristic)">Local Memory Shortcut (Estimate)</div>
+          <div class="kpi-dir">Local file-size estimate only — not real API billing</div>
           <div id="exec-kpi-local-ctx" class="kpi-val purple">-</div>
-          <div id="exec-kpi-local-ctx-sub" class="kpi-sub">4 chars/tok local file-size estimate only</div>
-          <div style="margin-top:6px;"><span id="exec-kpi-provider-null" class="pill nullable">Provider Tokens / USD: null (not_assessable)</span></div>
+          <div id="exec-kpi-local-ctx-sub" class="kpi-sub">Short brief vs. full history file (~4 chars/token estimate)</div>
+          <div style="margin-top:6px;"><span id="exec-kpi-provider-null" class="pill nullable" title="Provider Tokens / USD: null (not_assessable)">Real API Token &amp; Cost Savings: Not Measured — null (not_assessable)</span></div>
         </div>
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span>Rolling First-Try Acceptance &amp; Rollback Trend</span><span id="exec-chart-first-try-meta" class="hint">Window N=10 · inline SVG</span></h3><div id="exec-chart-first-try"></div></div>
-        <div class="panel"><h3><span>Failure-Signature Recurrence &amp; Open vs. Resolved</span><span id="exec-chart-recurrence-meta" class="hint">0 vs. ≥1 recurrence</span></h3><div id="exec-chart-recurrence"></div></div>
+        <div class="panel"><h3><span title="Rolling First-Try Acceptance &amp; Rollback Trend">Pass vs. Rollback Trend (10-Run Moving Window)</span><span id="exec-chart-first-try-meta" class="hint">10-run window · inline chart</span></h3><div id="exec-chart-first-try"></div></div>
+        <div class="panel"><h3><span title="Failure-Signature Recurrence &amp; Open vs. Resolved">Did Past Mistakes Come Back?</span><span id="exec-chart-recurrence-meta" class="hint">Stayed fixed vs. came back</span></h3><div id="exec-chart-recurrence"></div></div>
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span>Post-Hoc Rework &amp; Repeat-Rejection Avoidance</span><span class="hint">Aligned with Proof &amp; Governance</span></h3><div id="exec-chart-rework-avoid"></div></div>
-        <div class="panel"><h3><span>Memory &amp; Rule Attribution + Category Breakdown</span><span class="hint">Observational only</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
+        <div class="panel"><h3><span>Avoided Repeat Mistakes vs. Follow-Up Fixes</span><span class="hint">Matches Proof &amp; Approvals</span></h3><div id="exec-chart-rework-avoid"></div></div>
+        <div class="panel"><h3><span title="Memory &amp; Rule Attribution + Category Breakdown">What the System Remembers (Inventory Only — No Causal Claim)</span><span class="hint">Counts only · runs by type</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
       </section>
 
       <section class="panel" id="exec-story-panel">
         <h3>
-          <span>1-Line Story Table</span>
+          <span title="1-Line Story Table">Recent Runs at a Glance</span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="exec-story-count" class="hint">0 run(s)</span>
             <button id="btn-export-metrics-csv" class="btn live-only" type="button">⬇ Export Metrics CSV</button>
@@ -653,25 +677,25 @@
         <div class="exec-filters">
           <select id="story-filter-model" aria-label="Filter by Model"><option value="ALL">All Models</option></select>
           <select id="story-filter-verdict" aria-label="Filter by Verdict">
-            <option value="ALL">All Verdicts</option>
-            <option value="Accepted">Accepted</option>
-            <option value="Rejected">Rejected</option>
+            <option value="ALL">All Outcomes</option>
+            <option value="Accepted">Accepted (Kept)</option>
+            <option value="Rejected">Rejected (Undone)</option>
             <option value="Baseline">Baseline</option>
           </select>
           <select id="story-filter-category" aria-label="Filter by Category">
-            <option value="ALL">All Categories</option>
+            <option value="ALL">All Work Types</option>
             <option value="code">code</option>
             <option value="tests">tests</option>
             <option value="eval">eval</option>
             <option value="docs">docs</option>
             <option value="mixed">mixed</option>
           </select>
-          <input id="story-filter-search" type="search" aria-label="Filter story table by problem ID, target, or rationale" placeholder="Filter by Problem ID, target, or rationale..." />
+          <input id="story-filter-search" type="search" aria-label="Filter story table by problem ID, target, or rationale" placeholder="Search by topic, file name, or reason..." />
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>ID</th><th>Category</th><th>Verdict</th><th>Model</th><th>Problem ID</th><th>Score (Δ)</th><th>1-Line Story</th></tr>
+              <tr><th>Run ID</th><th>Work Type</th><th>Outcome</th><th>Model</th><th>Topic / Problem ID</th><th>Score Change</th><th>Plain-English Summary</th></tr>
             </thead>
             <tbody id="exec-story-tbody"></tbody>
           </table>
@@ -680,24 +704,24 @@
 
       <section class="two-col">
         <div class="panel" id="exec-rules-panel">
-          <h3><span>Active Conditional Rules (<code>crsi_rules.jsonl</code>)</span><span id="exec-rules-count" class="pill">0 active</span></h3>
+          <h3><span>Active Do / Avoid Guardrails (<code>crsi_rules.jsonl</code>)</span><span id="exec-rules-count" class="pill">0 active</span></h3>
           <div id="exec-rules-list" class="list-cards" style="max-height:380px;overflow-y:auto;"></div>
         </div>
         <div class="panel" id="exec-gists-panel">
           <h3>
-            <span>Conversation &amp; Gist Replay</span>
+            <span title="Conversation &amp; Gist Replay">Short Takeaways (Gists)</span>
             <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span id="exec-gists-count" class="hint">0 gist(s)</span>
+              <span id="exec-gists-count" class="hint">0 takeaway(s)</span>
               <button id="btn-export-gists-csv" class="btn live-only" type="button">⬇ CSV</button>
               <button id="btn-export-gists-md" class="btn live-only" type="button">⬇ MD</button>
             </span>
           </h3>
           <div class="exec-filters">
-            <input id="gist-filter-search" type="search" aria-label="Search gists, concepts, and open questions" placeholder="Search gists, concepts, open questions..." />
-            <select id="gist-filter-kind" aria-label="Filter by Kind"><option value="ALL">All Kinds</option></select>
-            <select id="gist-filter-epistemic" aria-label="Filter by Epistemic Status"><option value="ALL">All Epistemic</option></select>
+            <input id="gist-filter-search" type="search" aria-label="Search gists, concepts, and open questions" placeholder="Search short takeaways, tags, or open questions..." />
+            <select id="gist-filter-kind" aria-label="Filter by Kind"><option value="ALL">All Types</option></select>
+            <select id="gist-filter-epistemic" aria-label="Filter by Epistemic Status"><option value="ALL">All Confidence Levels</option></select>
             <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-              <input id="gist-filter-open" type="checkbox" /> Open Qs
+              <input id="gist-filter-open" type="checkbox" /> Open Questions Only
             </label>
           </div>
           <div id="exec-gists-list" class="list-cards" style="max-height:340px;overflow-y:auto;"></div>
@@ -707,37 +731,37 @@
 
     <div id="tab-pane-proof" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-proof" style="display:none;">
       <div id="proof-offline-banner" class="banner" style="display:none;">
-        <strong>Offline Static Viewer:</strong> Proof &amp; Governance live APIs (Validated Scorecard, Human Approval Queue, Data Ownership) require the local <code>crsi-ui</code> server.
+        <strong>Offline Local Viewer:</strong> Live Proof &amp; Approvals features (Verified Scorecard, Pending Approvals, and Your Data &amp; Privacy Controls) require running <code>crsi-ui</code> locally.
       </div>
 
       <section class="panel" id="proof-scorecard-panel">
         <h3>
-          <span>1. Validated Auditable Scorecard (<code>crsi.auditable_scorecard.v1</code>)</span>
+          <span title="Validated Auditable Scorecard (crsi.auditable_scorecard.v1)">1. Verified Scorecard (Honest Proof Summary)</span>
           <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="proof-sc-tier" class="pill stack">tier: -</span>
+            <span id="proof-sc-tier" class="pill stack">Evidence Strength: -</span>
             <span id="proof-sc-label" class="pill">-</span>
-            <span id="proof-sc-suppression" class="pill warn">Inferential Stats Suppressed</span>
+            <span id="proof-sc-suppression" class="pill warn">Not Enough Paired Data for Final Proof</span>
           </span>
         </h3>
         <div class="exec-filters">
-          <input id="proof-sc-log-input" type="search" aria-label="Observer JSONL log path" placeholder="Optional allowlisted observer .jsonl path (project dir or $CRSI_HOME/.crsi/)..." />
+          <input id="proof-sc-log-input" type="search" aria-label="Observer JSONL log path" placeholder="Optional: path to a local benchmark .jsonl file (inside project or $CRSI_HOME/.crsi/)..." />
           <button id="btn-proof-sc-load" class="btn primary live-only" type="button">Load Scorecard</button>
           <button id="btn-proof-sc-json" class="btn live-only" type="button">⬇ JSON</button>
           <button id="btn-proof-sc-csv" class="btn live-only" type="button">⬇ CSV</button>
           <button id="btn-proof-sc-md" class="btn live-only" type="button">⬇ MD</button>
         </div>
         <div class="kpi-grid" id="proof-sc-anti">
-          <div class="kpi"><div class="kpi-label">Eligible Runs</div><div id="proof-kpi-eligible" class="kpi-val blue">0</div><div class="kpi-sub">Anti-survivorship denominator</div></div>
-          <div class="kpi"><div class="kpi-label">Timeouts (Counted Fail)</div><div id="proof-kpi-timeouts" class="kpi-val amber">0</div><div class="kpi-sub">Never dropped from solve rate</div></div>
-          <div class="kpi"><div class="kpi-label">Exclusions</div><div id="proof-kpi-exclusions" class="kpi-val red">0</div><div class="kpi-sub">Non-timeout invalid runs</div></div>
-          <div class="kpi"><div class="kpi-label">Mismatched Groups</div><div id="proof-kpi-mismatched" class="kpi-val">0</div><div class="kpi-sub">Excluded from paired deltas</div></div>
+          <div class="kpi"><div class="kpi-label">Counted Runs</div><div id="proof-kpi-eligible" class="kpi-val blue">0</div><div class="kpi-sub">Total valid runs (nothing hidden)</div></div>
+          <div class="kpi"><div class="kpi-label">Timed-Out Runs</div><div id="proof-kpi-timeouts" class="kpi-val amber">0</div><div class="kpi-sub">Lower is better — counted as failed, never dropped</div></div>
+          <div class="kpi"><div class="kpi-label">Excluded Runs</div><div id="proof-kpi-exclusions" class="kpi-val red">0</div><div class="kpi-sub">Lower is better — invalid runs outside timeouts</div></div>
+          <div class="kpi"><div class="kpi-label">Unmatched Pairs</div><div id="proof-kpi-mismatched" class="kpi-val">0</div><div class="kpi-sub">Left out of head-to-head comparisons</div></div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Arm</th><th>Verified Solve</th><th>Zero-Repeat Error</th><th>Unreverted Regr.</th>
-                <th>Timeouts</th><th>Excl.</th><th>Actual Tok / USD</th><th>Est. Tok</th><th>Cost / Solved</th>
+                <th>Group (Arm)</th><th>Verified Solve</th><th>No Repeat Mistakes</th><th>Unfixed Breakage</th>
+                <th>Timed Out</th><th>Excluded</th><th>Real API Tok / USD</th><th>Est. Tokens</th><th>Cost per Solved Task</th>
               </tr>
             </thead>
             <tbody id="proof-sc-arms-tbody"></tbody>
@@ -746,7 +770,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Pair</th><th>Metric</th><th>Obs / Groups</th><th>Mean Δ</th><th>W / T / L</th><th>Sign-Test p</th><th>Bootstrap CI</th></tr>
+              <tr><th>Comparison Pair</th><th>Metric</th><th>Matched Pairs</th><th>Avg. Difference</th><th>Wins / Ties / Losses</th><th>p-Value</th><th>95% Confidence Range</th></tr>
             </thead>
             <tbody id="proof-sc-pairs-tbody"></tbody>
           </table>
@@ -757,20 +781,21 @@
 
       <section class="panel" id="proof-approval-panel">
         <h3>
-          <span>2. Human Approval Queue (<code>global_candidate → global_verified</code>)</span>
+          <span title="Human Approval Queue (global_candidate to global_verified)">2. Pending Cross-Project Lessons (Needs Your Approval)</span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="proof-aq-counts" class="hint">0 pending</span>
             <button id="btn-proof-aq-refresh" class="btn live-only" type="button">↻ Refresh Queue</button>
           </span>
         </h3>
+        <div class="hint"><strong>Approve</strong> shares a verified lesson across all your projects. <strong>Reject</strong> keeps it out of shared global memory. Add an optional <strong>Review Note</strong> to record why.</div>
         <div id="proof-aq-pending" class="list-cards"></div>
         <div class="two-col">
           <div>
-            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Promoted <code>global_verified</code> Rules</span></h3>
+            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Shared Across Projects (<code>global_verified</code> Guardrails)</span></h3>
             <div id="proof-aq-verified" class="list-cards" style="max-height:260px;overflow-y:auto;"></div>
           </div>
           <div>
-            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Advisory <code>[UNVERIFIED CANDIDATE]</code> Lessons</span></h3>
+            <h3 style="font-size:0.88rem;margin:0 0 8px;"><span>Unverified Notes (Advisory Only — Not Shared)</span></h3>
             <div id="proof-aq-unverified" class="list-cards" style="max-height:260px;overflow-y:auto;"></div>
           </div>
         </div>
@@ -778,24 +803,25 @@
 
       <section class="panel" id="proof-ownership-panel">
         <h3>
-          <span>3. One-Click Data Ownership (Inspect · Export · Supersede · Delete)</span>
+          <span title="One-Click Data Ownership (Inspect, Export, Supersede, Delete)">3. Your Data &amp; Privacy Controls</span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="proof-own-counts" class="hint">0 record(s)</span>
             <div class="seg" role="group" aria-label="Ownership Scope">
-              <button id="proof-own-scope-project" class="active" aria-pressed="true" type="button">This Project</button>
-              <button id="proof-own-scope-global" aria-pressed="false" type="button">All Projects</button>
+              <button id="proof-own-scope-project" class="active" aria-pressed="true" type="button" title="project_private">This Project Only</button>
+              <button id="proof-own-scope-global" aria-pressed="false" type="button" title="global_verified">Shared Across Projects</button>
             </div>
             <button id="btn-proof-own-refresh" class="btn live-only" type="button">↻ Refresh</button>
-            <button id="btn-proof-own-export-all" class="btn live-only" type="button">⬇ Export Store JSON</button>
+            <button id="btn-proof-own-export-all" class="btn live-only" type="button">⬇ Export Copy (JSON)</button>
           </span>
         </h3>
+        <div class="hint">Inspect any saved memory item, <strong>Export Copy</strong> as JSON, <strong>Replace (Supersede)</strong> outdated rules or takeaways, or <strong>Delete / Archive / Retract</strong> items anytime.</div>
         <div class="exec-filters">
           <select id="proof-own-store" aria-label="Select Memory Store">
-            <option value="all">All Canonical Stores</option>
-            <option value="local_rules">local_rules (crsi_rules.jsonl)</option>
-            <option value="global_rules">global_rules (global_rules.jsonl)</option>
-            <option value="gists">gists (gists.jsonl)</option>
-            <option value="conversations">conversations (conversations.jsonl)</option>
+            <option value="all">All Saved Memory Stores</option>
+            <option value="local_rules">This Project Guardrails (local_rules)</option>
+            <option value="global_rules">Shared Cross-Project Guardrails (global_rules)</option>
+            <option value="gists">Short Takeaways (gists)</option>
+            <option value="conversations">Session Notes (conversations)</option>
           </select>
         </div>
         <div id="proof-own-caveat" class="proof-caveat" role="status"></div>
@@ -819,11 +845,11 @@
       </section>
       <section class="panel" id="convo-journal-panel">
         <h3>
-          <span>Conversation Journal (Human Backtracking Record)</span>
+          <span>Session Notes (Why Decisions Were Made)</span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span id="convo-count" class="hint">0 turn(s)</span>
+            <span id="convo-count" class="hint">0 note(s)</span>
             <div class="seg" role="group" aria-label="Journal Scope">
-              <button id="convo-scope-project" class="active" type="button">This Project</button>
+              <button id="convo-scope-project" class="active" type="button">This Project Only</button>
               <button id="convo-scope-global" type="button">All Projects</button>
             </div>
             <button id="btn-export-convo-md" class="btn live-only" type="button">⬇ MD</button>
@@ -831,7 +857,7 @@
           </span>
         </h3>
         <div class="exec-filters">
-          <input id="convo-filter-search" type="search" aria-label="Search conversation journal" placeholder="Search prompts, What?, insight, 80/20, 5W1H, tags..." />
+          <input id="convo-filter-search" type="search" aria-label="Search conversation journal" placeholder="Search session notes, key takeaways, 80/20 summary, or tags..." />
           <select id="convo-filter-effort" aria-label="Filter by Thinking Effort">
             <option value="ALL">All Efforts</option>
             <option value="high">high</option>
@@ -926,31 +952,31 @@
     <div id="tab-pane-classic" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-classic" style="display:none;">
     <section class="canvas-card">
       <div class="canvas-head">
-        <h2 id="pipeline-heading">Live AI Safety Pipeline</h2>
-        <span class="hint">Click any node to inspect what happened at that step</span>
+        <h2 id="pipeline-heading" title="Live AI Safety Pipeline">Step-by-Step Safety Loop</h2>
+        <span class="hint">Click any step to inspect what happened, file changes, and Automated Safety Check results</span>
       </div>
       <div id="pipeline-row" class="pipeline-row"></div>
     </section>
 
     <section class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Latest Score</div><div id="kpi-score" class="kpi-val blue">-</div></div>
-      <div class="kpi"><div class="kpi-label">Kept (Accepted)</div><div id="kpi-accepted" class="kpi-val green">0</div></div>
-      <div class="kpi"><div class="kpi-label">Auto-Undone (Rejected)</div><div id="kpi-rejected" class="kpi-val red">0</div></div>
-      <div class="kpi"><div class="kpi-label">Total Logged Runs</div><div id="kpi-total" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Latest Check Score</div><div id="kpi-score" class="kpi-val blue">-</div><div class="kpi-dir">Higher is better (0.0 to 1.0)</div></div>
+      <div class="kpi"><div class="kpi-label">Kept (Passed)</div><div id="kpi-accepted" class="kpi-val green">0</div><div class="kpi-dir">Changes that passed all checks</div></div>
+      <div class="kpi"><div class="kpi-label">Auto-Undone (Failed)</div><div id="kpi-rejected" class="kpi-val red">0</div><div class="kpi-dir">Safely rolled back via Safe Sandbox Copy</div></div>
+      <div class="kpi"><div class="kpi-label">Total Logged Runs</div><div id="kpi-total" class="kpi-val">0</div><div class="kpi-dir">Full Saved Lessons history</div></div>
     </section>
 
     <section class="two-col">
       <div class="panel">
         <h3>
           <span id="inspector-title">Step Inspector</span>
-          <span id="inspector-badge" class="pill">Select a node</span>
+          <span id="inspector-badge" class="pill">Select a step</span>
         </h3>
-        <div id="inspector-body" class="hint">Click any node in the pipeline above to inspect details, diffs, and evaluator output.</div>
+        <div id="inspector-body" class="hint">Click any step in the loop above to see what it did, file diffs, and Automated Safety Check output.</div>
       </div>
       <div class="panel">
         <h3>
-          <span>Score Trajectory</span>
-          <span id="eval-cmd-pill" class="pill stack">-</span>
+          <span title="Score Trajectory">Safety Score Over Time</span>
+          <span id="eval-cmd-pill" class="pill stack" title="Automated Safety Check command (Eval Gate)">-</span>
         </h3>
         <div id="score-chart"></div>
       </div>
@@ -958,62 +984,62 @@
 
     <section class="two-col builder-only">
       <div class="panel">
-        <h3><span>Live File Diff (Before vs After)</span><span id="diff-meta" class="hint"></span></h3>
+        <h3><span>Live File Diff (Before vs. After)</span><span id="diff-meta" class="hint"></span></h3>
         <div id="live-diff-container" class="hint">No active file diff captured yet.</div>
       </div>
       <div class="panel">
-        <h3><span>Under-the-Hood Event Stream</span><span id="events-count" class="hint">0 events</span></h3>
+        <h3><span>Developer Event Log</span><span id="events-count" class="hint">0 events</span></h3>
         <div id="events-feed" style="max-height: 290px; overflow-y: auto;"></div>
       </div>
     </section>
 
     <section class="panel" id="risk-advisor-panel">
       <h3>
-        <span>Pre-Edit Risk Advisor</span>
-        <span id="risk-engine-badge" class="hint">Check planned edits against SIM memory before touching files</span>
+        <span title="Pre-Edit Risk Advisor">Pre-Edit Risk Check</span>
+        <span id="risk-engine-badge" class="hint">Check planned changes against Saved Lessons &amp; Do / Avoid Guardrails before editing files</span>
       </h3>
       <form id="risk-form" class="risk-form">
-        <input id="risk-target" type="text" aria-label="Target files for risk check" placeholder="Target file(s), e.g. firestore.rules or app.py" />
-        <input id="risk-rationale" type="text" aria-label="Planned change rationale" placeholder="Planned change rationale..." />
-        <input id="risk-problem" type="text" aria-label="Optional problem ID" placeholder="Problem ID (optional)" />
+        <input id="risk-target" type="text" aria-label="Target files for risk check" placeholder="Files you plan to edit (e.g. app.py or rules)" />
+        <input id="risk-rationale" type="text" aria-label="Planned change rationale" placeholder="What you plan to change and why..." />
+        <input id="risk-problem" type="text" aria-label="Optional problem ID" placeholder="Topic / Problem ID (optional)" />
         <button id="btn-check-risk" class="btn primary" type="submit">Check Risk</button>
       </form>
       <label class="risk-ml-toggle">
         <input id="risk-use-ml" type="checkbox" />
-        <span>Enable experimental ML risk blending (off by default until holdout-calibrated)</span>
+        <span>Use experimental ML risk estimate (off by default until validated)</span>
       </label>
       <div id="risk-output" class="risk-result"></div>
     </section>
 
     <section class="two-col">
       <div class="panel">
-        <h3><span>Experiment Diary (SIM Ledger)</span><span id="search-mode-badge" class="hint"></span></h3>
+        <h3><span>Saved Lessons History (SIM Ledger)</span><span id="search-mode-badge" class="hint"></span></h3>
         <div class="filter-bar">
-          <input id="diary-search" type="search" aria-label="Search experiment diary" placeholder="BM25 search by error, problem, file, or rationale..." />
+          <input id="diary-search" type="search" aria-label="Search experiment diary" placeholder="Search saved lessons by error, topic, file, or reason..." />
           <div class="seg" id="verdict-filters">
             <button data-verdict="ALL" class="active" type="button">All</button>
-            <button data-verdict="Accepted" type="button">Accepted</button>
-            <button data-verdict="Rejected" type="button">Rejected</button>
+            <button data-verdict="Accepted" type="button">Kept (Accepted)</button>
+            <button data-verdict="Rejected" type="button">Undone (Rejected)</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>ID</th><th>Problem</th><th>Verdict</th><th>Score</th><th>Rationale</th></tr>
+              <tr><th>Run ID</th><th>Topic</th><th>Outcome</th><th>Score</th><th>What Happened</th></tr>
             </thead>
             <tbody id="diary-tbody"></tbody>
           </table>
         </div>
       </div>
       <div class="panel">
-        <h3><span>Mistakes Not to Repeat &amp; Shared Lessons</span></h3>
+        <h3><span>Past Mistakes Not to Repeat &amp; Shared Lessons</span></h3>
         <div id="rejected-list" class="list-cards"></div>
         <div id="cross-lessons-wrap" style="margin-top: 8px;">
-          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Cross-Project Lessons (Matching Stacks)</span></h3>
+          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Shared Lessons from Your Other Projects</span></h3>
           <div id="cross-lessons-list" class="list-cards"></div>
         </div>
         <div class="builder-only" style="margin-top: 8px;">
-          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Local CLI Probe &amp; Machine Notes</span></h3>
+          <h3 style="margin-bottom: 8px; font-size: 0.88rem;"><span>Installed Tools &amp; Machine Notes</span></h3>
           <div id="tools-grid" class="tool-grid"></div>
           <pre id="env-notes-box" class="code-box" style="margin-top: 8px; display: none;"></pre>
         </div>
@@ -1026,12 +1052,12 @@
     window.__CRSI_TOKEN__ = "__CRSI_SESSION_TOKEN__";
 
     const STAGE_META = {
-      read_diary: { simple: "1. Read Diary", builder: "1. Read SIM & Status", help: "Loads your project diary, past mistakes, and machine notes before planning." },
-      pre_check: { simple: "2. Check Past Fails", builder: "2. Duplicate Guard", help: "Blocks repeating an approach that already failed under the same problem ID." },
-      snapshot: { simple: "3. Save Backup", builder: "3. Snapshot Baseline", help: "Saves backup copies of target files and records your starting score." },
-      edit_diff: { simple: "4. Edit File", builder: "4. Live Edit & Diff", help: "Tracks the single focused change made to your target file(s)." },
-      evaluate: { simple: "5. Run Safety Quiz", builder: "5. Evaluator & Gate", help: "Runs your real tests/checks with CI=true and timeout protection." },
-      decision: { simple: "6. Keep or Undo", builder: "6. Selector & Log", help: "Keeps verified edits or auto-reverts regressions, then logs to SIM." }
+      read_diary: { simple: "1. Read Saved Lessons", builder: "1. Read SIM & Status", help: "Loads your project's Saved Lessons, past mistakes, and guardrails before planning." },
+      pre_check: { simple: "2. Check Past Fails", builder: "2. Duplicate Guard", help: "Blocks repeating an approach that already failed on the same problem." },
+      snapshot: { simple: "3. Save Sandbox Copy", builder: "3. Snapshot / Worktree", help: "Saves a Safe Sandbox Copy of target files and records your starting score." },
+      edit_diff: { simple: "4. Make Focused Edit", builder: "4. Live Edit & Diff", help: "Tracks the single focused change made to your target file(s)." },
+      evaluate: { simple: "5. Run Safety Check", builder: "5. Automated Safety Check (Eval Gate)", help: "Runs your real tests/checks with timeout protection before keeping anything." },
+      decision: { simple: "6. Keep or Auto-Undo", builder: "6. Selector & Log", help: "Keeps verified edits or auto-undoes regressions, then logs the result to Saved Lessons." }
     };
 
     let currentState = null;
@@ -1382,9 +1408,9 @@
       if (snap.active) {
         banner.classList.add("show");
         banner.innerHTML =
-          "<div><strong>⚠️ Active Backup Pending:</strong> Editing <code>" + escHtml((snap.targets || []).join(", ")) +
-          "</code> (baseline " + escHtml(snap.baseline_score) + "). Finish with <code>crsi-run evaluate</code> or restore now.</div>" +
-          '<button id="btn-abort-snap" class="btn danger" type="button">↩ Undo Pending Backup</button>';
+          "<div><strong>⚠️ Safe Sandbox Copy Pending:</strong> Editing <code>" + escHtml((snap.targets || []).join(", ")) +
+          "</code> (starting score " + escHtml(snap.baseline_score) + "). Finish with <code>crsi-run evaluate</code> or restore now.</div>" +
+          '<button id="btn-abort-snap" class="btn danger" type="button">↩ Restore Safe Copy</button>';
         const abortBtn = document.getElementById("btn-abort-snap");
         if (abortBtn) abortBtn.addEventListener("click", handleAbortSnapshot);
       } else {
@@ -1481,7 +1507,7 @@
 
     function setTheme(theme) {
       document.documentElement.dataset.theme = theme;
-      document.getElementById("theme-toggle").textContent = theme === "dark" ? "Light Mode" : "Dark ComfyUI";
+      document.getElementById("theme-toggle").textContent = theme === "dark" ? "Light Theme" : "Dark Theme";
       try { localStorage.setItem("crsi_theme", theme); } catch (_) {}
     }
 
