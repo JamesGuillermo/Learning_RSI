@@ -18,6 +18,7 @@ from crsi_kit.convo_store import (
     load_conversations,
     promote_turn_to_gist,
     query_conversations,
+    repair_conversations,
 )
 from crsi_kit.sim_store import atomic_write_text
 
@@ -88,6 +89,14 @@ def _register_convo_parser(sub: Any) -> None:
     p_prom.add_argument("--kind", default="mental_model", help="Gist kind (default: mental_model)")
     p_prom.add_argument("--store", default=None, help="Optional explicit conversations JSONL path")
     p_prom.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
+
+    p_rep = convo_sub.add_parser(
+        "repair",
+        help="Quarantine corrupt conversation journal lines non-destructively into conversations.quarantine.jsonl",
+    )
+    p_rep.add_argument("--dry-run", action="store_true", help="Report corrupt line numbers without modifying disk")
+    p_rep.add_argument("--store", default=None, help="Optional explicit conversations JSONL path")
+    p_rep.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
 
 def _handle_convo_cli(args: argparse.Namespace, ledger_path: Path) -> int:
@@ -218,6 +227,27 @@ def _handle_convo_cli(args: argparse.Namespace, ledger_path: Path) -> int:
                 print(json.dumps(res, indent=2, ensure_ascii=False))
             else:
                 print(f"Promoted {res['turn_id']} -> {res['gist_id']}")
+            return 0
+
+        if args.convo_action == "repair":
+            res = repair_conversations(store_path=store_path, dry_run=bool(args.dry_run))
+            if args.as_json:
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+            elif res["corrupt_count"] == 0:
+                print(f"Conversation journal clean ({res['valid_count']} valid turn(s), 0 corrupt).")
+            elif res["dry_run"]:
+                nums = ", ".join(str(n) for n in res["corrupt_line_numbers"])
+                print(
+                    f"[dry-run] Found {res['corrupt_count']} corrupt line(s) at line(s) {nums}; "
+                    f"would quarantine {res['would_quarantine_count']} (skip {res['skipped_duplicates']} duplicate(s))."
+                )
+            else:
+                nums = ", ".join(str(n) for n in res["corrupt_line_numbers"])
+                print(
+                    f"Repaired conversation journal: quarantined {res['quarantined_count']} line(s) "
+                    f"(skipped {res['skipped_duplicates']} duplicate(s)) from line(s) {nums} -> {res['quarantine_path']}; "
+                    f"preserved {res['valid_count']} valid turn(s)."
+                )
             return 0
 
     except ConvoJournalError as exc:

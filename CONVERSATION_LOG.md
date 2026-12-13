@@ -417,3 +417,20 @@
   - **Why:** Prevent silent journal corruption, unverified cross-project rule contamination, and false confidence in regex redaction
   - **How:** Mapped all crsi-kit stores onto CoALA 4x3 (Type x Scope x Authority/Versioning) and recorded ratified human decisions in docs/COGNITIVE_MEMORY_ARCHITECTURE.md
   - **Why now:** Plan 3 is complete and Phase 4.1 is the mandatory HUMAN GATE before modifying convo_store.py, workspace_sync.py, and memory_index.py
+
+---
+
+## Conversation 28 (`CONV-0028` · `Learning_RSI` · effort: `medium` · Gemini 4 Neon · 2026-12-13 09:28:01)
+- **My prompt:**
+  > Execute Plan 4, Phase 4.2 ONLY (Fail-Loud Conversation Journal Quarantine) from PLAN_05_LCOS_MASTER_BACKLOG.md.
+- **What? (Distilled question):** How do we make Layer C conversation journal loading fail loud on corrupt lines without mutating disk, while quarantining corrupt lines non-destructively?
+- **Summarized response:**
+  - **Insight:** Extracted single-purpose convo_quarantine.py so load_conversations() raises ConvoCorruptionError with exact 1-based line numbers without disk writes, while explicit repair_conversations() and crsi-sim convo repair write SHA-256-deduplicated sidecar records atomically before cleaning the journal.
+  - **Important things to know:** Quarantine sidecar lives at /.crsi/conversations.quarantine.jsonl; convo_store.py shrank from 431 to 428 lines (under 500-line ratchet cap); All 4 new tests and 5/5 full self-eval checks passed (SIM-0142)
+  - **Pareto 80/20:** Never silently drop corrupt JSONL lines on read; separate non-mutating fail-loud inspection from explicit deduplicated sidecar repair.
+- **5W1H Breakdown:**
+  - **Why:** Silent line skipping in load_conversations() hid journal corruption and risked permanent data loss on rewrite.
+  - **How:** Added crsi_kit/convo_quarantine.py, wired ConvoCorruptionError in convo_store.py, added crsi-sim convo repair in convo_cli.py, and verified via crsi-run worktree (SIM-0142).
+  - **Where:** crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, crsi_kit/convo_cli.py, tests/test_plan4_convo_quarantine.py
+  - **Who:** Local developers and agents relying on auditable Layer C conversation logs.
+- **Trace:** tags: `plan4, phase4_2, quarantine, convo_store, fail_loud` · SIM: `SIM-0142` · files: `crsi_kit/convo_quarantine.py, crsi_kit/convo_store.py, crsi_kit/convo_cli.py, tests/test_plan4_convo_quarantine.py`

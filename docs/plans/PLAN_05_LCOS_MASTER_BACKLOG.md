@@ -59,7 +59,7 @@ Human decision needed:
 | P1 | **Plan 2** | H1 | OS-honest evaluator execution trust boundary | Plan 0 | `[x]` Done (`2.1`–`2.4`) |
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
-| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.2`) |
+| P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[ ]` Active (`4.3`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Blocked |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
@@ -213,7 +213,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
     - **Versioning:** Non-destructive `superseded_by` links; canonical human-readable files + rebuildable derived SQLite FTS5 index.
   - **Acceptance:** Human approves authority table and privacy boundaries.
 
-- [ ] **Phase 4.2 — Fail-Loud Conversation Journal Quarantine** `[IMPLEMENTATION]`
+- [x] **Phase 4.2 — Fail-Loud Conversation Journal Quarantine** `[IMPLEMENTATION]`
   - **Tasks:** Update `convo_store.py` so `load_conversations()` never silently skips malformed JSON lines or missing `turn_id` rows. Report exact line numbers and quarantine corrupt lines into a sidecar recovery artifact.
   - **Acceptance:** Corruption fixtures prove exact reporting and non-destructive preservation.
 

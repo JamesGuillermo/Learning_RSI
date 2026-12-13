@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "4.2",
-  "phase_title": "Plan 4 Phase 4.2: Fail-Loud Conversation Journal Quarantine",
+  "current_phase": "4.3",
+  "phase_title": "Plan 4 Phase 4.3: Adversarial Privacy & Redaction Export Fixtures",
   "status": "pending",
-  "notes": "Plan 4 Phase 4.1 (DOCS ONLY, HUMAN GATE, SIM-0141) completed: added Section 5 (CoALA 4x3 Data Authority Table, Privacy Firewall, Promotion Contract, and Pre-Implementation Conflict Check Gate) to docs/COGNITIVE_MEMORY_ARCHITECTURE.md with ratified human decisions: (1) local quarantine sidecar $CRSI_HOME/.crsi/conversations.quarantine.jsonl with non-mutating read-only load_conversations() reporting and explicit repair/deduped quarantine writes, (2) lessons.jsonl as advisory/unverified episodic global_candidate (never auto-promoted; excluded or tagged [UNVERIFIED CANDIDATE] with opt-in on cross-project pulls) vs. global_rules.jsonl as procedural global_verified, and (3) conversations.jsonl strictly user_profile local-only with best-effort redaction notice on explicit opt-in exports. Next: Plan 4 Phase 4.2 (Fail-Loud Conversation Journal Quarantine, IMPLEMENTATION — run conflict check first).",
-  "updated_at": "2026-12-13T09:20:00+08:00"
+  "notes": "Plan 4 Phase 4.2 (IMPLEMENTATION, SIM-0142) completed: added crsi_kit/convo_quarantine.py, wired fail-loud read-only load_conversations() in crsi_kit/convo_store.py (reporting exact 1-based corrupt line numbers via ConvoCorruptionError without mutating disk), added explicit non-destructive SHA-256-deduplicated repair_conversations() and `crsi-sim convo repair [--dry-run]` writing to $CRSI_HOME/.crsi/conversations.quarantine.jsonl in crsi_kit/convo_cli.py, and added tests/test_plan4_convo_quarantine.py (4/4 tests + 5/5 full self-eval checks passing). Next: Plan 4 Phase 4.3 (Adversarial Privacy & Redaction Export Fixtures, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T09:28:00+08:00"
 }

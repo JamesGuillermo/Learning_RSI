@@ -29,18 +29,30 @@ from crsi_kit.convo_export import (
     prompt_gitignore_convo_choice as prompt_gitignore_convo_choice,
     scaffold_convo_log as scaffold_convo_log,
 )
+from crsi_kit.convo_quarantine import (
+    CONVO_LOCK_FILENAME as CONVO_LOCK_FILENAME,
+    CONVO_QUARANTINE_REL as CONVO_QUARANTINE_REL,
+    CONVO_QUARANTINE_SCHEMA_VERSION as CONVO_QUARANTINE_SCHEMA_VERSION,
+    CONVO_REL as CONVO_REL,
+    ConvoCorruptionError as ConvoCorruptionError,
+    ConvoJournalError as ConvoJournalError,
+    _lock_path_for,
+    conversations_path as conversations_path,
+    conversations_quarantine_path as conversations_quarantine_path,
+    format_corruption_error,
+    inspect_conversations as inspect_conversations,
+    repair_conversations as repair_conversations,
+    scan_conversations,
+)
 from crsi_kit.sim_store import (
     _normalize_tags,
     _now_iso,
     atomic_write_text,
     file_lock,
-    resolve_home_dir,
     sanitize_text,
 )
 
 CONVO_SCHEMA_VERSION = 1
-CONVO_REL = Path(".crsi") / "conversations.jsonl"
-CONVO_LOCK_FILENAME = ".crsi_conversations.lock"
 
 VALID_THINKING_EFFORTS = ("low", "medium", "high", "unknown")
 FIVE_W_ONE_H_FIELDS = ("why", "how", "why_this", "why_now", "where", "who")
@@ -70,21 +82,6 @@ _STOPWORDS = {
 }
 
 _TRIVIAL_PROMPTS = {"yes", "y", "no", "n", "ok", "okay", "sure", "go", "proceed", "continue", "done", "thanks", "thank you"}
-
-
-class ConvoJournalError(ValueError):
-    """Raised when a conversation journal entry or operation is invalid."""
-
-
-def conversations_path(home_dir: str | Path | None = None, store_path: str | Path | None = None) -> Path:
-    """Resolve the global `$CRSI_HOME/.crsi/conversations.jsonl` path."""
-    if store_path is not None:
-        return Path(store_path).expanduser().resolve()
-    return resolve_home_dir(home_dir) / CONVO_REL
-
-
-def _lock_path_for(path: Path) -> Path:
-    return path.parent / CONVO_LOCK_FILENAME
 
 
 def sanitize_convo_text(text: str | None) -> str:
@@ -167,22 +164,22 @@ def load_conversations(
     home_dir: str | Path | None = None,
     store_path: str | Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Load conversation turns from the global JSONL store with optional filters."""
+    """Load conversation turns from the global JSONL store with optional filters.
+
+    Fail-loud & read-only: raises `ConvoCorruptionError` with exact 1-based line numbers
+    if any malformed JSON line, non-object JSON line, or row missing `turn_id` is found,
+    without mutating disk.
+    """
     path = conversations_path(home_dir, store_path)
     if not path.exists():
         return []
-    rows: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        raw = line.strip()
-        if not raw:
-            continue
-        try:
-            item = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(item, dict) or not item.get("turn_id"):
-            continue
-        rows.append(item)
+    rows, _valid_raw, corrupt_lines = scan_conversations(path)
+    if corrupt_lines:
+        raise ConvoCorruptionError(
+            format_corruption_error(path, corrupt_lines),
+            path=path,
+            corrupt_lines=corrupt_lines,
+        )
 
     if project:
         proj_low = project.strip().lower()
