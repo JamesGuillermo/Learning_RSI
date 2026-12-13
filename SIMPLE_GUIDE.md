@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v0.9.2.1`)
+# Start Here: The Super Simple Guide (`crsi-kit v0.9.2.1` · Horizon-1)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. *(Built by a tech-curious hobbyist — not a formal AI lab — to solve real daily AI-coding frustrations and shared openly in case it helps you too!)* You pick **one** path below, push 1 or 2 buttons, and let the AI handle the rest behind the scenes.
@@ -49,7 +49,7 @@ crsi-init .
 3. Read the AI's 5-bullet summary, tell it your goal in plain English, and **approve one step at a time** — the AI runs the safety checks, backups, and Diary logging automatically!
 4. Before closing the chat, paste **Box 2 (Session-End Checklist)** so your Diary is saved with your code.
 
-*(Optional visual dashboard: run `crsi-ui` anytime — or `crsi-ui --no-open` in WSL — to open the **`v0.9.2.1` Executive Dashboard** in your browser at `http://127.0.0.1:8765`, showing your Health Card, Code-Only Acceptance Rate, Tokens Saved, Gist Replay, and the **Conversation Journal** tab. Using `crsi-kit` for everyday research/curiosity chats outside any code folder? Run `crsi-status --global --query "<topic>"` — it leaves `0` stray files in your folder!)*
+*(Optional visual dashboard: run `crsi-ui` anytime — or `crsi-ui --no-open` in WSL — to open the **Local Web Studio** in your browser at `http://127.0.0.1:8765`, featuring 5 plain-English tabs: **Overview & Learning**, **Proof & Approvals**, **Code Map**, **Session Notes**, and **Full Controls & Memory**. Using `crsi-kit` across multiple project folders or outside Git? See **[docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md)**!)*
 
 ---
 
@@ -93,6 +93,8 @@ You don't need to touch most folders! Here is what they mean so nothing looks sc
 ---
 
 ## Want More Detail?
+- **Complete PC Setup, Multi-Project & Dashboard Navigation Guide (Feynman + 80/20):** Step-by-step setup on Windows/macOS/Linux, using `crsi-kit` across multiple project folders, and a tab-by-tab tour of `crsi-ui` → **[docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md)**.
+- **Current Horizon-1 Progress & Freeze Status:** Honest plan-by-plan status (`200` SIM entries, `477` tests, Plans 0–11) → **[docs/HORIZON1_PROGRESS_SNAPSHOT.md](docs/HORIZON1_PROGRESS_SNAPSHOT.md)**.
 - **Visual 80/20 Feynman Guide:** Plain-English mental model + interactive offline walkthrough → **[docs/CRSI_80_20_FEYNMAN_GUIDE.md](docs/CRSI_80_20_FEYNMAN_GUIDE.md)** (or open `docs/CRSI_80_20_FEYNMAN_GUIDE.html`).
-- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) + optional `v0.9.2` power-user tools (`crsi-sim metrics`, `crsi-sim gist export`, `crsi-status --global`, Conditional Rules) → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
+- **Step-by-step instructions by project type** (Google Sheets, Web Apps, Gmail, Drive/Docs/Slides, Colab) → open **[STEP_BY_STEP_PLAYBOOK.md](STEP_BY_STEP_PLAYBOOK.md)**.
 - **See the 3-second mechanism simulation:** `python examples/sim_ab_benchmark/run_ab_benchmark.py` (scripted offline check showing how the duplicate guard and auto-revert stop repeat failures `11 -> 0`).

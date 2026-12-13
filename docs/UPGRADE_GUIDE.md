@@ -110,6 +110,8 @@ To roll back, simply copy any file from `.crsi_local/upgrade_backups/<folder>/pr
 
 ## 6. Version-Specific Upgrade Notes
 
+- **Horizon-1 (`v0.9.2.1` + Plans 0–11, `2026-12-13`):** The previous pre-Horizon-1 `main` (`6d9c898`, `v0.9.2.1`) is archived at branch `archive/v0.9.2.1-pre-horizon1` and tag `v0.9.2.1`. Upgrading to Horizon-1 `main` preserves 100% of your `sim_ledger.json`, `crsi_rules.jsonl`, and `~/.crsi/*` files, and adds the fail-closed `crsi.eval.v1` contract, OS-honest execution boundaries (`--trusted-exec` on Windows), Proof & Approvals UI, Live Learning Monitor, and Code Map (`crsi_kit/arch_graph.py`). See [docs/SETUP_AND_USER_GUIDE.md](SETUP_AND_USER_GUIDE.md) and [docs/HORIZON1_PROGRESS_SNAPSHOT.md](HORIZON1_PROGRESS_SNAPSHOT.md).
+
 - **Upgrading from `v0.5 / v0.6 → v0.8.7+`:**
   - Older `v0.5/v0.6` setups sometimes kept `sim_ledger.json` in `.crsi_local/sim_ledger.json` or ignored `sim_ledger.json` in `.gitignore`.
   - `crsi-sim upgrade` automatically merges `.crsi_local/sim_ledger.json` into root `sim_ledger.json`, upgrades schema `1.0/1.1 → 1.2`, and ensures `.gitignore` ignores only temporary caches (never `sim_ledger.json`). Check `.gitignore` manually if you previously added `sim_ledger.json` to it so Git tracks your ledger across PCs.

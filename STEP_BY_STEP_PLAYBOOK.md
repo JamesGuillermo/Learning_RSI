@@ -1,4 +1,6 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.2`)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.2.1` · Horizon-1)
+
+> **Looking for the newest Feynman + Pareto 80/20 PC Setup, Multi-Project & Dashboard Navigation Guide?** Start with **[docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md)** and **[docs/HORIZON1_PROGRESS_SNAPSHOT.md](docs/HORIZON1_PROGRESS_SNAPSHOT.md)**. Use this playbook below for stack-specific recipes (Sheets/Apps Script, Gmail/Calendar, Drive/Docs/Slides, Colab, Full-Stack Web).
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.

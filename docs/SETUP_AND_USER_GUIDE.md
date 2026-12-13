@@ -163,7 +163,80 @@ What `crsi-init .` creates safely (non-destructively):
 
 ---
 
-## 4. The Daily 80/20 Workflow (How to Actually Use It Day-to-Day)
+## 4. Using `crsi-kit` Across Multiple Project Folders (One Install, Unlimited Projects)
+
+**Feynman Mental Model:** Think of `crsi-kit` like a **shared toolbox** installed once in your garage, while each project folder is its own **workbench** with its own private notebook.
+
+```text
+Your PC (install crsi-kit ONCE via pip install -e . --no-deps --no-build-isolation)
+ │
+ ├── ~/.crsi/                           <-- SHARED PERSONAL BRAIN (never committed to Git)
+ │    ├── lessons.jsonl                 <-- Cross-project stack lessons (global_candidate)
+ │    ├── global_rules.jsonl            <-- Human-approved verified rules (global_verified)
+ │    ├── gists.jsonl                   <-- Short <=400-char takeaways across all chats
+ │    ├── conversations.jsonl           <-- Private Layer C Session Notes (All Projects)
+ │    └── sessions/<repo_hash>/         <-- Tamper-proof controller state per project
+ │
+ ├── Project_A/ (e.g. Web App)          <-- Run `crsi-init .` once inside Project_A
+ │    ├── sim_ledger.json + SIM_LEDGER.md
+ │    ├── eval_suite/eval.py            <-- Project A's own referee
+ │    └── AGENTS.md + START_PROMPT.md
+ │
+ ├── Project_B/ (e.g. Python CLI)       <-- Run `crsi-init .` once inside Project_B
+ │    ├── sim_ledger.json + SIM_LEDGER.md
+ │    ├── eval_suite/eval.py            <-- Project B's own referee
+ │    └── AGENTS.md + START_PROMPT.md
+ │
+ └── Project_C/ (e.g. Research Notes)   <-- Even outside Git: `crsi-status --global`
+```
+
+### Step-by-Step: Adding a 2nd, 3rd, or 10th Project Folder
+
+1. **Do NOT reinstall `crsi-kit`.** Once installed on your PC (Step 3 above), `crsi-init`, `crsi-status`, `crsi-sim`, `crsi-run`, and `crsi-ui` work from **any** folder.
+2. **Initialize each new project folder once:**
+   ```bash
+   cd /path/to/Project_B
+   crsi-init . --gitignore-convo-log
+   ```
+3. **Use `crsi-status` with cross-project memory:**
+   - Inside `Project_B`, running `crsi-status --query "<task>" --context-budget 800` automatically reads `Project_B`'s own `sim_ledger.json` **plus** relevant cross-project lessons, global rules, and gists from `~/.crsi/`!
+   - Working in a non-Git folder (e.g., brainstorming or research)? Run `crsi-status --global --query "<topic>"` — it searches your personal `~/.crsi/` brain and leaves **0 stray files** in that folder.
+4. **Open the Dashboard for a specific project folder:**
+   ```bash
+   # Option A: cd into the folder and run crsi-ui
+   cd /path/to/Project_B
+   crsi-ui
+
+   # Option B: point directly from anywhere (or run 2 dashboards on different ports!)
+   crsi-ui --project-dir /path/to/Project_A --port 8765
+   crsi-ui --project-dir /path/to/Project_B --port 8766
+   ```
+5. **Keep two projects safely locked:** Each project gets its own isolated session lock and out-of-workspace HMAC controller directory (`~/.crsi/sessions/<repo_hash>/`), so running `crsi-run` in `Project_A` never interferes with `Project_B`.
+
+---
+
+## 5. Complete Dashboard Navigation Guide (`crsi-ui` — Local Web Studio)
+
+Run `crsi-ui` inside any initialized project folder and open the printed `http://127.0.0.1:8765/?token=...` URL. Everything runs **100% locally** with zero external CDNs.
+
+### Top Bar Controls (Always Visible)
+- **Theme Toggle (Light / Dark):** Switch between Dark ComfyUI Studio theme and Light mode anytime.
+- **View Complexity (Plain English / Technical):** Toggle between calm Feynman plain-English cards and deeper technical telemetry.
+- **Session Token Security (`?token=...`):** Every read/write API call requires your per-session `X-CRSI-Token` (blocking unauthorized local websites from reading your dashboard).
+
+### The 5 Studio Tabs (Exact Names & When to Use Each)
+
+| Tab Name | Plain-English Purpose (Feynman) | What You See & Do Inside |
+| :--- | :--- | :--- |
+| **1. Overview & Learning** *(Executive Dashboard)* | *"Is my AI actually getting better, or just repeating mistakes?"* | **Default landing tab.** Shows the **Live Learning Monitor** (5-line Health Card, **Code-Only** vs. **Docs** Acceptance Rate, Repeat Rejections, Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG trend charts, and Active Conditional Rules). Unknown metrics stay honestly `null` (never faked as `0`). |
+| **2. Proof & Approvals** *(Proof & Governance)* | *"Show me the receipts, and let me approve new global habits."* | **Auditable Scorecards** (inspect `mechanism_test`, `held_out_repeated_runs`, and `paired_human_trial` results with raw `numerator/denominator` counts) + **Human Approval Queue** (review candidate rules with their `SIM-XXXX` provenance and click **Approve** or **Reject** before anything enters `global_verified`). |
+| **3. Code Map** *(Architecture Map)* | *"If I edit this file, what else could break?"* | **Zero-token live AST diagram** of your Python modules grouped by subsystem, showing directed import arrows, **Circular** warnings, **Leaf / Safe** badges, and **blast radius** (`Depends on` / `Used by`). Export offline SVG or standalone HTML snapshots with 1 click. |
+| **4. Session Notes** *(Conversation Journal — Layer C)* | *"What did I decide last Tuesday, and why?"* | Human-readable backtracking view of your sanitized Layer C turns (`What?`, `Insight`, `Pareto 80/20`, `5W1H`, and `thinking_effort`). Switch between **`This Project`** and **`All Projects`**, search by keyword, or export to Markdown/CSV. |
+| **5. Full Controls & Memory** *(Pipeline Classic)* | *"Let me inspect the live safety pipeline, diffs, and raw memory."* | The classic **6-node ComfyUI safety pipeline** (live SSE updates during `crsi-run`), **Before/After File Diffs**, **BM25 Memory Search** across local + global entries, and the interactive **Pre-Edit Risk Advisor** (`/api/advise`). |
+
+---
+
+## 6. The Daily 80/20 Workflow (How to Actually Use It Day-to-Day)
 
 Once set up, your daily workflow is just **4 habits**:
 
@@ -181,7 +254,7 @@ Once set up, your daily workflow is just **4 habits**:
 
 ---
 
-## 5. Gathering Real-World Insights Across Multiple PCs
+## 7. Gathering Real-World Insights Across Multiple PCs
 
 Because `crsi-kit` is currently in **Horizon-1 Dogfooding & Real-World Testing** (see [docs/HORIZON1_PROGRESS_SNAPSHOT.md](HORIZON1_PROGRESS_SNAPSHOT.md)), using it on another PC is one of the highest-leverage ways to discover real UX friction and improvements!
 
@@ -205,7 +278,7 @@ Because `crsi-kit` is currently in **Horizon-1 Dogfooding & Real-World Testing**
 
 ---
 
-## 6. Quick Troubleshooting
+## 8. Quick Troubleshooting
 
 | Symptom | Plain-English Cause | Exact Fix |
 | :--- | :--- | :--- |

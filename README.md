@@ -1,4 +1,4 @@
-# crsi-kit — Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM) (`v0.9.2.1`)
+# crsi-kit — Continual Recursive Self-Improvement (CRSI) + Self-Improvement Memory (SIM) (`v0.9.2.1` · Horizon-1)
 
 An MIT-licensed, zero-dependency Python **external memory, evaluation, and recovery harness** implementing **CRSI + SIM** (`arXiv:2611.18856v1`) for external AI coding agents across **Antigravity**, **VS Code**, **Cursor**, **Gemini Web App**, **Google Workspace**, and full-stack web projects *(operates as a persistent feedback-loop controller around external models rather than modifying internal LLM weights)*.
 
@@ -20,11 +20,11 @@ An MIT-licensed, zero-dependency Python **external memory, evaluation, and recov
 
 ---
 
-### Live Local Executive Dashboard (`crsi-ui` — `v0.9.2`, 100% Local & Zero CDNs)
+### Live Local Web Studio (`crsi-ui` — Horizon-1, 100% Local & Zero CDNs)
 
-![CRSI Studio v0.9.2 Executive Dashboard](screenshots_images/executive_dashboard_v092.png)
+![CRSI Studio Executive Dashboard](screenshots_images/executive_dashboard_v092.png)
 
-> Opens directly on the **Executive Dashboard** (5-line Health Card, **Code-Only** Acceptance Rate separated from Docs, Repeat Rejections & Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG charts, Active Conditional Rules, and Conversation/Gist Replay), adds a dedicated **Conversation Journal** tab for human turn-by-turn backtracking (`This Project` / `All Projects`, `thinking_effort`, 5W1H, MD/CSV export), and keeps the classic 6-node ComfyUI pipeline intact under **Pipeline (Classic)**.
+> Opens directly on **Overview & Learning** (Live Learning Monitor, 5-line Health Card, **Code-Only** vs. Docs Acceptance Rate, Repeat Rejections & Honest Post-Hoc Fixes, Context Tokens Saved, pure-SVG charts, Active Conditional Rules), plus **Proof & Approvals** (Auditable Scorecards & Human Approval Queue), **Code Map** (zero-token live AST dependency & blast-radius diagram), **Session Notes** (Layer C Conversation Journal across `This Project` / `All Projects`), and **Full Controls & Memory** (6-node ComfyUI pipeline, diffs, Risk Advisor & BM25 search). Full walkthrough: [docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md#5-complete-dashboard-navigation-guide-crsi-ui--local-web-studio).
 
 ---
 

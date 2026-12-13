@@ -1,4 +1,6 @@
-# `crsi-kit` Explained Simply — The 80/20 Feynman Guide
+# `crsi-kit` Explained Simply — The 80/20 Feynman Guide (`v0.9.2.1` · Horizon-1)
+
+> **Need the step-by-step PC setup, multi-project folder setup, or a tab-by-tab tour of the `crsi-ui` Web Studio?** See **[docs/SETUP_AND_USER_GUIDE.md](SETUP_AND_USER_GUIDE.md)** and **[docs/HORIZON1_PROGRESS_SNAPSHOT.md](HORIZON1_PROGRESS_SNAPSHOT.md)**.
 
 > **For:** Anyone (including the maintainer!) who wants to truly understand what `crsi-kit` does, why it is **much more than a logbook**, where every file and byte of data goes, and how to test it yourself in 10 minutes.  
 > **Synced to:** `v0.9.1+` stabilization (includes honest `crsi-sim calibrate`, `eval_suite/eval.py --card` + module-size ratchet, thin CLI modules, and dogfooded `crsi_rules.jsonl`).  
