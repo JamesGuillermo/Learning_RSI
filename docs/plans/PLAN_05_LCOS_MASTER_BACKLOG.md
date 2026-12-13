@@ -65,7 +65,7 @@ Human decision needed:
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[x]` Done (`9.1`–`9.5`) |
-| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Active (`10.1`) |
+| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Active (`10.2`) |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
 
@@ -322,7 +322,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
 **Goal:** Test whether memory genuinely transfers to unfamiliar repos, abstains on exceptions, blocks cross-project leaks, and improves human-judged quality.
 **Files:** `examples/cognitive_transfer_bench/`, held-out cross-repo fixtures, `crsi_kit/metrics.py` / proof module, protocol docs.
 
-- [ ] **Phase 10.1 — Pre-Register Held-Out Transfer Suite** `[HUMAN GATE]`
+- [x] **Phase 10.1 — Pre-Register Held-Out Transfer Suite** `[HUMAN GATE]` (Completed: ratified `docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md` v1.0 — 10 held-out tasks `XFER-01..04`/`OOD-05..06`/`EXC-01..04` with explicit `SRC-*` vs. baseline-spec attribution, 5-state rule lifecycle including `irrelevant` + 3 adversarial Project A -> B firewall tests for Phase 10.3, Plan 6-aligned anti-survivorship `timed_out` = `verified_passed=False` + `timeout_count`, fixed seed `20261213`, strict `null` telemetry, and honest evidence-tier tagging.)
 - [ ] **Phase 10.2 — OOD Transfer Evaluation** (different filenames/identifiers/domains + inapplicable cases; report correctness and false-application rate) `[BENCHMARK]`
 - [ ] **Phase 10.3 — Exceptions, Abstention & Cross-Project Firewall Test** (active, contested, superseded, exception-matched rules + adversarial test proving Project B cannot read Project A `project_private` data) `[VERIFICATION]`
 - [ ] **Phase 10.4 — Blind Human Audit Rubric** (score correctness, evidence use, maintainability, causal explanation before unblinding arms; preserve "not assessable") `[HUMAN GATE]`

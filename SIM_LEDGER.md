@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T15:02:01+08:00`
-- **Totals:** 176 entries (142 Accepted, 31 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T15:12:10+08:00`
+- **Totals:** 177 entries (143 Accepted, 31 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -184,6 +184,7 @@
 | SIM-0174 | `PLAN9_PHASE9_3_EXTRACT_RECOVERY_MANAGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/loop_runner.py, crsi_kit/recovery_manager.py, tests/test_plan9_recovery_manager_extract.py` | Plan 9 Phase 9.3: Extract snapshot/restore/lock recovery responsibility into canonical crsi_kit/recovery_manager.py (443 lines <= 450) with 100% identity-preserving re-exports on crsi_kit/loop_runner.py (2,124 lines, -367 lines) and copy_file_fn monkeypatch compatibility; add tests/test_plan9_recovery_manager_extract.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0175 | `PLAN9_PHASE9_4_EXTRACT_GATE_PERSISTENCE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/gate_persistence.py, crsi_kit/loop_runner.py, tests/test_plan9_gate_persistence_extract.py` | Plan 9 Phase 9.4: extract pure gate/verdict evaluation and SIM ledger/event persistence boundary from crsi_kit/loop_runner.py into canonical crsi_kit/gate_persistence.py (436 lines <= 450 cap), preserve 100% identity-preserving re-exports and monkeypatch forwarding, and add extraction contract tests in tests/test_plan9_gate_persistence_extract.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0176 | `PLAN09_PHASE95_NEXT_MODULE_REVIEW` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `CONVERSATION_LOG.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md` | Plan 9 Phase 9.5 [HUMAN GATE] closeout (Option A approved): close Plan 9 without extracting memory_facade.py based on measured git/SIM stability (0 commits and 0 SIM entries for memory_index.py since Plan 0 baseline 6d9c898), record deferred cleanup note for 4 private helper imports in status.py/risk_advisor.py if Plan 12.2 unlocks, and advance ACTIVE_PLAN.json to Plan 10 Phase 10.1. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0177 | `PLAN10_P10_1_PREREGISTER_OOD_TRANSFER_SUITE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md` | Pre-register Plan 10 Phase 10.1 held-out OOD transfer, exception-abstention, 5-state rule lifecycle, and cross-project firewall protocol (v1.0) and advance ACTIVE_PLAN.json to Phase 10.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

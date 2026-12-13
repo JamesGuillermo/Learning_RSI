@@ -806,3 +806,14 @@
   - **Insight:** Option A approved: close Plan 9 without extracting memory_facade.py because memory_index.py has 0 commits and 0 SIM entries since Plan 0 baseline; defer 4 private helper imports in status.py and risk_advisor.py until Plan 12.2 unlocks after Plan 11.6 Go
   - **Important things to know:** memory_index.py: 2058 lines at legacy cap, 6 commits all-time, 0 commits since 6d9c898, 5A/2R SIM all-time, 0A/0R since Plan 0, 3-module fan-out, 8 production callers, 8 direct test files
   - **Pareto 80/20:** Prefer evidence-based non-extraction over speculative refactoring of stable modules
+
+---
+
+## Conversation 56 (`CONV-0056` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 15:12:29)
+- **My prompt:**
+  > Execute Plan 10 Phase 10.1 pre-registration of held-out OOD transfer, exception-abstention, and cross-project firewall suite
+- **What? (Distilled question):** Pre-register plan10_ood_transfer_v1 protocol before Phase 10.2 evaluation
+- **Summarized response:**
+  - **Insight:** Explicit SRC-to-OOD attribution, a 5th irrelevant rule lifecycle state, and counting timed_out as verified_passed=False prevent post-hoc attribution drift and survivorship bias.
+  - **Important things to know:** Ratified docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md v1.0 (10 held-out tasks, 5 lifecycle states, 3 Project A->B firewall probes, seed=20261213); SIM-0177 Accepted 5/5 full self-eval (score=1.000); advanced ACTIVE_PLAN.json to 10.2.
+  - **Pareto 80/20:** Freeze protocol spec via worktree before running Phase 10.2 benchmark harness

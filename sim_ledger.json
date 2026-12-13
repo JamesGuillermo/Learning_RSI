@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T15:02:01+08:00",
+  "updated_at": "2026-12-13T15:12:10+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6121,6 +6121,44 @@
       "files_changed": 3,
       "lines_added": 19,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0177",
+      "timestamp": "2026-12-13T15:12:10+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN10_P10_1_PREREGISTER_OOD_TRANSFER_SUITE",
+      "stack_tags": [
+        "python",
+        "docs",
+        "plan10"
+      ],
+      "model": "gemini-4-neon-medium",
+      "context": "Plan 10 Phase 10.1 human-gated pre-registration (0 production code edits)",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md",
+      "change_category": "docs",
+      "rationale": "Pre-register Plan 10 Phase 10.1 held-out OOD transfer, exception-abstention, 5-state rule lifecycle, and cross-project firewall protocol (v1.0) and advance ACTIVE_PLAN.json to Phase 10.2",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero hygiene or no-prose regressions",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 55446,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 130,
+      "lines_removed": 6,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
