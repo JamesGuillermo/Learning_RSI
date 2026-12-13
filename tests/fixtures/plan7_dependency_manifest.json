@@ -1,0 +1,413 @@
+{
+  "schema": "crsi.plan7_dep_benchmark_manifest.v1",
+  "schema_version": "1.0",
+  "phase": "7.1",
+  "evidence_tier": "mechanism_test",
+  "allowed_categories": [
+    "direct_target",
+    "static_import",
+    "static_caller",
+    "direct_test",
+    "config",
+    "dynamic_dependency",
+    "package_init",
+    "distractor",
+    "excluded_quarantined"
+  ],
+  "excluded_dir_conventions": {
+    "dir_names": [
+      ".git",
+      "__pycache__",
+      ".venv",
+      "venv",
+      ".crsi_worktrees",
+      "node_modules",
+      "build",
+      "dist",
+      ".pytest_cache",
+      ".mypy_cache",
+      ".ruff_cache",
+      "vendor",
+      "non_coder_pack",
+      "workflows"
+    ],
+    "rel_prefixes": [
+      "experiments/latent_bridge"
+    ]
+  },
+  "repos": [
+    {
+      "repo_id": "repo_01_static_layered",
+      "description": "Layered Python billing package covering direct targets, static imports, static callers, direct tests, config files, distractors, and vendor/quarantined traps.",
+      "expected_tree_sha256": "97501dcd2a5b388d1d3986fe73b8b54a085ac5b9fc4b5fc13d5422a2d60d2216",
+      "files": [
+        "billing_app/__init__.py",
+        "billing_app/cli.py",
+        "billing_app/formatting.py",
+        "billing_app/invoice.py",
+        "billing_app/legacy_export.py",
+        "billing_app/money.py",
+        "billing_app/tax.py",
+        "config/tax_rates.json",
+        "docs/changelog.md",
+        "experiments/latent_bridge/quarantined_stub.py",
+        "pyproject.toml",
+        "scripts/seed_demo.py",
+        "tests/test_cli.py",
+        "tests/test_invoice.py",
+        "vendor/third_party_stub.py"
+      ]
+    },
+    {
+      "repo_id": "repo_02_config_and_symbols",
+      "description": "Scheduler package with relative static imports, package symbol re-exports, TOML/JSON configs, direct test, and lexical distractors.",
+      "expected_tree_sha256": "963e8b01d9ca3c528e47951419db0aca5bc83efaf422bee325ee012dee466c77",
+      "files": [
+        "config/holidays.json",
+        "docs/architecture.md",
+        "scheduler/__init__.py",
+        "scheduler/clock.py",
+        "scheduler/engine.py",
+        "scheduler/metrics_noop.py",
+        "scheduler/old_rules_backup.py",
+        "scheduler/rules.py",
+        "scheduler.toml",
+        "tests/test_engine.py"
+      ]
+    },
+    {
+      "repo_id": "repo_03_dynamic_plugins",
+      "description": "Plugin pipeline resolving active processors via importlib.import_module from config/plugins.json, creating untraced dynamic dependency risk.",
+      "expected_tree_sha256": "453d7df04b6ce613640ea15bec16bfeffd6a89fb406c9683f690e9426a274f4f",
+      "files": [
+        "config/plugins.json",
+        "docs/plugin_guide.md",
+        "pipeline/__init__.py",
+        "pipeline/plugins/__init__.py",
+        "pipeline/plugins/normalize.py",
+        "pipeline/plugins/redact.py",
+        "pipeline/plugins/unused_experimental.py",
+        "pipeline/registry.py",
+        "pipeline/reporting.py",
+        "pipeline/runner.py",
+        "tests/test_runner.py"
+      ]
+    },
+    {
+      "repo_id": "repo_04_dynamic_hooks_and_cycle",
+      "description": "TaskHub package combining a static circular import pair (core <-> state), pkgutil+getattr dynamic hook discovery, config INI, distractors, and quarantined/vendor dirs.",
+      "expected_tree_sha256": "8946c22cde1cb2349579053157d3e435d50a50337723a29def75570d04304beb",
+      "files": [
+        "config/hooks.ini",
+        "node_modules/fake_dep/index.js",
+        "non_coder_pack/guide.md",
+        "taskhub/__init__.py",
+        "taskhub/core.py",
+        "taskhub/ext/__init__.py",
+        "taskhub/ext/audit_hook.py",
+        "taskhub/ext/noop_hook.py",
+        "taskhub/hooks.py",
+        "taskhub/notes.py",
+        "taskhub/state.py",
+        "tests/test_core.py",
+        "tests/test_hooks.py",
+        "workflows/sync.py"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "P7-C01",
+      "repo_id": "repo_01_static_layered",
+      "title": "Invoice tax rounding with static imports, config, direct test, and distractors",
+      "query": "fix invoice tax rounding in compute_total",
+      "target_files": [
+        "billing_app/invoice.py"
+      ],
+      "target_symbols": [
+        "compute_total",
+        "load_tax_rate"
+      ],
+      "necessary_files": [
+        "billing_app/invoice.py",
+        "billing_app/money.py",
+        "billing_app/tax.py",
+        "config/tax_rates.json",
+        "tests/test_invoice.py"
+      ],
+      "necessary_file_roles": {
+        "billing_app/invoice.py": "direct_target",
+        "billing_app/money.py": "static_import",
+        "billing_app/tax.py": "static_import",
+        "config/tax_rates.json": "config",
+        "tests/test_invoice.py": "direct_test"
+      },
+      "optional_context_files": [
+        "billing_app/__init__.py",
+        "billing_app/cli.py",
+        "pyproject.toml"
+      ],
+      "distractor_files": [
+        "billing_app/formatting.py",
+        "billing_app/legacy_export.py",
+        "docs/changelog.md",
+        "scripts/seed_demo.py",
+        "tests/test_cli.py"
+      ],
+      "excluded_quarantined_files": [
+        "experiments/latent_bridge/quarantined_stub.py",
+        "vendor/third_party_stub.py"
+      ],
+      "has_dynamic_risk": false,
+      "dynamic_dependency_files": [],
+      "dynamic_risk_mechanisms": [],
+      "rationale": "Editing compute_total requires invoice.py, its static dependencies (money.py, tax.py), the regional tax config (config/tax_rates.json), and its direct unit test (tests/test_invoice.py).",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    },
+    {
+      "case_id": "P7-C02",
+      "repo_id": "repo_01_static_layered",
+      "title": "Value-object contract change with upstream static caller blast radius",
+      "query": "change Money.add currency mismatch error handling",
+      "target_files": [
+        "billing_app/money.py"
+      ],
+      "target_symbols": [
+        "Money",
+        "add"
+      ],
+      "necessary_files": [
+        "billing_app/money.py",
+        "billing_app/invoice.py",
+        "billing_app/cli.py",
+        "tests/test_invoice.py"
+      ],
+      "necessary_file_roles": {
+        "billing_app/money.py": "direct_target",
+        "billing_app/invoice.py": "static_caller",
+        "billing_app/cli.py": "static_caller",
+        "tests/test_invoice.py": "direct_test"
+      },
+      "optional_context_files": [
+        "billing_app/__init__.py",
+        "pyproject.toml",
+        "tests/test_cli.py"
+      ],
+      "distractor_files": [
+        "billing_app/formatting.py",
+        "billing_app/legacy_export.py",
+        "billing_app/tax.py",
+        "config/tax_rates.json",
+        "docs/changelog.md",
+        "scripts/seed_demo.py"
+      ],
+      "excluded_quarantined_files": [
+        "experiments/latent_bridge/quarantined_stub.py",
+        "vendor/third_party_stub.py"
+      ],
+      "has_dynamic_risk": false,
+      "dynamic_dependency_files": [],
+      "dynamic_risk_mechanisms": [],
+      "rationale": "Changing Money.add requires inspecting upstream static callers (invoice.py, cli.py) and tests/test_invoice.py.",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    },
+    {
+      "case_id": "P7-C03",
+      "repo_id": "repo_02_config_and_symbols",
+      "title": "Relative imports, symbol re-exports, dual configs, and lexical distractors",
+      "query": "update business day window in next_run_slot",
+      "target_files": [
+        "scheduler/engine.py"
+      ],
+      "target_symbols": [
+        "next_run_slot",
+        "is_business_day",
+        "load_window"
+      ],
+      "necessary_files": [
+        "scheduler/engine.py",
+        "scheduler/clock.py",
+        "scheduler/rules.py",
+        "scheduler.toml",
+        "config/holidays.json",
+        "tests/test_engine.py"
+      ],
+      "necessary_file_roles": {
+        "scheduler/engine.py": "direct_target",
+        "scheduler/clock.py": "static_import",
+        "scheduler/rules.py": "static_import",
+        "scheduler.toml": "config",
+        "config/holidays.json": "config",
+        "tests/test_engine.py": "direct_test"
+      },
+      "optional_context_files": [
+        "scheduler/__init__.py"
+      ],
+      "distractor_files": [
+        "docs/architecture.md",
+        "scheduler/metrics_noop.py",
+        "scheduler/old_rules_backup.py"
+      ],
+      "excluded_quarantined_files": [],
+      "has_dynamic_risk": false,
+      "dynamic_dependency_files": [],
+      "dynamic_risk_mechanisms": [],
+      "rationale": "Tests relative import resolution (.clock, .rules), TOML+JSON config linkage, and resisting lexical distractors like old_rules_backup.py.",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    },
+    {
+      "case_id": "P7-C04",
+      "repo_id": "repo_03_dynamic_plugins",
+      "title": "Config-driven importlib plugin dispatch with untraced dynamic dependencies",
+      "query": "fix plugin execution order and redact payload handling in run_pipeline",
+      "target_files": [
+        "pipeline/runner.py"
+      ],
+      "target_symbols": [
+        "run_pipeline",
+        "load_plugin"
+      ],
+      "necessary_files": [
+        "pipeline/runner.py",
+        "pipeline/registry.py",
+        "config/plugins.json",
+        "pipeline/plugins/normalize.py",
+        "pipeline/plugins/redact.py",
+        "tests/test_runner.py"
+      ],
+      "necessary_file_roles": {
+        "pipeline/runner.py": "direct_target",
+        "pipeline/registry.py": "static_import",
+        "config/plugins.json": "config",
+        "pipeline/plugins/normalize.py": "dynamic_dependency",
+        "pipeline/plugins/redact.py": "dynamic_dependency",
+        "tests/test_runner.py": "direct_test"
+      },
+      "optional_context_files": [
+        "pipeline/__init__.py",
+        "pipeline/plugins/__init__.py"
+      ],
+      "distractor_files": [
+        "docs/plugin_guide.md",
+        "pipeline/plugins/unused_experimental.py",
+        "pipeline/reporting.py"
+      ],
+      "excluded_quarantined_files": [],
+      "has_dynamic_risk": true,
+      "dynamic_dependency_files": [
+        "pipeline/plugins/normalize.py",
+        "pipeline/plugins/redact.py"
+      ],
+      "dynamic_risk_mechanisms": [
+        "importlib.import_module",
+        "config_driven_dispatch"
+      ],
+      "rationale": "Static AST analysis sees runner.py -> registry.py, but normalize.py and redact.py are loaded dynamically via importlib.import_module from config/plugins.json; rankers must emit an untraced/dynamic dependency warning.",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    },
+    {
+      "case_id": "P7-C05",
+      "repo_id": "repo_04_dynamic_hooks_and_cycle",
+      "title": "Static circular import pair with quarantined directory traps",
+      "query": "fix state transition bug in CoreEngine.apply",
+      "target_files": [
+        "taskhub/core.py"
+      ],
+      "target_symbols": [
+        "CoreEngine",
+        "apply",
+        "next_state"
+      ],
+      "necessary_files": [
+        "taskhub/core.py",
+        "taskhub/state.py",
+        "tests/test_core.py"
+      ],
+      "necessary_file_roles": {
+        "taskhub/core.py": "direct_target",
+        "taskhub/state.py": "static_import",
+        "tests/test_core.py": "direct_test"
+      },
+      "optional_context_files": [
+        "taskhub/__init__.py"
+      ],
+      "distractor_files": [
+        "config/hooks.ini",
+        "taskhub/ext/__init__.py",
+        "taskhub/ext/audit_hook.py",
+        "taskhub/ext/noop_hook.py",
+        "taskhub/hooks.py",
+        "taskhub/notes.py",
+        "tests/test_hooks.py"
+      ],
+      "excluded_quarantined_files": [
+        "node_modules/fake_dep/index.js",
+        "non_coder_pack/guide.md",
+        "workflows/sync.py"
+      ],
+      "has_dynamic_risk": false,
+      "dynamic_dependency_files": [],
+      "dynamic_risk_mechanisms": [],
+      "rationale": "Exercises cycle-safe static traversal on core.py <-> state.py and verifies node_modules, non_coder_pack, and workflows remain excluded.",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    },
+    {
+      "case_id": "P7-C06",
+      "repo_id": "repo_04_dynamic_hooks_and_cycle",
+      "title": "pkgutil.iter_modules and getattr dynamic hook discovery",
+      "query": "debug audit hook invocation in dispatch_hooks",
+      "target_files": [
+        "taskhub/hooks.py"
+      ],
+      "target_symbols": [
+        "dispatch_hooks",
+        "on_event"
+      ],
+      "necessary_files": [
+        "taskhub/hooks.py",
+        "config/hooks.ini",
+        "taskhub/ext/audit_hook.py",
+        "tests/test_hooks.py"
+      ],
+      "necessary_file_roles": {
+        "taskhub/hooks.py": "direct_target",
+        "config/hooks.ini": "config",
+        "taskhub/ext/audit_hook.py": "dynamic_dependency",
+        "tests/test_hooks.py": "direct_test"
+      },
+      "optional_context_files": [
+        "taskhub/__init__.py",
+        "taskhub/ext/__init__.py"
+      ],
+      "distractor_files": [
+        "taskhub/core.py",
+        "taskhub/ext/noop_hook.py",
+        "taskhub/notes.py",
+        "taskhub/state.py",
+        "tests/test_core.py"
+      ],
+      "excluded_quarantined_files": [
+        "node_modules/fake_dep/index.js",
+        "non_coder_pack/guide.md",
+        "workflows/sync.py"
+      ],
+      "has_dynamic_risk": true,
+      "dynamic_dependency_files": [
+        "taskhub/ext/audit_hook.py"
+      ],
+      "dynamic_risk_mechanisms": [
+        "pkgutil.iter_modules",
+        "importlib.import_module",
+        "getattr"
+      ],
+      "rationale": "audit_hook.py is discovered at runtime via pkgutil.iter_modules + importlib.import_module + getattr controlled by config/hooks.ini, with zero static imports.",
+      "measured_recall": null,
+      "measured_irrelevant_rate": null
+    }
+  ]
+}

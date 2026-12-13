@@ -611,3 +611,17 @@
 - **5W1H Breakdown:**
   - **Why:** Close Plan 6 with reproducible, auditable 3-arm evidence and zero statistical overclaiming.
   - **How:** Built stdlib plan6_matched_benchmark.py in isolated crsi-run worktree, ran 72 isolated runs, verified via test_plan6_matched_benchmark.py and full eval_suite/eval.py.
+
+---
+
+## Conversation 41 (`CONV-0041` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 11:58:43)
+- **My prompt:**
+  > Execute Plan 7 Phase 7.1 ONLY (Labeled Dependency Benchmark Fixtures) with plan-and-approve gate and crsi-run worktree.
+- **What? (Distilled question):** Build deterministic labeled dependency benchmark fixtures and ground-truth manifest for Plan 7.1.
+- **Summarized response:**
+  - **Insight:** Generating fixture repos on demand with canonical LF endings and pinned tree SHA-256 digests avoids unittest discover collisions while guaranteeing AST-verified untraced dynamic dependencies.
+  - **Important things to know:** Added tests/fixtures/plan7_dependency_fixtures.py, tests/fixtures/plan7_dependency_manifest.json (4 repos, 6 cases), and tests/test_plan7_dependency_fixtures.py (6/6 passing). SIM-0158 Accepted, 5/5 full eval score=1.000.
+  - **Pareto 80/20:** Zero-dep stdlib fixture generator + manifest unlocks honest Plan 7.2-7.4 recall/irrelevant-rate measurement with 0 production file edits.
+- **5W1H Breakdown:**
+  - **Why:** Provide auditable ground-truth necessary_files labels including dynamic/plugin risk before implementing repository_context.py.
+  - **How:** Routed 3 new files through crsi-run worktree, verified determinism, AST/cycle/dynamic invariants, fixture self-tests, and CRSI_HOME isolation.
