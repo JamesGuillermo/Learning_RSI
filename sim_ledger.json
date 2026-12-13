@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T20:42:11+08:00",
+  "updated_at": "2026-12-13T21:00:47+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6953,6 +6953,45 @@
       "files_changed": 17,
       "lines_added": 235,
       "lines_removed": 159,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0200",
+      "timestamp": "2026-12-13T21:00:47+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_P11_5B_REMOTE_CI_FIXES",
+      "stack_tags": [
+        "python",
+        "ci",
+        "linux",
+        "windows"
+      ],
+      "model": "Gemini",
+      "context": "Plan 11 Phase 11.5b remote CI verification follow-up",
+      "target": "tests/test_execution_policy_ux.py, examples/cognitive_transfer_bench/plan10_independent_replication.py",
+      "change_category": "mixed",
+      "rationale": "Fix the 2 remote GitHub Actions CI failures from run 49111055500: (1) patch crsi_kit.sandbox_adapter.probe_sandbox to unavailable in 3 fail-closed sandbox tests in tests/test_execution_policy_ux.py so ubuntu-latest runners with bwrap installed exercise the fail-closed path deterministically, and (2) bind CRSI_HOME=m_home during _seed_scaled_replication_ledger in examples/cognitive_transfer_bench/plan10_independent_replication.py so append_entry never creates host ~/.crsi/device.json on fresh CI runners",
+      "predicted_outcome": "All 5/5 eval_suite/eval.py checks pass (score=1.000), ruff check passes with 0 errors, clean-HOME isolation writes 0 host files, and all 8/8 remote GitHub Actions CI jobs pass",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_execution_policy_ux.py]",
+      "eval_duration_ms": 75269,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 28,
+      "lines_removed": 8,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

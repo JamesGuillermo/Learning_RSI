@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import sys
@@ -254,10 +255,18 @@ def run_independent_replication(
             m_ws, m_home = temp_root / f"mem_{arm}", temp_root / f"home_{arm}"
             m_ws.mkdir(parents=True, exist_ok=True)
             m_home.mkdir(parents=True, exist_ok=True)
-            sim_map = _seed_scaled_replication_ledger(m_ws)
-            if arm == "arm_c_full_crsi":
-                _seed_plan10_rules(m_ws, sim_map, home_dir=m_home)
-            retrieval_diag[arm] = _evaluate_replication_retrieval(m_ws, m_home, sim_map, arm=arm)
+            prev_crsi_home = os.environ.get("CRSI_HOME")
+            os.environ["CRSI_HOME"] = str(m_home)
+            try:
+                sim_map = _seed_scaled_replication_ledger(m_ws)
+                if arm == "arm_c_full_crsi":
+                    _seed_plan10_rules(m_ws, sim_map, home_dir=m_home)
+                retrieval_diag[arm] = _evaluate_replication_retrieval(m_ws, m_home, sim_map, arm=arm)
+            finally:
+                if prev_crsi_home is None:
+                    os.environ.pop("CRSI_HOME", None)
+                else:
+                    os.environ["CRSI_HOME"] = prev_crsi_home
 
         for k in range(1, attempts_per_arm + 1):
             for task in seeded_tasks:

@@ -30,6 +30,7 @@ from crsi_kit.loop_runner import (
     run_evaluator,
     snapshot_baseline,
 )
+from crsi_kit.sandbox_adapter import SandboxProbeResult
 from tests._test_isolation import IsolatedCRSITestCase
 
 
@@ -185,7 +186,11 @@ class TestExecutionPolicyUX(IsolatedCRSITestCase):
     def test_sandbox_fails_closed_with_zero_subprocess_and_no_downgrade(self) -> None:
         root = self._make_project()
         eval_cmd = f'"{sys.executable}" eval_ok.py'
-        with mock.patch("crsi_kit.loop_runner.subprocess.Popen") as mocked_popen:
+        no_sandbox = SandboxProbeResult(available=False, backend=None, reason="simulated unavailable sandbox backend")
+        with (
+            mock.patch("crsi_kit.sandbox_adapter.probe_sandbox", return_value=no_sandbox),
+            mock.patch("crsi_kit.loop_runner.subprocess.Popen") as mocked_popen,
+        ):
             with self.assertRaises(ExecutionPolicyError) as ctx:
                 run_evaluator(eval_cmd, root, sandbox=True)
             self.assertIn("fail-closed", str(ctx.exception).lower())
@@ -224,7 +229,11 @@ class TestExecutionPolicyUX(IsolatedCRSITestCase):
         (root / "pyproject.toml").write_text('[tool.crsi]\nexecution_mode = "sandbox"\n', encoding="utf-8")
         policy = resolve_execution_policy(root)
         self.assertEqual(policy["execution_mode"], EXECUTION_MODE_SANDBOX)
-        with mock.patch("crsi_kit.loop_runner.subprocess.Popen") as mocked_popen:
+        no_sandbox = SandboxProbeResult(available=False, backend=None, reason="simulated unavailable sandbox backend")
+        with (
+            mock.patch("crsi_kit.sandbox_adapter.probe_sandbox", return_value=no_sandbox),
+            mock.patch("crsi_kit.loop_runner.subprocess.Popen") as mocked_popen,
+        ):
             with self.assertRaises(ExecutionPolicyError):
                 run_evaluator(eval_cmd, root)
             mocked_popen.assert_not_called()
@@ -293,8 +302,10 @@ class TestExecutionPolicyUX(IsolatedCRSITestCase):
         eval_cmd = f'"{sys.executable}" eval_ok.py'
 
         # worktree start --sandbox fails closed before creating any worktree
-        with self.assertRaises(ExecutionPolicyError):
-            create_worktree_session(root, eval_cmd, sandbox=True)
+        no_sandbox = SandboxProbeResult(available=False, backend=None, reason="simulated unavailable sandbox backend")
+        with mock.patch("crsi_kit.sandbox_adapter.probe_sandbox", return_value=no_sandbox):
+            with self.assertRaises(ExecutionPolicyError):
+                create_worktree_session(root, eval_cmd, sandbox=True)
         self.assertFalse((root / ".crsi_worktrees").exists())
 
         stderr_buf = io.StringIO()
