@@ -3,27 +3,15 @@
 <!-- CRSI-SIM:START -->
 ## CRSI + SIM Self-Hosting Rule (Mandatory)
 
-This repository develops `crsi-kit` **using `crsi-kit` itself**. Every code, test, evaluator, or rule change MUST follow this loop:
+Every code, test, evaluator, or rule change in `Learning_RSI` MUST follow this loop:
 
-1. **Orient first (new chat or model switch):**
-   - Run `crsi-status --query "<task keywords>" --context-budget 800` and read open `Rejected` entries and pending snapshots/worktrees before proposing changes.
-2. **Plan first & check risk:**
-   - Share a plain-English plan before editing. Run `crsi-sim advise --target <files> --rationale "<plan>"` before modifying core modules or evaluators.
-3. **Route every edit through `crsi-run`:**
-   - **1–2 existing files:** `crsi-run snapshot --target <files> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` → make ONE focused edit → `crsi-run evaluate ...`.
-   - **New files or 3+ files:** `crsi-run worktree start --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` → edit inside worktree → `crsi-run worktree evaluate ...`.
-   - Use `--allow-eval-change` strictly when intentionally updating `eval_suite/eval.py`.
-4. **Never hide failures & commit memory with code:**
-   - Failed attempts are logged as `Rejected` (auto-reverted/discarded) so future models do not repeat them.
-   - Commit updated `sim_ledger.json` and `SIM_LEDGER.md` alongside code changes.
-5. **Privacy & zero-dep invariants:**
-   - Base `crsi-kit` stays 100% zero-dependency Python 3.11+ stdlib (`crsi-kit[ml]` is strictly opt-in).
-   - Never commit personal paths, emails, API keys, or Drive IDs (`tests/test_hygiene.py` is a hard `blocking_failures` gate).
-6. **Session-End Gist Distillation (Always Active for `Learning_RSI`):**
-   - Before closing any chat on `Learning_RSI`, distill 1–2 abstract mental models, decisions, or open curiosity threads (`<=400` chars, no raw transcripts/private paths) via `crsi-sim gist add --kind ... --source-mode chat_distill` (or `gist revise` / `reinforce`) so the Conversation/Gist Replay log (`crsi-sim gist export --md` / `crsi-ui`) stays live. _(Other projects bootstrapped via `crsi-init` keep Box 2b opt-in by default.)_
-7. **Human Conversation Journal (Layer C, Forward-Only, Zero AI Bloat):**
-   - Log substantive new turns moving forward via `crsi-sim convo add --prompt "..." --prompt-what "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> [--why ... --how ... --why-this ... --why-now ... --where ... --who ...] --sync-md` (skip `--prompt-what` and non-constructable 5W1H fields on trivial turns like `"yes"`).
-   - **Never** scan or dump the full conversation journal into AI context; if past conversation context is explicitly needed, use weighted relevance search (`crsi-sim convo query "<topic>" --limit 3`).
+1. **Orient first:** Run `crsi-status --query "<task>" --context-budget 800`; check open `Rejected` entries and pending snapshots/worktrees before proposing changes.
+2. **Plan & check risk:** Share a plain-English plan and run `crsi-sim advise --target <files> --rationale "<plan>"` before editing.
+3. **Route edits via `crsi-run`:** Use `crsi-run snapshot` (1–2 existing files) or `crsi-run worktree start --reuse-verified-head` (new/3+ files) with `--fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py"`. Pass `--allow-eval-change` only when intentionally editing evaluators or protected tests.
+4. **Never hide failures & commit memory:** Log failed attempts as `Rejected` (auto-reverted/discarded) and commit `sim_ledger.json` + `SIM_LEDGER.md` with code changes.
+5. **Enforced gates (privacy & zero-dep):** Base `crsi-kit` is 100% Python 3.11+ stdlib (`crsi-kit[ml]` opt-in) with zero personal paths/secrets/Drive IDs (enforced by `tests/test_hygiene.py` and `tests/test_plan8_no_prose_audit.py`).
+6. **Session-end gist distillation (always active here):** Before closing a chat, distill 1–2 abstract takeaways (`<=400` chars, no raw transcripts/private paths) via `crsi-sim gist add --kind ... --source-mode chat_distill` (or `gist revise`/`reinforce`).
+7. **Conversation journal (Layer C):** Log substantive turns via `crsi-sim convo add --prompt "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> --sync-md` (include `--prompt-what` and constructable 5W1H flags when substantive). Never dump the full journal into AI context; retrieve via `crsi-sim convo query "<topic>" --limit 3`.
 <!-- CRSI-SIM:END -->
 
 <!-- CRSI-LEARNED-RULES:START -->

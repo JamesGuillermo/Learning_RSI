@@ -1,9 +1,9 @@
 {
-  "current_phase": "8.5",
-  "notes": "Plan 8 Phase 8.4 (Efficiency Verification) completed (SIM-0170, 5/5 full self-eval, score=1.000, 0 production files modified): compared pre-Plan-8.2 (ae8c41b) vs post-Phase-8.3 (54a1162) on identical isolated fixtures (F1, F3, F4), confirming -50% wasted retries on transient flakes, 2.23x faster pure duplicate-rejection matching (0.2202ms vs 0.4907ms), 0% notes truncation (693/693 chars), fail-loud invalid status handling, 4/4 canonical export permutation invariance, and zero runtime regressions; retained all Phase 8.2-8.3 changes in docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md and tests/test_plan8_efficiency_verification.py. Next: Plan 8 Phase 8.5 (P-Stack /no-prose Audit [HUMAN GATE]).",
-  "phase_title": "Plan 8 Phase 8.5: P-Stack /no-prose Audit of Agent Instructions",
+  "current_phase": "9.1",
+  "notes": "Plan 8 Phase 8.5 (P-Stack /no-prose Audit [HUMAN GATE]) completed (SIM-0171, 5/5 full self-eval, score=1.000, 0 production files modified, Option A approved): converted enforceable F2/F5 rules into deterministic Python checks in tests/test_plan8_no_prose_audit.py (sys.stdlib_module_names AST zero-dep check, module_size_ratchet cap check, harness 6/6 + 7-rule preservation, prose byte/line budget ratchet, mechanism-test ablation with null live LLM delta) and pruned duplicated auto-injected prose in AGENTS.md and .agents/rules/crsi-sim.md (-1,277 B / -29.6% auto-injected bytes; START_PROMPT.md untouched). Plan 8 is now Done (8.1-8.5). Next: Plan 9 Phase 9.1 (Public Contract Characterization [READ-ONLY / TESTS]).",
+  "phase_title": "Plan 9 Phase 9.1: Public Contract Characterization",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T13:59:00+08:00"
+  "updated_at": "2026-12-13T14:10:00+08:00"
 }

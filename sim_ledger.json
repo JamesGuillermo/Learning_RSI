@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T13:58:20+08:00",
+  "updated_at": "2026-12-13T14:09:15+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5911,6 +5911,40 @@
       "files_changed": 2,
       "lines_added": 407,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0171",
+      "timestamp": "2026-12-13T14:09:15+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_PHASE8_5_NO_PROSE_AUDIT",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": ".agents/rules/crsi-sim.md, AGENTS.md, docs/plans/PLAN_05_P8_5_NO_PROSE_AUDIT.md, tests/test_plan8_no_prose_audit.py",
+      "change_category": "mixed",
+      "rationale": "Plan 8 Phase 8.5 P-Stack /no-prose audit (Option A): convert enforceable F2/F5 standing rules into deterministic Python checks (sys.stdlib_module_names AST zero-dep check, module_size_ratchet cap check, harness 6/6 + 7-rule preservation, prose byte/line budget ratchet, mechanism-test ablation) and prune duplicated auto-injected prose in AGENTS.md and .agents/rules/crsi-sim.md (-29.6% auto-injected bytes, 0 production code edits)",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000), evaluate_harness 6/6 passes, and auto-injected instruction bytes drop from 4315B to 3038B (-1277B / -29.6%)",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 51251,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 333,
+      "lines_removed": 25,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

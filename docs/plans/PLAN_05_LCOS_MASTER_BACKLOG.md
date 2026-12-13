@@ -63,8 +63,8 @@ Human decision needed:
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
-| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Active (`8.5`) |
-| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
+| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
+| P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Active (`9.1`) |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked |
@@ -294,8 +294,8 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Enforce documented sort keys, canonical JSON, and consistent `null`/error contracts with golden tests on public interfaces. (Completed in `SIM-0168`: `eval_cache.py`, `plan_store.py`, `metrics.py`, `tests/test_plan8_canonical_serialization.py`.)
 - [x] **Phase 8.4 — Efficiency Verification** `[VERIFICATION]`
   - **Tasks:** Compare before/after runtime, tool calls, and assertions; retain only changes that preserve quality and improve speed/reliability. (Completed in `SIM-0170`: 0 production edits, all Phase 8.2–8.3 changes retained; report in `docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md`, tests in `tests/test_plan8_efficiency_verification.py`.)
-- [ ] **Phase 8.5 — P-Stack `/no-prose` Audit of Agent Instructions** `[VERIFICATION]` `[HUMAN GATE]`
-  - **Tasks:** Audit `AGENTS.md`, `START_PROMPT.md`, and `.agents/rules/crsi-sim.md`. Convert every enforceable rule into deterministic Python checks/tests; run a small blinded ablation to remove remaining prose that burns tokens without improving outcomes.
+- [x] **Phase 8.5 — P-Stack `/no-prose` Audit of Agent Instructions** `[VERIFICATION]` `[HUMAN GATE]`
+  - **Tasks:** Audit `AGENTS.md`, `START_PROMPT.md`, and `.agents/rules/crsi-sim.md`. Convert every enforceable rule into deterministic Python checks/tests; run a small blinded ablation to remove remaining prose that burns tokens without improving outcomes. (Completed in `SIM-0171`, Option A approved: `tests/test_plan8_no_prose_audit.py`, `docs/plans/PLAN_05_P8_5_NO_PROSE_AUDIT.md`, pruned `AGENTS.md` + `.agents/rules/crsi-sim.md` by `-1,277` B / `-29.6%` auto-injected bytes, `0` production code edits, `evaluate_harness` 6/6 preserved.)
 
 ---
 
