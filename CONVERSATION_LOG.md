@@ -683,3 +683,17 @@
   - **How:** Routed ADR 0004, PLAN_05_LCOS_MASTER_BACKLOG.md, and ACTIVE_PLAN.json through crsi-run worktree evaluate (SIM-0164).
   - **Where:** docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json
 - **Trace:** tags: `plan7, phase75, adr0004, human-gate, advisory-only` · SIM: `SIM-0164` · files: `docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json`
+
+---
+
+## Conversation 46 (`CONV-0046` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 13:30:30)
+- **My prompt:**
+  > Execute Plan 8 Phase 8.1 (Telemetry-Backed Friction Inventory, READ-ONLY)
+- **What? (Distilled question):** Produce telemetry-backed friction inventory from Plan 5-6 observer logs and sim_ledger.json without touching production code
+- **Summarized response:**
+  - **Insight:** Nearly half (5/12 = 41.7%) of recent Plan 1-7 rejections were deterministic pre-flight bookkeeping mistakes (module_size_ratchet and missing --allow-eval-change), and eval_cache replayed a cached exit-1 flake (SIM-0122 -> SIM-0123).
+  - **Important things to know:** SIM-0165 Accepted (5/5 full self-eval, score=1.000); published docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md; advanced ACTIVE_PLAN.json to 8.2; rejected 6 unmeasured optimization ideas.
+  - **Pareto 80/20:** Measure repo logs before optimizing: fixing cacheability, pure plan validation, and pre-flight checks beats speculative vector search or daemons.
+- **5W1H Breakdown:**
+  - **Why:** Anchor Plan 8.2-8.5 strictly in observed telemetry rather than unmeasured optimization guesses.
+  - **How:** Inspected sim_ledger.json (164), .crsi_events.jsonl (300), Plan 6 observer JSONL (72), and pilot trials (6) read-only; routed 3 doc/plan edits through crsi-run worktree.

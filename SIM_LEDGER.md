@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T13:22:29+08:00`
-- **Totals:** 164 entries (132 Accepted, 29 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T13:30:13+08:00`
+- **Totals:** 165 entries (133 Accepted, 29 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -172,6 +172,7 @@
 | SIM-0162 | `PLAN07_PHASE74_CONTEXT_BENCHMARK` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon (Medium) | `crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py` | Implement Plan 7 Phase 7.4 deterministic recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) over labeled Phase 7.1 fixtures comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens | 2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1) |
 | SIM-0163 | `PLAN07_PHASE74_CONTEXT_BENCHMARK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py` | Compact 434-line (<450/<500 ratchet) Plan 7 Phase 7.4 recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens (resolves SIM-0162) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0164 | `PLAN07_PHASE75_CONSTRAINT_GATE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md` | Ratify Plan 7 Phase 7.5 ADVISORY-ONLY constraint gate decision for /how in ADR 0004, mark Plan 7 Done, and advance ACTIVE_PLAN.json to Plan 8 Phase 8.1 | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0165 | `PLAN08_PHASE81_FRICTION_INVENTORY` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md` | Publish Plan 8 Phase 8.1 read-only telemetry-backed friction inventory (docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md) grounded in sim_ledger.json, .crsi_events.jsonl, Plan 6 observer logs, and pilot trials, explicitly rejecting 6 unmeasured optimization ideas, and advance ACTIVE_PLAN.json to Phase 8.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
