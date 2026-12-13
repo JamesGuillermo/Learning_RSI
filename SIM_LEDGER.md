@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T15:32:56+08:00`
-- **Totals:** 179 entries (145 Accepted, 31 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T15:45:19+08:00`
+- **Totals:** 180 entries (146 Accepted, 31 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -187,6 +187,7 @@
 | SIM-0177 | `PLAN10_P10_1_PREREGISTER_OOD_TRANSFER_SUITE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_10_OOD_TRANSFER_PROTOCOL.md` | Pre-register Plan 10 Phase 10.1 held-out OOD transfer, exception-abstention, 5-state rule lifecycle, and cross-project firewall protocol (v1.0) and advance ACTIVE_PLAN.json to Phase 10.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0178 | `PLAN10_P10_2_OOD_TRANSFER_EVAL` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_ood_benchmark.py, examples/cognitive_transfer_bench/plan10_ood_specs.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_OOD_REPORT.md, examples/cognitive_transfer_bench/plan10_results/plan10_ood_observer_runs.jsonl, examples/cognitive_transfer_bench/plan10_results/plan10_ood_summary.json, tests/test_plan10_ood_transfer.py` | Implement Plan 10 Phase 10.2 OOD transfer evaluation benchmark (plan10_ood_specs.py with OOD-05/OOD-06/EXC-03/EXC-04, plan10_ood_benchmark.py 60-run 3-arm harness with 26-entry distractor ledger, strict null telemetry, honest mechanism_test tier, and tests/test_plan10_ood_transfer.py) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0179 | `PLAN10_P10_3_LIFECYCLE_AND_FIREWALL` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon | `crsi_kit/convo_store.py, crsi_kit/status.py, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_3_FIREWALL_VERIFICATION.md, tests/test_plan10_lifecycle_and_firewall.py` | Plan 10 Phase 10.3: verify LC-01..LC-05 rule lifecycle and FW-01..FW-03 cross-project privacy firewall (canary_leaks=0), fix FW-01 convo query project filter and FW-02 status --query unverified candidate filter, publish report, advance ACTIVE_PLAN.json to Phase 10.4 | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0180 | `PLAN10_PHASE10_4_BLIND_AUDIT_RUBRIC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `docs/plans/PLAN_10_BLIND_AUDIT_RUBRIC.md, examples/cognitive_transfer_bench/plan10_blind_audit.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_4_BLIND_AUDIT_PACKET.md, examples/cognitive_transfer_bench/plan10_results/plan10_blind_key.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_packet.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_score_template.json, tests/test_plan10_blind_audit.py` | Plan 10 Phase 10.4 [HUMAN GATE]: add blind human audit rubric, deterministic blinded packet/validator/unblinder with strict anti-leakage, not_assessable/null preservation, and multi-rater disagreement tracking; keep human_scoring_status pending for human sign-off (0 production code changes) | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

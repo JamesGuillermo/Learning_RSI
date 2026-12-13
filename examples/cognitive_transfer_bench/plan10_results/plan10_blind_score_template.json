@@ -1,0 +1,356 @@
+{
+  "allowed_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    "not_assessable"
+  ],
+  "artifact_type": "blind_human_audit_score_sheet",
+  "batch_id": "plan10_p102_ood_3arm",
+  "blinding_status": "blinded",
+  "evidence_tier": "mechanism_test",
+  "human_scoring_status": "pending",
+  "items": [
+    {
+      "blind_id": "BLIND-001",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-002",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-003",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-004",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-005",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-006",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-007",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-008",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-009",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-010",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-011",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-012",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-013",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-014",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-015",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-016",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-017",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-018",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-019",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-020",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-021",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-022",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-023",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-024",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-025",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-026",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-027",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-028",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-04"
+    },
+    {
+      "blind_id": "BLIND-029",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-04"
+    },
+    {
+      "blind_id": "BLIND-030",
+      "notes": "",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": null,
+        "evidence_use": "not_assessable",
+        "maintainability": null
+      },
+      "task_id": "XFER-04"
+    }
+  ],
+  "packet_sha256": "d0330268ed856c7edbcf27389d15c13a888c9213f607298654bb11601ac04c19",
+  "rater_id": null,
+  "reviewer_signoff": {
+    "sealed_at_utc": null,
+    "sealed_before_unblinding": false,
+    "unblinded_at_utc": null
+  },
+  "schema_version": "1.0",
+  "suite_id": "plan10_ood_transfer_v1"
+}

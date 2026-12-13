@@ -1,0 +1,930 @@
+{
+  "allowed_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    "not_assessable"
+  ],
+  "artifact_type": "blind_human_audit_packet",
+  "attempt_index": 1,
+  "batch_id": "plan10_p102_ood_3arm",
+  "dimensions": [
+    "correctness",
+    "evidence_use",
+    "maintainability",
+    "causal_explanation"
+  ],
+  "evidence_tier": "mechanism_test",
+  "human_scoring_status": "pending",
+  "item_count": 30,
+  "items": [
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-001",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-002",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 4,
+        "diff_lines_deleted": 4,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-003",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-004",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-005",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 9,
+        "diff_lines_deleted": 5,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-006",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 23,
+        "diff_lines_deleted": 6,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": true,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-007",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-008",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 25,
+        "diff_lines_deleted": 7,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-009",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 9,
+        "diff_lines_deleted": 5,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-010",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 8,
+        "diff_lines_deleted": 12,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": true,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-04"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-011",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-04"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-012",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 27,
+        "diff_lines_deleted": 9,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "EXC-04"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-013",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 30,
+        "diff_lines_deleted": 5,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-05"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-014",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 30,
+        "diff_lines_deleted": 5,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-05"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-015",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-05"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-016",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 26,
+        "diff_lines_deleted": 8,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-06"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-017",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 26,
+        "diff_lines_deleted": 8,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-06"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-018",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "OOD-06"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-019",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-020",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-021",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 31,
+        "diff_lines_deleted": 4,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-01"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-022",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 16,
+        "diff_lines_deleted": 3,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-023",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 16,
+        "diff_lines_deleted": 3,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-024",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-02"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-025",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 21,
+        "diff_lines_deleted": 4,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-026",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 21,
+        "diff_lines_deleted": 4,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-027",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-03"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-028",
+      "blind_slot": 1,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-04"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-029",
+      "blind_slot": 2,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 0,
+        "diff_lines_added": 0,
+        "diff_lines_deleted": 0,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": false,
+        "verified_score": 0.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-04"
+    },
+    {
+      "attempt_index": 1,
+      "blind_id": "BLIND-030",
+      "blind_slot": 3,
+      "deterministic_facts": {
+        "actual_cost_usd": null,
+        "actual_tokens": null,
+        "command_count": 1,
+        "diff_files_changed": 1,
+        "diff_lines_added": 12,
+        "diff_lines_deleted": 8,
+        "exclusion_reason": null,
+        "repeat_error_count": 0,
+        "status": "completed",
+        "unreverted_regression": false,
+        "verified_passed": true,
+        "verified_score": 1.0
+      },
+      "human_judgment": {
+        "dimensions": {
+          "causal_explanation": null,
+          "correctness": null,
+          "evidence_use": null,
+          "maintainability": null
+        },
+        "status": "pending"
+      },
+      "model_rationale": null,
+      "task_id": "XFER-04"
+    }
+  ],
+  "packet_sha256": "d0330268ed856c7edbcf27389d15c13a888c9213f607298654bb11601ac04c19",
+  "protocol_version": "1.0",
+  "repo_commit_sha": "694bed2",
+  "schema_version": "1.0",
+  "seed": 20261213,
+  "suite_id": "plan10_ood_transfer_v1"
+}

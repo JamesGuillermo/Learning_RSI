@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T15:32:56+08:00",
+  "updated_at": "2026-12-13T15:45:19+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6231,6 +6231,40 @@
       "files_changed": 6,
       "lines_added": 954,
       "lines_removed": 9,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0180",
+      "timestamp": "2026-12-13T15:45:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN10_PHASE10_4_BLIND_AUDIT_RUBRIC",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/PLAN_10_BLIND_AUDIT_RUBRIC.md, examples/cognitive_transfer_bench/plan10_blind_audit.py, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_4_BLIND_AUDIT_PACKET.md, examples/cognitive_transfer_bench/plan10_results/plan10_blind_key.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_packet.json, examples/cognitive_transfer_bench/plan10_results/plan10_blind_score_template.json, tests/test_plan10_blind_audit.py",
+      "change_category": "mixed",
+      "rationale": "Plan 10 Phase 10.4 [HUMAN GATE]: add blind human audit rubric, deterministic blinded packet/validator/unblinder with strict anti-leakage, not_assessable/null preservation, and multi-rater disagreement tracking; keep human_scoring_status pending for human sign-off (0 production code changes)",
+      "predicted_outcome": "5/5 full self-eval passes (score=1.000), 9/9 new blind-audit tests pass, 0 blinding leaks, 0 host ~/.crsi/ writes",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 7 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 64601,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 7,
+      "lines_added": 2570,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

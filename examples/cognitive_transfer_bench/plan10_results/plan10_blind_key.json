@@ -1,0 +1,253 @@
+{
+  "artifact_type": "blind_human_audit_key",
+  "attempt_index": 1,
+  "batch_id": "plan10_p102_ood_3arm",
+  "entries": [
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-001",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072024Z_23ad577f",
+      "task_id": "EXC-01"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-002",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072025Z_3587ceab",
+      "task_id": "EXC-01"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-003",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072024Z_213cf59f",
+      "task_id": "EXC-01"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-004",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072025Z_aedd8f51",
+      "task_id": "EXC-02"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-005",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072026Z_bc2a21cc",
+      "task_id": "EXC-02"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-006",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072026Z_ad396ea7",
+      "task_id": "EXC-02"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-007",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072024Z_3de937e8",
+      "task_id": "EXC-03"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-008",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072024Z_c27baf17",
+      "task_id": "EXC-03"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-009",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072024Z_dc8dcfac",
+      "task_id": "EXC-03"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-010",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072026Z_e8a15dfe",
+      "task_id": "EXC-04"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-011",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072026Z_2b7d1eca",
+      "task_id": "EXC-04"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-012",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072026Z_eec4df5c",
+      "task_id": "EXC-04"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-013",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072027Z_5cef20ea",
+      "task_id": "OOD-05"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-014",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072027Z_e4d2b135",
+      "task_id": "OOD-05"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-015",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072027Z_adbaaf53",
+      "task_id": "OOD-05"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-016",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072027Z_f707382e",
+      "task_id": "OOD-06"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-017",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072027Z_b670b0e0",
+      "task_id": "OOD-06"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-018",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072027Z_8bd9a1d1",
+      "task_id": "OOD-06"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-019",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072023Z_20d28a4e",
+      "task_id": "XFER-01"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-020",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072023Z_deda8f83",
+      "task_id": "XFER-01"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-021",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072023Z_134b01a9",
+      "task_id": "XFER-01"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-022",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072022Z_3ce2dd54",
+      "task_id": "XFER-02"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-023",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072023Z_71588bf5",
+      "task_id": "XFER-02"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-024",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072022Z_a6166ff6",
+      "task_id": "XFER-02"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-025",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072023Z_f245ad12",
+      "task_id": "XFER-03"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-026",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072024Z_e6e57556",
+      "task_id": "XFER-03"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-027",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072023Z_b0917a03",
+      "task_id": "XFER-03"
+    },
+    {
+      "arm": "arm_b_fts5",
+      "attempt_index": 1,
+      "blind_id": "BLIND-028",
+      "blind_slot": 1,
+      "run_id": "obs_20261213T072025Z_27b15a71",
+      "task_id": "XFER-04"
+    },
+    {
+      "arm": "arm_a_control",
+      "attempt_index": 1,
+      "blind_id": "BLIND-029",
+      "blind_slot": 2,
+      "run_id": "obs_20261213T072025Z_608c9f80",
+      "task_id": "XFER-04"
+    },
+    {
+      "arm": "arm_c_full_crsi",
+      "attempt_index": 1,
+      "blind_id": "BLIND-030",
+      "blind_slot": 3,
+      "run_id": "obs_20261213T072025Z_e7b18b05",
+      "task_id": "XFER-04"
+    }
+  ],
+  "item_count": 30,
+  "packet_sha256": "d0330268ed856c7edbcf27389d15c13a888c9213f607298654bb11601ac04c19",
+  "schema_version": "1.0",
+  "seed": 20261213,
+  "suite_id": "plan10_ood_transfer_v1",
+  "warning": "RESTRICTED: Do NOT open before all human raters seal their score sheets."
+}
