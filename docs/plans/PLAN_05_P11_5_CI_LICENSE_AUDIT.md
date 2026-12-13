@@ -1,6 +1,6 @@
 # Plan 11, Phase 11.5 — CI, License & Supply-Chain Audit Report
 
-- **Phase:** Plan 11, Phase `11.5` + `11.5b` (`[VERIFICATION]`) — **Status: `[x]` Complete** (local hardening, automated audit, 151/151 `ruff` lint cleanup, and remote GitHub Actions CI push on Horizon-1 `HEAD` verified)
+- **Phase:** Plan 11, Phase `11.5` + `11.5b` (`[VERIFICATION]`) — **Status: `[~]` Partial (Paused at 476/477 Remote CI)** (local hardening, automated audit, 151/151 `ruff` lint cleanup `SIM-0199`, Linux `bwrap` + `plan10_independent_replication` CI fixes `SIM-0200`, and archive branch `archive/v0.9.2.1-pre-horizon1` complete; 1 remaining 10-line `CRSI_HOME` fix in `plan10_ood_benchmark.py` queued before `10.4` -> `11.6`)
 - **Evidence Tier:** `mechanism_test`
 - **Verification Suite:** `tests/test_plan11_ci_license_supply_chain_audit.py` (6/6 passing, paired with `tests/test_hygiene.py`, `tests/test_plan8_no_prose_audit.py`, and full `eval_suite/eval.py`)
 - **Production / Config Files Modified:** `.github/workflows/ci.yml`, `_crsi_build.py` (`2 / <=3` scope cap)
@@ -29,7 +29,7 @@ Verified dereferenced commit SHAs pinned in `.github/workflows/ci.yml`:
 | Target / Environment | Status | Evidence |
 | --- | --- | --- |
 | Remote GitHub Actions (`origin/main` @ `6d9c898`) | **PASS (STALE)** | Run `48008644085` passed 8/8 jobs (`ubuntu-latest`/`windows-latest` × Python `3.11`/`3.12`/`3.13`, `optional-ml`, `lint-and-coverage`). |
-| Remote GitHub Actions (Horizon-1 `HEAD`, 62+ commits ahead) | **`UNVERIFIED`** | Local Horizon-1 commits have not been pushed to `origin/main`; remote Windows/Linux Python `3.11`–`3.13` CI cannot be claimed passing until pushed and observed green in Phase `11.5b`. |
+| Remote GitHub Actions (Horizon-1 `HEAD` @ `ae90e1c`) | **`PARTIAL (476/477)`** | Run `49112722318`: `Run ruff lint check` **PASS**, `ubuntu-latest / Optional ML` **PASS**, `476/477` unit tests **PASS**; 1 remaining failure (`test_plan10_ood_transfer.py` -> `host_crsi_writes_detected: 1 != 0`) requires binding `CRSI_HOME=m_home` in `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` lines 545–560 (identical to `SIM-0200`). |
 | Local Windows / Python `3.13.5` — `test` job steps | **PASS** | Full `unittest` suite, `eval_suite/eval.py` (`5/5`, `score=1.000`), `harness_eval` (`6/6`), `readiness_sim`, `sim_ab_benchmark`, `eval_condition_c_vs_b`, `eval_gist_recall`, `workspace_triage_eval`, all 5 workflow evaluators, and `crsi-status`/`crsi-run`/`crsi-ui --help` all exited `0`. |
 | Local Windows / Python `3.13.5` — `lint-and-coverage` (`ruff`) | **PASS (Phase `11.5b`)** | `ruff check crsi_kit eval_suite tests examples` exited `0` (`All checks passed!`) after resolving all 151 errors across 17 files (`SIM-0199`). |
 | Local Windows / Python `3.13.5` — `optional-ml` & `coverage` | **`UNVERIFIED`** | `scikit-learn` and `coverage` are not installed in the base zero-dep local Python environment; verified in CI on `ubuntu-latest` once pushed. |

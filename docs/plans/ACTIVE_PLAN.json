@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.4",
-  "notes": "Plan 11 Phase 11.5b (Pre-Push Ruff Lint Cleanup & Remote CI Verification) complete (SIM-0199): resolved all 151 CI-blocking ruff errors across 17 files while keeping controller_store.py (732/732), arch_graph.py (<300), and plan11_human_trial.py (<450) within line budgets, verified ruff check = 0 errors and eval_suite/eval.py 5/5 (score=1.000), archived pre-Horizon-1 origin/main (6d9c898 / v0.9.2.1), and pushed Horizon-1 HEAD to origin/main for remote Windows/Linux Python 3.11-3.13 CI verification. Next: Phase 10.4 (blind human audit scoring of Phase 10.2 packet) -> Phase 11.6 (Horizon-1 Go/No-Go carrying forward open 10.4 + 11.4 [~] caveats).",
-  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Scoring of Phase 10.2 Packet",
+  "current_phase": "11.5b",
+  "notes": "Plan 11 Phase 11.5b paused cleanly (plans temporarily frozen for multi-PC dogfooding until token reset). Completed: 151/151 ruff lint cleanup (SIM-0199 / 56c67c3), archived pre-Horizon-1 origin/main (6d9c898 / v0.9.2.1) to origin/archive/v0.9.2.1-pre-horizon1, pushed Horizon-1 HEAD, and fixed Linux bwrap + plan10_independent_replication CRSI_HOME isolation (SIM-0200 / ae90e1c). Remote CI run 49112722318 passes ruff, Optional ML, and 476/477 unit tests. Remaining 1-file fix to finish 11.5b: bind CRSI_HOME=m_home during _seed_distractor_hardened_ledger in examples/cognitive_transfer_bench/plan10_ood_benchmark.py (lines 545-560), push for 8/8 green CI, then proceed 10.4 -> 11.6 -> Plan 12.",
+  "phase_title": "Plan 11 Phase 11.5b: Pre-Push Ruff Lint Cleanup & Remote CI Verification (1 CI fix remaining)",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
-  "status": "pending",
-  "updated_at": "2026-12-13T20:44:00+08:00"
+  "status": "in_progress",
+  "updated_at": "2026-12-13T21:14:00+08:00"
 }
