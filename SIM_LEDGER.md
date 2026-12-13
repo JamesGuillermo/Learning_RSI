@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T13:10:09+08:00`
-- **Totals:** 163 entries (131 Accepted, 29 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T13:22:29+08:00`
+- **Totals:** 164 entries (132 Accepted, 29 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -171,6 +171,7 @@
 | SIM-0161 | `PLAN07_PHASE73_HOW_MAP` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/how_map.py, crsi_kit/status.py, tests/test_plan7_how_map.py` | Implement Plan 7 Phase 7.3 /how advisory suggestion output in crsi_kit/how_map.py with 5-line register_how_args/dispatch_how_args hook in crsi_kit/status.py (staying under 1429-line ratchet) plus tests/test_plan7_how_map.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0162 | `PLAN07_PHASE74_CONTEXT_BENCHMARK` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon (Medium) | `crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py` | Implement Plan 7 Phase 7.4 deterministic recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) over labeled Phase 7.1 fixtures comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens | 2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1) |
 | SIM-0163 | `PLAN07_PHASE74_CONTEXT_BENCHMARK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py` | Compact 434-line (<450/<500 ratchet) Plan 7 Phase 7.4 recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_context_benchmark.py) comparing /how vs full-tree exploration with false-negatives-first audit, mechanism_test evidence tier, and null actual_tokens (resolves SIM-0162) | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0164 | `PLAN07_PHASE75_CONSTRAINT_GATE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md` | Ratify Plan 7 Phase 7.5 ADVISORY-ONLY constraint gate decision for /how in ADR 0004, mark Plan 7 Done, and advance ACTIVE_PLAN.json to Plan 8 Phase 8.1 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "7.5",
-  "phase_title": "Plan 7 Phase 7.5: Constraint Gate Decision",
+  "current_phase": "8.1",
+  "phase_title": "Plan 8 Phase 8.1: Telemetry-Backed Friction Inventory",
   "status": "pending",
-  "notes": "Plan 7 Phase 7.4 (BENCHMARK, SIM-0163; SIM-0162 caught context_benchmark.py module_size_ratchet 526>500 and guided 434-line compaction) completed: implemented crsi_kit/context_benchmark.py (434 lines, stdlib-only, schema crsi.plan7_context_benchmark.v1), generated docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, and added tests/test_plan7_context_benchmark.py (5/5 tests passing, strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). Mechanism-test benchmark across 6 labeled Phase 7.1 cases: static recall 18/18 (100.0%, 0 FN), dynamic-risk recall 9/10 (90.0%, 1 FN: P7-C04 pipeline/plugins/normalize.py, flagged by dynamic_risk warning), overall recall 27/28 (96.4%), dynamic warning recall 2/2 (0/4 FP), distractor rate 2/35 (5.7%) vs full-tree 29/69 (42.0%), bytes 11650 vs 17218 (-32.3%), est. tokens 2927 vs 4333 (-32.4%), actual_tokens=null, live_task_success_rate=null. 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.5 (Constraint Gate Decision, HUMAN GATE).",
-  "updated_at": "2026-12-13T13:11:00+08:00"
+  "notes": "Plan 7 Phase 7.5 (Constraint Gate Decision, HUMAN GATE) completed and Plan 7 marked Done (7.1-7.5): ratified ADVISORY-ONLY for /how in docs/adr/0004-plan7-context-constraint-gate.md based on Phase 7.4 mechanism_test evidence (static recall 18/18, dynamic-risk recall 9/10 with 1 AST-blind FN in P7-C04 flagged by dynamic_risk warning, synthetic -32.3% bytes / -32.4% est. tokens tagged strictly as synthetic estimates with actual_tokens=null and live_task_success_rate=null). Future promotion requires >=99% held-out real-repo recall, 0 unflagged dynamic-dependency FNs, no live task-success regression, and a new [HUMAN GATE] ADR, still preferring default advisory context with logged expansion over hard blocking on dynamic-dispatch risk. Next: Plan 8 Phase 8.1 (Telemetry-Backed Friction Inventory, READ-ONLY).",
+  "updated_at": "2026-12-13T13:21:00+08:00"
 }

@@ -667,3 +667,19 @@
 - **5W1H Breakdown:**
   - **Why:** Phase 7.5 human constraint gate requires auditable false-negative and efficiency evidence before deciding whether /how stays advisory-only.
   - **How:** Built deterministic stdlib benchmark runner in worktree, compared top_k=10 and --all vs full-tree baseline, verified with unittest and 5/5 self-eval.
+
+---
+
+## Conversation 45 (`CONV-0045` · `Learning_RSI` · effort: `low` · Gemini 4 Neon Medium · 2026-12-13 13:22:52)
+- **My prompt:**
+  > Execute Plan 7 Phase 7.5 Constraint Gate Decision [HUMAN GATE] and ratify ADVISORY-ONLY for /how in ADR 0004
+- **What? (Distilled question):** Should /how remain strictly advisory-only or become a hard context constraint based on Phase 7.4 mechanism_test evidence?
+- **Summarized response:**
+  - **Insight:** Ratified ADVISORY-ONLY for /how in docs/adr/0004-plan7-context-constraint-gate.md; static AST missed dynamic dispatch in P7-C04 even under --all, and synthetic -32.3% bytes/-32.4% est. tokens are tagged strictly as synthetic estimates with actual_tokens=null and live_task_success_rate=null.
+  - **Important things to know:** ADR 0004 ratified ADVISORY-ONLY; Plan 7 marked Done (7.1-7.5); ACTIVE_PLAN.json advanced to Plan 8 Phase 8.1; SIM-0164 Accepted 5/5 full self-eval score=1.000
+  - **Pareto 80/20:** Never promote static AST retrieval to a hard allowlist while dynamic dispatch causes unrecoverable static FNs; prefer default advisory context with logged expansion even if held-out recall clears >=99%.
+- **5W1H Breakdown:**
+  - **Why:** Prevent silent file suppression from breaking dynamic-dispatch tasks and keep benchmark claims honest to mechanism_test evidence.
+  - **How:** Routed ADR 0004, PLAN_05_LCOS_MASTER_BACKLOG.md, and ACTIVE_PLAN.json through crsi-run worktree evaluate (SIM-0164).
+  - **Where:** docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json
+- **Trace:** tags: `plan7, phase75, adr0004, human-gate, advisory-only` · SIM: `SIM-0164` · files: `docs/adr/0004-plan7-context-constraint-gate.md, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/ACTIVE_PLAN.json`

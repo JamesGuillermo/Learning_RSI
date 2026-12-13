@@ -62,8 +62,8 @@ Human decision needed:
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
-| P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Active (`7.5`) |
-| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
+| P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
+| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Active (`8.1`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
@@ -276,8 +276,8 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Emit top ranked files with deterministic reasons, estimated byte/token budget, explicit **"untraced / dynamic dependency risk"** warning, and one expand command. Advisory only; no silent file suppression.
 - [x] **Phase 7.4 — Recall & Context Efficiency Benchmark** `[BENCHMARK]`
   - **Tasks:** Measure necessary-file recall (inspect false negatives first), irrelevant-file rate, bytes read, and task success vs. manual/full-tree exploration.
-- [ ] **Phase 7.5 — Constraint Gate Decision** `[HUMAN GATE]`
-  - **Tasks:** Keep advisory-only unless held-out necessary-file recall clears human-approved threshold.
+- [x] **Phase 7.5 — Constraint Gate Decision** `[HUMAN GATE]`
+  - **Tasks:** Keep advisory-only unless held-out necessary-file recall clears human-approved threshold. (Ratified `ADVISORY-ONLY` in `docs/adr/0004-plan7-context-constraint-gate.md`.)
 
 ---
 
