@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.4",
-  "notes": "Plan 11 Phase 11.3 (Localhost Security & Accessibility Audit [VERIFICATION]) completed: audited strict 127.0.0.1 loopback bind, 192-bit token/cookie bootstrap, Host/Origin/Fetch-Metadata CSRF, export download headers, CSP, zero-CDN, XSS escaping, offline static behavior, and static+dynamic accessibility across all Proof UI endpoints and assets. Backend security in ui_server.py and ui_proof.py passed with 0 edits; fixed 4 concrete WCAG 2.1 AA contrast (>=5.14:1 across light/dark surfaces & alpha-composited pills), tabpanel ARIA, labeled inputs, aria-pressed toggles, and keyboard focus/navigation defects in crsi_kit/ui_assets/index.html and crsi_kit/ui_assets/proof_ui.js; locked tests/test_plan11_security_and_a11y_audit.py and docs/plans/PLAN_05_P11_3_SECURITY_A11Y_AUDIT.md. Open item carried into Plan 11.6 Go/No-Go: Phase 10.4 blind human audit scoring remains pending (rubric/tooling in fbf0a3e). Next: Plan 11 Phase 11.4 (Real Counterbalanced Paired Human Trial [HUMAN GATE]).",
-  "phase_title": "Plan 11 Phase 11.4: Real Counterbalanced Paired Human Trial",
+  "current_phase": "11.5",
+  "notes": "Plan 11 Phase 11.4 (Real Counterbalanced Paired Human Trial [HUMAN GATE]) recorded as honest [~] Partial checkpoint: scaffold + 29/29 isolation audit committed in SIM-0188 (5c285f0); 2/8 genuine human sessions executed and logged on T02 (pinned Antigravity + Gemini 4 Neon Medium, evidence_tier=paired_human_trial, arm_a_control 1.000 / 83.0s / 1 cmd / 0 reg vs arm_c_full_crsi 1.000 / 121.0s / 5 cmds / 0 reg -> honest Tie with +38.0s CRSI loop overhead, 0/0 interventions, strict null tokens/USD, descriptive/insufficient evidence). Remaining T03/T06/T12 sessions explicitly deferred by human decision (never simulated). Open items carried into Plan 11.6 Go/No-Go: (1) Phase 10.4 blind human audit scoring of Phase 10.2 packet (rubric/tooling in fbf0a3e), and (2) Phase 11.4 partial N=1 human trial caveat (2/8 sessions). Next: Plan 11 Phase 11.5 (CI, License & Supply-Chain Audit [VERIFICATION]).",
+  "phase_title": "Plan 11 Phase 11.5: CI, License & Supply-Chain Audit",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-13T17:55:00+08:00"
+  "updated_at": "2026-12-13T18:54:30+08:00"
 }

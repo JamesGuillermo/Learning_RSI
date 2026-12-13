@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T18:14:10+08:00",
+  "updated_at": "2026-12-13T18:55:58+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6542,6 +6542,118 @@
       "files_changed": 3,
       "lines_added": 689,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0189",
+      "timestamp": "2026-12-13T18:49:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "Plan 11 Phase 11.4 Real Counterbalanced Paired Human Trial partial checkpoint",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md",
+      "change_category": "docs",
+      "rationale": "Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 explicitly deferred by human decision) and advance ACTIVE_PLAN.json to Phase 11.5",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero hygiene or plan-schema regressions",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 70610,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 26,
+      "lines_removed": 10,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/81 module(s) failed (69.1s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.608s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0190",
+      "timestamp": "2026-12-13T18:52:25+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "Plan 11 Phase 11.4 Real Counterbalanced Paired Human Trial partial checkpoint (retry after transient test_arch_graph_ui flake SIM-0189)",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md",
+      "change_category": "docs",
+      "rationale": "Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 explicitly deferred by human decision) and advance ACTIVE_PLAN.json to Phase 11.5",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero hygiene or plan-schema regressions",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 74902,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 3,
+      "lines_added": 26,
+      "lines_removed": 10,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/81 module(s) failed (73.4s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.715s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0191",
+      "timestamp": "2026-12-13T18:55:58+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "Plan 11 Phase 11.4 Real Counterbalanced Paired Human Trial partial checkpoint (fixed Plan 11 status cell wording for arch_graph parser)",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P11_4_HUMAN_TRIAL.md",
+      "change_category": "docs",
+      "rationale": "Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T06/T12 deferred by human decision), keep Plan 11 table cell free of Done token so arch_graph classifies Plan 11 as active, and advance ACTIVE_PLAN.json to Phase 11.5",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including test_arch_graph_ui.py",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 74079,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 26,
+      "lines_removed": 10,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
