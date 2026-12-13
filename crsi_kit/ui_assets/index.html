@@ -526,6 +526,13 @@
     .proof-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
     .proof-note-input { flex: 1; min-width: 170px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font-size: 0.8rem; }
     .proof-caveat { display: none; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--amber); background: var(--amber-soft); font-size: 0.82rem; color: var(--ink); }
+    .monitor-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); box-shadow: var(--shadow); font-size: 0.8rem; }
+    .monitor-strip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sig-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 150px; overflow-y: auto; }
+    .sig-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-alt); font-size: 0.77rem; flex-wrap: wrap; }
+    .attr-caveat { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--amber); background: var(--amber-soft); color: var(--ink); font-size: 0.77rem; }
+    .attr-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .compaction-note { margin-top: 8px; padding: 7px 10px; border-radius: 8px; border: 1px dashed var(--border); background: var(--card-alt); font-size: 0.77rem; color: var(--muted); }
 
     @media (max-width: 960px) {
       .two-col { grid-template-columns: 1fr; }
@@ -593,21 +600,46 @@
         <pre id="exec-health-lines" class="health-pre">Loading health status...</pre>
       </section>
 
+      <section class="monitor-strip" id="exec-monitor-strip" aria-label="Live Learning Monitor Honesty Notice">
+        <div class="monitor-strip-meta">
+          <span id="exec-monitor-tier" class="pill warn">evidence_tier: dev_signal</span>
+          <span id="exec-monitor-contract" class="hint">Single-arm dev telemetry; provider tokens &amp; USD remain strictly <code>null</code> (<code>not_assessable</code>).</span>
+        </div>
+        <button id="btn-export-live-monitor" class="btn" type="button">⬇ Export Live Monitor JSON</button>
+      </section>
+
       <section class="kpi-grid" id="exec-kpi-grid">
-        <div class="kpi"><div class="kpi-label">Current Score</div><div id="exec-kpi-score" class="kpi-val blue">-</div><div id="exec-kpi-score-sub" class="kpi-sub">-</div></div>
-        <div class="kpi"><div class="kpi-label">Code-Only Acceptance Rate</div><div id="exec-kpi-code-rate" class="kpi-val green">-</div><div id="exec-kpi-code-sub" class="kpi-sub">Docs/Plan tracked separately</div></div>
-        <div class="kpi"><div class="kpi-label">Repeat Rejections / Post-Hoc Fixes</div><div id="exec-kpi-repeats" class="kpi-val amber">0 / 0</div><div id="exec-kpi-repeats-sub" class="kpi-sub">Honest regression tracking</div></div>
-        <div class="kpi"><div class="kpi-label">Context Tokens Saved</div><div id="exec-kpi-tokens" class="kpi-val purple">0.0%</div><div id="exec-kpi-tokens-sub" class="kpi-sub">Full Ledger vs crsi-status Brief</div></div>
+        <div class="kpi">
+          <div class="kpi-label">First-Try Acceptance</div>
+          <div id="exec-kpi-first-try" class="kpi-val green">-</div>
+          <div id="exec-kpi-first-try-sub" class="kpi-sub">Recent vs. Early (raw num/den)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Failure-Signature Non-Recurrence</div>
+          <div id="exec-kpi-nonrec" class="kpi-val blue">-</div>
+          <div id="exec-kpi-nonrec-sub" class="kpi-sub">0-recurrence · open vs. resolved</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Post-Hoc Rework &amp; Repeat-Rej. Avoidance</div>
+          <div id="exec-kpi-rework-avoid" class="kpi-val amber">-</div>
+          <div id="exec-kpi-rework-avoid-sub" class="kpi-sub">Aligned with Proof &amp; Governance</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Local Context Served (Heuristic)</div>
+          <div id="exec-kpi-local-ctx" class="kpi-val purple">-</div>
+          <div id="exec-kpi-local-ctx-sub" class="kpi-sub">4 chars/tok local file-size estimate only</div>
+          <div style="margin-top:6px;"><span id="exec-kpi-provider-null" class="pill nullable">Provider Tokens / USD: null (not_assessable)</span></div>
+        </div>
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span>Score Progression</span><span class="hint">Pure inline SVG</span></h3><div id="exec-chart-score"></div></div>
-        <div class="panel"><h3><span>Accepted vs. Rejected</span><span class="hint">Verdict split</span></h3><div id="exec-chart-verdicts"></div></div>
+        <div class="panel"><h3><span>Rolling First-Try Acceptance &amp; Rollback Trend</span><span id="exec-chart-first-try-meta" class="hint">Window N=10 · inline SVG</span></h3><div id="exec-chart-first-try"></div></div>
+        <div class="panel"><h3><span>Failure-Signature Recurrence &amp; Open vs. Resolved</span><span id="exec-chart-recurrence-meta" class="hint">0 vs. ≥1 recurrence</span></h3><div id="exec-chart-recurrence"></div></div>
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span>Ledger vs. Brief Token Savings</span><span class="hint">Cumulative est. tokens</span></h3><div id="exec-chart-tokens"></div></div>
-        <div class="panel"><h3><span>Category Breakdown</span><span class="hint">code · tests · eval · docs · mixed</span></h3><div id="exec-chart-categories"></div></div>
+        <div class="panel"><h3><span>Post-Hoc Rework &amp; Repeat-Rejection Avoidance</span><span class="hint">Aligned with Proof &amp; Governance</span></h3><div id="exec-chart-rework-avoid"></div></div>
+        <div class="panel"><h3><span>Memory &amp; Rule Attribution + Category Breakdown</span><span class="hint">Observational only</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
       </section>
 
       <section class="panel" id="exec-story-panel">
@@ -1744,6 +1776,7 @@
     }
 
 /* __CRSI_EXEC_DASHBOARD_JS__ */
+/* __CRSI_LIVE_MONITOR_JS__ */
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
 /* __CRSI_PROOF_UI_JS__ */

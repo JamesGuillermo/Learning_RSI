@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T19:20:36+08:00",
+  "updated_at": "2026-12-13T19:32:43+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -6688,6 +6688,45 @@
       "files_changed": 3,
       "lines_added": 635,
       "lines_removed": 15,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0193",
+      "timestamp": "2026-12-13T19:32:43+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN11_4B2_EXEC_DASHBOARD_REALIGNMENT",
+      "stack_tags": [
+        "python",
+        "ui",
+        "frontend",
+        "a11y"
+      ],
+      "model": "Gemini 4 Neon",
+      "context": "Side-Quest 11.4b-2 Executive Dashboard frontend realignment",
+      "target": "crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, tests/test_plan11_exec_dashboard_realignment.py, tests/test_v092_executive_ui.py",
+      "change_category": "mixed",
+      "rationale": "Realign Executive Dashboard frontend to crsi.live_learning_monitor.v1 with dev_signal honesty strip, null/not_assessable provider telemetry boundary, 4 honest KPI cards and inline SVG charts in live_monitor_ui.js (316L), slimmed executive_dashboard.js (454L) with null-preserving offline fallback, and updated/new verification tests",
+      "predicted_outcome": "5/5 full eval_suite/eval.py checks pass (score=1.000) with zero unprovable token savings claims",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 72196,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 671,
+      "lines_removed": 179,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

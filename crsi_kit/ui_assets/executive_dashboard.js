@@ -63,157 +63,6 @@
       }
     }
 
-    function renderExecKpis(summary) {
-      const s = summary || {};
-      const elScore = document.getElementById("exec-kpi-score");
-      const elScoreSub = document.getElementById("exec-kpi-score-sub");
-      const elCode = document.getElementById("exec-kpi-code-rate");
-      const elCodeSub = document.getElementById("exec-kpi-code-sub");
-      const elRep = document.getElementById("exec-kpi-repeats");
-      const elRepSub = document.getElementById("exec-kpi-repeats-sub");
-      const elTok = document.getElementById("exec-kpi-tokens");
-      const elTokSub = document.getElementById("exec-kpi-tokens-sub");
-      if (!elScore) return;
-
-      elScore.textContent = typeof s.current_score === "number" ? s.current_score.toFixed(3) : "-";
-      elScoreSub.textContent = (s.total_entries || 0) + " total · " + (s.accepted || 0) + " acc / " + (s.rejected || 0) + " rej";
-
-      elCode.textContent = fmtPct(s.code_acceptance_rate);
-      elCodeSub.textContent = "Code: " + (s.code_accepted || 0) + "/" + (s.code_runs || 0) +
-        " · Docs/Plan: " + (s.docs_accepted || 0) + "/" + (s.docs_runs || 0);
-
-      elRep.textContent = String(s.repeat_rejection_count || 0) + " / " + String(s.post_hoc_fix_count || 0);
-      elRepSub.textContent = "Repeat rejections / Honest post-hoc fixes";
-
-      elTok.textContent = (typeof s.tokens_saved_pct === "number" ? s.tokens_saved_pct.toFixed(1) : "0.0") + "%";
-      elTokSub.textContent = "Ledger ~" + fmtTok(s.ledger_tokens_est) + " vs Brief ~" + fmtTok(s.status_brief_tokens_est) + " tok";
-    }
-
-    function renderSvgScoreChart(series) {
-      const el = document.getElementById("exec-chart-score");
-      if (!el) return;
-      if (!series || !series.length) {
-        el.innerHTML = '<div class="hint">No scored runs yet.</div>';
-        return;
-      }
-      const w = 480, h = 150, px = 32, py = 16;
-      const step = series.length > 1 ? (w - px * 2) / (series.length - 1) : 0;
-      const pts = series.map((d, i) => {
-        const x = series.length === 1 ? w / 2 : px + i * step;
-        const clamped = Math.max(0, Math.min(1, Number(d.score || 0)));
-        const y = h - py - clamped * (h - py * 2);
-        return { x: x.toFixed(1), y: y.toFixed(1), d: d };
-      });
-      const poly = pts.map((p) => p.x + "," + p.y).join(" ");
-      const area = pts[0].x + "," + (h - py) + " " + poly + " " + pts[pts.length - 1].x + "," + (h - py);
-      const dots = pts.map((p) => {
-        const fill = p.d.verdict === "Accepted" ? "var(--green)" : (p.d.verdict === "Rejected" ? "var(--red)" : "var(--blue)");
-        return '<circle cx="' + p.x + '" cy="' + p.y + '" r="3.4" fill="' + fill + '"><title>' +
-          escHtml(p.d.id + " (" + p.d.category + ") " + p.d.verdict + ": " + p.d.score) + "</title></circle>";
-      }).join("");
-      el.innerHTML =
-        '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="150" role="img" aria-label="Score progression">' +
-          '<line x1="' + px + '" y1="' + py + '" x2="' + (w - px) + '" y2="' + py + '" stroke="var(--border)" stroke-dasharray="3,3" />' +
-          '<line x1="' + px + '" y1="' + (h / 2) + '" x2="' + (w - px) + '" y2="' + (h / 2) + '" stroke="var(--border)" stroke-dasharray="3,3" />' +
-          '<line x1="' + px + '" y1="' + (h - py) + '" x2="' + (w - px) + '" y2="' + (h - py) + '" stroke="var(--border)" />' +
-          '<text x="4" y="' + (py + 4) + '" font-size="10" fill="var(--muted)">1.0</text>' +
-          '<text x="4" y="' + (h / 2 + 4) + '" font-size="10" fill="var(--muted)">0.5</text>' +
-          '<text x="4" y="' + (h - py + 3) + '" font-size="10" fill="var(--muted)">0.0</text>' +
-          '<polygon points="' + area + '" fill="var(--blue-soft)" />' +
-          '<polyline fill="none" stroke="var(--blue)" stroke-width="2.2" points="' + poly + '" />' +
-          dots +
-        "</svg>";
-    }
-
-    function renderSvgVerdictChart(counts) {
-      const el = document.getElementById("exec-chart-verdicts");
-      if (!el) return;
-      const c = counts || { accepted: 0, rejected: 0, baseline: 0 };
-      const total = (c.accepted || 0) + (c.rejected || 0) + (c.baseline || 0);
-      if (!total) {
-        el.innerHTML = '<div class="hint">No verdicts logged yet.</div>';
-        return;
-      }
-      const w = 480, h = 150, barX = 110, barW = 300;
-      const rows = [
-        { label: "Accepted", val: c.accepted || 0, color: "var(--green)" },
-        { label: "Rejected", val: c.rejected || 0, color: "var(--red)" },
-        { label: "Baseline", val: c.baseline || 0, color: "var(--blue)" }
-      ];
-      const svgRows = rows.map((r, i) => {
-        const y = 22 + i * 40;
-        const pct = Math.round((r.val / total) * 100);
-        const rw = Math.max(r.val > 0 ? 4 : 0, Math.round((r.val / total) * barW));
-        return (
-          '<text x="10" y="' + (y + 15) + '" font-size="12" font-weight="600" fill="var(--ink)">' + r.label + "</text>" +
-          '<rect x="' + barX + '" y="' + y + '" width="' + barW + '" height="22" rx="6" fill="var(--card-alt)" stroke="var(--border)" />' +
-          '<rect x="' + barX + '" y="' + y + '" width="' + rw + '" height="22" rx="6" fill="' + r.color + '" />' +
-          '<text x="' + (barX + barW + 8) + '" y="' + (y + 15) + '" font-size="11" fill="var(--muted)">' + r.val + " (" + pct + "%)</text>"
-        );
-      }).join("");
-      el.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="150" role="img" aria-label="Accepted vs Rejected">' + svgRows + "</svg>";
-    }
-
-    function renderSvgTokenChart(series) {
-      const el = document.getElementById("exec-chart-tokens");
-      if (!el) return;
-      if (!series || !series.length) {
-        el.innerHTML = '<div class="hint">No token data yet.</div>';
-        return;
-      }
-      const w = 480, h = 150, px = 40, py = 18;
-      const maxTok = Math.max(100, ...series.map((d) => Math.max(d.ledger_tokens || 0, d.brief_tokens || 0)));
-      const step = series.length > 1 ? (w - px * 2) / (series.length - 1) : 0;
-      const toPt = (val, i) => {
-        const x = series.length === 1 ? w / 2 : px + i * step;
-        const y = h - py - (Number(val || 0) / maxTok) * (h - py * 2);
-        return x.toFixed(1) + "," + y.toFixed(1);
-      };
-      const ledgerPoly = series.map((d, i) => toPt(d.ledger_tokens, i)).join(" ");
-      const briefPoly = series.map((d, i) => toPt(d.brief_tokens, i)).join(" ");
-      const last = series[series.length - 1];
-      el.innerHTML =
-        '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="150" role="img" aria-label="Ledger vs Brief Token Savings">' +
-          '<line x1="' + px + '" y1="' + py + '" x2="' + (w - px) + '" y2="' + py + '" stroke="var(--border)" stroke-dasharray="3,3" />' +
-          '<line x1="' + px + '" y1="' + (h - py) + '" x2="' + (w - px) + '" y2="' + (h - py) + '" stroke="var(--border)" />' +
-          '<text x="4" y="' + (py + 4) + '" font-size="10" fill="var(--muted)">' + fmtTok(maxTok) + "</text>" +
-          '<text x="4" y="' + (h - py + 3) + '" font-size="10" fill="var(--muted)">0</text>' +
-          '<polyline fill="none" stroke="var(--amber)" stroke-width="2.2" points="' + ledgerPoly + '" />' +
-          '<polyline fill="none" stroke="var(--green)" stroke-width="2.4" points="' + briefPoly + '" />' +
-          '<text x="' + (px + 4) + '" y="13" font-size="10" fill="var(--amber)">● Full Ledger (~' + fmtTok(last.ledger_tokens) + ")</text>" +
-          '<text x="' + (px + 165) + '" y="13" font-size="10" fill="var(--green)">● crsi-status Brief (~' + fmtTok(last.brief_tokens) + ")</text>" +
-        "</svg>";
-    }
-
-    function renderSvgCategoryChart(breakdown) {
-      const el = document.getElementById("exec-chart-categories");
-      if (!el) return;
-      const items = (breakdown || []).filter((b) => (b.total || 0) > 0);
-      if (!items.length) {
-        el.innerHTML = '<div class="hint">No categorized runs yet.</div>';
-        return;
-      }
-      const w = 480, h = 150, barX = 86, barW = 280;
-      const maxVal = Math.max(1, ...items.map((b) => b.total || 0));
-      const rowH = Math.min(28, Math.floor((h - 14) / items.length));
-      const bars = items.map((b, i) => {
-        const y = 8 + i * rowH;
-        const accW = Math.round(((b.accepted || 0) / maxVal) * barW);
-        const rejW = Math.round(((b.rejected || 0) / maxVal) * barW);
-        const otherW = Math.max(0, Math.round(((b.total - (b.accepted || 0) - (b.rejected || 0)) / maxVal) * barW));
-        return (
-          '<text x="10" y="' + (y + 14) + '" font-size="11" font-weight="600" fill="var(--ink)">' + escHtml(b.category) + "</text>" +
-          '<rect x="' + barX + '" y="' + y + '" width="' + barW + '" height="18" rx="4" fill="var(--card-alt)" stroke="var(--border)" />' +
-          '<rect x="' + barX + '" y="' + y + '" width="' + accW + '" height="18" rx="4" fill="var(--green)" />' +
-          '<rect x="' + (barX + accW) + '" y="' + y + '" width="' + rejW + '" height="18" fill="var(--red)" />' +
-          '<rect x="' + (barX + accW + rejW) + '" y="' + y + '" width="' + otherW + '" height="18" fill="var(--blue)" />' +
-          '<text x="' + (barX + barW + 8) + '" y="' + (y + 13) + '" font-size="10.5" fill="var(--muted)">' +
-            b.total + " (" + fmtPct(b.acceptance_rate) + ")</text>"
-        );
-      }).join("");
-      el.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="150" role="img" aria-label="Category Breakdown">' + bars + "</svg>";
-    }
-
     function populateStorySelects(rows) {
       const modelSel = document.getElementById("story-filter-model");
       if (!modelSel) return;
@@ -351,12 +200,9 @@
     function renderExecDashboard(data) {
       execDashboardData = data;
       renderExecHealthCard(data.health_card);
-      renderExecKpis(data.summary);
-      const charts = data.charts || {};
-      renderSvgScoreChart(charts.score_progression || []);
-      renderSvgVerdictChart(charts.verdict_counts || {});
-      renderSvgTokenChart(charts.token_savings || []);
-      renderSvgCategoryChart(charts.category_breakdown || []);
+      if (typeof renderLiveLearningMonitor === "function") {
+        renderLiveLearningMonitor(data);
+      }
       populateStorySelects(data.story_rows || []);
       renderStoryTable();
       renderRulesPanel(data.rules || []);
@@ -364,20 +210,131 @@
       renderGistsPanel();
     }
 
+    function _offlineRatio(num, den) {
+      if (den <= 0) return { numerator: num, denominator: 0, rate: null, display: "null (0/0)" };
+      const rate = Number((num / den).toFixed(4));
+      return { numerator: num, denominator: den, rate: rate, display: num + "/" + den + " (" + (rate * 100).toFixed(1) + "%)" };
+    }
+
+    function _buildOfflineLiveMonitor(entries, acc, rej, lastTok) {
+      const seenRej = new Set();
+      const decided = [];
+      const bySig = {};
+      entries.forEach((e, idx) => {
+        const v = e.verdict || "";
+        const id = e.id || ("E" + idx);
+        const pid = String(e.problem_id || "").trim().toUpperCase();
+        if (v === "Rejected") {
+          const sig = pid || ("UNCLASSIFIED_" + idx);
+          if (!bySig[sig]) {
+            bySig[sig] = { signature: sig, first_seen_id: id, last_seen_id: id, total_occurrences: 1, status: "open", resolved_by_id: null };
+          } else {
+            bySig[sig].last_seen_id = id;
+            bySig[sig].total_occurrences += 1;
+            bySig[sig].status = "open";
+            bySig[sig].resolved_by_id = null;
+          }
+          if (pid) seenRej.add(pid);
+          decided.push({ id: id, verdict: v, first_try: false });
+        } else if (v === "Accepted") {
+          if (pid && bySig[pid] && bySig[pid].status === "open") {
+            bySig[pid].status = "resolved";
+            bySig[pid].resolved_by_id = id;
+          }
+          decided.push({ id: id, verdict: v, first_try: !(pid && seenRej.has(pid)) });
+        }
+      });
+      const win = 10;
+      const ftSeries = [];
+      const rrSeries = [];
+      decided.forEach((d, i) => {
+        const sl = decided.slice(Math.max(0, i - win + 1), i + 1);
+        const ftB = _offlineRatio(sl.filter((x) => x.first_try).length, sl.length);
+        const rbB = _offlineRatio(sl.filter((x) => x.verdict === "Rejected").length, sl.length);
+        ftSeries.push({ id: d.id, index: i + 1, window_n: sl.length, first_try_rate: ftB.rate, display: ftB.display });
+        rrSeries.push({ id: d.id, index: i + 1, window_n: sl.length, rollback_rate: rbB.rate, rollback_display: rbB.display });
+      });
+      const mid = Math.floor(decided.length / 2);
+      const earlySl = decided.length >= 2 ? decided.slice(0, mid) : [];
+      const recentSl = decided.length >= 2 ? decided.slice(mid) : [];
+      const earlyFt = _offlineRatio(earlySl.filter((x) => x.first_try).length, earlySl.length);
+      const recentFt = _offlineRatio(recentSl.filter((x) => x.first_try).length, recentSl.length);
+      const earlyRb = _offlineRatio(earlySl.filter((x) => x.verdict === "Rejected").length, earlySl.length);
+      const recentRb = _offlineRatio(recentSl.filter((x) => x.verdict === "Rejected").length, recentSl.length);
+      const sigs = Object.values(bySig).map((r) => {
+        const recAfter = Math.max(0, r.total_occurrences - 1);
+        return { ...r, recurrences_after_first: recAfter, recurred: recAfter >= 1 };
+      });
+      const zeroRec = sigs.filter((s) => !s.recurred).length;
+      const openCnt = sigs.filter((s) => s.status === "open").length;
+      const compPct = lastTok.ledger_tokens > 0 ? Number(Math.max(0, (1 - lastTok.brief_tokens / lastTok.ledger_tokens) * 100).toFixed(1)) : null;
+      return {
+        schema: "crsi.live_learning_monitor.v1",
+        schema_version: "1.0",
+        evidence_tier: "dev_signal",
+        evidence_label: "Insufficient evidence",
+        null_telemetry_contract: "Unmeasured telemetry remains strictly null (not_assessable); never coerced to 0.",
+        aligned_ledger_metrics: {
+          total_entries: entries.length, accepted: acc, rejected: rej,
+          post_hoc_fix_count: null, post_hoc_rework_denominator: acc, post_hoc_rework_rate: null, post_hoc_rework_display: "null (offline)",
+          repeat_rejection_count: null, reuse_opportunities: null, repeat_rejection_avoidance_rate: null, repeat_rejection_avoidance_display: "null (offline)"
+        },
+        first_try_acceptance: {
+          window_size: win,
+          overall: _offlineRatio(decided.filter((x) => x.first_try).length, decided.length),
+          code_only: _offlineRatio(0, 0),
+          early_vs_recent: {
+            early: earlyFt, recent: recentFt,
+            recent_minus_early_delta: (typeof recentFt.rate === "number" && typeof earlyFt.rate === "number") ? Number((recentFt.rate - earlyFt.rate).toFixed(4)) : null
+          },
+          rolling_series: ftSeries
+        },
+        rework_and_rollback_trend: {
+          window_size: win,
+          early_vs_recent_rollback: { early: earlyRb, recent: recentRb, recent_minus_early_delta: null },
+          rolling_series: rrSeries
+        },
+        failure_signature_recurrence: {
+          distinct_signatures: sigs.length, zero_recurrence_count: zeroRec, recurred_count: sigs.length - zeroRec,
+          zero_recurrence: _offlineRatio(zeroRec, sigs.length), open_count: openCnt, resolved_count: sigs.length - openCnt, signatures: sigs
+        },
+        memory_attribution: {
+          causality_claim: "observational_only_no_causal_attribution",
+          note: "Offline viewer snapshot: observational counts only; live rules/gists/events require crsi-ui server.",
+          rules: { project_active: null, project_candidate: null, project_contested: null, project_archived: null, global_verified: null },
+          gists_active: null,
+          retrieval_events: { event_log_present: false, status: "not_collected", total_events: null, status_or_brief_events: null, pre_check_or_advise_events: null, decision_events: null }
+        },
+        context_and_token_boundary: {
+          local_context_served: {
+            ledger_tokens_est: lastTok.ledger_tokens, status_brief_tokens_est: lastTok.brief_tokens,
+            local_compaction_ratio_pct: compPct, heuristic_basis: "4_chars_per_token_local_file_size_only",
+            warning: "Heuristic local file compaction only; does NOT measure actual LLM provider tokens saved."
+          },
+          provider_telemetry: {
+            actual_input_tokens: null, actual_output_tokens: null, actual_total_tokens: null,
+            actual_cost_usd: null, telemetry_source: null, status: "not_assessable"
+          }
+        }
+      };
+    }
+
     function buildOfflineExecPayload(state) {
       const entries = (state && state.entries) || [];
       let acc = 0, rej = 0, base = 0;
-      const scoreSeries = [], tokenSeries = [], storyRows = [];
+      const storyRows = [];
       let cumChars = 80;
+      let lastSc = null;
+      let lastTok = { ledger_tokens: 0, brief_tokens: 0 };
       entries.forEach((e, idx) => {
         const v = e.verdict || "";
         if (v === "Accepted") acc++; else if (v === "Rejected") rej++; else if (v === "Baseline") base++;
         cumChars += JSON.stringify(e).length + 4;
         const lTok = Math.max(1, Math.ceil(cumChars / 4));
         const bTok = Math.min(lTok, 800);
+        lastTok = { ledger_tokens: lTok, brief_tokens: bTok };
         const sc = typeof e.candidate_score === "number" ? e.candidate_score : e.baseline_score;
-        if (typeof sc === "number") scoreSeries.push({ id: e.id || ("E" + idx), score: sc, verdict: v, category: e.change_category || "code" });
-        tokenSeries.push({ id: e.id || ("E" + idx), ledger_tokens: lTok, brief_tokens: bTok, saved_pct: Number(((1 - bTok / lTok) * 100).toFixed(1)) });
+        if (typeof sc === "number") lastSc = sc;
         storyRows.push({
           id: e.id || ("E" + idx), change_category: e.change_category || "code", verdict: v,
           model: e.model || "", problem_id: e.problem_id || "", candidate_score: e.candidate_score,
@@ -385,19 +342,18 @@
           rationale: e.rationale || "", observed_outcome: e.observed_outcome || ""
         });
       });
-      const lastTok = tokenSeries.length ? tokenSeries[tokenSeries.length - 1] : { ledger_tokens: 0, brief_tokens: 0, saved_pct: 0 };
-      const lastSc = scoreSeries.length ? scoreSeries[scoreSeries.length - 1].score : null;
       return {
         health_card: { verdict: "OFFLINE", source: "derived", lines: ["VERDICT: OFFLINE VIEWER", "Mode: local browser file drop", "Checks: " + entries.length + " entry(ies) loaded", "Blocking: none", "Failures: none"] },
         summary: {
           current_score: lastSc, total_entries: entries.length, accepted: acc, rejected: rej,
           code_runs: acc + rej, code_accepted: acc, code_acceptance_rate: (acc + rej) ? acc / (acc + rej) : null,
-          docs_runs: 0, docs_accepted: 0, repeat_rejection_count: 0, post_hoc_fix_count: 0,
-          ledger_tokens_est: lastTok.ledger_tokens, status_brief_tokens_est: lastTok.brief_tokens, tokens_saved_pct: lastTok.saved_pct
+          docs_runs: null, docs_accepted: null, repeat_rejection_count: null, post_hoc_fix_count: null,
+          ledger_tokens_est: lastTok.ledger_tokens, status_brief_tokens_est: lastTok.brief_tokens, tokens_saved_pct: null
         },
+        live_learning_monitor: _buildOfflineLiveMonitor(entries, acc, rej, lastTok),
         charts: {
-          score_progression: scoreSeries, verdict_counts: { accepted: acc, rejected: rej, baseline: base },
-          token_savings: tokenSeries, category_breakdown: [{ category: "code", total: entries.length, accepted: acc, rejected: rej, acceptance_rate: (acc + rej) ? acc / (acc + rej) : null }]
+          verdict_counts: { accepted: acc, rejected: rej, baseline: base },
+          category_breakdown: [{ category: "code", total: entries.length, accepted: acc, rejected: rej, acceptance_rate: (acc + rej) ? acc / (acc + rej) : null }]
         },
         story_rows: storyRows, rules: [], gists: []
       };

@@ -22,7 +22,7 @@ from crsi_kit.gist_store import add_gist
 from crsi_kit.init_project import bootstrap_project
 from crsi_kit.rule_store import approve_rule, propose_rule
 from crsi_kit.sim_store import append_entry
-from crsi_kit.ui_dashboard import EXEC_DASHBOARD_JS_PLACEHOLDER
+from crsi_kit.ui_dashboard import EXEC_DASHBOARD_JS_PLACEHOLDER, LIVE_MONITOR_JS_PLACEHOLDER
 from crsi_kit.ui_server import SESSION_COOKIE_NAME, _load_index_html, create_server
 
 
@@ -279,16 +279,20 @@ class TestV092ExecutiveUI(IsolatedCRSITestCase):
     def test_frontend_executive_tab_offline_svg_js_syntax_and_wheel_bundle(self) -> None:
         rendered = _load_index_html("exec-test-token").decode("utf-8")
         self.assertNotIn(EXEC_DASHBOARD_JS_PLACEHOLDER, rendered)
+        self.assertNotIn(LIVE_MONITOR_JS_PLACEHOLDER, rendered)
+        self.assertNotIn("Context Tokens Saved", rendered)
         for marker in (
             "Executive Dashboard",
             "Pipeline (Classic)",
             "Workspace Health Card",
-            "Code-Only Acceptance Rate",
+            "evidence_tier: dev_signal",
+            "First-Try Acceptance",
+            "Provider Tokens / USD: null (not_assessable)",
             "1-Line Story Table",
             "Conversation &amp; Gist Replay",
             "risk-use-ml",
-            "renderSvgScoreChart",
-            "renderSvgTokenChart",
+            "renderLiveLearningMonitor",
+            "renderSvgFirstTryTrendChart",
         ):
             self.assertIn(marker, rendered)
 
@@ -317,6 +321,7 @@ class TestV092ExecutiveUI(IsolatedCRSITestCase):
                 names = set(zf.namelist())
                 self.assertIn("crsi_kit/ui_dashboard.py", names)
                 self.assertIn("crsi_kit/ui_assets/executive_dashboard.js", names)
+                self.assertIn("crsi_kit/ui_assets/live_monitor_ui.js", names)
 
 
 if __name__ == "__main__":
