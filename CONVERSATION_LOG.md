@@ -711,3 +711,18 @@
 - **5W1H Breakdown:**
   - **Why:** Eliminate F1 transient-failure cache replay, F4 silent plan-status coercion/notes truncation, and F3 I/O-coupled duplicate matching
   - **How:** Extracted is_eval_result_cacheable, build_eval_cache_key_payload, validate_plan_pointer_payload, and find_duplicate_rejected_entries via isolated crsi-run worktree
+
+---
+
+## Conversation 48 (`CONV-0048` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 13:49:36)
+- **My prompt:**
+  > Execute Plan 8, Phase 8.3 ONLY (Canonical Serialization & Stable Ordering) from PLAN_05_LCOS_MASTER_BACKLOG.md
+- **What? (Distilled question):** Enforce canonical JSON serialization, documented stable sort keys, and consistent null/error contracts across eval_cache, plan_store, and metrics with golden tests
+- **Summarized response:**
+  - **Insight:** Canonical sort_keys=True serialization must be paired with an explicit LRU eviction key (eval_cache_eviction_key) so sorted disk round-trips never break eviction order, and direct callers like sim_cli.py must be checked before nullifying numeric display fields.
+  - **Important things to know:** SIM-0168 Accepted (5/5 full self-eval, score=1.000, 50.1s); 30/30 focused tests + full suite passed; 3 production files (eval_cache.py 282L, plan_store.py 232L, metrics.py 404L) + tests/test_plan8_canonical_serialization.py
+  - **Pareto 80/20:** 3 targeted stdlib modules + 1 golden test suite eliminated F1/F4 serialization drift with zero caller regressions
+- **5W1H Breakdown:**
+  - **Why:** Close Plan 8.1 friction items F1 and F4 so public JSON/CSV/Markdown outputs and error/null schemas are deterministic and byte-stable
+  - **How:** Added serialize_eval_cache_store, eval_cache_eviction_key, serialize_plan_pointer, uniform load_active_plan/cache_stats null schemas, metrics_row_sort_key, gist_sort_key, and export_metrics_json in an isolated worktree
+  - **Where:** crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/metrics.py, tests/test_plan8_canonical_serialization.py

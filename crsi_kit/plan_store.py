@@ -113,6 +113,11 @@ def validate_plan_pointer_payload(
     )
 
 
+def serialize_plan_pointer(payload: dict[str, Any]) -> str:
+    """Serialize an active plan pointer payload as canonical sorted-key UTF-8 JSON with trailing newline."""
+    return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
 def set_active_plan(
     project_dir: str | Path,
     *,
@@ -148,7 +153,7 @@ def set_active_plan(
     pointer_rel = LOCAL_PLAN_POINTER_REL if local else TRACKED_PLAN_POINTER_REL
     pointer_path = root / pointer_rel
     pointer_path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(pointer_path, json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    atomic_write_text(pointer_path, serialize_plan_pointer(payload))
 
     return {
         **payload,
@@ -182,11 +187,20 @@ def load_active_plan(project_dir: str | Path) -> dict[str, Any] | None:
                 "pointer_file": rel.as_posix(),
                 "plan_exists": (root / norm_path).is_file(),
                 "corrupt": False,
+                "error": None,
             }
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             return {
+                "schema_version": None,
+                "plan_path": None,
+                "current_phase": None,
+                "phase_title": None,
+                "status": None,
+                "notes": None,
+                "updated_at": None,
                 "scope": scope,
                 "pointer_file": rel.as_posix(),
+                "plan_exists": False,
                 "corrupt": True,
                 "error": str(exc),
             }
@@ -215,4 +229,4 @@ def clear_active_plan(
         if path.exists():
             path.unlink(missing_ok=True)
             cleared.append(rel.as_posix())
-    return {"removed": bool(cleared), "cleared": cleared}
+    return {"removed": bool(cleared), "cleared": sorted(cleared)}

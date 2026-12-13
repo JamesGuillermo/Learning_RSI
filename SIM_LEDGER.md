@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T13:41:58+08:00`
-- **Totals:** 167 entries (134 Accepted, 30 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T13:49:20+08:00`
+- **Totals:** 168 entries (135 Accepted, 30 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -175,6 +175,7 @@
 | SIM-0165 | `PLAN08_PHASE81_FRICTION_INVENTORY` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md` | Publish Plan 8 Phase 8.1 read-only telemetry-backed friction inventory (docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md) grounded in sim_ledger.json, .crsi_events.jsonl, Plan 6 observer logs, and pilot trials, explicitly rejecting 6 unmeasured optimization ideas, and advance ACTIVE_PLAN.json to Phase 8.2 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0166 | `PLAN8_P8_2_PURE_DETERMINISTIC_OPS` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 4 Neon (Medium) | `crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/sim_store.py, tests/test_plan8_pure_deterministic_ops.py` | Plan 8 Phase 8.2: Extract pure deterministic operations with backward-compatible wrappers in eval_cache.py (is_eval_result_cacheable, build_eval_cache_key_payload), plan_store.py (validate_plan_pointer_payload, PLAN_NOTES_MAX_CHARS=1000, non-coercing status validation), and sim_store.py (find_duplicate_rejected_entries) plus focused isolated unit tests. | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0167 | `PLAN8_P8_2_PURE_DETERMINISTIC_OPS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/sim_store.py, tests/test_plan8_pure_deterministic_ops.py` | Fix SIM-0166: keep allow_blocking_failures=True default in is_eval_result_cacheable so deterministic exit_code=0 contract checks (test_v082_phase2) stay cacheable while rejecting timeouts and nonzero exits; keep pure build_eval_cache_key_payload, validate_plan_pointer_payload (non-coercing status, 1000-char notes), and find_duplicate_rejected_entries. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0168 | `PLAN8_P8_3_CANONICAL_SERIALIZATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/eval_cache.py, crsi_kit/metrics.py, crsi_kit/plan_store.py, tests/test_plan8_canonical_serialization.py` | Plan 8 Phase 8.3: Enforce canonical sort_keys=True JSON serialization, documented stable sort keys (eval_cache_eviction_key, metrics_row_sort_key, gist_sort_key), and consistent null/error contracts across eval_cache, plan_store, and metrics with golden tests | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

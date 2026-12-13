@@ -1,9 +1,9 @@
 {
-  "schema_version": "1",
+  "current_phase": "8.4",
+  "notes": "Plan 8 Phase 8.3 (Canonical Serialization & Stable Ordering) completed (SIM-0168, 5/5 full self-eval, score=1.000): enforced sort_keys=True canonical JSON (serialize_eval_cache_store, serialize_plan_pointer, export_metrics_json), documented stable sort keys (eval_cache_eviction_key surviving sorted disk round-trips, metrics_row_sort_key, gist_sort_key + sorted concept_tags), and uniform null/error key contracts on cache_stats() and load_active_plan(), backed by golden tests in tests/test_plan8_canonical_serialization.py. Next: Plan 8 Phase 8.4 (Efficiency Verification).",
+  "phase_title": "Plan 8 Phase 8.4: Efficiency Verification",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "8.3",
-  "phase_title": "Plan 8 Phase 8.3: Canonical Serialization & Stable Ordering",
+  "schema_version": "1",
   "status": "pending",
-  "notes": "Plan 8 Phase 8.2 (Extract Pure Deterministic Operations) completed (SIM-0167, 5/5 full self-eval, score=1.000): extracted is_eval_result_cacheable & build_eval_cache_key_payload in eval_cache.py (F1: stops caching nonzero transient failures while preserving exit_code=0 compatibility), validate_plan_pointer_payload & PLAN_NOTES_MAX_CHARS=1000 in plan_store.py (F4: rejects invalid status as corrupt instead of coercing to pending), and find_duplicate_rejected_entries in sim_store.py (F3: 1277/1278 lines) with focused isolated tests in tests/test_plan8_pure_deterministic_ops.py. Next: Plan 8 Phase 8.3 (Canonical Serialization & Stable Ordering).",
-  "updated_at": "2026-12-13T13:42:30+08:00"
+  "updated_at": "2026-12-13T13:49:35+08:00"
 }

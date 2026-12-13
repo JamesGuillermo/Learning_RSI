@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T13:41:58+08:00",
+  "updated_at": "2026-12-13T13:49:20+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5804,6 +5804,40 @@
       "files_changed": 4,
       "lines_added": 458,
       "lines_removed": 78,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0168",
+      "timestamp": "2026-12-13T13:49:20+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN8_P8_3_CANONICAL_SERIALIZATION",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/eval_cache.py, crsi_kit/metrics.py, crsi_kit/plan_store.py, tests/test_plan8_canonical_serialization.py",
+      "change_category": "mixed",
+      "rationale": "Plan 8 Phase 8.3: Enforce canonical sort_keys=True JSON serialization, documented stable sort keys (eval_cache_eviction_key, metrics_row_sort_key, gist_sort_key), and consistent null/error contracts across eval_cache, plan_store, and metrics with golden tests",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) including new golden serialization/ordering tests",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 50112,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 545,
+      "lines_removed": 21,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

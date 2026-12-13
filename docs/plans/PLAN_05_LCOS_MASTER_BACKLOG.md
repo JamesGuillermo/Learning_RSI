@@ -63,7 +63,7 @@ Human decision needed:
 | P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
 | P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[x]` Done (`6.1`–`6.5`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
-| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Active (`8.3`) |
+| P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Active (`8.4`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind human audit | Plans 5–8 | `[ ]` Blocked |
 | P3 | **Plan 11** | H1 | Proof UI, human approval queue, CI & Go/No-Go gate | Plans 1–10 | `[ ]` Blocked |
@@ -290,8 +290,8 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Use Plan 5–6 observer logs to list actual repeated manual/agent operations; reject unmeasured optimization ideas. (Published in `docs/plans/PLAN_05_P8_1_FRICTION_INVENTORY.md`.)
 - [x] **Phase 8.2 — Extract Pure Deterministic Operations** `[IMPLEMENTATION]`
   - **Tasks:** Extract one high-value pure function per sub-run (duplicate-rejection check, cache key/invalidation, rule promotion eligibility, plan validation) with compatibility wrappers. (Completed in `SIM-0167`: `eval_cache.py`, `plan_store.py`, `sim_store.py`, `tests/test_plan8_pure_deterministic_ops.py`.)
-- [ ] **Phase 8.3 — Canonical Serialization & Stable Ordering** `[IMPLEMENTATION]`
-  - **Tasks:** Enforce documented sort keys, canonical JSON, and consistent `null`/error contracts with golden tests on public interfaces.
+- [x] **Phase 8.3 — Canonical Serialization & Stable Ordering** `[IMPLEMENTATION]`
+  - **Tasks:** Enforce documented sort keys, canonical JSON, and consistent `null`/error contracts with golden tests on public interfaces. (Completed in `SIM-0168`: `eval_cache.py`, `plan_store.py`, `metrics.py`, `tests/test_plan8_canonical_serialization.py`.)
 - [ ] **Phase 8.4 — Efficiency Verification** `[VERIFICATION]`
   - **Tasks:** Compare before/after runtime, tool calls, and assertions; retain only changes that preserve quality and improve speed/reliability.
 - [ ] **Phase 8.5 — P-Stack `/no-prose` Audit of Agent Instructions** `[VERIFICATION]` `[HUMAN GATE]`

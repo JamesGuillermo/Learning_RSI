@@ -134,9 +134,29 @@ def _load_store(path: Path) -> dict[str, Any]:
         return _empty_store()
 
 
+def serialize_eval_cache_store(store: dict[str, Any]) -> str:
+    """Serialize the eval cache store as canonical sorted-key UTF-8 JSON with trailing newline."""
+    return json.dumps(store, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def eval_cache_eviction_key(cache_key: str, record: Any) -> tuple[str, int, str]:
+    """Documented stable LRU eviction sort key: (last_used_iso, hits, cache_key).
+
+    Used so capacity eviction remains deterministic even after canonical `sort_keys=True` disk round-trips.
+    """
+    if not isinstance(record, dict):
+        return ("", 0, str(cache_key))
+    last_used = str(record.get("last_hit_at") or record.get("cached_at") or "")
+    try:
+        hits = int(record.get("hits", 0))
+    except (TypeError, ValueError):
+        hits = 0
+    return (last_used, hits, str(cache_key))
+
+
 def _save_store(path: Path, store: dict[str, Any]) -> None:
     store["updated_at"] = _now_iso()
-    atomic_write_text(path, json.dumps(store, indent=2, ensure_ascii=False) + "\n")
+    atomic_write_text(path, serialize_eval_cache_store(store))
 
 
 def get_cached_eval(
@@ -208,9 +228,13 @@ def put_cached_eval(
             entries.pop(cache_key, None)
             entries[cache_key] = record
             cap = max(1, int(max_entries))
-            while len(entries) > cap:
-                oldest_key = next(iter(entries))
-                entries.pop(oldest_key, None)
+            if len(entries) > cap:
+                evict_order = sorted(
+                    entries.items(),
+                    key=lambda kv: eval_cache_eviction_key(kv[0], kv[1]),
+                )
+                for evict_key, _ in evict_order[: len(entries) - cap]:
+                    entries.pop(evict_key, None)
             _save_store(path, store)
             return True
     except (OSError, PermissionError, TimeoutError):
@@ -227,6 +251,7 @@ def cache_stats(project_dir: str | Path) -> dict[str, Any]:
             "entries": 0,
             "total_hits": 0,
             "size_bytes": 0,
+            "updated_at": None,
         }
     store = _load_store(path)
     entries: dict[str, Any] = store.get("entries") or {}

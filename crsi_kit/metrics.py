@@ -56,6 +56,29 @@ _RATIONALE_FIX_RE = re.compile(
 )
 
 
+_SIM_ID_NUM_RE = re.compile(r"^SIM-(\d+)$", re.IGNORECASE)
+
+
+def metrics_row_sort_key(row: dict[str, Any]) -> tuple[str, int, str]:
+    """Documented stable sort key for metrics rows: (timestamp, numeric_sim_id, id)."""
+    ts = str(row.get("timestamp") or "")
+    rid = str(row.get("id") or "")
+    match = _SIM_ID_NUM_RE.match(rid)
+    num = int(match.group(1)) if match else 0
+    return (ts, num, rid)
+
+
+def gist_sort_key(gist: dict[str, Any]) -> tuple[str, str]:
+    """Documented stable sort key for generalized gists: (created_at, gist_id)."""
+    return (str(gist.get("created_at") or ""), str(gist.get("gist_id") or ""))
+
+
+def _format_concept_tags(raw_tags: Any) -> str:
+    if isinstance(raw_tags, list):
+        return ", ".join(sorted(str(t) for t in raw_tags))
+    return str(raw_tags or "")
+
+
 def _split_targets(target: str | list[str] | tuple[str, ...] | None) -> list[str]:
     if not target:
         return []
@@ -220,7 +243,7 @@ def compute_ledger_metrics(
                 docs_accepted += int(verdict == "Accepted")
                 docs_rejected += int(verdict == "Rejected")
 
-        cum_chars += len(json.dumps(entry, ensure_ascii=False)) + 4
+        cum_chars += len(json.dumps(entry, sort_keys=True, ensure_ascii=False)) + 4
         row_ledger_toks = max(1, (cum_chars + CHARS_PER_TOKEN - 1) // CHARS_PER_TOKEN)
         row_brief_toks = min(row_ledger_toks, brief_tokens_total) if brief_tokens_total else 0
         row_saved = round(max(0.0, (1.0 - row_brief_toks / row_ledger_toks) * 100.0), 1) if row_ledger_toks else 0.0
@@ -281,12 +304,35 @@ def _maybe_write(text: str, output_path: str | Path | None) -> str:
     return text
 
 
-def export_metrics_csv(rows: list[dict[str, Any]], *, output_path: str | Path | None = None) -> str:
-    """Serialize flat metrics rows as RFC-4180 CSV (optionally writing atomically to `output_path`)."""
+def export_metrics_json(
+    report: dict[str, Any],
+    *,
+    output_path: str | Path | None = None,
+    sort_rows: bool = True,
+) -> str:
+    """Serialize a metrics report as canonical sorted-key UTF-8 JSON with stably ordered rows."""
+    payload = dict(report)
+    if sort_rows and isinstance(payload.get("rows"), list):
+        payload["rows"] = sorted(
+            (r for r in payload["rows"] if isinstance(r, dict)),
+            key=metrics_row_sort_key,
+        )
+    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    return _maybe_write(text, output_path)
+
+
+def export_metrics_csv(
+    rows: list[dict[str, Any]],
+    *,
+    output_path: str | Path | None = None,
+    sort_rows: bool = True,
+) -> str:
+    """Serialize flat metrics rows as RFC-4180 CSV (stably sorted by `metrics_row_sort_key` by default)."""
+    ordered = sorted(rows, key=metrics_row_sort_key) if sort_rows else list(rows)
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=METRICS_CSV_COLUMNS, extrasaction="ignore", lineterminator="\n")
     writer.writeheader()
-    for row in rows:
+    for row in ordered:
         writer.writerow({k: ("" if row.get(k) is None else row.get(k)) for k in METRICS_CSV_COLUMNS})
     return _maybe_write(buf.getvalue(), output_path)
 
@@ -295,13 +341,18 @@ def _md_cell(value: Any) -> str:
     return re.sub(r"[\r\n]+", " ", str(value or "")).strip().replace("|", "\\|")
 
 
-def export_gists_csv(gists: list[dict[str, Any]], *, output_path: str | Path | None = None) -> str:
-    """Export Generalized Gists as a flat RFC-4180 CSV dataset for spreadsheet/BI replay."""
+def export_gists_csv(
+    gists: list[dict[str, Any]],
+    *,
+    output_path: str | Path | None = None,
+    sort_rows: bool = True,
+) -> str:
+    """Export Generalized Gists as a flat RFC-4180 CSV dataset (stably sorted by `gist_sort_key` by default)."""
+    ordered = sorted(gists, key=gist_sort_key) if sort_rows else list(gists)
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=GIST_CSV_COLUMNS, extrasaction="ignore", lineterminator="\n")
     writer.writeheader()
-    for g in gists:
-        tags = g.get("concept_tags") or []
+    for g in ordered:
         writer.writerow(
             {
                 "gist_id": g.get("gist_id") or "",
@@ -311,7 +362,7 @@ def export_gists_csv(gists: list[dict[str, Any]], *, output_path: str | Path | N
                 "epistemic_status": g.get("epistemic_status") or "",
                 "source_mode": g.get("source_mode") or "",
                 "recurrence_count": g.get("recurrence_count", 1),
-                "concept_tags": ", ".join(str(t) for t in tags) if isinstance(tags, list) else str(tags),
+                "concept_tags": _format_concept_tags(g.get("concept_tags")),
                 "summary": g.get("summary") or "",
                 "open_question": g.get("open_question") or "",
                 "note": g.get("note") or "",
@@ -323,22 +374,28 @@ def export_gists_csv(gists: list[dict[str, Any]], *, output_path: str | Path | N
     return _maybe_write(buf.getvalue(), output_path)
 
 
-def export_gists_markdown(gists: list[dict[str, Any]], *, output_path: str | Path | None = None) -> str:
-    """Render a compact, token-efficient 5W1H Markdown replay table of Generalized Gists."""
+def export_gists_markdown(
+    gists: list[dict[str, Any]],
+    *,
+    output_path: str | Path | None = None,
+    sort_rows: bool = True,
+) -> str:
+    """Render a compact, token-efficient 5W1H Markdown replay table (stably sorted by `gist_sort_key` by default)."""
+    ordered = sorted(gists, key=gist_sort_key) if sort_rows else list(gists)
     lines = [
         "# CRSI Conversation & Idea Replay Log",
         "",
-        f"_Entries: {len(gists)} (distilled Fuzzy-Trace gists; never raw transcripts)_",
+        f"_Entries: {len(ordered)} (distilled Fuzzy-Trace gists; never raw transcripts)_",
         "",
     ]
-    if not gists:
+    if not ordered:
         lines.append("_No generalized gists found._")
     else:
         lines.append("| ID | When | Kind | Epistemic | xN | Concepts (Where) | Summary (What/Why/How) | Open Question |")
         lines.append("| --- | --- | --- | --- | ---: | --- | --- | --- |")
-        for g in gists:
+        for g in ordered:
             when = str(g.get("created_at") or "")[:10]
-            tags = ", ".join(str(t) for t in (g.get("concept_tags") or []))
+            tags = _format_concept_tags(g.get("concept_tags"))
             lines.append(
                 f"| {_md_cell(g.get('gist_id'))} | {_md_cell(when)} | {_md_cell(g.get('kind'))} "
                 f"| {_md_cell(g.get('epistemic_status'))} | {int(g.get('recurrence_count') or 1)} "
