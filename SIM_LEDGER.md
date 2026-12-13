@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T11:58:14+08:00`
-- **Totals:** 158 entries (128 Accepted, 27 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T12:41:34+08:00`
+- **Totals:** 159 entries (129 Accepted, 27 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -166,6 +166,7 @@
 | SIM-0156 | `PLAN6_PHASE64_STATISTICAL_SUMMARY` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py` | Plan 6 Phase 6.4 (retry after transient Windows parallel-load flake in unrelated test_v081_hardening.py during SIM-0155): Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression when insufficient, exact two-sided sign test and deterministic seeded percentile bootstrap CI when sufficient, explicit scope caveats, and tests/test_plan6_statistical_summary.py verifying TV-01 through TV-06 plus sufficient-batch inferential cases | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0157 | `PLAN6_PHASE65_MATCHED_3ARM_BENCHMARK` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon (Medium) | `examples/cognitive_transfer_bench/plan6_matched_benchmark.py, examples/cognitive_transfer_bench/plan6_results/PLAN6_BENCHMARK_REPORT.md, examples/cognitive_transfer_bench/plan6_results/plan6_3arm_observer_runs.jsonl, tests/test_plan6_matched_benchmark.py` | Execute Plan 6 Phase 6.5 matched 3-arm benchmark (T01-T12 x K=2 x 3 arms = 72 runs) with strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation, Arm A zero-leakage trap audit, raw observer JSONL, conservative statistical summary report, and focused verification tests | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0158 | `PLAN05_PHASE71_LABELED_DEP_FIXTURES` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `tests/fixtures/plan7_dependency_fixtures.py, tests/fixtures/plan7_dependency_manifest.json, tests/test_plan7_dependency_fixtures.py` | Plan 7 Phase 7.1: add deterministic labeled dependency benchmark fixture generator (tests/fixtures/plan7_dependency_fixtures.py), auditable ground-truth manifest (tests/fixtures/plan7_dependency_manifest.json, 4 repos, 6 cases covering direct targets, static imports/callers, direct tests, config files, distractors, quarantined dirs, and untraced dynamic/plugin dependencies with null unmeasured telemetry), and focused unittest verification (tests/test_plan7_dependency_fixtures.py). | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0159 | `PLAN07_PHASE72_CONTEXT_RANKER` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/repository_context.py, tests/test_plan7_repository_context.py` | Implement Plan 7 Phase 7.2 deterministic read-only repository context ranker (crsi_kit/repository_context.py, 413 lines, stdlib-only) reusing arch_graph AST/exclusion conventions with cycle-safe BFS, config/test linkage, dynamic-import risk detection, explainable additive scoring, and focused unittest coverage against Phase 7.1 labeled fixtures. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -625,3 +625,17 @@
 - **5W1H Breakdown:**
   - **Why:** Provide auditable ground-truth necessary_files labels including dynamic/plugin risk before implementing repository_context.py.
   - **How:** Routed 3 new files through crsi-run worktree, verified determinism, AST/cycle/dynamic invariants, fixture self-tests, and CRSI_HOME isolation.
+
+---
+
+## Conversation 42 (`CONV-0042` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 12:42:11)
+- **My prompt:**
+  > Execute Plan 7 Phase 7.2 (Deterministic Read-Only Context Ranker)
+- **What? (Distilled question):** Implement crsi_kit/repository_context.py (<450 lines, stdlib-only) and focused tests against Phase 7.1 fixtures without changing crsi-status.
+- **Summarized response:**
+  - **Insight:** Scoping dynamic-risk AST checks to targets plus forward static imports avoids repo-wide false positives while catching importlib/pkgutil/getattr/dunder-import dependencies; separating forward and reverse BFS prevents caller-import leakage.
+  - **Important things to know:** SIM-0159 Accepted; 5/5 full self-eval passing (score=1.000); crsi_kit/repository_context.py=413 lines; 7/7 Phase 7.2 tests + 2/2 hygiene tests passing; ACTIVE_PLAN advanced to 7.3.
+  - **Pareto 80/20:** Reusing arch_graph AST/exclusion helpers and additive integer scoring gave deterministic, explainable context ranking in 413 lines with zero external dependencies.
+- **5W1H Breakdown:**
+  - **Why:** Cut irrelevant file reads deterministically without hiding necessary files or introducing LLM calls.
+  - **How:** Built bounded traversal, AST import/caller BFS, config/test linkage, dynamic-risk detection, and unittest coverage via crsi-run worktree.

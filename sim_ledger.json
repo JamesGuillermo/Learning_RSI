@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T11:58:14+08:00",
+  "updated_at": "2026-12-13T12:41:34+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5478,6 +5478,44 @@
       "reverted": false,
       "files_changed": 3,
       "lines_added": 1271,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0159",
+      "timestamp": "2026-12-13T12:41:34+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN07_PHASE72_CONTEXT_RANKER",
+      "stack_tags": [
+        "python",
+        "plan7",
+        "repository-context"
+      ],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/repository_context.py, tests/test_plan7_repository_context.py",
+      "change_category": "mixed",
+      "rationale": "Implement Plan 7 Phase 7.2 deterministic read-only repository context ranker (crsi_kit/repository_context.py, 413 lines, stdlib-only) reusing arch_graph AST/exclusion conventions with cycle-safe BFS, config/test linkage, dynamic-import risk detection, explainable additive scoring, and focused unittest coverage against Phase 7.1 labeled fixtures.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with 7 new Phase 7.2 context ranker tests and test_hygiene passing.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 83720,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 609,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],

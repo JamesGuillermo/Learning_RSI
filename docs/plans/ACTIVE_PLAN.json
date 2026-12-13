@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "7.2",
-  "phase_title": "Plan 7 Phase 7.2: Deterministic Read-Only Context Ranker",
+  "current_phase": "7.3",
+  "phase_title": "Plan 7 Phase 7.3: /how-Style Human & Agent Suggestion Output",
   "status": "pending",
-  "notes": "Plan 7 Phase 7.1 (IMPLEMENTATION, SIM-0158) completed: added deterministic stdlib fixture generator tests/fixtures/plan7_dependency_fixtures.py, auditable ground-truth manifest tests/fixtures/plan7_dependency_manifest.json (4 synthetic repos, 6 labeled cases covering direct targets, static imports/callers, direct tests, config files, distractors, quarantined dirs, and AST-verified untraced dynamic/plugin dependencies with null unmeasured recall/irrelevant_rate), and focused tests/test_plan7_dependency_fixtures.py (6/6 passing, strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.2 (Deterministic Read-Only Context Ranker, IMPLEMENTATION).",
-  "updated_at": "2026-12-13T11:58:30+08:00"
+  "notes": "Plan 7 Phase 7.2 (IMPLEMENTATION, SIM-0159) completed: implemented single-purpose stdlib deterministic read-only context ranker crsi_kit/repository_context.py (413 lines, zero external deps) aligned with arch_graph exclusions/AST, cycle-safe forward/reverse BFS, direct test discovery, config linkage, explainable additive scoring with stable tie-breaking, estimated-only byte/token budget (actual_tokens=null), and AST dynamic/untraced dependency risk detection (importlib, pkgutil, getattr, __import__), plus focused tests/test_plan7_repository_context.py (7/7 tests passing, strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation). 5/5 full self-eval checks passing (score=1.000). Next: Plan 7 Phase 7.3 (/how-Style Human & Agent Suggestion Output, IMPLEMENTATION).",
+  "updated_at": "2026-12-13T12:42:00+08:00"
 }
