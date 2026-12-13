@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T10:25:02+08:00",
+  "updated_at": "2026-12-13T10:32:23+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5159,6 +5159,40 @@
       "files_changed": 3,
       "lines_added": 768,
       "lines_removed": 31,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0150",
+      "timestamp": "2026-12-13T10:32:23+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN5_PHASE54_TRIAL_COMPARE",
+      "stack_tags": [],
+      "model": "gemini-4-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/trial_compare.py, tests/test_plan5_trial_compare.py",
+      "change_category": "mixed",
+      "rationale": "Plan 5 Phase 5.4: Implement stdlib-only crsi_kit/trial_compare.py (430 lines) with strict 6-field matching, mismatch refusal, explicit exclusions, null telemetry preservation, conservative evidence-tier & small-N tagging, and focused tests/test_plan5_trial_compare.py.",
+      "predicted_outcome": "All 5/5 full self-eval checks pass (score=1.000) including new Phase 5.4 comparator tests, hygiene, and module_size_ratchet.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 48659,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 806,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

@@ -510,3 +510,17 @@
 - **5W1H Breakdown:**
   - **Why:** Prevent false duplicate matches and enable honest repeat-error and unreverted-regression metrics in Plan 5-6 trials
   - **How:** Worktree-isolated implementation verified via crsi-run worktree evaluate (SIM-0149)
+
+---
+
+## Conversation 34 (`CONV-0034` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 10:33:02)
+- **My prompt:**
+  > Execute Plan 5, Phase 5.4 ONLY (Matched Paired Comparator) [IMPLEMENTATION]
+- **What? (Distilled question):** Implement stdlib-only crsi_kit/trial_compare.py (<450 lines) and tests/test_plan5_trial_compare.py via crsi-run worktree
+- **Summarized response:**
+  - **Insight:** Strict 6-field matching with explicit mismatch refusal, exclusion accounting, null telemetry preservation, and conservative evidence-tier/small-N tagging keeps 3-arm comparisons honest.
+  - **Important things to know:** SIM-0150 Accepted (5/5 full self-eval, score=1.000); crsi_kit/trial_compare.py (430 lines); tests/test_plan5_trial_compare.py (6/6 tests); ACTIVE_PLAN.json advanced to Phase 5.5.
+  - **Pareto 80/20:** One focused stdlib comparator module (<450 lines) closes Plan 5.4 without touching legacy monoliths or loosening module_size_ratchet.
+- **5W1H Breakdown:**
+  - **Why:** Prevent silent overclaiming, mismatched arm pairing, and null-to-zero telemetry coercion before Plan 5.5 and Plan 6 metrics.
+  - **How:** Routed through crsi-run worktree after human approval; verified with unittest + full eval_suite/eval.py.
