@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T11:28:19+08:00",
+  "updated_at": "2026-12-13T11:39:51+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5332,6 +5332,79 @@
       "reverted": false,
       "files_changed": 2,
       "lines_added": 735,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0155",
+      "timestamp": "2026-12-13T11:36:21+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN6_PHASE64_STATISTICAL_SUMMARY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py",
+      "change_category": "mixed",
+      "rationale": "Plan 6 Phase 6.4: Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression when insufficient, exact two-sided sign test and deterministic seeded percentile bootstrap CI when sufficient, explicit scope caveats, and tests/test_plan6_statistical_summary.py verifying TV-01 through TV-06 plus sufficient-batch inferential cases",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with all 6 new Phase 6.4 unit tests and hygiene passing",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 66227,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 2,
+      "lines_added": 860,
+      "lines_removed": 0,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/59 module(s) failed (65.0s): test_v081_hardening.py: exit=1 (11.8s): Ran 1 test in 11.039s |  | FAILED (e…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0156",
+      "timestamp": "2026-12-13T11:39:51+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN6_PHASE64_STATISTICAL_SUMMARY",
+      "stack_tags": [],
+      "model": "Gemini 4 Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py",
+      "change_category": "mixed",
+      "rationale": "Plan 6 Phase 6.4 (retry after transient Windows parallel-load flake in unrelated test_v081_hardening.py during SIM-0155): Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression when insufficient, exact two-sided sign test and deterministic seeded percentile bootstrap CI when sufficient, explicit scope caveats, and tests/test_plan6_statistical_summary.py verifying TV-01 through TV-06 plus sufficient-batch inferential cases",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with all 6 new Phase 6.4 unit tests and hygiene passing",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 53456,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 860,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],

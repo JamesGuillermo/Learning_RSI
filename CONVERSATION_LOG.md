@@ -583,3 +583,17 @@
 - **5W1H Breakdown:**
   - **Why:** Deliver honest descriptive learning metrics before adding Phase 6.4 conservative statistical summaries
   - **How:** Routed through crsi-run worktree start/evaluate with Tier-1 and Tier-2 eval gates
+
+---
+
+## Conversation 39 (`CONV-0039` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 11:40:28)
+- **My prompt:**
+  > Execute Plan 6, Phase 6.4 ONLY (Conservative Statistical Summary) [IMPLEMENTATION]
+- **What? (Distilled question):** Implement Plan 6 Phase 6.4 conservative statistical summary with 5-condition sufficiency gating, exact two-sided sign test, deterministic seeded bootstrap CI, and TV-01..TV-06 verification
+- **Summarized response:**
+  - **Insight:** Composing learning_metrics.py, proof_metrics.py, and trial_compare.py inside a single new 368-line stdlib module crsi_kit/statistical_summary.py preserves all existing module_size_ratchet caps while cleanly enforcing fail-closed inferential suppression and exact nonparametric stats.
+  - **Important things to know:** Added crsi_kit/statistical_summary.py (368 lines) and tests/test_plan6_statistical_summary.py (6/6 tests); SIM-0155 rejected on transient Windows parallel-load flake in unrelated test_v081_hardening.py; SIM-0156 accepted with 5/5 full self-eval checks (score=1.000); advanced ACTIVE_PLAN.json to Phase 6.5.
+  - **Pareto 80/20:** Verify all 5 insufficiency conditions independently and test exact Fraction-backed math.comb sign tests plus seeded bootstrap determinism before running Phase 6.5 matched 3-arm benchmarks.
+- **5W1H Breakdown:**
+  - **Why:** Prevent statistical overclaiming on small-N, K=1, unpinned, or mismatched benchmark batches while providing reproducible nonparametric inference on sufficient batches.
+  - **How:** Routed new module and unittest suite through crsi-run worktree start/evaluate with Tier 1 + Tier 2 eval_suite/eval.py and strict CRSI_HOME/CRSI_CONTROLLER_DIR isolation.
