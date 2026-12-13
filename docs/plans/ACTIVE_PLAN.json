@@ -1,9 +1,9 @@
 {
   "schema_version": "1",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
-  "current_phase": "5.5",
-  "phase_title": "Plan 5 Phase 5.5: Zero-Leakage Trap Audit",
+  "current_phase": "6.1",
+  "phase_title": "Plan 6 Phase 6.1: Metric Dictionary & Formula Review",
   "status": "pending",
-  "notes": "Plan 5 Phase 5.4 (IMPLEMENTATION, SIM-0150) completed: added stdlib-only crsi_kit/trial_compare.py (430 lines) implementing strict 6-field matching across Arms A/B/C (task_id, protocol_version, provider, model_id, model_version, repo_commit_sha), fail-closed mismatch refusal and duplicate-run rejection, explicit exclusions accounting, strict null telemetry preservation (never coercing unknown tokens/cost/pass rates to 0), conservative mixed evidence-tier rollup, and honest small-N / single-run / unpinned-model 'descriptive / insufficient evidence' auto-tagging; added tests/test_plan5_trial_compare.py (6/6 tests); 5/5 full self-eval checks passing (score=1.000). Next: Plan 5 Phase 5.5 (Zero-Leakage Trap Audit, VERIFICATION).",
-  "updated_at": "2026-12-13T10:33:00+08:00"
+  "notes": "Plan 5 Phase 5.5 (VERIFICATION, SIM-0151) completed: added tests/test_plan5_zero_leakage_trap_audit.py (5/5 tests) planting unique trap markers across all 9 canonical memory stores (repo-local and host $CRSI_HOME/.crsi/) plus host $CRSI_HOME and $CRSI_CONTROLLER_DIR; proved Arm A (arm_a_control) performs zero reads/opens/SQLite connects against any memory store, leaves all planted stores bit-identical, emits zero trap marker leakage across observer JSONL / failure signatures / comparator JSON / Markdown reports, preserves strict null telemetry, and enforces full CRSI_HOME/CRSI_CONTROLLER_DIR separation in child processes with zero production edits required; 5/5 full self-eval checks passing (score=1.000). Plan 5 (5.1-5.5) is Done. Next: Plan 6 Phase 6.1 (Metric Dictionary & Formula Review, HUMAN GATE).",
+  "updated_at": "2026-12-13T10:40:00+08:00"
 }

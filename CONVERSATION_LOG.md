@@ -524,3 +524,17 @@
 - **5W1H Breakdown:**
   - **Why:** Prevent silent overclaiming, mismatched arm pairing, and null-to-zero telemetry coercion before Plan 5.5 and Plan 6 metrics.
   - **How:** Routed through crsi-run worktree after human approval; verified with unittest + full eval_suite/eval.py.
+
+---
+
+## Conversation 35 (`CONV-0035` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 10:39:46)
+- **My prompt:**
+  > Execute Plan 5, Phase 5.5 ONLY (Zero-Leakage Trap Audit) [VERIFICATION] from docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md.
+- **What? (Distilled question):** Verify Arm A zero-read, zero-output-leakage, and CRSI_HOME/CRSI_CONTROLLER_DIR separation via planted trap markers across all 9 canonical memory stores.
+- **Summarized response:**
+  - **Insight:** Arm A observer, command wrapper, error normalizer, and paired comparator already maintain airtight isolation across all 9 memory stores and host env dirs with zero production edits needed; dynamic decoy stdout generation is required in tests so command_argv does not mirror the stdout secret.
+  - **Important things to know:** SIM-0151 Accepted; tests/test_plan5_zero_leakage_trap_audit.py (5/5) and tests/test_hygiene.py (2/2) pass; full self-eval 5/5 (score=1.000); Plan 5 (5.1-5.5) complete; ACTIVE_PLAN.json advanced to Plan 6 Phase 6.1.
+  - **Pareto 80/20:** Verify zero-leakage directly via file/SQLite spies, SHA-256 digests, and child-process env probes without touching near-cap production modules.
+- **5W1H Breakdown:**
+  - **Why:** Confirm Arm A zero-memory control validity before Plan 6 metrics and matched 3-arm benchmarks.
+  - **How:** Planted unique markers in all 9 memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR in disposable temp fixtures and ran full Arm A lifecycle under crsi-run worktree.

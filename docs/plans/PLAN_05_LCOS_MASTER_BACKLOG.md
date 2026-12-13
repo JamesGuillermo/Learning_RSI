@@ -60,8 +60,8 @@ Human decision needed:
 | SQ | **Side-Quest 2.5** | H1 | Zero-token interactive AST architecture & dependency map in `crsi-ui` | Plan 2 | `[x]` Done (`2.5`) |
 | P1 | **Plan 3** | H1 | Recovery, SHA-256 integrity & multi-project locking | Plans 1–2 | `[x]` Done (`3.1`–`3.4`) |
 | P1 | **Plan 4** | H1 | CoALA 4x3 memory provenance, corruption & privacy firewall | Plan 0 | `[x]` Done (`4.1`–`4.4`) |
-| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[ ]` Active (`5.5`) |
-| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Blocked |
+| P2 | **Plan 5** | H1 | Passive control observer & matched paired sessions | Plans 2, 4 | `[x]` Done (`5.1`–`5.5`) |
+| P2 | **Plan 6** | H1 | Claim-indexed compute efficiency & learning metrics | Plan 5 | `[ ]` Active (`6.1`) |
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[ ]` Blocked |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[ ]` Blocked |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[ ]` Blocked |
@@ -240,7 +240,7 @@ These defaults are proposed for human approval in Phase `0.2`. Do not treat them
   - **Tasks:** Implement transparent error normalization and tests guarding against false duplicate matches.
 - [x] **Phase 5.4 — Matched Paired Comparator** `[IMPLEMENTATION]`
   - **Tasks:** Match runs strictly by task, protocol, model/version, provider, and repository snapshot; label evidence tier (`human_trial`, `pilot_subagent`, `mechanism_test`, `independent_qa`).
-- [ ] **Phase 5.5 — Zero-Leakage Trap Audit** `[VERIFICATION]`
+- [x] **Phase 5.5 — Zero-Leakage Trap Audit** `[VERIFICATION]`
   - **Tasks:** Plant unique trap markers in every memory store; prove zero reads or output leakage in Arm A (Control) and full `CRSI_HOME` separation.
 
 ---

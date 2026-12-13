@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-13T10:32:23+08:00`
-- **Totals:** 150 entries (121 Accepted, 26 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-13T10:39:25+08:00`
+- **Totals:** 151 entries (122 Accepted, 26 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -158,6 +158,7 @@
 | SIM-0148 | `PLAN5_PHASE52_COMMAND_WRAPPER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 4 Neon Medium | `crsi_kit/control_observer.py, crsi_kit/control_wrapper.py, tests/test_plan5_command_wrapper.py` | Resolve SIM-0147 line cap by compacting stdlib-only crsi_kit/control_wrapper.py to 425 lines (<450) with dataclass CommandObserverSession, extend control_observer.py (462 lines) with fail-closed command_event validation, and add tests/test_plan5_command_wrapper.py verifying byte-exact pass-through, monotonic timing, git diff stats, sanitized failure signatures, opt-in raw output, timeout, and Arm A isolation | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0149 | `PLAN5_PHASE5_3_ERROR_SIGNATURES` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini 4 Neon (Medium) | `crsi_kit/control_wrapper.py, crsi_kit/error_signatures.py, tests/test_plan5_error_signatures.py` | Add stdlib-only crsi_kit/error_signatures.py (<450 lines) with transparent error normalization, anti-false-duplicate guards, repeat-error detection, and fail-closed regression signature comparison; minimally wire into crsi_kit/control_wrapper.py (422 lines); add tests/test_plan5_error_signatures.py (11 tests) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0150 | `PLAN5_PHASE54_TRIAL_COMPARE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-neon-medium | `crsi_kit/trial_compare.py, tests/test_plan5_trial_compare.py` | Plan 5 Phase 5.4: Implement stdlib-only crsi_kit/trial_compare.py (430 lines) with strict 6-field matching, mismatch refusal, explicit exclusions, null telemetry preservation, conservative evidence-tier & small-N tagging, and focused tests/test_plan5_trial_compare.py. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0151 | `PLAN5_PHASE55_ZERO_LEAKAGE_TRAP_AUDIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-neon-medium | `tests/test_plan5_zero_leakage_trap_audit.py` | Add tests/test_plan5_zero_leakage_trap_audit.py planting unique trap markers across all 9 canonical memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR, proving Arm A zero reads, zero mutations, zero output leakage, and full child-process env separation. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

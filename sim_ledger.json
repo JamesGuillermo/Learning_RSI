@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-13T10:32:23+08:00",
+  "updated_at": "2026-12-13T10:39:25+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -5192,6 +5192,44 @@
       "reverted": false,
       "files_changed": 2,
       "lines_added": 806,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0151",
+      "timestamp": "2026-12-13T10:39:25+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN5_PHASE55_ZERO_LEAKAGE_TRAP_AUDIT",
+      "stack_tags": [
+        "python",
+        "verification",
+        "plan5"
+      ],
+      "model": "gemini-neon-medium",
+      "context": "CRSI worktree cycle",
+      "target": "tests/test_plan5_zero_leakage_trap_audit.py",
+      "change_category": "tests",
+      "rationale": "Add tests/test_plan5_zero_leakage_trap_audit.py planting unique trap markers across all 9 canonical memory stores plus host CRSI_HOME and CRSI_CONTROLLER_DIR, proving Arm A zero reads, zero mutations, zero output leakage, and full child-process env separation.",
+      "predicted_outcome": "All 5 zero-leakage trap audit tests and 5/5 full self-eval checks pass (score=1.000) with zero production edits required.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 1 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 47962,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 492,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
