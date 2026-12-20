@@ -1317,3 +1317,20 @@
   - **Where:** examples/cognitive_transfer_bench/plan10_results/, examples/real_transfer_trial/, tests/test_plan11_scorecard_export.py, docs/plans/ACTIVE_PLAN.json
   - **Who:** Maintainer reviewing AEGL 5.2 Horizon-1 Go/No-Go closure bundle.
 - **Trace:** tags: `aegl, ticket-5-1, blind-audit, anti-laundering` · SIM: `SIM-0226`
+
+---
+
+## Conversation 95 (`CONV-0098` · `Learning_RSI` · effort: `high` · gemini-4-helium-high · 2026-12-20 20:07:55)
+- **My prompt:**
+  > Execute AEGL Ticket 5.2 (Human-Verifiable Plan 11.6 Go/No-Go Closure Bundle) with explicit human Approved Go gate
+- **What? (Distilled question):** What closure evidence, caveats, and verification gates satisfy Plan 11.6 Go/No-Go without laundering automated runs or tagging v1.0.0 prematurely?
+- **Summarized response:**
+  - **Insight:** Split closure bundles (human 2/8 vs automated 8/8 0W/4T/0L vs verbatim Stage A holdout REJECT fail-closed) + explicit Plan 10.4 pending status closed Horizon-1 honestly and unlocked Plan 12 while keeping release tags separate.
+  - **Important things to know:** SIM-0227 Accepted (5/5 full eval, score=1.000, 15 files); ruff 0 errors, harness_eval 6/6, circular_pair_count=7; Plan 10/11/AEGL-5 done, AEGL-6 active, Plan 12 queued (test_arch_graph_ui.py:203 updated); No v1.0.0 Git tag created; actual_cost_usd=null preserved everywhere
+  - **Pareto 80/20:** Verify existing roadmap parser substrings and protected UI test assertions before a Go/No-Go unlock, and export one separate auditable scorecard bundle per evidence tier.
+- **5W1H Breakdown:**
+  - **Why:** Prevent evidence-tier laundering and stale roadmap assertions during Horizon-1 Go/No-Go sign-off.
+  - **How:** Exported split bundles via scorecard_export.py inside a crsi-run worktree, copied Ticket 4.2 holdout export verbatim, updated snapshot/roadmap/ACTIVE_PLAN/test_arch_graph_ui, and synced Layer C memory.
+  - **Where:** AEGL Ticket 5.2 / .crsi_aegl/closure_bundle/ and docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md
+  - **Who:** Human maintainer reviewing Horizon-1 closure and starting AEGL Ticket 6.1
+- **Trace:** tags: `aegl-5-2, plan-11-6, closure-bundle, horizon1, go-no-go` · SIM: `SIM-0227` · files: `docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_arch_graph_ui.py`

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T19:53:41+08:00",
+  "updated_at": "2026-12-20T20:07:35+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8013,6 +8013,40 @@
       "files_changed": 13,
       "lines_added": 1518,
       "lines_removed": 5,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0227",
+      "timestamp": "2026-12-20T20:07:35+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P5_2_HORIZON1_CLOSURE_11_6",
+      "stack_tags": [],
+      "model": "gemini-4-helium-high",
+      "context": "CRSI worktree cycle",
+      "target": ".crsi_aegl/closure_bundle/aegl_stage_a_holdout/SCORECARD.md, .crsi_aegl/closure_bundle/aegl_stage_a_holdout/scorecard.csv, .crsi_aegl/closure_bundle/aegl_stage_a_holdout/scorecard.json, .crsi_aegl/closure_bundle/automated_agent_trial/SCORECARD.md, .crsi_aegl/closure_bundle/automated_agent_trial/scorecard.csv, .crsi_aegl/closure_bundle/automated_agent_trial/scorecard.json, .crsi_aegl/closure_bundle/horizon1_closure_record.json, .crsi_aegl/closure_bundle/human_trial/SCORECARD.md, .crsi_aegl/closure_bundle/human_trial/scorecard.csv, .crsi_aegl/closure_bundle/human_trial/scorecard.json",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 5.2 (human-approved Plan 11.6 GO): compile Horizon-1 closure bundle under .crsi_aegl/closure_bundle/ (split human 2/8 vs automated 8/8 0W/4T/0L vs verbatim Stage A holdout REJECT fail-closed, Plan 10.4 independent_agent_qa with human_scoring_status=pending, strict null actual_cost_usd), write docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, update docs/HORIZON1_PROGRESS_SNAPSHOT.md, AEGL_PHASED_EXECUTION_PLAN.md, and ACTIVE_PLAN.json to AEGL-6.1, unlock Plan 12 (updating test_arch_graph_ui.py:203 locked->queued). No v1.0.0 tag.",
+      "predicted_outcome": "5/5 full eval PASS (score=1.000), arch safety nets green (circular_pair_count<=7), hygiene green, roadmap/UI synced to AEGL-6.1 with Plan 12 unlocked.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 15 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 73425,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 15,
+      "lines_added": 1938,
+      "lines_removed": 10,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

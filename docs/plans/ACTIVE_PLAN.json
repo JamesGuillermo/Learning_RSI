@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-5.2",
-  "notes": "AEGL Ticket 5.1 complete: ran isolated dual-model blinded Plan 10.4 rubric audit (auto_auditor_a gemini-4-neon-medium + auto_auditor_b gemini-4-helium-medium, 0 tool calls, 0 leaks, 120/120 exact match, 90/90 not_assessable preserved, evidence_tier=independent_agent_qa, human_verified=false, human_scoring_status=pending) and counterbalanced Plan 11.4 paired live-agent remainder across T02/T03/T06/T12 (8/8 gemini-4-neon-medium, 29/29 isolation, 0W/4T/0L, strict null actual_cost_usd, observer held_out_single_run / AEGL held_out_agent_trial, kept strictly separate from untouched 2/8 genuine human T02 rows SIM-0188/SIM-0191). Added anti-laundering assertions in tests/test_plan11_scorecard_export.py. Next: AEGL Ticket 5.2 (Gemini Neon High, <= 60K tokens).",
-  "phase_title": "AEGL Ticket 5.2: Human-Verifiable Plan 11.6 Go/No-Go Closure Bundle (Gemini Neon High)",
+  "current_phase": "AEGL-6.1",
+  "notes": "AEGL Ticket 5.2 complete (human-approved Plan 11.6 GO): compiled Horizon-1 closure bundle under .crsi_aegl/closure_bundle/ (split human 2/8 vs automated 8/8 0W/4T/0L vs AEGL Stage A holdout 144-run REJECT fail-closed, Plan 10.4 independent_agent_qa with human_scoring_status=pending preserved, strict null actual_cost_usd), wrote docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, updated docs/HORIZON1_PROGRESS_SNAPSHOT.md and roadmap table, unlocked Plan 12 (tests/test_arch_graph_ui.py updated to queued). No v1.0.0 Git tag created. Next: AEGL Ticket 6.1 (Gemini Neon High, <= 80K tokens).",
+  "phase_title": "AEGL Ticket 6.1: Clean-Room Replication & Stage B External OSS Evaluation (Gemini Neon High)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T19:55:00+08:00"
+  "updated_at": "2026-12-20T20:06:00+08:00"
 }

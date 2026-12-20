@@ -69,3 +69,14 @@ Do **not** skip ahead or start Plan 12. Proceed in this exact order:
 2. **Immediate AEGL Activation:** `docs/plans/ACTIVE_PLAN.json` now activates [`docs/plans/AEGL_PHASED_EXECUTION_PLAN.md`](plans/AEGL_PHASED_EXECUTION_PLAN.md) (finalized v2.1 master plan; source proposal committed cleanly at [`docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md`](plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md)) and points next to **AEGL Ticket `0.2` (`AEGL-0.2`, `Gemini Neon High`)**.
 3. **Re-Sequenced Closure of `10.4`, Remaining `11.4`, and `11.6`:** Automated blinded rubric scoring of `Plan 10.4` (`independent_agent_qa`) and automated paired live-agent runs for the deferred `Plan 11.4` tasks (`held_out_agent_trial`) are scheduled inside **AEGL Phase 5 (`5.1`–`5.2`)** for explicit human verification, keeping the existing `2/8` genuine human `T02` rows (`SIM-0188`, `SIM-0191`) strictly separate under `human_trial` (never relabeling automated runs as `human_trial`).
 4. **Plan 12 Unlock Rule:** **Plan 12 remains strictly locked until explicit human Go/No-Go approval of AEGL Phase `5.2`** (and any `v1.0.0` Git tag remains strictly human-approved).
+
+---
+
+## 6. Horizon-1 Closure Sign-Off (`AEGL Ticket 5.2` / `Plan 11.6 GO` — `2026-12-20`)
+
+> **Decision:** Explicit human maintainer **`GO` (`"Approved"`)** recorded at `2026-12-20T12:05:00Z` over base anchor `d0f086b` (`SIM-0226` Accepted, `8/8` CI green on run `50621681216`). Full bundle at [PLAN_11_6_CLOSURE_BUNDLE.md](plans/PLAN_11_6_CLOSURE_BUNDLE.md) and `.crsi_aegl/closure_bundle/horizon1_closure_record.json`.
+
+1. **Plan `10.4` (Automated Blinded QA):** Closed via automated packet (`independent_agent_qa`, `120/120` exact match across dual isolated auditors, `90/90` `"not_assessable"` preserved). **`human_scoring_status = "pending"`** remains explicitly preserved (NEVER `human_trial`).
+2. **Plan `11.4` (Split Evidence):** Strictly separated bundles exported under `.crsi_aegl/closure_bundle/` — **Human Trial `2/8`** (`paired_human_trial`, untouched `SIM-0188`/`SIM-0191`) vs **Automated Paired Agent Trial `8/8`** (`held_out_agent_trial` / `held_out_single_run`, `0W/4T/0L`, `29/29` isolation, `actual_cost_usd = null`).
+3. **AEGL Phases `1`–`4`:** Live UI feed, frozen Stage A manifest, `72`-run `dev` baseline (`24/24` sham parity), `3` quarantined candidates, and one-shot `144`-run Stage A `holdout` exported verbatim (`REJECT` fail-closed, delta `+0.0000`, `actual_cost_usd = null`, zero re-tuning).
+4. **Plan 12 Unlocked & Next Phase:** **Plan 12 is now unlocked** (`[ ] Queued` in roadmap; `tests/test_arch_graph_ui.py` updated to `"queued"`). **`ACTIVE_PLAN.json` advances to `AEGL-6.1` (`Gemini Neon High`).** **No `v1.0.0` Git tag was created** (separate explicit human approval required).

@@ -200,7 +200,7 @@ class TestArchGraphAndUI(IsolatedCRSITestCase):
         active_plan = json.loads((repo_root / "docs" / "plans" / "ACTIVE_PLAN.json").read_text(encoding="utf-8"))
         active_major = str(active_plan.get("current_phase", "")).split(".", 1)[0]
         self.assertEqual(plan_states.get(f"Plan {active_major}"), "active")
-        self.assertEqual(plan_states.get("Plan 12"), "locked")
+        self.assertEqual(plan_states.get("Plan 12"), "queued")
         svg = render_arch_graph_svg(g)
         self.assertIn("<path ", svg)
 

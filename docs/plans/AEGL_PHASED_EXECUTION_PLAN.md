@@ -24,16 +24,16 @@
 | P2 | **Plan 7** | H1 | Relevance-ranked repository context & `/how` map | Plan 6 | `[x]` Done (`7.1`–`7.5`) |
 | P3 | **Plan 8** | H1 | Deterministic ops & P-Stack `/no-prose` instruction pruning | Plans 3, 6–7 | `[x]` Done (`8.1`–`8.5`) |
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[x]` Done (`9.1`–`9.5`) |
-| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind audit (`10.4` -> AEGL Phase 5) | Plans 5–8 | `[~]` Queued (`10.1`–`10.3`, `10.5` Complete; `10.4` re-sequenced to AEGL Phase 5 per ADR-0005) |
-| P3 | **Plan 11** | H1 | Proof UI, human queue, CI (`8/8` green) & `11.4`/`11.6` -> AEGL Phase 5 | Plans 1–10 | `[~]` Queued (`11.1`–`11.3`, `11.5`, `11.5b` Complete; `11.4` partial + `11.6` re-sequenced to AEGL Phase 5) |
+| P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind audit (`10.4` automated QA) | Plans 5–8 | `[x]` Done (`10.1`–`10.3`, `10.5` Complete; `10.4` automated QA verified, `human_scoring_status=pending`) |
+| P3 | **Plan 11** | H1 | Proof UI, human queue, CI (`8/8` green), `11.4` split & `11.6` GO | Plans 1–10 | `[x]` Done (`11.1`–`11.3`, `11.5`, `11.5b` Complete; `11.4` split `2/8`+`8/8`; `11.6` GO signed at `AEGL-5.2`) |
 | A0 | **Plan AEGL-0** | AEGL | Activate AEGL (`ADR-0005`), reuse inventory & frozen preregistration | Plan 11 | `[x]` Done (`0.1`–`0.2`; `AEGL_PREREGISTRATION.md` frozen) |
 | A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[x]` Done (`1.1`–`1.2`; `aegl_feed.py` + frozen Stage A manifest) |
 | A2 | **Plan AEGL-2** | AEGL | 3-arm paired live-agent runner (`No-SIM` / `Current` / `Sham`) & dev baseline | Plan 11 | `[x]` Done (`2.1`–`2.2`; `72` paired Stage A dev runs) |
 | A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[x]` Done (`3.1`–`3.2`; adversarial suite + live CLI wiring + diff feed) |
 | A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & one-shot holdout replay | Plan 11 | `[x]` Done (`4.1`–`4.2`; Stage A holdout `REJECT` fail-closed verified) |
-| A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[~]` Active (`5.1` Complete -> `5.2` Plan 12 unlock gate next) |
-| A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B OSS replication, shadow/canary & rollback drill | Plan 11 | `[ ]` Queued (`6.1`–`6.2`) |
-| Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked (unlocks after explicit human Go/No-Go on AEGL Phase `5.2`) |
+| A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[x]` Done (`5.1`–`5.2`; Plan `11.6` GO signed, closure bundle committed) |
+| A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B OSS replication, shadow/canary & rollback drill | Plan 11 | `[~]` Active (`6.1` Clean-Room Stage B OSS replication next) |
+| Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Queued (Unlocked via explicit human GO on AEGL Phase `5.2`; no `v1.0.0` tag yet) |
 
 ---
 
