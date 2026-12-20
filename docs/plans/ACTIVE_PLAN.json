@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-0.2",
-  "notes": "AEGL activated via ADR-0005 (Ticket 0.1 complete): committed finalized v2.1 docs/plans/AEGL_PHASED_EXECUTION_PLAN.md (with 6-column Roadmap Tracker for crsi-ui Architecture Map), committed docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md (hygiene-clean), reconciled 204->206 SIM count drift (SIM-0205/0206 from c0e1a94) in HORIZON1_PROGRESS_SNAPSHOT.md, and ratified automated + human-verified closure of Plan 10.4 & remaining Plan 11.4 inside AEGL Phase 5 with strict honest evidence-tier separation. Plan 12 unlocks strictly after explicit human Go/No-Go approval of AEGL Phase 5.2. Next: AEGL Ticket 0.2 (Gemini Neon High, <= 60K tokens) — reuse inventory, rule_store.py /how trace, and frozen AEGL_PREREGISTRATION.md.",
-  "phase_title": "AEGL Ticket 0.2: Reuse Inventory, /how Trace & Frozen Preregistration (Gemini Neon High)",
+  "current_phase": "AEGL-1.1",
+  "notes": "AEGL Ticket 0.2 complete (docs-only, 0 code/test edits): audited exact AST signatures across all 9 reusable crsi_kit/ modules, completed read-only /how trace of crsi_kit/rule_store.py (1612L ratcheted monolith -> confirmed zero-bloat strategy confining new candidate logic to aegl_candidates.py), verified publication metadata & licenses for all 5 primary references (marking deferred Stage B per-repo licenses explicitly unverified until Phase 1.2), and froze docs/plans/AEGL_PREREGISTRATION.md with 10/10 Proposal Section 4 invariants mapped 1:1 to executable assertions across Phases 1-6. Plan AEGL-0 Done; Plan AEGL-1 Active. Next: AEGL Ticket 1.1 (Gemini Neon Medium, <= 70K tokens) — Thin Live AEGL Feed in Existing crsi-ui.",
+  "phase_title": "AEGL Ticket 1.1: Thin Live AEGL Feed in Existing crsi-ui (Gemini Neon Medium)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T13:05:00+08:00"
+  "updated_at": "2026-12-20T13:27:00+08:00"
 }

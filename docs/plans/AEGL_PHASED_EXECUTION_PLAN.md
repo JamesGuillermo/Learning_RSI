@@ -26,8 +26,8 @@
 | P3 | **Plan 9** | H1 | Responsibility-driven decomposition of core monoliths | Plans 1–4, 8 | `[x]` Done (`9.1`–`9.5`) |
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind audit (`10.4` -> AEGL Phase 5) | Plans 5–8 | `[~]` Queued (`10.1`–`10.3`, `10.5` Complete; `10.4` re-sequenced to AEGL Phase 5 per ADR-0005) |
 | P3 | **Plan 11** | H1 | Proof UI, human queue, CI (`8/8` green) & `11.4`/`11.6` -> AEGL Phase 5 | Plans 1–10 | `[~]` Queued (`11.1`–`11.3`, `11.5`, `11.5b` Complete; `11.4` partial + `11.6` re-sequenced to AEGL Phase 5) |
-| A0 | **Plan AEGL-0** | AEGL | Activate AEGL (`ADR-0005`), reuse inventory & frozen preregistration | Plan 11 | `[~]` Active (`0.1` complete; next `AEGL-0.2` Preregistration) |
-| A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[ ]` Queued (`1.1`–`1.2`) |
+| A0 | **Plan AEGL-0** | AEGL | Activate AEGL (`ADR-0005`), reuse inventory & frozen preregistration | Plan 11 | `[x]` Done (`0.1`–`0.2`; `AEGL_PREREGISTRATION.md` frozen) |
+| A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[~]` Active (next `AEGL-1.1` Thin Live AEGL Feed in `crsi-ui`) |
 | A2 | **Plan AEGL-2** | AEGL | 3-arm paired live-agent runner (`No-SIM` / `Current` / `Sham`) & dev baseline | Plan 11 | `[ ]` Queued (`2.1`–`2.2`) |
 | A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[ ]` Queued (`3.1`–`3.2`) |
 | A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & one-shot holdout replay | Plan 11 | `[ ]` Queued (`4.1`–`4.2`) |

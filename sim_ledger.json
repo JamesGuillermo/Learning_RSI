@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T13:07:57+08:00",
+  "updated_at": "2026-12-20T13:28:42+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7352,6 +7352,44 @@
       "reverted": false,
       "files_changed": 5,
       "lines_added": 423,
+      "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0210",
+      "timestamp": "2026-12-20T13:28:42+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P0_2_PREREGISTRATION",
+      "stack_tags": [
+        "python",
+        "docs",
+        "aegl"
+      ],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/AEGL_PREREGISTRATION.md",
+      "change_category": "docs",
+      "rationale": "AEGL Ticket 0.2 (docs-only): freeze docs/plans/AEGL_PREREGISTRATION.md with 9-module AST API inventory, rule_store.py /how trace confirming zero bloat, verified 5 primary references/licenses, 2-stage hybrid benchmark, pinned 3-arm protocol, and 10/10 Proposal Section 4 invariant traceability; advance ACTIVE_PLAN.json to AEGL-1.1 and update Section 0 Roadmap Tracker in AEGL_PHASED_EXECUTION_PLAN.md (Plan AEGL-0 Done, Plan AEGL-1 Active).",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000) with 0 production/test code edits, hygiene clean, and test_arch_graph_ui passing for AEGL-1.1",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 65045,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 210,
       "lines_removed": 6,
       "failure_signatures": [],
       "blocking_failures": [],

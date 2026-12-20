@@ -1171,3 +1171,18 @@
   - **Why:** Complete AEGL Ticket 0.1 with zero drift, unweakened gates, and 100% honest SIM logging.
   - **How:** Executed isolated crsi-run worktree cycles, fixed SIM-0207 and SIM-0208 cleanly, verified standalone eval_suite/eval.py 5/5, ruff 0, harness_eval 6/6, and live Done + Break Checks.
   - **Where:** Learning_RSI docs/adr, docs/plans, docs/HORIZON1_PROGRESS_SNAPSHOT.md, sim_ledger.json
+
+---
+
+## Conversation 84 (`CONV-0087` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 13:30:20)
+- **My prompt:**
+  > Execute AEGL Ticket 0.2: Reuse Inventory, rule_store.py /how Trace & Frozen Preregistration in Learning_RSI
+- **What? (Distilled question):** Audit exact APIs across 9 reusable crsi_kit modules, run read-only /how trace on rule_store.py, verify 5 primary reference licenses, freeze docs/plans/AEGL_PREREGISTRATION.md with 10/10 invariant traceability, advance ACTIVE_PLAN.json to AEGL-1.1, and verify+push.
+- **Summarized response:**
+  - **Insight:** AST inspection caught two concrete constraints before coding: rule_store.py sits at its exact 1612L ratchet ceiling inside the 36-module SCC (confirming zero-bloat isolation into aegl_candidates.py), and control_observer.VALID_ARMS currently only accepts Horizon-1 arm IDs so Phase 2.1 must additively reconcile AEGL arm names.
+  - **Important things to know:** SIM-0210 Accepted via crsi-run worktree (5/5 full eval, score=1.000); 0 prod/test edits; 5/5 primary references verified (including Feb 2026 OpenAI SWE-bench Verified contamination/test-flaw audit); 10/10 Proposal Section 4 invariants mapped 1:1; ACTIVE_PLAN.json advanced to AEGL-1.1; ruff 0, harness_eval 6/6, hygiene+arch_graph 7/7 OK.
+  - **Pareto 80/20:** Freeze falsifiable protocol, exact AST signatures, and 1:1 invariant traceability in AEGL_PREREGISTRATION.md before writing any AEGL code so Phases 1-6 build strictly against verified interfaces and fail-closed gates.
+- **5W1H Breakdown:**
+  - **Why:** Prevent schema drift, legacy monolith bloat, unverified citations, and post-hoc threshold moving before implementing AEGL Phases 1-6.
+  - **How:** Read-only AST signature extraction + crsi_kit.how_map trace + web license verification -> human-approved crsi-run worktree docs edit -> full eval + deliberate break checks.
+  - **Where:** docs/plans/AEGL_PREREGISTRATION.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md

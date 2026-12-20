@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T13:07:57+08:00`
-- **Totals:** 209 entries (168 Accepted, 38 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T13:28:42+08:00`
+- **Totals:** 210 entries (169 Accepted, 38 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -217,6 +217,7 @@
 | SIM-0207 | `AEGL_P0_1_ACTIVATION_ADR0005` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini Neon (High) | `docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md` | AEGL Ticket 0.1 (docs-only): ratify ADR-0005 activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), commit finalized v2.1 AEGL_PHASED_EXECUTION_PLAN.md and hygiene-clean source proposal, reconcile 204->206 SIM count drift in HORIZON1_PROGRESS_SNAPSHOT.md, and keep Plan 12 locked until AEGL Phase 5.2 human Go/No-Go. | 2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1) |
 | SIM-0208 | `AEGL_P0_1_ACTIVATION_ADR0005` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini Neon (High) | `docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md` | Fix SIM-0207 hygiene violation by avoiding literal slash-delimited phrase quote in ADR-0005 while activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), committing finalized v2.1 AEGL_PHASED_EXECUTION_PLAN.md and hygiene-clean source proposal, and reconciling 204->206 SIM count drift in HORIZON1_PROGRESS_SNAPSHOT.md. | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0209 | `AEGL_P0_1_ACTIVATION_ADR0005` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon (High) | `docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md` | Resolve SIM-0208 arch_graph collision without touching code/tests: use AEGL-0.2 phase prefix in ACTIVE_PLAN.json and add 6-column Horizon-1+AEGL Roadmap Status Table to AEGL_PHASED_EXECUTION_PLAN.md, alongside ADR-0005, hygiene-clean source proposal, and 204->206 drift reconciliation in HORIZON1_PROGRESS_SNAPSHOT.md. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0210 | `AEGL_P0_2_PREREGISTRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (High) | `docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/AEGL_PREREGISTRATION.md` | AEGL Ticket 0.2 (docs-only): freeze docs/plans/AEGL_PREREGISTRATION.md with 9-module AST API inventory, rule_store.py /how trace confirming zero bloat, verified 5 primary references/licenses, 2-stage hybrid benchmark, pinned 3-arm protocol, and 10/10 Proposal Section 4 invariant traceability; advance ACTIVE_PLAN.json to AEGL-1.1 and update Section 0 Roadmap Tracker in AEGL_PHASED_EXECUTION_PLAN.md (Plan AEGL-0 Done, Plan AEGL-1 Active). | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
