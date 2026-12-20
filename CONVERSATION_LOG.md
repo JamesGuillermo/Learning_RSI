@@ -1251,3 +1251,13 @@
   - **Insight:** Separated quarantined candidates (.crsi_aegl/candidates.jsonl) from active rules with zero bloat to rule_store.py; verified opt-in hook in gate_persistence.py keeps active crsi-status at 0 unvalidated candidates.
   - **Important things to know:** SIM-0217 Accepted; aegl_candidates.py 423L, gate_persistence.py 444L, rule_store.py untouched at 1612L; 5/5 eval_suite (score=1.000), ruff 0, harness_eval 6/6, 23/23 focused tests OK.
   - **Pareto 80/20:** Reused promotion_firewall and sim_store sanitization/locking helpers instead of adding a duplicate framework or bloating rule_store.py.
+
+---
+
+## Conversation 90 (`CONV-0093` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 15:21:47)
+- **My prompt:**
+  > Integrate safety nets, fix roadmap UI drift, and strengthen AEGL prompts/plan
+- **Summarized response:**
+  - **Insight:** Added tests/test_arch_safety_nets.py enforcing circular_pair_count<=7, aegl_*.py<=450L, and roadmap/arch_graph UI state sync; caught and fixed arch_graph 'done' substring trap (SIM-0218 Rejected -> SIM-0219 Accepted).
+  - **Important things to know:** SIM-0218 Rejected, SIM-0219 Accepted; 5/5 eval_suite (score=1.000), ruff 0, harness_eval 6/6, 8/8 arch+safety tests OK.
+  - **Pareto 80/20:** Leveraged existing unittest discovery in eval_suite/eval.py so safety nets run automatically locally and in all 8 CI jobs without modifying eval.py.

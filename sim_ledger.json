@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T15:00:50+08:00",
+  "updated_at": "2026-12-20T15:20:42+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7652,6 +7652,87 @@
       "files_changed": 3,
       "lines_added": 766,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0218",
+      "timestamp": "2026-12-20T15:16:57+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_SAFETY_NETS_ROADMAP_SYNC",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "governance"
+      ],
+      "model": "gemini-4-neon-medium",
+      "context": "AEGL Safety Nets & Roadmap Drift Fix",
+      "target": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_arch_safety_nets.py",
+      "change_category": "mixed",
+      "rationale": "Sync AEGL roadmap table (AEGL-0/1/2 Done, AEGL-3 Active), add automated safety nets in tests/test_arch_safety_nets.py (circular_pair_count<=7 ratchet, aegl_*.py<=450L cap, roadmap<->ACTIVE_PLAN.json sync check), and strengthen AEGL_PHASED_EXECUTION_PLAN.md handoff prompts & Ticket 3.2 scope to require live CLI wiring of emit_aegl_candidate.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000) with new safety-net tests active",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 74565,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 2,
+      "lines_added": 108,
+      "lines_removed": 12,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/89 module(s) failed (72.9s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.776s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0219",
+      "timestamp": "2026-12-20T15:20:42+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_SAFETY_NETS_ROADMAP_SYNC_V2",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "governance"
+      ],
+      "model": "gemini-4-neon-medium",
+      "context": "AEGL Safety Nets & Roadmap Drift Fix",
+      "target": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_arch_safety_nets.py",
+      "change_category": "mixed",
+      "rationale": "Sync AEGL roadmap table (AEGL-0/1/2 Done, AEGL-3 Active avoiding arch_graph 'done' substring trap found in SIM-0218), add automated safety nets in tests/test_arch_safety_nets.py (circular_pair_count<=7 ratchet, aegl_*.py<=450L cap, roadmap<->ACTIVE_PLAN.json + arch_graph UI state sync check), and strengthen AEGL_PHASED_EXECUTION_PLAN.md handoff prompts & Ticket 3.2 scope to require live CLI wiring of emit_aegl_candidate.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000) with safety nets and arch_graph UI parity green",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 69095,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 111,
+      "lines_removed": 12,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

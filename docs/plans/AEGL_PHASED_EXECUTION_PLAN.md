@@ -27,9 +27,9 @@
 | P3 | **Plan 10** | H1 | OOD transfer, cross-project isolation & blind audit (`10.4` -> AEGL Phase 5) | Plans 5–8 | `[~]` Queued (`10.1`–`10.3`, `10.5` Complete; `10.4` re-sequenced to AEGL Phase 5 per ADR-0005) |
 | P3 | **Plan 11** | H1 | Proof UI, human queue, CI (`8/8` green) & `11.4`/`11.6` -> AEGL Phase 5 | Plans 1–10 | `[~]` Queued (`11.1`–`11.3`, `11.5`, `11.5b` Complete; `11.4` partial + `11.6` re-sequenced to AEGL Phase 5) |
 | A0 | **Plan AEGL-0** | AEGL | Activate AEGL (`ADR-0005`), reuse inventory & frozen preregistration | Plan 11 | `[x]` Done (`0.1`–`0.2`; `AEGL_PREREGISTRATION.md` frozen) |
-| A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[~]` Active (next `AEGL-1.1` Thin Live AEGL Feed in `crsi-ui`) |
-| A2 | **Plan AEGL-2** | AEGL | 3-arm paired live-agent runner (`No-SIM` / `Current` / `Sham`) & dev baseline | Plan 11 | `[ ]` Queued (`2.1`–`2.2`) |
-| A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[ ]` Queued (`3.1`–`3.2`) |
+| A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[x]` Done (`1.1`–`1.2`; `aegl_feed.py` + frozen Stage A manifest) |
+| A2 | **Plan AEGL-2** | AEGL | 3-arm paired live-agent runner (`No-SIM` / `Current` / `Sham`) & dev baseline | Plan 11 | `[x]` Done (`2.1`–`2.2`; `72` paired Stage A dev runs) |
+| A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[~]` Active (`3.1` complete; next `AEGL-3.2` adversarial suite + live CLI wiring) |
 | A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & one-shot holdout replay | Plan 11 | `[ ]` Queued (`4.1`–`4.2`) |
 | A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[ ]` Queued (`5.1`–`5.2` -> Plan 12 unlock gate) |
 | A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B OSS replication, shadow/canary & rollback drill | Plan 11 | `[ ]` Queued (`6.1`–`6.2`) |
@@ -105,7 +105,8 @@ Before ANY phase/ticket is marked done or the next phase can start, the executin
    - `python eval_suite/eval.py` (`5/5 PASS`, `score=1.000`, includes `module_size_ratchet`, `privacy_hygiene`, `py_compile`, `readiness_sim`, all unit tests)
    - `ruff check crsi_kit eval_suite tests examples` (`0` errors)
    - `python -m crsi_kit.harness_eval --project-dir .` (`6/6 PASS`)
-   - Focused **Runtime Done Check** (Lauren Tan): prove the new feature works live AND prove a deliberate break/leak fails nonzero.
+   - Focused **Runtime Done Check** (Lauren Tan): prove the new feature works live **through the real CLI / runtime path (no dead/unwired flags)** AND prove a deliberate break/leak fails nonzero.
+   - **Automated Architecture & Drift Safety Nets** (`tests/test_arch_safety_nets.py`): `circular_pair_count <= 7` (ratcheted — can only decrease toward `0`), every `crsi_kit/aegl_*.py <= 450L`, and `AEGL_PHASED_EXECUTION_PLAN.md` roadmap status table synced 1:1 with `docs/plans/ACTIVE_PLAN.json`.
 3. **Live Self-Dogfood Check:** Confirm the new capability is wired into `crsi-ui` / `crsi-status` / `crsi-run` and visibly observable right now.
 4. **Commit Memory + Code:** Commit code, tests, docs, `sim_ledger.json`, `SIM_LEDGER.md`, and updated `docs/plans/ACTIVE_PLAN.json` pointer together.
 5. **Push to GitHub & Watch Live CI to 100% Green:** `git push origin main` and poll GitHub Actions until **all `8/8` jobs pass (`conclusion=success`)**:
@@ -210,11 +211,11 @@ flowchart TD
   - **Live improvement visible immediately:** From this commit onward, every `crsi-run` evaluation inside `Learning_RSI` (including Phase `3.2` and Phase 4!) automatically drafts quarantined candidate rules visible in `crsi-ui` without ever polluting active `crsi-status` user context.
   - **Done Check + Push:** Active `crsi-status` returns `0` unvalidated candidates; `eval_suite/eval.py` `5/5`, `ruff` `0`, `git push`, `8/8` CI green.
 
-- **Ticket `3.2` — Adversarial Quarantine Suite & Live Candidate Diff Feed `[VERIFICATION / UI]`** *(Gemini Neon High · `<= 75K` tokens)*
-  - **Files:** `tests/test_aegl_quarantine_adversarial.py`, thin candidate-diff view update in `crsi_kit/aegl_feed.py` + `crsi_kit/ui_assets/proof_ui.js`.
-  - **What it does:** Adversarial red-team suite proving malformed, unsupported, single-success, self-rationale-only, contradictory, secret/private-path, duplicate, cross-project, and overbroad candidates **cannot** become active or leak across projects. Surfaces candidate rule diffs + supporting/contradicting SIM IDs live in `crsi-ui`.
-  - **Live improvement visible immediately:** Open `crsi-ui` → inspect live quarantined candidate rule diffs, provenance SIM links, conflict alerts, and rejection reasons generated from Phase 2 & `Learning_RSI`'s own recent runs.
-  - **Done Check + Push:** 100% adversarial attacks blocked fail-closed; `eval_suite/eval.py` `5/5`, `ruff` `0`, `git push`, `8/8` CI green.
+- **Ticket `3.2` — Adversarial Quarantine Suite, Live CLI Wiring & Candidate Diff Feed `[VERIFICATION / UI]`** *(Gemini Neon High · `<= 75K` tokens)*
+  - **Files:** `tests/test_aegl_quarantine_adversarial.py`, thin live CLI opt-in wiring of `emit_aegl_candidate` in `crsi_kit/loop_runner.py` / `crsi_kit/loop_cli.py` (closing the unwired-hook gap from `3.1`!), thin candidate-diff view update in `crsi_kit/aegl_feed.py` + `crsi_kit/ui_assets/proof_ui.js`.
+  - **What it does:** Adversarial red-team suite proving malformed, unsupported, single-success, self-rationale-only, contradictory, secret/private-path, duplicate, cross-project, and overbroad candidates **cannot** become active or leak across projects. Wires `emit_aegl_candidate` opt-in end-to-end through the real `crsi-run` path with a live CLI proof test (no dead flags). Surfaces candidate rule diffs + supporting/contradicting SIM IDs live in `crsi-ui`.
+  - **Live improvement visible immediately:** Open `crsi-ui` → inspect live quarantined candidate rule diffs, provenance SIM links, conflict alerts, and rejection reasons generated from real `crsi-run` executions.
+  - **Done Check + Push:** 100% adversarial attacks blocked fail-closed; end-to-end CLI test proves `emit_aegl_candidate` writes a quarantined row while `crsi-status` returns `0` unvalidated candidates; `tests/test_arch_safety_nets.py` passes (`circular_pair_count <= 7`); `eval_suite/eval.py` `5/5`, `ruff` `0`, `git push`, `8/8` CI green.
 
 ---
 
@@ -285,9 +286,11 @@ Context policy: Smart Zone (target 40K-80K tokens; stop & hand off at ~100K).
    - Route edits via crsi-run snapshot (1-2 existing files) or crsi-run worktree start --reuse-verified-head (new/3+ files).
    - Preserve CRSI_HOME/CRSI_CONTROLLER_DIR isolation, strict null telemetry, and honest evidence tiers (never relabel automated runs as human_trial).
 
-4. Mandatory Verification, Push & Stop:
-   - Run: python eval_suite/eval.py, ruff check crsi_kit eval_suite tests examples, python -m crsi_kit.harness_eval --project-dir ., plus this ticket's runtime Done Check.
-   - Commit code + tests + docs + sim_ledger.json + SIM_LEDGER.md + updated ACTIVE_PLAN.json (use AEGL-<phase>.<ticket> phase IDs).
+4. Mandatory Verification, Safety Nets, Push & Stop:
+   - Run: python eval_suite/eval.py (includes tests/test_arch_safety_nets.py), ruff check crsi_kit eval_suite tests examples, python -m crsi_kit.harness_eval --project-dir ., plus this ticket's end-to-end runtime Done Check (prove real CLI/runtime wiring — no dead flags).
+   - Report build_arch_graph('.') delta (circular_pair_count must stay <= 7; aim lower; every aegl_*.py <= 450L).
+   - Update BOTH docs/plans/ACTIVE_PLAN.json (AEGL-<phase>.<ticket>) AND the roadmap status table in docs/plans/AEGL_PHASED_EXECUTION_PLAN.md (| A0 |..| A6 |) so crsi-ui Progress Map stays 100% synced.
+   - Commit code + tests + docs + sim_ledger.json + SIM_LEDGER.md + updated ACTIVE_PLAN.json + roadmap table.
    - Push to GitHub (git push origin main) and poll live GitHub Actions until ALL 8/8 CI jobs pass (conclusion=success). Do NOT proceed to the next ticket if any check fails.
    - STOP and deliver:
      (a) Required Per-Phase Report (Section 6 of proposal),
