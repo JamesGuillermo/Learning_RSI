@@ -16,9 +16,9 @@ Every code, test, evaluator, or rule change in `Learning_RSI` MUST follow this l
 
 <!-- CRSI-LEARNED-RULES:START -->
 ## Learned Rules (Promoted from SIM)
-- **[SIM-0018 · `FILE_LOCK_DELETE_PENDING`]** Do: Retry transient PermissionError (DELETE_PENDING race) in file_lock acquire and unlock on Windows _(verified: Passed 24-thread Windows stress test and 3/3 windows-latest CI jobs)_
-- **[SIM-0023 · `API_SIGNATURE_MISUSE`]** Avoid: Call init_ledger(project=...) and append_entry(**kwargs) from memory without checking function signatures _(pitfall: TypeError on init_ledger and append_entry during v0.6.0 Phase 4 verification)_
-- **[SIM-0024 · `NO_DOGFOODING_V03_V06`]** Avoid: Implement v0.3.0 through v0.6.0 edits directly in workspace without routing through crsi-run _(pitfall: Root sim_ledger.json stayed at 7 legacy entries and lost all v0.3-v0.6 bug-fix memory; fixed by mandatory Self-Hostin...)_
-- **[SIM-0201 · `PLAN11_P11_5B_OOD_CRSI_HOME_FIX`]** Do: Isolate CRSI_HOME to m_home during Arm B/C distractor-hardened ledger seeding and retrieval evaluation in plan10_ood_benchmark.py (matching SIM-0200) to prevent host ~/.crsi/device.json writes in clean-HOME CI _(verified: 5/5 self-eval (full) checks passed (score=1.000))_
-- **[SIM-0202 · `PLAN11_P11_5B_PY311_FSTRING_FIX`]** Do: Remove PEP 701 trailing space inside f-string {!r } at tests/test_plan3_crash_point_recovery.py line 203 to fix SyntaxError on Python 3.11 CI runners _(verified: 5/5 self-eval (full) checks passed (score=1.000))_
+- **[SIM-0018 · `FILE_LOCK_DELETE_PENDING`]** Do: Retry transient Windows PermissionError (DELETE_PENDING) on lock acquire/unlock.
+- **[SIM-0023 · `API_SIGNATURE_MISUSE`]** Avoid: Calling `init_ledger`/`append_entry` from memory without checking signatures.
+- **[SIM-0024 · `NO_DOGFOODING_V03_V06`]** Avoid: Editing workspace directly without routing through `crsi-run`.
+- **[SIM-0201 · `CRSI_HOME_ISO`]** Do: Bind `CRSI_HOME` to temp dir; grep siblings (`RULE-0005`).
+- **[SIM-0202 · `PY311_PEP701`]** Do: Avoid `{expr!r }`; run `test_py311_compat` (`RULE-0006`).
 <!-- CRSI-LEARNED-RULES:END -->

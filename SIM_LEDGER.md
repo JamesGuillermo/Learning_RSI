@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T09:50:27+08:00`
-- **Totals:** 203 entries (164 Accepted, 36 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T10:00:44+08:00`
+- **Totals:** 204 entries (165 Accepted, 36 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -211,6 +211,7 @@
 | SIM-0201 | `PLAN11_P11_5B_OOD_CRSI_HOME_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium (Medium) | `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` | Isolate CRSI_HOME to m_home during Arm B/C distractor-hardened ledger seeding and retrieval evaluation in plan10_ood_benchmark.py (matching SIM-0200) to prevent host ~/.crsi/device.json writes in clean-HOME CI | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0202 | `PLAN11_P11_5B_PY311_FSTRING_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_plan3_crash_point_recovery.py` | Remove PEP 701 trailing space inside f-string {!r } at tests/test_plan3_crash_point_recovery.py line 203 to fix SyntaxError on Python 3.11 CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0203 | `PLAN11_P11_5B_PY311_PEP701_GUARD` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_py311_compat.py` | Add static PEP 701 f-string conversion-whitespace guard in tests/test_py311_compat.py so local Python 3.13 catches Python 3.11 SyntaxErrors before push | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0204 | `PLAN11_P11_5B_AGENTS_MD_BUDGET` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `AGENTS.md` | Compress promoted Learned Rules bullets in AGENTS.md so total bytes stay well below the 3200-byte Plan 8 ratchet and ablation pct_saved > 0.25 while preserving all SIM IDs and RULE-0005/0006 pointers | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
