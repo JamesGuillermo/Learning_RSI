@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-5.1",
-  "notes": "AEGL Ticket 4.2 complete: recorded 3 dev-grounded quarantined candidates (CAND-3af279e4e1, CAND-41c5b786bf, CAND-0cea03545f; SHA-256 895a6371...), ran Stage A dev replay (72 runs, helium-medium: no_sim 16/24, current_sim 19/24, candidate 24/24 -> INCONCLUSIVE fail-closed), froze config/hashes, ran untouched one-shot Stage A holdout (144 runs, helium-medium, 0 tool calls, strict null actual_cost_usd: no_sim 34/48 [70.8%], current_sim 37/48 [77.1%], candidate 37/48 [77.1%] -> REJECT fail-closed, promotable=false, pointer disabled), exported gate_status.json + scorecard bundle + HOLDOUT_VERDICT.md, and added tests/test_aegl_ui_parity.py. Next: AEGL Ticket 5.1 (Gemini Neon High, <= 75K tokens).",
-  "phase_title": "AEGL Ticket 5.1: Automated Blinded Plan 10.4 Audit + Paired Plan 11.4 Remainder (Gemini Neon High)",
+  "current_phase": "AEGL-5.2",
+  "notes": "AEGL Ticket 5.1 complete: ran isolated dual-model blinded Plan 10.4 rubric audit (auto_auditor_a gemini-4-neon-medium + auto_auditor_b gemini-4-helium-medium, 0 tool calls, 0 leaks, 120/120 exact match, 90/90 not_assessable preserved, evidence_tier=independent_agent_qa, human_verified=false, human_scoring_status=pending) and counterbalanced Plan 11.4 paired live-agent remainder across T02/T03/T06/T12 (8/8 gemini-4-neon-medium, 29/29 isolation, 0W/4T/0L, strict null actual_cost_usd, observer held_out_single_run / AEGL held_out_agent_trial, kept strictly separate from untouched 2/8 genuine human T02 rows SIM-0188/SIM-0191). Added anti-laundering assertions in tests/test_plan11_scorecard_export.py. Next: AEGL Ticket 5.2 (Gemini Neon High, <= 60K tokens).",
+  "phase_title": "AEGL Ticket 5.2: Human-Verifiable Plan 11.6 Go/No-Go Closure Bundle (Gemini Neon High)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T19:30:00+08:00"
+  "updated_at": "2026-12-20T19:55:00+08:00"
 }

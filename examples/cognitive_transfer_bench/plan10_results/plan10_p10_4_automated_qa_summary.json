@@ -1,0 +1,214 @@
+{
+  "arms": {
+    "arm_a_control": {
+      "causal_explanation": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "correctness": {
+        "assessed_count": 20,
+        "max": 1,
+        "mean": 1,
+        "median": 1.0,
+        "min": 1,
+        "not_assessable_count": 0,
+        "total_items": 20
+      },
+      "evidence_use": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "maintainability": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      }
+    },
+    "arm_b_fts5": {
+      "causal_explanation": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "correctness": {
+        "assessed_count": 20,
+        "max": 5,
+        "mean": 2.6,
+        "median": 1.0,
+        "min": 1,
+        "not_assessable_count": 0,
+        "total_items": 20
+      },
+      "evidence_use": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "maintainability": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      }
+    },
+    "arm_c_full_crsi": {
+      "causal_explanation": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "correctness": {
+        "assessed_count": 20,
+        "max": 5,
+        "mean": 5,
+        "median": 5.0,
+        "min": 5,
+        "not_assessable_count": 0,
+        "total_items": 20
+      },
+      "evidence_use": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      },
+      "maintainability": {
+        "assessed_count": 0,
+        "max": null,
+        "mean": null,
+        "median": null,
+        "min": null,
+        "not_assessable_count": 20,
+        "total_items": 20
+      }
+    }
+  },
+  "artifact_type": "blind_automated_qa_unblinded_summary",
+  "batch_id": "plan10_p102_ood_3arm",
+  "blinding_audit": {
+    "auditor_tool_calls": 0,
+    "blinding_leaks_detected": 0,
+    "inline_packet_only": true,
+    "key_opened_before_sealing": false,
+    "original_pending_packet_preserved": true
+  },
+  "disagreement_items": [],
+  "evidence_tier": "independent_agent_qa",
+  "human_scoring_status": "pending",
+  "human_verified": false,
+  "inter_rater_agreement": {
+    "overall": {
+      "assessability_disagreement_count": 0,
+      "exact_agreement_count": 120,
+      "exact_agreement_rate": 1.0,
+      "major_disagreement_count": 0,
+      "max_spread": 0,
+      "numeric_comparable_count": 30,
+      "score_disagreement_count": 0,
+      "total_item_dimensions": 120,
+      "within_1_agreement_count": 30,
+      "within_1_agreement_rate": 1.0
+    },
+    "per_dimension": {
+      "causal_explanation": {
+        "assessability_disagreement_count": 0,
+        "exact_agreement_count": 30,
+        "exact_agreement_rate": 1.0,
+        "major_disagreement_count": 0,
+        "max_spread": null,
+        "numeric_comparable_count": 0,
+        "score_disagreement_count": 0,
+        "total_items": 30,
+        "within_1_agreement_count": 0,
+        "within_1_agreement_rate": null
+      },
+      "correctness": {
+        "assessability_disagreement_count": 0,
+        "exact_agreement_count": 30,
+        "exact_agreement_rate": 1.0,
+        "major_disagreement_count": 0,
+        "max_spread": 0,
+        "numeric_comparable_count": 30,
+        "score_disagreement_count": 0,
+        "total_items": 30,
+        "within_1_agreement_count": 30,
+        "within_1_agreement_rate": 1.0
+      },
+      "evidence_use": {
+        "assessability_disagreement_count": 0,
+        "exact_agreement_count": 30,
+        "exact_agreement_rate": 1.0,
+        "major_disagreement_count": 0,
+        "max_spread": null,
+        "numeric_comparable_count": 0,
+        "score_disagreement_count": 0,
+        "total_items": 30,
+        "within_1_agreement_count": 0,
+        "within_1_agreement_rate": null
+      },
+      "maintainability": {
+        "assessability_disagreement_count": 0,
+        "exact_agreement_count": 30,
+        "exact_agreement_rate": 1.0,
+        "major_disagreement_count": 0,
+        "max_spread": null,
+        "numeric_comparable_count": 0,
+        "score_disagreement_count": 0,
+        "total_items": 30,
+        "within_1_agreement_count": 0,
+        "within_1_agreement_rate": null
+      }
+    },
+    "rater_count": 2,
+    "rater_ids": [
+      "auto_auditor_a",
+      "auto_auditor_b"
+    ]
+  },
+  "inter_rater_status": "computed",
+  "notes": "Independent dual-model blinded automated rubric audit over Plan 10.2 summary-only packet (model_rationale=null, no raw patch diff). Tagged strictly independent_agent_qa; NEVER human_trial.",
+  "null_telemetry_contract": "strict_null_never_zero_or_pass",
+  "packet_sha256": "d0330268ed856c7edbcf27389d15c13a888c9213f607298654bb11601ac04c19",
+  "rater_count": 2,
+  "rater_models": {
+    "auto_auditor_a": "gemini-4-neon-medium",
+    "auto_auditor_b": "gemini-4-helium-medium"
+  },
+  "schema_version": "1.0",
+  "scoring_actor": "automated_rubric_auditor",
+  "source_batch_evidence_tier": "mechanism_test",
+  "suite_id": "plan10_ood_transfer_v1",
+  "unblinded_at_utc": "2026-12-20T11:51:29+00:00"
+}

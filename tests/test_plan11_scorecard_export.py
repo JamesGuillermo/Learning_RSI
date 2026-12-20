@@ -364,6 +364,73 @@ class TestPlan11ScorecardExport(unittest.TestCase):
             self.assertEqual(bad.returncode, 1)
             self.assertIn("tier laundering", bad.stderr.lower())
 
+    def test_anti_laundering_aegl_5_1_provenance_and_strict_nulls(self) -> None:
+        """AEGL 5.1: prevent human_trial laundering across automated 10.4 QA and 11.4 agent runs."""
+        p10_dir = REPO_ROOT / "examples" / "cognitive_transfer_bench" / "plan10_results"
+        p11_dir = REPO_ROOT / "examples" / "real_transfer_trial"
+        auto_log = p11_dir / "plan11_p11_4_automated_agent_trial.jsonl"
+        human_log = p11_dir / "plan11_p11_4_human_trial.jsonl"
+        auto_notes = p11_dir / "plan11_p11_4_automated_agent_notes.jsonl"
+        qa_path = p10_dir / "plan10_p10_4_automated_qa_summary.json"
+        if not (auto_log.is_file() and qa_path.is_file()):
+            self.skipTest("AEGL 5.1 closure artifacts not present")
+
+        # 1. Upgrading held_out_single_run to paired_human_trial / human_trial fails closed
+        for forbidden in ("paired_human_trial", "human_trial"):
+            with self.assertRaises(ValueError) as ctx:
+                build_auditable_scorecard(
+                    observer_logs=[auto_log],
+                    project_dir=REPO_ROOT,
+                    include_ledger=False,
+                    evidence_tier_override=forbidden,
+                )
+            self.assertIn("tier laundering", str(ctx.exception).lower())
+
+        # 2. Separate files, zero run_id overlap, strict null telemetry, honest tier
+        human_rows = [json.loads(ln) for ln in human_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        auto_rows = [json.loads(ln) for ln in auto_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        note_rows = [json.loads(ln) for ln in auto_notes.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(len(human_rows), 2)
+        self.assertTrue(all(r["evidence_tier"] == "paired_human_trial" for r in human_rows))
+        self.assertEqual(len(auto_rows), 8)
+        self.assertEqual(len(note_rows), 8)
+        self.assertFalse({r["run_id"] for r in human_rows} & {r["run_id"] for r in auto_rows})
+        for r in auto_rows:
+            self.assertEqual(r["evidence_tier"], "held_out_single_run")
+            self.assertNotEqual(r["evidence_tier"], "paired_human_trial")
+            for nf in ("actual_input_tokens", "actual_output_tokens", "actual_total_tokens", "actual_tokens", "actual_cost_usd"):
+                self.assertIsNone(r[nf], f"{r['run_id']}.{nf} must remain strictly null")
+        for n in note_rows:
+            self.assertEqual(n["aegl_evidence_tier"], "held_out_agent_trial")
+            self.assertIs(n["human_verified"], False)
+            self.assertEqual(n["session_actor"], "automated_agent")
+
+        sc = build_auditable_scorecard(observer_logs=[auto_log], project_dir=REPO_ROOT, include_ledger=False)
+        self.assertEqual(sc["evidence_tier"], "held_out_single_run")
+        self.assertTrue(sc["inferential_stats_suppressed"])
+        for row in sc["arm_rows"]:
+            self.assertIsNone(row["actual_cost_usd_per_solved_task"])
+            self.assertIsNone(row["actual_tokens_per_solved_task"])
+
+        # 3. Plan 10.4 automated blinded QA keeps independent_agent_qa & not_assessable intact
+        qa = json.loads(qa_path.read_text(encoding="utf-8"))
+        self.assertEqual(qa["evidence_tier"], "independent_agent_qa")
+        self.assertIs(qa["human_verified"], False)
+        self.assertEqual(qa["human_scoring_status"], "pending")
+        self.assertEqual(qa["blinding_audit"]["blinding_leaks_detected"], 0)
+        self.assertEqual(qa["blinding_audit"]["auditor_tool_calls"], 0)
+        self.assertEqual(qa["rater_count"], 2)
+        for arm_data in qa["arms"].values():
+            for na_dim in ("evidence_use", "maintainability", "causal_explanation"):
+                self.assertEqual(arm_data[na_dim]["assessed_count"], 0)
+                self.assertIsNone(arm_data[na_dim]["mean"])
+
+        # 4. Sealed score sheets pass blinding leak check
+        sys.path.insert(0, str(REPO_ROOT / "examples" / "cognitive_transfer_bench"))
+        from plan10_blind_audit import assert_no_blinding_leaks
+        for sname in ("plan10_auto_qa_sheet_a.json", "plan10_auto_qa_sheet_b.json"):
+            assert_no_blinding_leaks(json.loads((p10_dir / sname).read_text(encoding="utf-8")), context=sname)
+
 
 if __name__ == "__main__":
     unittest.main()

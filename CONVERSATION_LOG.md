@@ -1298,3 +1298,22 @@
   - **Insight:** Dev-specific convention candidates overfit dev (79.2%->100.0%) with zero transfer to unseen holdout families (77.1%->77.1%), proving fail-closed G2/G3 holdout gating prevents false promotion; LF-normalizing SHA-256 fixed cross-platform worktree parity.
   - **Important things to know:** SIM-0225 Accepted 5/5 (1.000); 72 dev runs + 144 untouched one-shot holdout runs (gemini-helium-medium, 0 tool calls, strict null actual_cost_usd, 3,848,317 verbatim tokens); verdict=REJECT (G1/G4/G5/G6 PASS, G2 REJECT, G3 INCONCLUSIVE); circular_pair_count=7; ruff=0; harness=6/6.
   - **Pareto 80/20:** Preserved one-shot holdout integrity across a quota pause (97 recovered + 47 unexecuted resumed, 0 re-runs) and isolated 144 runs inside blinded driver subagents to keep parent context lean.
+
+---
+
+## Conversation 94 (`CONV-0097` · `Learning_RSI` · effort: `high` · gemini-4-helium-high · 2026-12-20 19:53:55)
+- **My prompt:**
+  > Execute AEGL Ticket 5.1: automated blinded Plan 10.4 audit and paired Plan 11.4 remainder with strict anti-laundering and null telemetry.
+- **What? (Distilled question):** How do we close deferred Plan 10.4 and Plan 11.4 evaluations automatically without leaking blinding keys or laundering automated agent runs as human_trial?
+- **Summarized response:**
+  - **Insight:** Dual-model inline-only blinded QA (120/120 exact match, 90/90 not_assessable preserved) and 8/8 counterbalanced paired agent runs (0W/4T/0L on T02/T03/T06/T12) both completed cleanly with strict null telemetry and zero overlap with untouched human T02 rows (SIM-0188/SIM-0191).
+  - **Important things to know:** SIM-0226 Accepted 5/5 full eval; Plan 10.4 automated QA: independent_agent_qa, human_verified=false, human_scoring_status=pending; Plan 11.4 automated remainder: held_out_single_run/held_out_agent_trial, 0W/4T/0L, +2 to +4 CRSI loop cmds; Host ~/.crsi/ core memory files untouched; 29/29 isolation checks passed
+  - **Pareto 80/20:** Inline-only blinded payloads + separate JSONL artifacts + fail-closed tier-laundering tests guarantee honest provenance with minimal code.
+- **5W1H Breakdown:**
+  - **Why:** Close automated Plan 10.4/11.4 evidence cleanly to unblock AEGL 5.2 human Go/No-Go packet.
+  - **How:** Inline blinded packet to 2 zero-tool auditors and run 8 isolated counterbalanced Neon Medium arms with blind post-session held_out oracles.
+  - **Why this:** Inline blinding removes key-access risk; separate files preserve genuine human_trial data intact.
+  - **Why now:** AEGL 4.2 holdout landed green on 297d924, enabling Phase 5 closure.
+  - **Where:** examples/cognitive_transfer_bench/plan10_results/, examples/real_transfer_trial/, tests/test_plan11_scorecard_export.py, docs/plans/ACTIVE_PLAN.json
+  - **Who:** Maintainer reviewing AEGL 5.2 Horizon-1 Go/No-Go closure bundle.
+- **Trace:** tags: `aegl, ticket-5-1, blind-audit, anti-laundering` · SIM: `SIM-0226`

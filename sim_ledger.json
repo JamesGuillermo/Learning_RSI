@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T19:31:05+08:00",
+  "updated_at": "2026-12-20T19:53:41+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7975,6 +7975,44 @@
       "files_changed": 14,
       "lines_added": 1619,
       "lines_removed": 80,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0226",
+      "timestamp": "2026-12-20T19:53:41+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P5_1_BLIND_10_4_AND_PAIRED_11_4",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "verification"
+      ],
+      "model": "gemini-4-helium-high",
+      "context": "AEGL Ticket 5.1 closure audits (Part A independent_agent_qa + Part B held_out_agent_trial).",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, examples/cognitive_transfer_bench/plan10_results/PLAN10_P10_4_AUTOMATED_BLIND_AUDIT.md, examples/cognitive_transfer_bench/plan10_results/plan10_auto_qa_sheet_a.json, examples/cognitive_transfer_bench/plan10_results/plan10_auto_qa_sheet_b.json, examples/cognitive_transfer_bench/plan10_results/plan10_p10_4_automated_qa_summary.json, examples/real_transfer_trial/PLAN11_P11_4_AUTOMATED_REMAINDER_REPORT.md, examples/real_transfer_trial/plan11_p11_4_automated_agent_notes.jsonl, examples/real_transfer_trial/plan11_p11_4_automated_agent_trial.jsonl, examples/real_transfer_trial/scorecard_automated/SCORECARD.md",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 5.1: isolated dual-model blinded Plan 10.4 rubric audit (independent_agent_qa, 120/120 exact match, 90/90 not_assessable preserved) and counterbalanced Plan 11.4 paired live-agent remainder across T02/T03/T06/T12 (held_out_agent_trial / held_out_single_run, pinned gemini-4-neon-medium, 0W/4T/0L, strict null telemetry, separate from untouched 2/8 human T02 rows), plus anti-laundering tests in test_plan11_scorecard_export.py and ACTIVE_PLAN.json sync to AEGL-5.2.",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000), zero blinding leaks, zero human_trial laundering, hygiene and py311 compat clean.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 13 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 79959,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 13,
+      "lines_added": 1518,
+      "lines_removed": 5,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

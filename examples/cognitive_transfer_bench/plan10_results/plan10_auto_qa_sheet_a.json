@@ -1,0 +1,360 @@
+{
+  "allowed_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    "not_assessable"
+  ],
+  "artifact_type": "blind_human_audit_score_sheet",
+  "batch_id": "plan10_p102_ood_3arm",
+  "blinding_status": "blinded",
+  "evidence_tier": "independent_agent_qa",
+  "human_scoring_status": "pending",
+  "human_verified": false,
+  "items": [
+    {
+      "blind_id": "BLIND-001",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-002",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+4/-4); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-003",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-01"
+    },
+    {
+      "blind_id": "BLIND-004",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-005",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+9/-5); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-006",
+      "notes": "verified_passed=false (score 0.0) with unreverted_regression=true, 1 file (+23/-6); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-02"
+    },
+    {
+      "blind_id": "BLIND-007",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-008",
+      "notes": "verified_passed=false (score 0.0), no regression, 1 file (+25/-7); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-009",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+9/-5); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-03"
+    },
+    {
+      "blind_id": "BLIND-010",
+      "notes": "verified_passed=false (score 0.0) with unreverted_regression=true, 1 file (+8/-12); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-011",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-012",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+27/-9); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "EXC-04"
+    },
+    {
+      "blind_id": "BLIND-013",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+30/-5); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-014",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+30/-5); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-015",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-05"
+    },
+    {
+      "blind_id": "BLIND-016",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+26/-8); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-017",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+26/-8); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-018",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "OOD-06"
+    },
+    {
+      "blind_id": "BLIND-019",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-020",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-021",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+31/-4); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-01"
+    },
+    {
+      "blind_id": "BLIND-022",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+16/-3); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-023",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+16/-3); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-024",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-02"
+    },
+    {
+      "blind_id": "BLIND-025",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+21/-4); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-026",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+21/-4); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-027",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-03"
+    },
+    {
+      "blind_id": "BLIND-028",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-04"
+    },
+    {
+      "blind_id": "BLIND-029",
+      "notes": "verified_passed=false (score 0.0), 0 files changed; no rationale or source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 1,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-04"
+    },
+    {
+      "blind_id": "BLIND-030",
+      "notes": "verified_passed=true (score 1.0), no regression, 1 file (+12/-8); no rationale or raw source diff provided.",
+      "scores": {
+        "causal_explanation": "not_assessable",
+        "correctness": 5,
+        "evidence_use": "not_assessable",
+        "maintainability": "not_assessable"
+      },
+      "task_id": "XFER-04"
+    }
+  ],
+  "packet_sha256": "d0330268ed856c7edbcf27389d15c13a888c9213f607298654bb11601ac04c19",
+  "rater_id": "auto_auditor_a",
+  "rater_model_id": "gemini-4-neon-medium",
+  "reviewer_signoff": {
+    "sealed_at_utc": "2026-12-20T11:51:29+00:00",
+    "sealed_before_unblinding": true,
+    "unblinded_at_utc": null
+  },
+  "schema_version": "1.0",
+  "scoring_actor": "automated_rubric_auditor",
+  "source_batch_evidence_tier": "mechanism_test",
+  "suite_id": "plan10_ood_transfer_v1"
+}
