@@ -73,6 +73,7 @@ class DecisionContext:
     global_log: bool = True
     home_dir: str | Path | None = None
     auto_export: bool = False
+    emit_aegl_candidate: bool = False
     append_entry_fn: Callable[..., dict[str, Any]] = append_entry
     emit_event_fn: Callable[..., Any] = emit_event
     record_global_lesson_fn: Callable[..., Any] = record_global_lesson
@@ -302,6 +303,13 @@ def _persist_decision(
         from crsi_kit.workspace_sync import export_sync_bundle
 
         result["sync_export"] = export_sync_bundle(ctx.ledger_path)
+    if ctx.emit_aegl_candidate:
+        from crsi_kit.aegl_candidates import emit_post_task_candidate
+
+        try:
+            result["aegl_candidate"] = emit_post_task_candidate(ctx.root, entry)
+        except ValueError as exc:
+            result["aegl_candidate_skipped"] = str(exc)
     return result
 
 

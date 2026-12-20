@@ -1241,3 +1241,13 @@
   - **Why:** Establish reproducible non-saturated Stage A dev baseline and verify zero sham bias before Phase 3 candidate drafting.
   - **How:** 6 parallel waves of 12 stateless aegl_arm_solver subagents pinned to gemini-4-neon-medium, collected via transcript_full.jsonl, replayed through aegl_runner.run_aegl_batch with independent unittest oracles and trial_compare verification.
 - **Trace:** tags: `aegl, ticket-2.2, baseline, sham-parity, dev-signal` · files: `.crsi_aegl/runs.jsonl, .crsi_aegl/baseline_audit.json, .crsi_aegl/BASELINE_AUDIT.md, docs/plans/ACTIVE_PLAN.json`
+
+---
+
+## Conversation 89 (`CONV-0092` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 15:01:01)
+- **My prompt:**
+  > Execute AEGL Ticket 3.1 (Quarantined Candidate Store & Post-Task Proposer Hook)
+- **Summarized response:**
+  - **Insight:** Separated quarantined candidates (.crsi_aegl/candidates.jsonl) from active rules with zero bloat to rule_store.py; verified opt-in hook in gate_persistence.py keeps active crsi-status at 0 unvalidated candidates.
+  - **Important things to know:** SIM-0217 Accepted; aegl_candidates.py 423L, gate_persistence.py 444L, rule_store.py untouched at 1612L; 5/5 eval_suite (score=1.000), ruff 0, harness_eval 6/6, 23/23 focused tests OK.
+  - **Pareto 80/20:** Reused promotion_firewall and sim_store sanitization/locking helpers instead of adding a duplicate framework or bloating rule_store.py.

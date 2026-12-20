@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T14:45:34+08:00",
+  "updated_at": "2026-12-20T15:00:50+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7614,6 +7614,43 @@
       "reverted": false,
       "files_changed": null,
       "lines_added": 0,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0217",
+      "timestamp": "2026-12-20T15:00:50+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P3_1_CANDIDATE_STORE",
+      "stack_tags": [
+        "python",
+        "aegl"
+      ],
+      "model": "gemini-4-neon-medium",
+      "context": "AEGL Ticket 3.1 (Quarantined Candidate Store & Post-Task Proposer Hook)",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/gate_persistence.py, tests/test_aegl_candidates.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 3.1: Add quarantined candidate store (.crsi_aegl/candidates.jsonl) and post-task proposer helper in crsi_kit/aegl_candidates.py (423L, 100% stdlib), minimal opt-in quarantine-only hook in crsi_kit/gate_persistence.py (444L), and tests/test_aegl_candidates.py (12 tests covering schema, dedup, conflict retention, sanitization, size caps, INV-02 holdout refusal, INV-07 executable-target refusal, provenance verification, multi-evidence minimum, expiry, opt-in hook, aegl_feed compat, and active crsi-status zero unvalidated candidate Done Check).",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), zero regressions, rule_store.py untouched at 1612L",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 3 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 73571,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 3,
+      "lines_added": 766,
       "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
