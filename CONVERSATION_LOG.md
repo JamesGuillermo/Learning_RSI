@@ -1277,3 +1277,13 @@
   - **How:** Added tests/test_aegl_quarantine_adversarial.py, 1L scope fix in aegl_candidates.py, opt-in CLI/runner wiring, and XSS-escaped diff cards in proof_ui.js routed through crsi-run worktree.
   - **Where:** tests/test_aegl_quarantine_adversarial.py, crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js
 - **Trace:** tags: `aegl, quarantine, security, ui` · SIM: `SIM-0220, SIM-0221, SIM-0222` · files: `tests/test_aegl_quarantine_adversarial.py, crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md`
+
+---
+
+## Conversation 92 (`CONV-0095` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 16:11:30)
+- **My prompt:**
+  > Execute AEGL Ticket 4.1 (fail-closed statistical gate, atomic versioned rollback, optional aegl_candidates hardening, and UI wiring)
+- **Summarized response:**
+  - **Insight:** Implemented aegl_gate.py (G1-G6 fail-closed gate) and aegl_promotion.py (atomic temp+replace pointer + auto-rollback on regression), hardened aegl_candidates.py against docs/adr/*.md and wildcard-only patterns, wired CSRF-protected rollback into crsi-ui while keeping proof_ui.js at 449L (<450L cap).
+  - **Important things to know:** SIM-0223 caught proof_ui.js=459L exceeding 450L cap; SIM-0224 accepted 5/5 eval (score=1.000), 0 ruff errors, 6/6 harness checks, circular_pair_count=7.
+  - **Pareto 80/20:** Kept core 100% stdlib and all aegl_*.py <=450L with zero new import cycles.

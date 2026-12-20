@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T15:40:54+08:00",
+  "updated_at": "2026-12-20T16:11:18+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7860,6 +7860,83 @@
       "files_changed": 8,
       "lines_added": 496,
       "lines_removed": 29,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0223",
+      "timestamp": "2026-12-20T16:07:20+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_4_1_GATE_ROLLBACK",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini Helium (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/aegl_gate.py, crsi_kit/aegl_promotion.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_aegl_gate_and_rollback.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 4.1: fail-closed statistical promotion gate (aegl_gate.py 394L), atomic versioned pointer/rollback engine (aegl_promotion.py 342L), Ticket 3.2 red-team hardening in aegl_candidates.py (docs/adr/*.md + wildcard-only patterns), thin crsi-ui gate/rollback wiring (aegl_feed.py 440L, ui_proof.py 465L, proof_ui.js), tests/test_aegl_gate_and_rollback.py, and ACTIVE_PLAN/AEGL_PHASED_EXECUTION_PLAN sync to AEGL-4.2.",
+      "predicted_outcome": "5/5 self-eval (full) checks passed (score=1.000), 0 ruff errors, 6/6 harness checks, circular_pair_count <= 7, all aegl_*.py <= 450L",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 77203,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 9,
+      "lines_added": 1055,
+      "lines_removed": 15,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/91 module(s) failed (75.7s): test_plan11_proof_ui_frontend.py: exit=1 (0.7s): Ran 8 tests in 0.252s |  | …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0224",
+      "timestamp": "2026-12-20T16:11:18+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_4_1_GATE_ROLLBACK_V2",
+      "stack_tags": [
+        "python"
+      ],
+      "model": "Gemini Helium (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/aegl_gate.py, crsi_kit/aegl_promotion.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_aegl_gate_and_rollback.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 4.1 (v2): fail-closed 6-gate statistical promotion gate (aegl_gate.py 394L), atomic versioned pointer/rollback engine (aegl_promotion.py 342L), Ticket 3.2 hardening in aegl_candidates.py (docs/adr/*.md + wildcard-only patterns), thin crsi-ui gate/rollback wiring (aegl_feed.py 440L, ui_proof.py 465L, proof_ui.js 449L < 450L cap fixing SIM-0223), tests/test_aegl_gate_and_rollback.py, and ACTIVE_PLAN/AEGL_PHASED_EXECUTION_PLAN sync to AEGL-4.2.",
+      "predicted_outcome": "5/5 self-eval (full) checks passed (score=1.000), 0 ruff errors, 6/6 harness checks, proof_ui.js < 450L, circular_pair_count <= 7, all aegl_*.py <= 450L",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 9 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 69311,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 9,
+      "lines_added": 1035,
+      "lines_removed": 15,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

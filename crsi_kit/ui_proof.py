@@ -16,6 +16,7 @@ from typing import Any
 from urllib.parse import parse_qs
 
 from crsi_kit.aegl_feed import build_aegl_feed
+from crsi_kit.aegl_promotion import rollback_promotion
 from crsi_kit.control_observer import load_observer_records
 from crsi_kit.convo_quarantine import _lock_path_for, scan_conversations
 from crsi_kit.convo_store import conversations_path, load_conversations
@@ -434,12 +435,22 @@ def handle_proof_get(handler: Any, path: str, parsed: Any) -> bool:
     return False
 
 
+def _handle_aegl_rollback(root: Path, home_dir: str | Path | None, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    reason = str(payload.get("reason") or "ui_manual_rollback").strip() or "ui_manual_rollback"
+    try:
+        res = rollback_promotion(root, reason=reason)
+    except ValueError as exc:
+        return HTTPStatus.BAD_REQUEST, {"error": str(exc)}
+    return HTTPStatus.OK, {"ok": True, **res}
+
+
 def handle_proof_post(handler: Any, path: str, body_bytes: bytes = b"") -> bool:
     """Handle CSRF-protected Proof UI POST routes; return True if handled."""
     dispatch = {
         "/api/proof/approval-queue/decide": _decide_approval_queue,
         "/api/proof/ownership/supersede": _handle_ownership_supersede,
         "/api/proof/ownership/delete": _handle_ownership_delete,
+        "/api/proof/aegl/rollback": _handle_aegl_rollback,
     }
     fn = dispatch.get(path)
     if fn is None:

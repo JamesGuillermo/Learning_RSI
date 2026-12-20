@@ -20,6 +20,7 @@ from statistics import median
 from typing import Any
 
 from crsi_kit.aegl_candidates import check_candidate_exit_eligibility
+from crsi_kit.aegl_promotion import get_promotion_state
 from crsi_kit.scorecard_export import NULL_TELEMETRY_CONTRACT
 from crsi_kit.sim_store import resolve_home_dir
 
@@ -425,14 +426,12 @@ def build_aegl_feed(
 
     return {
         "schema": AEGL_FEED_SCHEMA, "schema_version": AEGL_FEED_SCHEMA_VERSION,
-        "project_id": root.name,
-        "generated_at": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "null_telemetry_contract": NULL_TELEMETRY_CONTRACT,
-        "state": state, "fail_closed": fail_closed, "has_runs": runs["total_runs"] > 0,
-        "errors": errors, "warnings": warnings,
-        "artifact_root": _rel_display(target_dir, root, crsi_dir),
-        "source_artifacts": source_artifacts,
+        "project_id": root.name, "generated_at": generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "null_telemetry_contract": NULL_TELEMETRY_CONTRACT, "state": state, "fail_closed": fail_closed,
+        "has_runs": runs["total_runs"] > 0, "errors": errors, "warnings": warnings,
+        "artifact_root": _rel_display(target_dir, root, crsi_dir), "source_artifacts": source_artifacts,
         "benchmark": benchmark, "runs": runs, "candidates": candidates, "gate_status": gate_status,
+        "promotion": get_promotion_state(root, aegl_dir=target_dir),
     }
 
 

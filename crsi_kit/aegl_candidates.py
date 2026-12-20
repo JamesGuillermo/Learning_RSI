@@ -122,10 +122,15 @@ def _is_relative_pattern(pattern: str) -> bool:
     return sanitize_text(cleaned) == cleaned
 
 
+_WILDCARD_ONLY_RE = re.compile(r"^(?:\./)?(?:[\*\./])+$")
+
+
 def _targets_executable_or_policy(scope: Mapping[str, Any], action: str) -> bool:
     for pat in (str(p or "").replace("\\", "/").strip().lower() for p in (scope.get("path_patterns") or [])):
+        if "*" in pat and _WILDCARD_ONLY_RE.match(pat):
+            return True
         if any(pat.startswith(pref) for pref in _EXEC_TARGET_PREFIXES):
-            if pat.endswith(_EXEC_TARGET_SUFFIXES) or pat.startswith("examples/aegl_bench/"):
+            if pat.endswith(_EXEC_TARGET_SUFFIXES) or pat.startswith(("examples/aegl_bench/", "docs/adr/")):
                 return True
     act_low = action.lower()
     return any(tok in act_low for tok in ("edit eval_suite/", "modify eval_suite/", "disable firewall", "auto-promote"))
