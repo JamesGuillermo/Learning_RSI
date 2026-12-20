@@ -207,22 +207,10 @@ def _build_cli() -> argparse.ArgumentParser:
     )
     p_eval.add_argument("--no-global-log", action="store_true", help="Skip appending sanitized lesson to ~/.crsi/lessons.jsonl")
     p_eval.add_argument("--auto-export", action="store_true", help="Refresh .crsi_sync/ export bundle after logging")
-    p_eval.add_argument(
-        "--allow-eval-change",
-        action="store_true",
-        help="Allow evaluator script or existing test modifications during this cycle (otherwise rejected as tampering)",
-    )
-    p_eval.add_argument(
-        "--cleanup-unexpected-created",
-        action="store_true",
-        help="When rejected, automatically remove newly created regular files outside --target",
-    )
-    p_eval.add_argument(
-        "--legacy-eval",
-        action="store_true",
-        default=None,
-        help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
-    )
+    p_eval.add_argument("--emit-aegl-candidate", action="store_true", help="Emit a quarantined AEGL candidate draft to .crsi_aegl/candidates.jsonl (opt-in)")
+    p_eval.add_argument("--allow-eval-change", action="store_true", help="Allow evaluator script or existing test modifications during this cycle (otherwise rejected as tampering)")
+    p_eval.add_argument("--cleanup-unexpected-created", action="store_true", help="When rejected, automatically remove newly created regular files outside --target")
+    p_eval.add_argument("--legacy-eval", action="store_true", default=None, help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)")
     _add_execution_mode_flags(p_eval)
 
     sub.add_parser("status", help="Show active snapshot status")
@@ -372,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
                 timeout=args.timeout,
                 global_log=not args.no_global_log,
                 auto_export=args.auto_export,
+                emit_aegl_candidate=args.emit_aegl_candidate,
                 allow_eval_change=args.allow_eval_change,
                 fast_timeout=args.fast_timeout,
                 use_cache=args.cache_eval,

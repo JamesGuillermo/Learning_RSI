@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-3.2",
-  "notes": "AEGL Ticket 3.1 complete (SIM-0217 Accepted): added crsi_kit/aegl_candidates.py (423L, 100% stdlib) quarantined candidate store (.crsi_aegl/candidates.jsonl) + post-task proposer helper, minimal opt-in quarantine-only hook in crsi_kit/gate_persistence.py (444L, zero bloat to rule_store.py at 1612L), and tests/test_aegl_candidates.py (12 tests). 5/5 eval_suite (score=1.000), ruff 0, harness_eval 6/6, focused 23/23 OK, live aegl_feed ok (quarantined=0, active=0), active crsi-status returns 0 unvalidated candidates. Next: AEGL Ticket 3.2 (Gemini Neon High, <= 75K tokens).",
-  "phase_title": "AEGL Ticket 3.2: Adversarial Quarantine Suite & Live Candidate Diff Feed (Gemini Neon High)",
+  "current_phase": "AEGL-4.1",
+  "notes": "AEGL Ticket 3.2 complete: added tests/test_aegl_quarantine_adversarial.py (red-team suite covering all 12 attack classes + live CLI E2E proof), fixed tag_unverified_candidate scope-clobber bug in aegl_candidates.py (424L), wired opt-in --emit-aegl-candidate through crsi_kit/loop_cli.py (<=500L) and crsi_kit/loop_runner.py, and added candidate diff/conflict/rejection-reason view in crsi_kit/aegl_feed.py (441L) + crsi_kit/ui_assets/proof_ui.js (XSS-escaped, WCAG AA). Red-team audit noted docs/adr/*.md and wildcard-only path patterns in aegl_candidates.py as minor Ticket 4.1 hardening items. Next: AEGL Ticket 4.1 (Gemini Neon Medium, <= 80K tokens).",
+  "phase_title": "AEGL Ticket 4.1: Fail-Closed Statistical Gate & Atomic Versioned Rollback Engine (Gemini Neon Medium)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T15:01:00+08:00"
+  "updated_at": "2026-12-20T15:35:00+08:00"
 }

@@ -254,6 +254,7 @@ def validate_candidate(
             "source_mode": source_mode, "origin_task": origin_task,
         }
     )
+    candidate["scope"] = scope
     candidate["scope_authority"] = "quarantined_candidate"
 
     if project_dir is not None:

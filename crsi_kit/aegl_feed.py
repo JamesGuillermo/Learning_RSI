@@ -19,6 +19,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+from crsi_kit.aegl_candidates import check_candidate_exit_eligibility
 from crsi_kit.scorecard_export import NULL_TELEMETRY_CONTRACT
 from crsi_kit.sim_store import resolve_home_dir
 
@@ -263,9 +264,10 @@ def _parse_runs(path: Path) -> tuple[dict[str, Any], list[str], str]:
     }, errors, sha
 
 
-def _parse_candidates(path: Path) -> tuple[dict[str, Any], list[str], str]:
+def _parse_candidates(path: Path, project_dir: Path | None = None) -> tuple[dict[str, Any], list[str], str]:
     rows, errors, sha = _load_jsonl_objs(path)
     counts = {"quarantined": 0, "active": 0, "rejected": 0}
+    conflicts = 0
     preview: list[dict[str, Any]] = []
     for idx, row in rows:
         cid = str(row.get("candidate_id") or row.get("rule_id") or "").strip()
@@ -275,14 +277,27 @@ def _parse_candidates(path: Path) -> tuple[dict[str, Any], list[str], str]:
             continue
         if st in counts:
             counts[st] += 1
+        sup = [str(s) for s in (row.get("supporting_sim_ids") or [])]
+        con = [str(s) for s in (row.get("contradictory_sim_ids") or [])]
+        has_conflict = bool(row.get("has_conflict")) or bool(con) or bool(set(sup) & set(con))
+        conflicts += int(has_conflict)
+        elig = check_candidate_exit_eligibility(row, project_dir=project_dir)
         preview.append({
             "candidate_id": cid, "status": st, "when": str(row.get("when") or "")[:160],
-            "supporting_sim_ids": [str(s) for s in (row.get("supporting_sim_ids") or [])],
-            "contradictory_sim_ids": [str(s) for s in (row.get("contradictory_sim_ids") or [])],
+            "action": str(row.get("action") or "")[:240], "rationale": str(row.get("rationale") or "")[:200],
+            "scope": row.get("scope") if isinstance(row.get("scope"), dict) else {},
+            "exceptions": [str(x) for x in (row.get("exceptions") or [])][:8],
+            "expected_behavior": str(row.get("expected_behavior") or "")[:160],
+            "expires_at": str(row.get("expires_at") or "").strip() or None,
+            "source_mode": str(row.get("source_mode") or "").strip() or None,
+            "origin_task": str(row.get("origin_task") or "").strip() or None,
+            "has_conflict": has_conflict, "conflict_reason": row.get("conflict_reason"),
+            "supporting_sim_ids": sup, "contradictory_sim_ids": con,
+            "exit_eligible": bool(elig["eligible_for_gate"]), "rejection_reasons": list(elig["reasons"]),
         })
     return {
         "total_count": sum(counts.values()), "quarantined_count": counts["quarantined"],
-        "active_count": counts["active"], "rejected_count": counts["rejected"],
+        "active_count": counts["active"], "rejected_count": counts["rejected"], "conflict_count": conflicts,
         "items": list(reversed(preview))[:20],
     }, errors, sha
 
@@ -346,7 +361,7 @@ def build_aegl_feed(
         },
     }
     candidates: dict[str, Any] = {
-        "total_count": 0, "quarantined_count": 0, "active_count": 0, "rejected_count": 0, "items": [],
+        "total_count": 0, "quarantined_count": 0, "active_count": 0, "rejected_count": 0, "conflict_count": 0, "items": [],
     }
     gate_status: dict[str, Any] = {
         "present": False, "verdict": None, "evaluated_at": None,
@@ -370,7 +385,7 @@ def build_aegl_feed(
 
     for role, names, parser in (
         ("aegl_runs", ("runs.jsonl", "aegl_runs.jsonl"), _parse_runs),
-        ("aegl_candidates", ("candidates.jsonl", "quarantine.jsonl"), _parse_candidates),
+        ("aegl_candidates", ("candidates.jsonl", "quarantine.jsonl"), lambda p: _parse_candidates(p, root)),
     ):
         found = next((target_dir / nm for nm in names if (target_dir / nm).is_file()), None)
         if found is None:

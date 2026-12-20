@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T15:20:42+08:00",
+  "updated_at": "2026-12-20T15:40:54+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7733,6 +7733,133 @@
       "files_changed": 2,
       "lines_added": 111,
       "lines_removed": 12,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0220",
+      "timestamp": "2026-12-20T15:33:59+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_3_2_QUARANTINE_AND_FEED",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "ui",
+        "security"
+      ],
+      "model": "Gemini Helium High",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_aegl_quarantine_adversarial.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 3.2: add adversarial quarantine red-team suite (tests/test_aegl_quarantine_adversarial.py), fix tag_unverified_candidate scope-clobber bug in aegl_candidates.py (1L), wire opt-in --emit-aegl-candidate through loop_cli.py/loop_runner.py with live CLI E2E proof, add candidate diff/conflict/rejection-reason view in aegl_feed.py (441L) + proof_ui.js, and advance ACTIVE_PLAN/roadmap to AEGL-4.1",
+      "predicted_outcome": "5/5 eval_suite (score=1.000), 44/44 focused tests, circular_pair_count<=7, aegl_*.py<=450L, AEGL roadmap synced",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 1452,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 8,
+      "lines_added": 500,
+      "lines_removed": 13,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: loop_cli.py (506 > 500 lines)"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0221",
+      "timestamp": "2026-12-20T15:37:28+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_3_2_QUARANTINE_AND_FEED_V2",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "ui",
+        "security"
+      ],
+      "model": "Gemini Helium High",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_aegl_quarantine_adversarial.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 3.2: add adversarial quarantine red-team suite (tests/test_aegl_quarantine_adversarial.py), fix tag_unverified_candidate scope-clobber bug in aegl_candidates.py (424L), wire opt-in --emit-aegl-candidate through loop_cli.py (<=500L) and loop_runner.py with live CLI E2E proof, add candidate diff/conflict/rejection-reason view in aegl_feed.py (441L) + proof_ui.js, and advance ACTIVE_PLAN/roadmap to AEGL-4.1",
+      "predicted_outcome": "5/5 eval_suite (score=1.000), module_size_ratchet green, circular_pair_count<=7, aegl_*.py<=450L, AEGL roadmap synced",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 67600,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 8,
+      "lines_added": 496,
+      "lines_removed": 29,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/90 module(s) failed (66.1s): test_plan3_project_locking.py: exit=1 (12.6s): Ran 6 tests in 12.343s |  | F…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0222",
+      "timestamp": "2026-12-20T15:40:54+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_3_2_QUARANTINE_AND_FEED_V3",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "ui",
+        "security"
+      ],
+      "model": "Gemini Helium High",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_aegl_quarantine_adversarial.py",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 3.2: add adversarial quarantine red-team suite (tests/test_aegl_quarantine_adversarial.py), fix tag_unverified_candidate scope-clobber bug in aegl_candidates.py (424L), wire opt-in --emit-aegl-candidate through loop_cli.py (489L<=500L) and loop_runner.py with live CLI E2E proof, add candidate diff/conflict/rejection-reason view in aegl_feed.py (441L) + proof_ui.js, and advance ACTIVE_PLAN/roadmap to AEGL-4.1",
+      "predicted_outcome": "5/5 eval_suite (score=1.000), module_size_ratchet green, circular_pair_count<=7, aegl_*.py<=450L, AEGL roadmap synced",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 8 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 65204,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 8,
+      "lines_added": 496,
+      "lines_removed": 29,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

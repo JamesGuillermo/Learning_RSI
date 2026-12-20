@@ -29,8 +29,8 @@
 | A0 | **Plan AEGL-0** | AEGL | Activate AEGL (`ADR-0005`), reuse inventory & frozen preregistration | Plan 11 | `[x]` Done (`0.1`–`0.2`; `AEGL_PREREGISTRATION.md` frozen) |
 | A1 | **Plan AEGL-1** | AEGL | Thin live AEGL feed in `crsi-ui` & frozen 2-stage hybrid benchmark | Plan 11 | `[x]` Done (`1.1`–`1.2`; `aegl_feed.py` + frozen Stage A manifest) |
 | A2 | **Plan AEGL-2** | AEGL | 3-arm paired live-agent runner (`No-SIM` / `Current` / `Sham`) & dev baseline | Plan 11 | `[x]` Done (`2.1`–`2.2`; `72` paired Stage A dev runs) |
-| A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[~]` Active (`3.1` complete; next `AEGL-3.2` adversarial suite + live CLI wiring) |
-| A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & one-shot holdout replay | Plan 11 | `[ ]` Queued (`4.1`–`4.2`) |
+| A3 | **Plan AEGL-3** | AEGL | Quarantined candidate proposer hook & adversarial quarantine suite | Plan 11 | `[x]` Done (`3.1`–`3.2`; adversarial suite + live CLI wiring + diff feed) |
+| A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & one-shot holdout replay | Plan 11 | `[~]` Active (next `AEGL-4.1` statistical gate + atomic rollback engine) |
 | A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[ ]` Queued (`5.1`–`5.2` -> Plan 12 unlock gate) |
 | A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B OSS replication, shadow/canary & rollback drill | Plan 11 | `[ ]` Queued (`6.1`–`6.2`) |
 | Gate | **Plan 12** | H2 | LCOS control plane: registry, MCP hub, local LLM, gated vectors | Plan 11 Go | `[ ]` Locked (unlocks after explicit human Go/No-Go on AEGL Phase `5.2`) |

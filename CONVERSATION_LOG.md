@@ -1261,3 +1261,19 @@
   - **Insight:** Added tests/test_arch_safety_nets.py enforcing circular_pair_count<=7, aegl_*.py<=450L, and roadmap/arch_graph UI state sync; caught and fixed arch_graph 'done' substring trap (SIM-0218 Rejected -> SIM-0219 Accepted).
   - **Important things to know:** SIM-0218 Rejected, SIM-0219 Accepted; 5/5 eval_suite (score=1.000), ruff 0, harness_eval 6/6, 8/8 arch+safety tests OK.
   - **Pareto 80/20:** Leveraged existing unittest discovery in eval_suite/eval.py so safety nets run automatically locally and in all 8 CI jobs without modifying eval.py.
+
+---
+
+## Conversation 91 (`CONV-0094` · `Learning_RSI` · effort: `high` · Gemini Helium High · 2026-12-20 15:41:17)
+- **My prompt:**
+  > Execute AEGL Ticket 3.2: adversarial quarantine suite, live CLI wiring for emit_aegl_candidate, and candidate diff feed in crsi-ui
+- **What? (Distilled question):** How do we red-team quarantine invariants, close the emit_aegl_candidate dead-flag gap, and surface candidate diffs safely in crsi-ui?
+- **Summarized response:**
+  - **Insight:** Red-team suite caught a silent scope-clobber bug where tag_unverified_candidate overwrote dict scope with string global_candidate, defeating MAX_LINE_BYTES and hiding scope in crsi-ui; restored candidate['scope'] = scope (1L). Wired --emit-aegl-candidate opt-in through loop_cli.py (489L<=500L) and loop_runner.py, enriched aegl_feed.py (441L) + proof_ui.js with candidate diffs/conflicts/rejection reasons, and verified SIM-0222 Accepted 5/5.
+  - **Important things to know:** SIM-0220 caught loop_cli.py 506>500L ratchet; SIM-0221 had 89/90 pass with timing flake in test_plan3_project_locking; SIM-0222 Accepted 5/5 score=1.000; circular_pair_count=7 unchanged; aegl_candidates.py=424L aegl_feed.py=441L loop_cli.py=489L rule_store.py=1612L; Follow-up noted for Ticket 4.1: docs/adr/*.md and wildcard-only path patterns
+  - **Pareto 80/20:** Test actual serialized output sizes and real end-to-end CLI paths instead of trusting helper contracts; one red-team byte-cap assertion caught a real scope-clobber bug and one live CLI test closed the dead-flag gap.
+- **5W1H Breakdown:**
+  - **Why:** Prove INV-01/02/06/07/08 fail-closed before building statistical promotion gates in Phase 4.
+  - **How:** Added tests/test_aegl_quarantine_adversarial.py, 1L scope fix in aegl_candidates.py, opt-in CLI/runner wiring, and XSS-escaped diff cards in proof_ui.js routed through crsi-run worktree.
+  - **Where:** tests/test_aegl_quarantine_adversarial.py, crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js
+- **Trace:** tags: `aegl, quarantine, security, ui` · SIM: `SIM-0220, SIM-0221, SIM-0222` · files: `tests/test_aegl_quarantine_adversarial.py, crsi_kit/aegl_candidates.py, crsi_kit/aegl_feed.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/ui_assets/proof_ui.js, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md`
