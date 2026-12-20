@@ -1197,3 +1197,22 @@
   - **Insight:** CRSI self-hosting caught two line-cap violations (SIM-0211 aegl_feed.py 533L, SIM-0212 proof_ui.js 543L) and Windows CRLF SHA mismatch; compacting to 426L and 435L passed 5/5 full self-eval (SIM-0213) and live fail-closed Done Check.
   - **Important things to know:** aegl_feed.py=426L; ui_proof.py=454L; proof_ui.js=435L; eval=5/5 (85 modules); ruff=0; harness_eval=6/6; LIVE_DONE_CHECK=PASS
   - **Pareto 80/20:** Fail-closed JSON/JSONL parsing + strict null telemetry + thin Proof tab mounting keeps core zero-dep and under all line caps
+
+---
+
+## Conversation 86 (`CONV-0089` · `Learning_RSI` · effort: `high` · Gemini Helium High · 2026-12-20 14:15:01)
+- **My prompt:**
+  > Execute AEGL Ticket 1.2: freeze and audit 2-stage hybrid benchmark and leakage guard
+- **What? (Distilled question):** How do we freeze Stage A local convention benchmarks with automated INV-01 discriminability and INV-02 zero-leakage guarantees while blocking unapproved Stage B OSS imports?
+- **Summarized response:**
+  - **Insight:** Built 445-line zero-dep crsi_kit/aegl_benchmark.py, 36-task Stage A repo-convention suite (train=8, dev=12, holdout=16, 0 leaks, 36/36 discriminative), Stage B audit report and skeleton ONLY (import blocked), tests/test_aegl_benchmark.py, and advanced ACTIVE_PLAN.json to AEGL-2.1.
+  - **Important things to know:** crsi_kit/aegl_benchmark.py is 445L stdlib-only; Stage A manifest.json feeds live crsi-ui /api/proof/aegl-feed with 0 leaks; Stage B payloads_imported=false awaiting maintainer approval; SIM-0214 accepted 5/5 full eval score=1.000
+  - **Pareto 80/20:** Verify every task oracle against both unpatched starter and reference patch before freezing SHA-256 split hashes; it immediately caught 2 real reference bugs (Decimal quantum scaling and trailing slug separator).
+- **5W1H Breakdown:**
+  - **Why:** Prevent benchmark contamination, trivial oracles, and unreviewed external dataset imports before running Phase 2 live 3-arm trials.
+  - **How:** Grouped splits by distinct convention_family and module_cluster with answer-token text scanning, SHA-256 bundle hashing, and isolated-temp-dir INV-01 execution.
+  - **Why this:** Zero-dep stdlib validator reuses existing aegl_feed manifest schema with zero UI bloat.
+  - **Why now:** Prerequisite for AEGL Ticket 2.1 paired 3-arm runner and Ticket 2.2 Stage A dev baseline.
+  - **Where:** crsi_kit/aegl_benchmark.py, examples/aegl_bench/, tests/test_aegl_benchmark.py, docs/plans/ACTIVE_PLAN.json
+  - **Who:** AEGL pipeline and maintainers reviewing Stage B OSS replication
+- **Trace:** tags: `aegl, benchmark, inv-01, inv-02, inv-09` · SIM: `SIM-0214` · files: `crsi_kit/aegl_benchmark.py, examples/aegl_bench/manifest.json, tests/test_aegl_benchmark.py, docs/plans/ACTIVE_PLAN.json`

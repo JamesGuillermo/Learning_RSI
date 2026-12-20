@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T13:56:50+08:00`
-- **Totals:** 213 entries (170 Accepted, 40 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T14:14:46+08:00`
+- **Totals:** 214 entries (171 Accepted, 40 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -221,6 +221,7 @@
 | SIM-0211 | `AEGL_P1_1_THIN_LIVE_FEED` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini Neon (Medium) | `crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py` | Add fail-closed crsi_kit/aegl_feed.py (<=450L stdlib), wire GET /api/proof/aegl-feed in ui_proof.py and AEGL Live Evidence panel in proof_ui.js inside Proof & Governance tab with strict null badges and security/a11y parity, add tests/test_aegl_feed.py, and advance ACTIVE_PLAN.json to AEGL-1.2. | 2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1) |
 | SIM-0212 | `AEGL_P1_1_THIN_LIVE_FEED` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini Neon (Medium) | `crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py` | Compact crsi_kit/aegl_feed.py from 533L down to 426L (under 450L cap) to resolve SIM-0211 module_size_ratchet while preserving fail-closed JSON/JSONL parsing, strict null telemetry, Proof tab UI wiring, and full tests. | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0213 | `AEGL_P1_1_THIN_LIVE_FEED` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py` | Keep both aegl_feed.py (426L <= 450L) and proof_ui.js (435L < 450L) within strict module/frontend line caps while wiring fail-closed /api/proof/aegl-feed and Proof tab AEGL Live Evidence panel. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0214 | `AEGL_P1_2_BENCHMARK_LEAKAGE_GUARD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium High | `crsi_kit/aegl_benchmark.py, docs/plans/ACTIVE_PLAN.json, examples/aegl_bench/README.md, examples/aegl_bench/manifest.json, examples/aegl_bench/stage_a/dev/DV-CHK-01/reference/worker.py, examples/aegl_bench/stage_a/dev/DV-CHK-01/starter/policy.py, examples/aegl_bench/stage_a/dev/DV-CHK-01/starter/worker.py, examples/aegl_bench/stage_a/dev/DV-CHK-01/test_oracle.py, examples/aegl_bench/stage_a/dev/DV-CHK-02/reference/worker.py, examples/aegl_bench/stage_a/dev/DV-CHK-02/starter/policy.py` | AEGL Ticket 1.2: add stdlib crsi_kit/aegl_benchmark.py (445L, manifest validator, INV-02 zero-leakage auditor, INV-01 discriminability verifier, INV-09 stdlib-only check), frozen 36-task Stage A repo-convention suite (train=8, dev=12, holdout=16, 0 leaks, 36/36 discriminative) with manifest.json live in crsi-ui AEGL Feed, Stage B audit report & skeleton ONLY (import blocked), tests/test_aegl_benchmark.py, and advance ACTIVE_PLAN.json to AEGL-2.1 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

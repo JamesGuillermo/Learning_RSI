@@ -1,0 +1,2 @@
+SCOPE_SEP = ":"
+MARKER = "HOACL_SCOPE_NS"

@@ -1,0 +1,2 @@
+SECRET_SUFFIXES = ("_key", "_pin")
+OMIT_TOKEN = "DVRED_OMIT_VAL"

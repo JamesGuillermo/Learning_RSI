@@ -1,0 +1,2 @@
+OPEN_MARK = "[[HODFM:"
+CLOSE_MARK = "]]"

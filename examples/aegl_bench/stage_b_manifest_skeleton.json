@@ -1,0 +1,44 @@
+{
+  "audit_report": "stage_b_audit.md",
+  "candidate_repositories": [
+    {
+      "contamination_status": "high_documented_feb_2026_audit",
+      "import_approved": false,
+      "license": "MIT (harness only); per_repo_dataset_licenses=unverified",
+      "provenance": "princeton-nlp/SWE-bench_Verified (Aug 2024)",
+      "repo": "princeton-nlp/SWE-bench_Verified",
+      "runner_feasibility": "requires_docker_or_isolated_linux_venv_non_stdlib"
+    },
+    {
+      "contamination_status": "unverified_prefer_post_cutoff_issues",
+      "import_approved": false,
+      "license": "per_repo_permissive_spdx_unverified",
+      "provenance": "upstream_python_oss_shortlist_pending_maintainer_selection",
+      "repo": "TBD_permissive_stdlib_python_oss_pool",
+      "runner_feasibility": "feasible_in_isolated_offline_venv_pending_audit"
+    }
+  ],
+  "frozen_at": "2026-12-20T06:15:00+00:00",
+  "leak_audit": {
+    "checked_dimensions": [
+      "repo_level_grouping"
+    ],
+    "leaks_detected": 0,
+    "status": "pending_stage_b_import_approval"
+  },
+  "manifest_id": "aegl_stage_b_skeleton_v1",
+  "manifest_version": "0.1.0-skeleton",
+  "payloads_imported": false,
+  "planned_min_tasks": 10,
+  "schema": "crsi.aegl_benchmark_manifest.v1",
+  "schema_version": "1.0.0",
+  "split_counts": {
+    "replication_holdout": 0
+  },
+  "split_hashes": {
+    "replication_holdout": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "stage": "stage_b_external_skeleton",
+  "status": "import_blocked_pending_maintainer_approval",
+  "tasks": []
+}

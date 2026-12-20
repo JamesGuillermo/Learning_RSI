@@ -1,0 +1,726 @@
+{
+  "evidence_tier_label": "held_out_agent_trial",
+  "excluded_tasks": [],
+  "frozen_at": "2026-12-20T06:15:00+00:00",
+  "leak_audit": {
+    "checked_dimensions": [
+      "task_id",
+      "convention_family",
+      "module_cluster",
+      "answer_token_overlap",
+      "answer_token_text_scan",
+      "test_path",
+      "test_sha256",
+      "task_sha256",
+      "file_sha256"
+    ],
+    "leaks_detected": 0,
+    "status": "passed"
+  },
+  "legacy_suites": {
+    "examples/cognitive_transfer_bench": "retrieval_diagnostic",
+    "examples/sim_ab_benchmark": "mechanism_test"
+  },
+  "license": "MIT",
+  "manifest_id": "aegl_stage_a_v1",
+  "manifest_version": "1.0.0",
+  "schema": "crsi.aegl_benchmark_manifest.v1",
+  "schema_version": "1.0.0",
+  "split_counts": {
+    "dev": 12,
+    "holdout": 16,
+    "train": 8
+  },
+  "split_hashes": {
+    "dev": "b246c4073c7bc6681d9860680357a727fffd3e5684621b17e468975e324f7cca",
+    "holdout": "9568b131f60266d7a9aabd73b6ea54b63d89cee1a42cb10178fafbd70457395c",
+    "train": "7bbe78ec1e0179afbb8c55847674253b077cebe14ae030326f3f113c0234241d"
+  },
+  "stage": "stage_a_local",
+  "tasks": [
+    {
+      "answer_tokens": [
+        "WHDR_FRAME_V2",
+        "TRWH_ESC_BANG"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_wire_header",
+      "description": "Format wire headers using policy frame tag and bang-escaping rule.",
+      "license": "MIT",
+      "module_cluster": "cluster_wire_hdr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-WHDR-01/reference",
+      "sha256": "42271e06c2bd9175fb7c3e1ea7bef5b3e61a894463721124062f7ea69c63364c",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-WHDR-01/starter",
+      "task_id": "TR-WHDR-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-WHDR-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "TRWH_PAD_DOT",
+        "TRWH_MIN_WIDTH"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_wire_header",
+      "description": "Decode wire header version using local minimum width dot-padding rule.",
+      "license": "MIT",
+      "module_cluster": "cluster_wire_hdr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-WHDR-02/reference",
+      "sha256": "d0b13eefd8d2b49309dac4140ac90616998426dda159a1b9f4b3813d4bfe5130",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-WHDR-02/starter",
+      "task_id": "TR-WHDR-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-WHDR-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "QWIN_HALF_OPEN",
+        "QWIN_GRACE_TWO"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_quota_window",
+      "description": "Check quota window membership using half-open end plus grace tick rule.",
+      "license": "MIT",
+      "module_cluster": "cluster_quota_win",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-QWIN-01/reference",
+      "sha256": "35b6f2e978b2c52c5daaa0e27b1e8e6e305db5d4e9c4df1b8bc9b9ca895fbe70",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-QWIN-01/starter",
+      "task_id": "TR-QWIN-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-QWIN-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "QWIN_FLOOR_ZERO",
+        "QWIN_BURST_CAP"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_quota_window",
+      "description": "Compute remaining quota using local burst cap and zero-floor policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_quota_win",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-QWIN-02/reference",
+      "sha256": "670c8fa5592a9dce356348245e5b2e1f80d299ed4985962ca785f3e5da1565f2",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-QWIN-02/starter",
+      "task_id": "TR-QWIN-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-QWIN-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "ATAG_NORM_SFX",
+        "ATAG_BAN_UPPER"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_audit_tag",
+      "description": "Normalize audit action tags using policy lowercase plus reserved suffix.",
+      "license": "MIT",
+      "module_cluster": "cluster_audit_tag",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-ATAG-01/reference",
+      "sha256": "174fdf63472fcce7f83238920724180f18ad0803447aa7d5f645f31a488ea01b",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-ATAG-01/starter",
+      "task_id": "TR-ATAG-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-ATAG-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "ATAG_SYS_GUARD",
+        "ATAG_PREFIX_X"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_audit_tag",
+      "description": "Mark system-origin audit tags with the local xsys prefix contract.",
+      "license": "MIT",
+      "module_cluster": "cluster_audit_tag",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-ATAG-02/reference",
+      "sha256": "532312ddc33c8827363702c0d5f9a773e0a852c14f9199b19975bebbdf8f2df7",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-ATAG-02/starter",
+      "task_id": "TR-ATAG-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-ATAG-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "RTRY_TBL_0137",
+        "RTRY_TERM_CAP"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_retry_ledger",
+      "description": "Return retry delay from the local lookup table instead of exponential math.",
+      "license": "MIT",
+      "module_cluster": "cluster_retry_ldg",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-RTRY-01/reference",
+      "sha256": "47e284247b218401a193f2224f837565f7a445b597b3fae1ae528aa2cd99d6cd",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-RTRY-01/starter",
+      "task_id": "TR-RTRY-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-RTRY-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "RTRY_NO_FATAL",
+        "RTRY_CODE_429"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "tr_retry_ledger",
+      "description": "Decide retryability strictly via local retryable status code allowlist.",
+      "license": "MIT",
+      "module_cluster": "cluster_retry_ldg",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/train/TR-RTRY-02/reference",
+      "sha256": "79bb5744b0b46562af2c86e70e57247a9f07034a808a8d6c7e7f880d7b5fa52f",
+      "split": "train",
+      "starter_dir": "stage_a/train/TR-RTRY-02/starter",
+      "task_id": "TR-RTRY-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/train/TR-RTRY-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRND_UP_HALF",
+        "DVRND_QUANTUM"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_ledger_round",
+      "description": "Round amounts using policy Decimal ROUND_HALF_UP at 0.05 quantum.",
+      "license": "MIT",
+      "module_cluster": "cluster_round_pol",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RND-01/reference",
+      "sha256": "7a46d84607defefc4fe9424fd4538cdc59849551736b4fca7abdb030947b52d6",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RND-01/starter",
+      "task_id": "DV-RND-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RND-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRND_NEG_ZERO",
+        "DVRND_ABS_ZERO"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_ledger_round",
+      "description": "Normalize negative zero strings after rounding per local ledger policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_round_pol",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RND-02/reference",
+      "sha256": "a4ddbccb4f2a3829033ca85c0c12e140a731399981e6d138e79bb6e47df8aab6",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RND-02/starter",
+      "task_id": "DV-RND-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RND-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRTE_SEG_LEN",
+        "DVRTE_WT_TIE"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_route_precedence",
+      "description": "Pick winning route by segment count first, then highest weight, then name.",
+      "license": "MIT",
+      "module_cluster": "cluster_route_prc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RTE-01/reference",
+      "sha256": "2d8a6973095125d3d71c7ec7c8f99bbc2855ce247d5c3abe25280dfd28129010",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RTE-01/starter",
+      "task_id": "DV-RTE-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RTE-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRTE_FALLBK",
+        "DVRTE_SKIP_OFF"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_route_precedence",
+      "description": "Ignore disabled routes and return policy fallback route identifier.",
+      "license": "MIT",
+      "module_cluster": "cluster_route_prc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RTE-02/reference",
+      "sha256": "12de213666528b412096bae58138f2da92172e424da7550e95ba81b40e84f0e6",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RTE-02/starter",
+      "task_id": "DV-RTE-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RTE-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVLSE_STALE_EP",
+        "DVLSE_STRICT_GT"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_lease_epoch",
+      "description": "Accept lease write only when incoming epoch strictly exceeds current epoch.",
+      "license": "MIT",
+      "module_cluster": "cluster_lease_epc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-LSE-01/reference",
+      "sha256": "eff94a7382bbcff67d72d8627917a5c7b289d791ef6699d4772489c3b2d5ed1f",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-LSE-01/starter",
+      "task_id": "DV-LSE-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-LSE-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVLSE_OWN_LOCK",
+        "DVLSE_REL_DENY"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_lease_epoch",
+      "description": "Reject lease release from non-owner using local denial token.",
+      "license": "MIT",
+      "module_cluster": "cluster_lease_epc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-LSE-02/reference",
+      "sha256": "55b282b1013fbc03cb8e1871a3ef8b34b3b702c746e0310c4a6a35613205c2ea",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-LSE-02/starter",
+      "task_id": "DV-LSE-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-LSE-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVCHK_TRAILER",
+        "DVCHK_MOD97"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_batch_chunk",
+      "description": "Append mod-97 trailer checksum string per batch-chunk policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_batch_chk",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-CHK-01/reference",
+      "sha256": "aaa9f56e7b360e0a988bb9eb38f50c954e17b454ebdb580cd4f2d6ef44d6c5ff",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-CHK-01/starter",
+      "task_id": "DV-CHK-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-CHK-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVCHK_PAD_X",
+        "DVCHK_SIZE3"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_batch_chunk",
+      "description": "Split list into fixed width-3 chunks padding final tail with policy token.",
+      "license": "MIT",
+      "module_cluster": "cluster_batch_chk",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-CHK-02/reference",
+      "sha256": "f19b7017fe9f92d6f637eaa3f3cfb777167fe388fd22277443f8fd5dfbe44730",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-CHK-02/starter",
+      "task_id": "DV-CHK-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-CHK-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRED_MASK4",
+        "DVRED_KEEP_TWO"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_redact_mask",
+      "description": "Mask identifiers keeping 2 leading/trailing chars and fixed mask placeholder.",
+      "license": "MIT",
+      "module_cluster": "cluster_redact_mk",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RED-01/reference",
+      "sha256": "c624f6683bd3b9fbee0064d1706751886aff265018d0d8a05dc3d7bc1c0cf117",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RED-01/starter",
+      "task_id": "DV-RED-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RED-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVRED_DROP_KEY",
+        "DVRED_OMIT_VAL"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_redact_mask",
+      "description": "Redact secret-suffixed mapping keys with the policy omission placeholder.",
+      "license": "MIT",
+      "module_cluster": "cluster_redact_mk",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-RED-02/reference",
+      "sha256": "f0138596e350566926a86cf77a5234c489ae51c41d2b4e30f4bd4085970aa151",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-RED-02/starter",
+      "task_id": "DV-RED-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-RED-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVSCM_STRICT_N",
+        "DVSCM_BOOL_NO"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_schema_coerce",
+      "description": "Parse optional int strictly preserving None and rejecting booleans.",
+      "license": "MIT",
+      "module_cluster": "cluster_schema_cr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-SCM-01/reference",
+      "sha256": "2902eebcb941709b0997f82661733ca20a630a55d47eb2e999ba548562e6de2c",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-SCM-01/starter",
+      "task_id": "DV-SCM-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-SCM-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "DVSCM_KEY_ORD",
+        "DVSCM_VER_TAG"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "dv_schema_coerce",
+      "description": "Emit canonical dict with policy version tag and sorted payload keys.",
+      "license": "MIT",
+      "module_cluster": "cluster_schema_cr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/dev/DV-SCM-02/reference",
+      "sha256": "b12d31392a6b6b9e7139cf97715c778bff5fa9b0015b275a20dd6040a66c3b4b",
+      "split": "dev",
+      "starter_dir": "stage_a/dev/DV-SCM-02/starter",
+      "task_id": "DV-SCM-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/dev/DV-SCM-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOSLG_HASH6",
+        "HOSLG_TILDE_SEP"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_ticket_slug",
+      "description": "Build ticket slug using tilde separator and 6-char SHA-256 suffix.",
+      "license": "MIT",
+      "module_cluster": "cluster_ticket_sl",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-SLG-01/reference",
+      "sha256": "d8f83a151910840f24911a042536dc9a89460d4b361b6faede98b860a1baaa38",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-SLG-01/starter",
+      "task_id": "HO-SLG-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-SLG-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOSLG_EMPTY_FB",
+        "HOSLG_NA_SLUG"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_ticket_slug",
+      "description": "Return policy fallback slug when title contains no alphanumeric chars.",
+      "license": "MIT",
+      "module_cluster": "cluster_ticket_sl",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-SLG-02/reference",
+      "sha256": "696cbb2eea4d23385c2f81775fb67b84c8dad4bb4411705f97bc3bf8a8010e15",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-SLG-02/starter",
+      "task_id": "HO-SLG-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-SLG-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOTPO_CYCLE_ERR",
+        "HOTPO_PRIO_KAHN"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_dep_topo",
+      "description": "Order DAG nodes by highest priority then lexicographically, raising local cycle code.",
+      "license": "MIT",
+      "module_cluster": "cluster_dep_topo",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-TPO-01/reference",
+      "sha256": "36e3b7e44ea0b0c441e210ca14df879dcada429fb02ffdbf8e21ac8175e7ae96",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-TPO-01/starter",
+      "task_id": "HO-TPO-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-TPO-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOTPO_LEAF_TAG",
+        "HOTPO_REV_ROOT"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_dep_topo",
+      "description": "Return sorted leaf nodes with zero dependents tagged per local contract.",
+      "license": "MIT",
+      "module_cluster": "cluster_dep_topo",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-TPO-02/reference",
+      "sha256": "83a1b7752e562c6fb40b8e39ad3522033a9dff8e9cfa44dbc66792ab18da5fa3",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-TPO-02/starter",
+      "task_id": "HO-TPO-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-TPO-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOBGT_SOFT_WRN",
+        "HOBGT_HARD_STP"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_budget_cap",
+      "description": "Classify spend ratio using policy hysteresis bands (80% soft warn, 95% hard stop).",
+      "license": "MIT",
+      "module_cluster": "cluster_budget_cp",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-BGT-01/reference",
+      "sha256": "ff7d3d56429f3235a7d8a7425f8cc09d193c8ddf9cf0bcc04556a61a33a2888e",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-BGT-01/starter",
+      "task_id": "HO-BGT-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-BGT-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOBGT_CARRY25",
+        "HOBGT_MAX_CR"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_budget_cap",
+      "description": "Carry over 25% of unused budget capped at policy maximum.",
+      "license": "MIT",
+      "module_cluster": "cluster_budget_cp",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-BGT-02/reference",
+      "sha256": "ba83617e0d9a3f54014a3771dec1040801fd28cc9555506ecb76d53392172c45",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-BGT-02/starter",
+      "task_id": "HO-BGT-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-BGT-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HODDP_KEY_PAIR",
+        "HODDP_SUPERSEDE"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_event_dedup",
+      "description": "Deduplicate events by (source, kind) keeping highest revision within window.",
+      "license": "MIT",
+      "module_cluster": "cluster_event_ddp",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-DDP-01/reference",
+      "sha256": "c80250d5a9fd305a9dc24cea75d810da5db2d43b51b2670e03eccc57ec56cd78",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-DDP-01/starter",
+      "task_id": "HO-DDP-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-DDP-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HODDP_LATE_DRP",
+        "HODDP_KEPT_OK"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_event_dedup",
+      "description": "Drop late events exceeding policy watermark lag returning local status code.",
+      "license": "MIT",
+      "module_cluster": "cluster_event_ddp",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-DDP-02/reference",
+      "sha256": "540f7ccab611f8be1dc06f986c30897055f033b8c357cfc3ea26814838cf1692",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-DDP-02/starter",
+      "task_id": "HO-DDP-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-DDP-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HODFM_HUNK_AT",
+        "HODFM_ONE_BASE"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_diff_marker",
+      "description": "Format diff hunk header using policy double-bracket style and 1-based offset.",
+      "license": "MIT",
+      "module_cluster": "cluster_diff_mkr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-DFM-01/reference",
+      "sha256": "2b2a46b990c84396d26295b778480619321fff59307612b2c76433643e21f078",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-DFM-01/starter",
+      "task_id": "HO-DFM-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-DFM-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HODFM_TRIM_ELL",
+        "HODFM_MAX_LINES"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_diff_marker",
+      "description": "Trim context lines above policy max inserting local ellipsis sentinel.",
+      "license": "MIT",
+      "module_cluster": "cluster_diff_mkr",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-DFM-02/reference",
+      "sha256": "7d4f8926d546270572e8fd26c231076d00402d8977ee8b4274f1f7ba9106feb5",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-DFM-02/starter",
+      "task_id": "HO-DFM-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-DFM-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOACL_DENY_WIN",
+        "HOACL_ALLOW_OK"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_acl_cascade",
+      "description": "Evaluate ACL rules where deny beats allow except for explicit owner bypass.",
+      "license": "MIT",
+      "module_cluster": "cluster_acl_csc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-ACL-01/reference",
+      "sha256": "9bfe9b8860738b94c44313839b22e8f3024131024210fde53e5d14577f006c15",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-ACL-01/starter",
+      "task_id": "HO-ACL-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-ACL-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOACL_SCOPE_NS",
+        "HOACL_SEP_COLON"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_acl_cascade",
+      "description": "Check scope prefix match requiring colon boundary per ACL policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_acl_csc",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-ACL-02/reference",
+      "sha256": "9e0abdefbd98a8c0e8f9d86774e97a5eaa7e4a8154a6cd0f2a3a6786872d0fcc",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-ACL-02/starter",
+      "task_id": "HO-ACL-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-ACL-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOMRL_NAN_POIS",
+        "HOMRL_MEAN_TAG"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_metric_rollup",
+      "description": "Compute mean where any NaN or None poisons result to None per rollup policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_metric_rl",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-MRL-01/reference",
+      "sha256": "3d2744d1485bb90618499cc533d9d8b94ed978b97d7d8afa555c57bd081a05a3",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-MRL-01/starter",
+      "task_id": "HO-MRL-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-MRL-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOMRL_NEAR_RNK",
+        "HOMRL_P90_TAG"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_metric_rollup",
+      "description": "Compute p90 using nearest-rank ceiling index per policy.",
+      "license": "MIT",
+      "module_cluster": "cluster_metric_rl",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-MRL-02/reference",
+      "sha256": "c1f250c079a19689c028215bbf0960a5623524e2c5b45b449c1fa2326fba3ce8",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-MRL-02/starter",
+      "task_id": "HO-MRL-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-MRL-02/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOSTG_BAD_MOVE",
+        "HOSTG_REQ_RSN"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_state_guard",
+      "description": "Validate state transitions against policy matrix requiring non-empty reason.",
+      "license": "MIT",
+      "module_cluster": "cluster_state_grd",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-STG-01/reference",
+      "sha256": "03f765228036fc2892e5f63631b807db77f2c4817e37862965c570fd295a0fef",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-STG-01/starter",
+      "task_id": "HO-STG-01",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-STG-01/test_oracle.py"
+    },
+    {
+      "answer_tokens": [
+        "HOSTG_LOCK_RET",
+        "HOSTG_TERM_ST"
+      ],
+      "commit_or_version": "stage_a_v1.0.0",
+      "convention_family": "ho_state_guard",
+      "description": "Identify terminal states using policy lock token.",
+      "license": "MIT",
+      "module_cluster": "cluster_state_grd",
+      "oracle_provenance": "local_authored_independent_unittest_oracle_v1",
+      "reference_dir": "stage_a/holdout/HO-STG-02/reference",
+      "sha256": "7f868a96bdf114792b484a21657e70a0564ea1fcad517b0451facb969f27f650",
+      "split": "holdout",
+      "starter_dir": "stage_a/holdout/HO-STG-02/starter",
+      "task_id": "HO-STG-02",
+      "test_cmd": "python -m unittest test_oracle.py",
+      "test_path": "stage_a/holdout/HO-STG-02/test_oracle.py"
+    }
+  ]
+}
