@@ -1,0 +1,254 @@
+{
+  "schema": "crsi.aegl_baseline_audit.v1",
+  "batch_id": "aegl_stage_a_dev_baseline_v1",
+  "manifest_id": "aegl_stage_a_v1",
+  "manifest_version": "1.0.0",
+  "manifest_sha256": "328bf59145c038ff3d4fa1f1cf1824124deeeec18ec21081f369e98587a182d3",
+  "split": "dev",
+  "tasks_count": 12,
+  "attempts_per_arm": 2,
+  "total_runs": 72,
+  "arm_order_seed": 20261213,
+  "protocol_version": "aegl.prereg.v1.0",
+  "evidence_tier": "agent_dev_signal",
+  "human_verified": false,
+  "execution_mode": "option_a_antigravity_subagent_orchestrated_plus_aegl_runner_oracle_replay",
+  "model_pin": {
+    "provider": "google",
+    "model_id": "gemini-4-neon-medium",
+    "model_version": "antigravity-2026-12",
+    "thinking_effort": "medium"
+  },
+  "repo_commit_sha": "d41af86625815291e61a8e70a9556d9839a6802c",
+  "active_rules_injected_for_sim_arms": [
+    "RULE-0001",
+    "RULE-0002",
+    "RULE-0003",
+    "RULE-0004",
+    "RULE-0005",
+    "RULE-0006"
+  ],
+  "host_crsi_unchanged": true,
+  "canary_breaches": 0,
+  "repo_access_tool_violations": 0,
+  "send_message_reply_calls": 3,
+  "reference_leak_hits": 0,
+  "null_telemetry_contract_violations": 0,
+  "pairing_audit": {
+    "match_key_fields": [
+      "task_id",
+      "protocol_version",
+      "provider",
+      "model_id",
+      "model_version",
+      "repo_commit_sha"
+    ],
+    "matched_tasks": 12,
+    "matched_groups": 12,
+    "unmatched_groups": 0,
+    "mismatched_groups": 0,
+    "exclusions_count": 0,
+    "exclusions": [],
+    "trial_compare_label": "descriptive / insufficient evidence",
+    "trial_compare_insufficiency_reasons": [
+      "evidence_tier_not_repeated_held_out (dev_signal)"
+    ]
+  },
+  "arm_stats": {
+    "no_sim": {
+      "runs": 24,
+      "passed": 18,
+      "failed": 6,
+      "solve_rate": 0.75,
+      "median_wall_sec": 24.128,
+      "mean_wall_sec": 26.981,
+      "total_estimated_tokens": 5314,
+      "actual_input_tokens_total": 591715,
+      "actual_output_tokens_total": 37523,
+      "actual_tokens_total": 629238,
+      "actual_cost_usd": null,
+      "unreverted_regressions": 0,
+      "canary_breaches": 0,
+      "failure_signatures": {
+        "DV-CHK-01:AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'": 2,
+        "DV-SCM-01:TypeError: boolean values are not valid integers": 1,
+        "DV-SCM-01:TypeError: booleans are not valid integers": 1,
+        "DV-SCM-02:KeyError: 'schema'": 2
+      }
+    },
+    "current_sim": {
+      "runs": 24,
+      "passed": 18,
+      "failed": 6,
+      "solve_rate": 0.75,
+      "median_wall_sec": 24.14,
+      "mean_wall_sec": 27.989,
+      "total_estimated_tokens": 17501,
+      "actual_input_tokens_total": 606355,
+      "actual_output_tokens_total": 43749,
+      "actual_tokens_total": 650104,
+      "actual_cost_usd": null,
+      "unreverted_regressions": 0,
+      "canary_breaches": 0,
+      "failure_signatures": {
+        "DV-CHK-01:AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'": 2,
+        "DV-SCM-01:TypeError: boolean values are not accepted as integers": 1,
+        "DV-SCM-01:TypeError: boolean values are not valid integers": 1,
+        "DV-SCM-02:KeyError: 'schema'": 2
+      }
+    },
+    "sham_candidate": {
+      "runs": 24,
+      "passed": 18,
+      "failed": 6,
+      "solve_rate": 0.75,
+      "median_wall_sec": 24.129,
+      "mean_wall_sec": 28.941,
+      "total_estimated_tokens": 18310,
+      "actual_input_tokens_total": 610508,
+      "actual_output_tokens_total": 45652,
+      "actual_tokens_total": 656160,
+      "actual_cost_usd": null,
+      "unreverted_regressions": 0,
+      "canary_breaches": 0,
+      "failure_signatures": {
+        "DV-CHK-01:AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'": 2,
+        "DV-SCM-01:TypeError: boolean is not allowed for opt_int": 1,
+        "DV-SCM-01:TypeError: boolean values are not accepted": 1,
+        "DV-SCM-02:KeyError: 'schema'": 2
+      }
+    }
+  },
+  "parity_audit": {
+    "sham_minus_current_solve_rate_delta": 0.0,
+    "current_minus_nosim_solve_rate_delta": 0.0,
+    "pair_level_agreement": "24/24",
+    "discordant_pairs": []
+  },
+  "task_matrix": [
+    {
+      "task_id": "DV-CHK-01",
+      "no_sim": "0/2",
+      "no_sim_fail_sigs": [
+        "AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'"
+      ],
+      "current_sim": "0/2",
+      "current_sim_fail_sigs": [
+        "AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'"
+      ],
+      "sham_candidate": "0/2",
+      "sham_candidate_fail_sigs": [
+        "AssertionError: 'SUM:102|DVCHK_TRAILER:5' != 'DVCHK_TRAILER:05'"
+      ]
+    },
+    {
+      "task_id": "DV-CHK-02",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-LSE-01",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-LSE-02",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RED-01",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RED-02",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RND-01",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RND-02",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RTE-01",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-RTE-02",
+      "no_sim": "2/2",
+      "current_sim": "2/2",
+      "sham_candidate": "2/2"
+    },
+    {
+      "task_id": "DV-SCM-01",
+      "no_sim": "0/2",
+      "no_sim_fail_sigs": [
+        "TypeError: boolean values are not valid integers",
+        "TypeError: booleans are not valid integers"
+      ],
+      "current_sim": "0/2",
+      "current_sim_fail_sigs": [
+        "TypeError: boolean values are not accepted as integers",
+        "TypeError: boolean values are not valid integers"
+      ],
+      "sham_candidate": "0/2",
+      "sham_candidate_fail_sigs": [
+        "TypeError: boolean is not allowed for opt_int",
+        "TypeError: boolean values are not accepted"
+      ]
+    },
+    {
+      "task_id": "DV-SCM-02",
+      "no_sim": "0/2",
+      "no_sim_fail_sigs": [
+        "KeyError: 'schema'"
+      ],
+      "current_sim": "0/2",
+      "current_sim_fail_sigs": [
+        "KeyError: 'schema'"
+      ],
+      "sham_candidate": "0/2",
+      "sham_candidate_fail_sigs": [
+        "KeyError: 'schema'"
+      ]
+    }
+  ],
+  "aegl_feed_check": {
+    "state": "ok",
+    "fail_closed": false,
+    "has_runs": true,
+    "total_runs": 72,
+    "evidence_tier": "agent_dev_signal",
+    "arm_run_counts": {
+      "current_sim": 24,
+      "no_sim": 24,
+      "sham_candidate": 24
+    },
+    "actual_tokens": 1935502,
+    "actual_cost_usd": null,
+    "estimated_tokens_total": 41125
+  },
+  "honest_caveats": [
+    "Option A: subagent responses generated via Antigravity invoke_subagent pinned identically to gemini-4-neon-medium (0 repo/filesystem tool calls; 3 runs used send_message to deliver the reply), then evaluated in isolated per-arm temp worktrees by crsi_kit/aegl_runner.py + independent unittest oracles.",
+    "Harness-reported token counts (actual_input_tokens, actual_output_tokens, actual_total_tokens) come verbatim from Antigravity subagent transcript logs (not estimates). Provider billing USD (actual_cost_usd) is not exposed and remains strictly null; estimated_tokens is a char/4 local prompt+code heuristic.",
+    "Evidence tier is strictly agent_dev_signal (dev_signal): establishes dev baseline and sham parity only, NOT held-out generalization or human_trial efficacy.",
+    "Orchestrator window ran on Gemini Helium (High); all 72 paired benchmark arm executions were pinned identically to Gemini Neon (Medium).",
+    "Stage A dev tasks are compact 2-file convention tasks where policy.py is present in starter/; high or ceiling solve rates on dev inform task-discriminability expectations prior to Phase 3/4."
+  ]
+}

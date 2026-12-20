@@ -1226,3 +1226,18 @@
   - **Insight:** Reusing control_observer, trial_compare, and sandbox_adapter via reversible arm mapping kept aegl_runner.py at 443L stdlib with zero edits to control_observer.py or rule_store.py.
   - **Important things to know:** SIM-0215 Accepted 5/5 (score=1.000); ruff 0 errors; harness_eval 6/6; deliberate canary leak -> EXCL_ISOLATION_BREACH invalidated=True; clean HOME host ~/.crsi/ UNCHANGED=True.
   - **Pareto 80/20:** Kept base stdlib-only and <=450L cap with full fail-closed isolation, retry<=1, and live aegl_feed.py streaming.
+
+---
+
+## Conversation 88 (`CONV-0091` · `Learning_RSI` · effort: `high` · Gemini Helium (High) · 2026-12-20 14:45:02)
+- **My prompt:**
+  > Execute AEGL Ticket 2.2: run frozen Stage A dev baseline across 3 arms (Option A approved, d41af86 CI confirmed 8/8 green), audit pairing/sham parity/null telemetry, verify live aegl_feed.py, advance ACTIVE_PLAN.json to AEGL-3.1, push and verify CI.
+- **What? (Distilled question):** Execute and audit the frozen Stage A dev 3-arm baseline on pinned Gemini Neon Medium and advance to Ticket 3.1.
+- **Summarized response:**
+  - **Insight:** Executed 72 isolated paired dev runs via Antigravity invoke_subagent pinned to gemini-4-neon-medium (0 repo/fs tool violations; 3 send_message replies) evaluated by crsi_kit/aegl_runner.py + unittest oracles. Achieved 18/24 (75.0%) on all 3 arms with +0.0000 sham-current delta (24/24 pair agreement), 12/12 matched keys, host ~/.crsi/ unchanged, actual_tokens=1935502 from verbatim transcripts, and actual_cost_usd strictly null.
+  - **Important things to know:** N=12 dev tasks x K=2 repeats x 3 arms = 72 runs; no_sim=18/24 (75.0%, med 24.128s), current_sim=18/24 (75.0%, med 24.140s), sham_candidate=18/24 (75.0%, med 24.129s); Consistent failures: DV-CHK-01 trailer format/pad, DV-SCM-01 TypeError vs ValueError, DV-SCM-02 version vs schema key; eval_suite 5/5 (1.000), ruff 0, harness_eval 6/6, focused tests 27/27 OK; d41af86 CI 8/8 green verified by user screenshots
+  - **Pareto 80/20:** Always inspect exact source keys (action_do/action_avoid) and harness transcript schemas before batch runs; verify non-saturated baselines and exact sham parity before building Phase 3 proposers.
+- **5W1H Breakdown:**
+  - **Why:** Establish reproducible non-saturated Stage A dev baseline and verify zero sham bias before Phase 3 candidate drafting.
+  - **How:** 6 parallel waves of 12 stateless aegl_arm_solver subagents pinned to gemini-4-neon-medium, collected via transcript_full.jsonl, replayed through aegl_runner.run_aegl_batch with independent unittest oracles and trial_compare verification.
+- **Trace:** tags: `aegl, ticket-2.2, baseline, sham-parity, dev-signal` · files: `.crsi_aegl/runs.jsonl, .crsi_aegl/baseline_audit.json, .crsi_aegl/BASELINE_AUDIT.md, docs/plans/ACTIVE_PLAN.json`
