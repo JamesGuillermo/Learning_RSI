@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T09:23:06+08:00`
-- **Totals:** 202 entries (163 Accepted, 36 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T09:50:27+08:00`
+- **Totals:** 203 entries (164 Accepted, 36 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -210,6 +210,7 @@
 | SIM-0200 | `PLAN11_P11_5B_REMOTE_CI_FIXES` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `tests/test_execution_policy_ux.py, examples/cognitive_transfer_bench/plan10_independent_replication.py` | Fix the 2 remote GitHub Actions CI failures from run 49111055500: (1) patch crsi_kit.sandbox_adapter.probe_sandbox to unavailable in 3 fail-closed sandbox tests in tests/test_execution_policy_ux.py so ubuntu-latest runners with bwrap installed exercise the fail-closed path deterministically, and (2) bind CRSI_HOME=m_home during _seed_scaled_replication_ledger in examples/cognitive_transfer_bench/plan10_independent_replication.py so append_entry never creates host ~/.crsi/device.json on fresh CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0201 | `PLAN11_P11_5B_OOD_CRSI_HOME_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium (Medium) | `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` | Isolate CRSI_HOME to m_home during Arm B/C distractor-hardened ledger seeding and retrieval evaluation in plan10_ood_benchmark.py (matching SIM-0200) to prevent host ~/.crsi/device.json writes in clean-HOME CI | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0202 | `PLAN11_P11_5B_PY311_FSTRING_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_plan3_crash_point_recovery.py` | Remove PEP 701 trailing space inside f-string {!r } at tests/test_plan3_crash_point_recovery.py line 203 to fix SyntaxError on Python 3.11 CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0203 | `PLAN11_P11_5B_PY311_PEP701_GUARD` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_py311_compat.py` | Add static PEP 701 f-string conversion-whitespace guard in tests/test_py311_compat.py so local Python 3.13 catches Python 3.11 SyntaxErrors before push | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

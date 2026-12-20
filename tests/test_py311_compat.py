@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import tempfile
@@ -90,6 +91,24 @@ class TestPython311Compatibility(unittest.TestCase):
                         )
 
         self.assertEqual(violations, [], "Unguarded Python 3.12+ stdlib usage found:\n" + "\n".join(violations))
+
+    def test_no_pep701_fstring_conversion_whitespace(self) -> None:
+        # Python 3.13's ast.parse(..., feature_version=(3, 11)) misses PEP 701
+        # lexer rules like whitespace between !r/!s/!a and '}' inside f-strings.
+        bad_conv = re.compile(r"![rsa]\s+\}")
+        violations: list[str] = []
+        for path in _iter_python_files():
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            if rel == "tests/test_py311_compat.py":
+                continue
+            for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if bad_conv.search(line) and ('f"' in line or "f'" in line or "{" in line):
+                    violations.append(f"{rel}:{lineno}: {line.strip()}")
+        self.assertEqual(
+            violations,
+            [],
+            "PEP 701 f-string conversion whitespace (breaks Python 3.11) found:\n" + "\n".join(violations),
+        )
 
     def test_prepare_bench_rmtree_safe_removes_readonly_tree(self) -> None:
         bench_dir = REPO_ROOT / "examples" / "cognitive_transfer_bench"
