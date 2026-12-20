@@ -58,3 +58,14 @@ Do **not** skip ahead or start Plan 12. Proceed in this exact order:
 1. **Execute `10.4`:** Complete blind human audit scoring of the Phase `10.2` packet (`examples/cognitive_transfer_bench/plan10_results/`).
 2. **Execute `11.6`:** Horizon-1 Go/No-Go Gate (carrying forward open `10.4` + `11.4` `[~]` caveats honestly). **Tag `v1.0.0` only after explicit human `GO`.**
 3. **Unlock `Plan 12`** only after `11.6` passes `GO`.
+
+---
+
+## 5. Roadmap Amendment & Honest Drift Reconciliation (`ADR 0005` — `2026-12-20`)
+
+> **Amendment Authority:** Ratified in [`docs/adr/0005-aegl-activation-and-automated-verification.md`](adr/0005-aegl-activation-and-automated-verification.md) (AEGL Ticket `0.1`). Historical checkpoint metrics in Sections 1–4 above (`38e09c8`, run `50567972536`, `204` SIM entries at `c1aee4b`) are preserved verbatim for provenance.
+
+1. **Honest SIM Count Drift (`204 → 206` prior to AEGL `0.1`):** After this snapshot was recorded at `c1aee4b` (`SIM-0204`), commit `c0e1a94` upgraded `CRSI_80_20_FEYNMAN_GUIDE.html` (`SIM-0205`, `SIM-0206`), bringing `sim_ledger.json` to **`206` entries (`167` Accepted, `36` Rejected, `3` Baseline)** prior to AEGL Ticket `0.1`.
+2. **Immediate AEGL Activation:** `docs/plans/ACTIVE_PLAN.json` now activates [`docs/plans/AEGL_PHASED_EXECUTION_PLAN.md`](plans/AEGL_PHASED_EXECUTION_PLAN.md) (finalized v2.1 master plan; source proposal committed cleanly at [`docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md`](plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md)) and points next to **AEGL Ticket `0.2` (`AEGL-0.2`, `Gemini Neon High`)**.
+3. **Re-Sequenced Closure of `10.4`, Remaining `11.4`, and `11.6`:** Automated blinded rubric scoring of `Plan 10.4` (`independent_agent_qa`) and automated paired live-agent runs for the deferred `Plan 11.4` tasks (`held_out_agent_trial`) are scheduled inside **AEGL Phase 5 (`5.1`–`5.2`)** for explicit human verification, keeping the existing `2/8` genuine human `T02` rows (`SIM-0188`, `SIM-0191`) strictly separate under `human_trial` (never relabeling automated runs as `human_trial`).
+4. **Plan 12 Unlock Rule:** **Plan 12 remains strictly locked until explicit human Go/No-Go approval of AEGL Phase `5.2`** (and any `v1.0.0` Git tag remains strictly human-approved).

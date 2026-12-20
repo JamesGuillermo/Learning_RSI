@@ -918,3 +918,256 @@
   - **Insight:** Backend localhost security passed untouched; static+dynamic a11y audit uncovered 4 real defects (missing tabpanel ARIA, unlabeled inputs, missing focus-visible/keyboard tablist nav, and failing WCAG AA contrast on solid and alpha-composited tinted pills)
   - **Important things to know:** SIM-0187 Accepted (5/5 full self-eval score=1.000); fixed index.html and proof_ui.js so all light/dark solid and alpha-composited pill pairs clear >=5.14:1; added tests/test_plan11_security_and_a11y_audit.py and PLAN_05_P11_3_SECURITY_A11Y_AUDIT.md
   - **Pareto 80/20:** 2 UI asset files fixed, 0 backend changes, 26/26 focused security+a11y tests and full 5/5 self-eval green
+
+---
+
+## Conversation 65 (`CONV-0065` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 18:14:33)
+- **My prompt:**
+  > Plan 11 Phase 11.4 Real Counterbalanced Paired Human Trial scaffold
+- **What? (Distilled question):** Scaffold isolated 4-task (T02,T03,T06,T12) x 2-arm AB/BA paired human trial harness, tests, and runbook
+- **Summarized response:**
+  - **Insight:** Kept visible dev_signal identical on Arm A and Arm C, kept blind held_out external and post-session only, seeded Arm C with domain-shifted zero-spoiler SIM entries + distractors, and caught a real host ~/.crsi write leak in append_entry via env_context.
+  - **Important things to know:** SIM-0188 Accepted; 5/5 full self-eval score=1.000; 14/14 focused tests OK; plan11_human_trial.py 436 lines; 0 production crsi_kit edits; ACTIVE_PLAN.json stays at 11.4 pending human execution.
+  - **Pareto 80/20:** Verify scorecard and Proof UI schema compatibility and host CRSI_HOME isolation directly in unit tests before promoting.
+
+---
+
+## Conversation 66 (`CONV-0066` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 18:56:14)
+- **My prompt:**
+  > Record honest [~] Partial Phase 11.4 human trial checkpoint (Option A) and advance to Phase 11.5
+- **What? (Distilled question):** Commit 2/8 real T02 human sessions (Arm A vs Arm C tie 1.000 vs 1.000, +38s CRSI overhead), defer T03/T06/T12 honestly, and advance ACTIVE_PLAN.json to 11.5
+- **Summarized response:**
+  - **Insight:** Real human T02 trial showed a 1.000 vs 1.000 tie with +38.0s CRSI loop overhead on a 1-shot solvable task; crsi-run caught that putting Done inside the Plan 11 table cell broke arch_graph active-plan detection (SIM-0189/SIM-0190 -> fixed in SIM-0191).
+  - **Important things to know:** SIM-0191 Accepted (5/5 full self-eval score=1.000); 2/8 real paired_human_trial runs committed; crsi-sim scorecard verified; ACTIVE_PLAN.json advanced to 11.5.
+  - **Pareto 80/20:** Preserve scientific honesty with explicit [~] Partial checkpoints rather than simulating human runs, and verify arch_graph tests after editing backlog status tables.
+
+---
+
+## Conversation 67 (`CONV-0067` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 19:20:48)
+- **My prompt:**
+  > Plan, design, and execute Side-Quest 11.4b-1 (Honest Live LCOS Learning Monitor backend and scorecard parity)
+- **What? (Distilled question):** Design Side-Quest 11.4b split and implement 11.4b-1 backend live_learning_monitor.py + ui_dashboard.py API
+- **Summarized response:**
+  - **Insight:** Dedicated <450-line live_learning_monitor.py keeps ui_dashboard.py <=500L and scorecard_export.py <450L while enforcing exact formula parity, rolling first-try acceptance, failure-signature recurrence, and strict null provider tokens.
+  - **Important things to know:** SIM-0192 Accepted (5/5 full self-eval, score=1.000); 29/29 focused+guardrail tests passed; new routes /api/dashboard/learning-monitor and /api/export/learning-monitor.json.
+  - **Pareto 80/20:** Single source of truth backend schema (crsi.live_learning_monitor.v1) unlocks honest Executive Dashboard UI in 11.4b-2 and multi-project rollups in Plan 12 without unlocking Plan 12 early.
+- **Trace:** tags: `plan11,sidequest_11_4b,live_monitor`
+
+---
+
+## Conversation 68 (`CONV-0068` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 19:32:55)
+- **My prompt:**
+  > Execute Side-Quest 11.4b-2 Executive Dashboard frontend realignment to crsi.live_learning_monitor.v1
+- **What? (Distilled question):** Realign Executive Dashboard KPIs, inline SVG charts, honesty strip, and offline fallback to dev_signal and strict null/not_assessable provider telemetry.
+- **Summarized response:**
+  - **Insight:** Removing superseded KPI/chart renderers from executive_dashboard.js when delegating to live_monitor_ui.js freed line-cap headroom (454/500L; new file 316/350L) and let offline mode preserve strict null values and export in-memory JSON without firing failing API fetches.
+  - **Important things to know:** SIM-0193 Accepted (5/5 full eval_suite/eval.py, score=1.000); 30/30 focused UI/a11y/security/hygiene tests pass; retired 3 obsolete markers in tests/test_v092_executive_ui.py.
+  - **Pareto 80/20:** Honest dev_signal strip + 4 realigned KPIs/SVGs + runtime Node verification of strict null offline contract.
+
+---
+
+## Conversation 69 (`CONV-0069` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 19:48:37)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.5 CI, License and Supply-Chain Audit with dereferenced action SHAs, wheel LICENSE RECORD validation, and honest 11.5b handoff.
+- **What? (Distilled question):** Plan 11 Phase 11.5 CI, license, and supply-chain verification audit
+- **Summarized response:**
+  - **Insight:** Pinning GitHub Actions to dereferenced 40-char commit SHAs, enforcing permissions:contents:read, and bundling LICENSE with PEP 427 RECORD SHA-256 in _crsi_build.py closed supply-chain/packaging gaps while exposing 151 CI-blocking ruff errors and a 62-commit unpushed remote-CI gap cleanly deferred to Phase 11.5b.
+  - **Important things to know:** SIM-0194 Accepted (5/5 full eval score=1.000); 6/6 new tests in test_plan11_ci_license_supply_chain_audit.py passed; ruff failed locally with 151 errors across 17 files; origin/main at 6d9c898 is 62 commits behind HEAD so remote CI is UNVERIFIED; ACTIVE_PLAN.json pointed to 11.5b.
+  - **Pareto 80/20:** Harden CI/packaging in <=2 files and defer 17-file ruff cleanup + remote CI run to 11.5b instead of loosening ruff or exceeding phase edit cap
+
+---
+
+## Conversation 70 (`CONV-0070` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 20:13:35)
+- **My prompt:**
+  > Execute Side-Quest 11.4b-3a Whole-Studio Plain-English (Feynman) UX Pass Part 1 of 2 across index.html, live_monitor_ui.js, and proof_ui.js
+- **What? (Distilled question):** Translate all visible tabs, KPIs, charts, proof scorecards, approval queue, data ownership controls, and classic pipeline labels into plain English with direction cues and a collapsible studio guide while preserving all tests, honesty tokens, WCAG AA contrast, zero-CDN, and JS line caps.
+- **Summarized response:**
+  - **Insight:** Putting canonical technical and legacy test markers into accessible title tooltips while surfacing everyday Feynman labels and direction cues lets non-technical users understand every screen immediately without weakening a single test assertion.
+  - **Important things to know:** SIM-0195 caught 3 missing legacy markers in test_ui_and_sync.py and auto-reverted cleanly; SIM-0196 resolved all 3 via title tooltips and passed 5/5 full eval_suite/eval.py (score=1.000) across 84 test modules; live_monitor_ui.js=324 lines (<350), proof_ui.js=393 lines (<450); ACTIVE_PLAN.json untouched at 11.5b.
+  - **Pareto 80/20:** 11.4b-3a Part 1 complete (3 files); next is Side-Quest 11.4b-3b for remaining 3 JS files (executive_dashboard.js, convo_journal.js, arch_map.js) before resuming 11.5b.
+- **Trace:** tags: `plan11,sidequest_11_4b_3a,feynman_ux,ui`
+
+---
+
+## Conversation 71 (`CONV-0071` · `Learning_RSI` · effort: `medium` · Gemini 4 Neon · 2026-12-13 20:21:57)
+- **My prompt:**
+  > Execute Side-Quest 11.4b-3b Whole-Studio Plain-English (Feynman) UX Pass Part 2 of 2 across executive_dashboard.js, convo_journal.js, and arch_map.js
+- **What? (Distilled question):** How to make all dynamic JS strings in crsi-ui immediately clear in everyday English without breaking tests, strict-null telemetry, or line caps?
+- **Summarized response:**
+  - **Insight:** Added plain-English labels, directionality cues, and accessible title tooltips across executive_dashboard.js (490/500L), convo_journal.js (152L), and arch_map.js (489L) while preserving backend filter keys, strict-null offline payloads, escHtml, and 5/5 full eval (SIM-0197).
+  - **Important things to know:** executive_dashboard.js 490/500L; convo_journal.js 152L; arch_map.js 489L; 35/35 targeted UI/hygiene tests + 5/5 full eval passed (SIM-0197); ACTIVE_PLAN.json remains at 11.5b
+  - **Pareto 80/20:** Pair everyday visible labels with canonical backend keys and explanatory title tooltips so both non-technical users and strict audit tests succeed.
+- **5W1H Breakdown:**
+  - **Why:** Complete Whole-Studio plain-English UX clarity across the remaining 3 dynamic JS frontends.
+  - **How:** Isolated CRSI worktree edit of 3 JS assets with human-label formatters and tooltip dictionaries, verified by node --check and full eval_suite/eval.py.
+- **Trace:** tags: `ux, frontend, sidequest_11_4b_3b` · SIM: `SIM-0197`
+
+---
+
+## Conversation 72 (`CONV-0072` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 20:42:55)
+- **My prompt:**
+  > Execute Plan 11 Phase 11.5b: Pre-Push Ruff Lint Cleanup and Remote CI Verification
+- **What? (Distilled question):** Resolve all 151 CI-blocking ruff lint errors across 17 files, verify local eval_suite/eval.py 5/5, archive old origin/main, push Horizon-1 HEAD, and verify remote GitHub Actions CI
+- **Summarized response:**
+  - **Insight:** Ruff E401/E701/E702 expansion interacts with both module_size_ratchet (controller_store.py 731/732) and test-enforced line budgets (arch_graph.py <300, plan11_human_trial.py <450); explicit X as X re-exports preserve shim compatibility while clearing F401
+  - **Important things to know:** 151 ruff errors fixed across 17 files; SIM-0198 rejected on line budgets, SIM-0199 accepted 5/5 score=1.000; ruff check exited 0; harness_eval 6/6
+  - **Pareto 80/20:** Preserved all strict test line budgets and module_size_ratchet caps with zero weakened assertions or ruff ignores
+
+---
+
+## Conversation 73 (`CONV-0073` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-13 21:12:34)
+- **My prompt:**
+  > Freeze remaining plans before token reset, write Feynman + Meta-Learning + Pareto PC Setup Guide and Horizon-1 Progress Snapshot, and push to GitHub
+- **What? (Distilled question):** Create docs/SETUP_AND_USER_GUIDE.md and docs/HORIZON1_PROGRESS_SNAPSHOT.md, align README.md, PLAN_05_P11_5_CI_LICENSE_AUDIT.md, PLAN_05_LCOS_MASTER_BACKLOG.md, and ACTIVE_PLAN.json with current Horizon-1 progress, verify hygiene tests, and push to origin/main
+- **Summarized response:**
+  - **Insight:** Remote CI run 49112722318 confirmed ruff PASS, Optional ML PASS, and 476/477 unit tests PASS after SIM-0200; the single remaining failure is the identical CRSI_HOME=m_home seeding leak in plan10_ood_benchmark.py
+  - **Important things to know:** Created SETUP_AND_USER_GUIDE.md and HORIZON1_PROGRESS_SNAPSHOT.md; updated README.md and Plan 11.5b audit/active plan docs; archived old v0.9.2.1 main to origin/archive/v0.9.2.1-pre-horizon1; SIM-0199 and SIM-0200 accepted
+  - **Pareto 80/20:** Shipping a clear Feynman + 80/20 PC setup guide now unblocks multi-PC dogfooding immediately while pausing the final 10-line CI fix until token reset
+
+---
+
+## Conversation 74 (`CONV-0077` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 09:50:46)
+- **My prompt:**
+  > Integrate CI post-mortem lessons into CRSI memory, executable py311 guard, and agent skill
+- **What? (Distilled question):** Harden Python 3.11 CI parity and clean-HOME isolation across memory, tests, and skill
+- **Summarized response:**
+  - **Insight:** Dirty local environments and Python 3.13 parser laxity mask CI failures; turning lessons into both executable tests and active conditional rules prevents repeat regressions.
+  - **Important things to know:** SIM-0201 isolated CRSI_HOME in plan10_ood_benchmark.py; SIM-0202 fixed PEP 701 f-string {!r } on line 203 achieving 8/8 green CI run 50564608614; SIM-0203 added static PEP 701 guard in tests/test_py311_compat.py; RULE-0005/RULE-0006 active; GIST-0069/0070 logged; SKILL.md Section 7 added.
+  - **Pareto 80/20:** Enforce static py311 and clean-HOME checks + sibling grep before pushing; watch live CI until all matrix jobs pass.
+- **5W1H Breakdown:**
+  - **Why:** Prevent recurring CI blind spots between local Windows Python 3.13 and clean Ubuntu/Windows Python 3.11 runners
+  - **How:** Static test guard + Conditional Rules + AGENTS.md promotion + Gists + SKILL.md Pre-Push & CI Parity Gate
+
+---
+
+## Conversation 75 (`CONV-0078` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 10:37:22)
+- **My prompt:**
+  > Question artificial human tests (10.4/11.4) vs real work dogfooding, and flag missing per-turn conversation logging
+- **What? (Distilled question):** Evaluate skipping staged self-tests in favor of real-work dogfooding and diagnose why Layer C convo logging was missed
+- **Summarized response:**
+  - **Insight:** Artificial self-tests burn time without proving value to busy builders; real-world dogfooding is stronger signal if paired with automatic, low-friction evidence capture. Meanwhile, prompt-only logging rules (AGENTS.md + SKILL.md) decay across fast agent turns unless enforced by a hook or wrapper.
+  - **Important things to know:** In this chat only CONV-0077 was logged before now; earlier CI-fix turns skipped crsi-sim convo add because the agent treated them as mechanical steps and did not load SKILL.md until later. Plans 10.4 and 11.4 are human gates that can be explicitly deferred/waived for a pragmatic v1.0.0 release with honest caveats.
+  - **Pareto 80/20:** 1. Start logging every substantive turn immediately (no excuses). 2. Use real work projects as the dogfooding lab instead of staged tests. 3. Honestly document 10.4/11.4 as deferred if jumping to Plan 12 or v1.0.0.
+- **5W1H Breakdown:**
+  - **Why:** User has limited time, wants real-world proof over artificial trials, and expects reliable Layer C backtracking on every substantive turn
+  - **How:** Acknowledge the logging miss honestly, log this turn via crsi-sim convo add, and offer a practical path to close Horizon-1 with honest caveats
+
+---
+
+## Conversation 76 (`CONV-0079` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 10:47:02)
+- **My prompt:**
+  > Ask whether .md or .html is better for an interactive developer-level meta-learning guide (Pareto + Feynman) and request a plan first
+- **What? (Distilled question):** Recommend .html vs .md and propose a plan for a developer-facing interactive architecture/flow guide
+- **Summarized response:**
+  - **Insight:** Standalone offline .html beats .md for true interactivity (clickable flow tracing, step-through simulation, Pareto module filter, inline Feynman popovers, and active-recall mini-quiz) while avoiding overlap with the existing user-focused CRSI_80_20_FEYNMAN_GUIDE.html.
+  - **Important things to know:** Repo already has user-focused docs/CRSI_80_20_FEYNMAN_GUIDE.md and .html (v0.9.1+). crsi_kit/ has 52 Python modules; ~10-12 core modules handle 80% of runtime flow (orient, advise, isolate, evaluate, select/persist, recover, UI/observability).
+  - **Pareto 80/20:** Build one self-contained offline HTML file focusing on the vital ~10 core runtime modules across 6 clickable flow stages + failure/recovery branches + Feynman glossary + active-recall quiz.
+- **5W1H Breakdown:**
+  - **Why:** User wants to meta-learn the mechanism from a developer POV (not user CLI commands), just deep enough to trace the flow without overwhelming detail
+  - **How:** Inspect docs/ and crsi_kit/ modules first, present a concrete plan, and wait for explicit approval before creating any file
+
+---
+
+## Conversation 77 (`CONV-0080` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 10:57:25)
+- **My prompt:**
+  > Clarify that CRSI_80_20_FEYNMAN_GUIDE.html is outdated and crsi-ui Code Map lacks execution order, branches, and data passed between modules
+- **What? (Distilled question):** Explain real runtime execution order, branching, and data payloads rather than just static import graphs
+- **Summarized response:**
+  - **Insight:** Static import graphs (Code Map tab / arch_graph.py) answer 'who imports whom', not 'what runs first, which branch fires, or what JSON/file payload moves between modules'. Updating CRSI_80_20_FEYNMAN_GUIDE.html into an execution-order & data-flow interactive map directly solves the user's meta-learning gap.
+  - **Important things to know:** arch_graph.py builds crsi.arch_graph.v1 strictly from AST import statements across 4 subsystem boxes. The 7 real CLI entrypoints live in pyproject.toml ([project.scripts]): crsi-setup, crsi-init, crsi-run, crsi-sim, crsi-sync, crsi-status, crsi-ui.
+  - **Pareto 80/20:** Trace the 4 core runtime pipelines end-to-end (crsi-status, crsi-sim advise, crsi-run snapshot->evaluate with branches, and crsi-ui) showing exact sequence #1->Last, exact data passing between nodes, and plain-English Feynman analogies.
+- **5W1H Breakdown:**
+  - **Why:** User wants developer-level clarity on execution order, branches, and payloads — fixing the stale Feynman guide rather than leaving disconnected static docs
+  - **How:** Inspect arch_graph.py and pyproject.toml entrypoints, propose updating CRSI_80_20_FEYNMAN_GUIDE.html (or replacing/linking a focused Execution-Flow tab inside it), and wait for approval before editing
+
+---
+
+## Conversation 78 (`CONV-0081` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 11:07:16)
+- **My prompt:**
+  > Approved: upgrade docs/CRSI_80_20_FEYNMAN_GUIDE.html into an interactive developer execution-order and data-flow map
+- **What? (Distilled question):** Build and browser-verify offline interactive HTML showing execution order, branches, data packets, all 53 real modules, Feynman glossary, and quiz
+- **Summarized response:**
+  - **Insight:** Pairing static AST import maps (Code Map) with an interactive runtime flow map (Step #1 -> Last, branch diamonds, labeled data-packet arrows) closes the developer meta-learning gap. Automated browser verification caught 5 real WCAG/layout/backtick polish issues immediately.
+  - **Important things to know:** Updated docs/CRSI_80_20_FEYNMAN_GUIDE.html synced to c1aee4b via SIM-0205 and SIM-0206 (both Accepted, 5/5 eval_suite score=1.000). Browser re-check passed 5/5: 0 console errors, 6.37:1/6.78:1 Light Mode contrast (0 sub-AA), 53/53 module cards single-line, 4/4 Code Map pills single-line, +34px sticky-header clearance, 0 raw backticks (11 code tags).
+  - **Pareto 80/20:** Double-click docs/CRSI_80_20_FEYNMAN_GUIDE.html to trace crsi-run/status/advise/ui step-by-step; focus on the 11 vital modules first.
+- **5W1H Breakdown:**
+  - **Why:** User wanted developer-level flow understanding (what runs first, branches, data passed) rather than static import boxes alone
+  - **How:** crsi-run snapshot/evaluate twice (build + a11y polish) + live Chrome verification
+
+---
+
+## Conversation 79 (`CONV-0082` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 12:23:23)
+- **My prompt:**
+  > Read proposed AEGL plan, verify 1M context window claim across thinking effort, and create a phased sequenced execution plan integrating Matt Pocock, Lauren Tan, and Andrej Karpathy workflows with cross-window handoff prompts for review.
+- **What? (Distilled question):** Analyze AEGL proposal, clarify 1M vs Smart Zone context limits, and draft phased execution plan artifact for human review.
+- **Summarized response:**
+  - **Insight:** Even with 1M unified API context (input+thinking+output) and up to 512K active Antigravity context, disciplined phased plans should target a 40K-80K Smart Zone with 100K-120K handoff caps to preserve reasoning quality, prevent benchmark leakage, and reserve headroom for high thinking effort.
+  - **Important things to know:** Learning_RSI at 206 SIM entries (167A/36R/3B) vs 204 noted in ACTIVE_PLAN.json/snapshot; 478 tests, 8/8 CI green (38e09c8); ACTIVE_PLAN.json locked at Plan 10.4 -> 11.6 Go/No-Go -> Plan 12; 9 existing crsi_kit modules audited (control_observer 462L, trial_compare 430L, learning_metrics 445L, statistical_summary 451L, promotion_firewall 360L, live_learning_monitor 405L, scorecard_export 447L, ui_proof 446L, legacy rule_store 1612L); draft artifact written outside repo so Learning_RSI stays clean for review.
+  - **Pareto 80/20:** Deliver phased review artifact anchored to Gate G0 (10.4 -> 11.6), Smart-Zone ticket budgets, Pocock/Tan/Karpathy checkpoints, and ready-to-use handoff prompts before touching any repo file.
+- **5W1H Breakdown:**
+  - **Why:** Prevent premature implementation past active human gates and avoid reasoning degradation or leakage from oversized context windows.
+  - **How:** Grounded plan in live repo AST/status checks and verified web docs for Antigravity/Gemini 4, Pocock, Tan (pstack), and Karpathy.
+  - **Where:** Artifact aegl_phased_execution_plan.md referencing Learning_RSI docs/plans and crsi_kit modules
+  - **Who:** Human maintainer and next-window coding agents
+
+---
+
+## Conversation 80 (`CONV-0083` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 12:44:18)
+- **My prompt:**
+  > Revise AEGL phased execution plan: activate AEGL now (replace Gate G0), automate Plan 10.4/11.4 for human verification, use 2-stage hybrid benchmark, pin Gemini Neon Medium/High, push and pass 8/8 GitHub CI every phase, and live-dogfood each completed phase inside the very next phase.
+- **What? (Distilled question):** Revise AEGL master plan to v2 with immediate activation, progressive self-dogfooding from Phase 1, mandatory GitHub push + 8/8 CI gate, and honest automated closure of legacy Plan 10.4/11.4.
+- **Summarized response:**
+  - **Insight:** Pulling the thin Live AEGL Evidence Feed forward into Phase 1.1 turns AEGL from a delayed batch build into a progressively self-dogfooding loop where every finished phase is immediately observable in crsi-ui and actively consumed by the next phase, while automating Plan 10.4/11.4 closure in Phase 5 preserves 100% epistemic honesty by tagging automated runs separately from human_trial.
+  - **Important things to know:** Updated aegl_phased_execution_plan.md to v2 (still zero edits to Learning_RSI repo pending user approval); verified exact 8 GitHub Actions CI jobs in .github/workflows/ci.yml (ubuntu/windows x Python 3.11-3.13, Optional ML, Lint+Coverage); mapped ADR-0005 activation in Ticket 0.1, 2-stage hybrid benchmark in 1.2, pinned Gemini Neon Medium/High across 3 arms, live candidate quarantine dogfooding in 3.1, and automated 10.4/11.4 + 11.6 verification bundle in Phase 5.
+  - **Pareto 80/20:** Present v2 plan artifact for final approval with only 2 remaining sign-off choices (Plan 12 placement + start Ticket 0.1 now vs fresh window).
+- **5W1H Breakdown:**
+  - **Why:** Align the roadmap directly with the maintainer's immediate-activation, live-observability, and automated-verification goals without compromising scientific honesty or CI rigor.
+  - **How:** Re-sequenced observability to Phase 1.1, embedded the 6-step local+GitHub 8/8 CI push gate on every ticket, and authored ready-to-run Ticket 0.1 handoff prompt.
+  - **Where:** Artifact aegl_phased_execution_plan.md referencing .github/workflows/ci.yml and Learning_RSI
+  - **Who:** Human maintainer and Gemini Neon Medium/High execution agents
+
+---
+
+## Conversation 81 (`CONV-0084` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 12:51:03)
+- **My prompt:**
+  > Lock Plan 12 unlock after automated Phase 5.2, execute Ticket 0.1 in a fresh window, and require every handoff prompt and guiding agent to state exact model and thinking effort per phase.
+- **What? (Distilled question):** Finalize AEGL v2.1 master plan with Plan 12 unlock rule, full Per-Ticket Model & Thinking-Effort Schedule, and ready-to-paste Ticket 0.1 fresh-window handoff prompt.
+- **Summarized response:**
+  - **Insight:** Making exact Model + Thinking Effort + Smart-Zone budget an explicit header in every cross-window handoff prompt removes ambiguity across sessions and prevents accidentally running high-stakes audits on medium effort or bloating routine TDD slices.
+  - **Important things to know:** Updated aegl_phased_execution_plan.md to v2.1 Final; added 14-ticket Model & Thinking-Effort Schedule (0.1 through 6.2); set Plan 12 unlock after AEGL Phase 5.2 human Go/No-Go; distilled session-end gist before window switch; zero repo files modified in this planning window.
+  - **Pareto 80/20:** Deliver the finalized v2.1 plan link, explicit next-window setup (Gemini Neon High), and ready-to-paste Ticket 0.1 handoff prompt.
+- **5W1H Breakdown:**
+  - **Why:** Ensure clean fresh-window kickoff for Ticket 0.1 with zero context bloat and explicit model/effort routing.
+  - **How:** Updated artifact v2.1, distilled session-end gist, and pasted exact Ticket 0.1 handoff prompt referencing artifact path.
+  - **Where:** Artifact aegl_phased_execution_plan.md -> fresh window for Learning_RSI Ticket 0.1
+  - **Who:** Human maintainer and next-window Gemini Neon High agent
+
+---
+
+## Conversation 82 (`CONV-0085` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 12:53:27)
+- **My prompt:**
+  > Execute AEGL Ticket 0.1: orient, run crsi-sim advise, post exact file/change/test plan, and wait for human Approved.
+- **What? (Distilled question):** Orient on Learning_RSI state and propose the exact docs-only execution plan for AEGL Ticket 0.1 activation and ADR-0005.
+- **Summarized response:**
+  - **Insight:** Pre-flight hygiene testing before editing caught a subtle unix_home_path regex false positive ('memory<HOME>' matching '<HOME>') in the untracked AEGL proposal file, plus explained the 204->206 SIM count drift via commit c0e1a94 (SIM-0205, SIM-0206).
+  - **Important things to know:** HEAD=c0e1a94; sim_ledger=206 (167A/36R/3B); ACTIVE_PLAN=PLAN_05 Phase 10.4; untracked proposal fails test_hygiene on line 52 '<HOME>'; crsi-sim advise=LOW (0.30).
+  - **Pareto 80/20:** Catching the proposal hygiene hit and exact 204->206 drift cause during read-only orientation avoids a wasted failed worktree cycle and keeps tests/test_hygiene.py strictly unweakened.
+- **5W1H Breakdown:**
+  - **Why:** Ensure zero-drift, hygiene-clean activation of AEGL via ADR-0005 before modifying any files.
+  - **How:** Read AGENTS.md, ACTIVE_PLAN.json, HORIZON1_PROGRESS_SNAPSHOT.md, GLOSSARY.md, ADR-0004, plan_store.py, test_hygiene.py, and v2.1 plan artifact; ran crsi-status, git status, unittest test_hygiene, and crsi-sim advise.
+  - **Where:** Learning_RSI docs/plans, docs/adr, tests/test_hygiene.py
+
+---
+
+## Conversation 83 (`CONV-0086` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 13:10:38)
+- **My prompt:**
+  > Approved: execute AEGL Ticket 0.1 via crsi-run worktree, verify, commit, push, and watch 8/8 CI green.
+- **What? (Distilled question):** Activate AEGL via ADR-0005, commit finalized v2.1 plan & source proposal, reconcile 204->206 SIM drift, and verify all local + CI gates.
+- **Summarized response:**
+  - **Insight:** CRSI self-hosting caught two real defects before promotion: SIM-0207 (quoting a slash-delimited phrase in ADR-0005 tripped test_hygiene) and SIM-0208 (phase 0.2 collided with completed Horizon-1 Plan 0 in arch_graph/test_arch_graph_ui). Using AEGL-0.2 plus a 6-column Roadmap Tracker resolved both cleanly in SIM-0209 with zero code/test edits.
+  - **Important things to know:** SIM-0207 Rejected (hygiene); SIM-0208 Rejected (test_arch_graph_ui); SIM-0209 Accepted (5/5, score=1.000); ruff=0; harness_eval=6/6; crsi-status=AEGL-0.2; 0 prod/test code edits.
+  - **Pareto 80/20:** Namespacing AEGL phases as AEGL-<phase>.<ticket> prevents collisions across AEGL Phases 0, 3, and 4 against Horizon-1 Plan 0..4 while keeping crsi-ui Architecture Map live.
+- **5W1H Breakdown:**
+  - **Why:** Complete AEGL Ticket 0.1 with zero drift, unweakened gates, and 100% honest SIM logging.
+  - **How:** Executed isolated crsi-run worktree cycles, fixed SIM-0207 and SIM-0208 cleanly, verified standalone eval_suite/eval.py 5/5, ruff 0, harness_eval 6/6, and live Done + Break Checks.
+  - **Where:** Learning_RSI docs/adr, docs/plans, docs/HORIZON1_PROGRESS_SNAPSHOT.md, sim_ledger.json

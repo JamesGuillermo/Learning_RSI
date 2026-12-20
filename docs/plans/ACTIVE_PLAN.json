@@ -1,9 +1,9 @@
 {
-  "current_phase": "10.4",
-  "notes": "Phase 11.5 + 11.5b COMPLETE: 8/8 GitHub Actions CI green on run 50567972536 (commit 38e09c8, 478 unit tests, 0 ruff errors, Python 3.11-3.13 on ubuntu-latest & windows-latest, Optional ML green). Completed: 151/151 ruff cleanup (SIM-0199), Linux bwrap + plan10_independent_replication CRSI_HOME isolation (SIM-0200), plan10_ood_benchmark CRSI_HOME isolation (SIM-0201), Python 3.11 PEP 701 f-string fix (SIM-0202), static PEP 701 guard + RULE-0005/0006 (SIM-0203), and AGENTS.md Plan 8 byte budget trim (SIM-0204). Next: Phase 10.4 blind human audit scoring -> Phase 11.6 Horizon-1 Go/No-Go (then v1.0.0 tag & Plan 12 unlock).",
-  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Rubric Scoring (before Plan 11.6 Go/No-Go)",
-  "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
+  "current_phase": "AEGL-0.2",
+  "notes": "AEGL activated via ADR-0005 (Ticket 0.1 complete): committed finalized v2.1 docs/plans/AEGL_PHASED_EXECUTION_PLAN.md (with 6-column Roadmap Tracker for crsi-ui Architecture Map), committed docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md (hygiene-clean), reconciled 204->206 SIM count drift (SIM-0205/0206 from c0e1a94) in HORIZON1_PROGRESS_SNAPSHOT.md, and ratified automated + human-verified closure of Plan 10.4 & remaining Plan 11.4 inside AEGL Phase 5 with strict honest evidence-tier separation. Plan 12 unlocks strictly after explicit human Go/No-Go approval of AEGL Phase 5.2. Next: AEGL Ticket 0.2 (Gemini Neon High, <= 60K tokens) — reuse inventory, rule_store.py /how trace, and frozen AEGL_PREREGISTRATION.md.",
+  "phase_title": "AEGL Ticket 0.2: Reuse Inventory, /how Trace & Frozen Preregistration (Gemini Neon High)",
+  "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T10:33:00+08:00"
+  "updated_at": "2026-12-20T13:05:00+08:00"
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T11:06:40+08:00",
+  "updated_at": "2026-12-20T13:07:57+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7224,6 +7224,135 @@
       "files_changed": 1,
       "lines_added": 19,
       "lines_removed": 13,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0207",
+      "timestamp": "2026-12-20T12:57:41+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P0_1_ACTIVATION_ADR0005",
+      "stack_tags": [
+        "docs",
+        "roadmap",
+        "aegl",
+        "adr"
+      ],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md",
+      "change_category": "docs",
+      "rationale": "AEGL Ticket 0.1 (docs-only): ratify ADR-0005 activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), commit finalized v2.1 AEGL_PHASED_EXECUTION_PLAN.md and hygiene-clean source proposal, reconcile 204->206 SIM count drift in HORIZON1_PROGRESS_SNAPSHOT.md, and keep Plan 12 locked until AEGL Phase 5.2 human Go/No-Go.",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000), privacy_hygiene 0 violations, crsi-status points to AEGL Ticket 0.2",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 0.0,
+      "candidate_score": 0.0,
+      "score_delta": 0.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=improve, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 1626,
+      "eval_exit_code": 1,
+      "gate": "improve",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 393,
+      "lines_removed": 6,
+      "failure_signatures": [
+        "privacy_hygiene_failed",
+        "nonzero_exit_code",
+        "privacy_hygiene: exit=1 (1.0s): Ran 2 tests in 0.903s |  | FAILED (failures=1)"
+      ],
+      "blocking_failures": [
+        "privacy_hygiene_failed",
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0208",
+      "timestamp": "2026-12-20T13:02:10+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P0_1_ACTIVATION_ADR0005",
+      "stack_tags": [
+        "docs",
+        "roadmap",
+        "aegl",
+        "adr"
+      ],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md",
+      "change_category": "docs",
+      "rationale": "Fix SIM-0207 hygiene violation by avoiding literal slash-delimited phrase quote in ADR-0005 while activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), committing finalized v2.1 AEGL_PHASED_EXECUTION_PLAN.md and hygiene-clean source proposal, and reconciling 204->206 SIM count drift in HORIZON1_PROGRESS_SNAPSHOT.md.",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000), privacy_hygiene 0 violations, crsi-status points to AEGL Ticket 0.2",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 0.0,
+      "candidate_score": 0.0,
+      "score_delta": 0.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=improve, tier=full); main workspace untouched.",
+      "eval_duration_ms": 66281,
+      "eval_exit_code": 1,
+      "gate": "improve",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 393,
+      "lines_removed": 6,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/84 module(s) failed (64.5s): test_arch_graph_ui.py: exit=1 (1.1s): Ran 5 tests in 0.688s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0209",
+      "timestamp": "2026-12-20T13:07:57+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P0_1_ACTIVATION_ADR0005",
+      "stack_tags": [
+        "docs",
+        "roadmap",
+        "aegl",
+        "adr"
+      ],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI worktree cycle",
+      "target": "docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-verification.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, docs/plans/plans_PROPOSED_AUTOMATED_EVIDENCE_GATED_LEARNING.md",
+      "change_category": "docs",
+      "rationale": "Resolve SIM-0208 arch_graph collision without touching code/tests: use AEGL-0.2 phase prefix in ACTIVE_PLAN.json and add 6-column Horizon-1+AEGL Roadmap Status Table to AEGL_PHASED_EXECUTION_PLAN.md, alongside ADR-0005, hygiene-clean source proposal, and 204->206 drift reconciliation in HORIZON1_PROGRESS_SNAPSHOT.md.",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000), all 84 test modules including test_arch_graph_ui and test_hygiene pass, crsi-status points to AEGL-0.2",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=improve).",
+      "eval_duration_ms": 65595,
+      "eval_exit_code": 0,
+      "gate": "improve",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 423,
+      "lines_removed": 6,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
