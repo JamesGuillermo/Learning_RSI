@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T09:10:43+08:00`
-- **Totals:** 201 entries (162 Accepted, 36 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T09:23:06+08:00`
+- **Totals:** 202 entries (163 Accepted, 36 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -209,6 +209,7 @@
 | SIM-0199 | `PLAN11_P11_5B_RUFF_LINT_CLEANUP` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `crsi_kit/arch_graph.py, crsi_kit/controller_store.py, crsi_kit/eval_contract.py, crsi_kit/loop_runner.py, crsi_kit/promotion_firewall.py, examples/cognitive_transfer_bench/plan10_independent_replication.py, examples/cognitive_transfer_bench/plan10_ood_benchmark.py, examples/cognitive_transfer_bench/plan10_replication_specs.py, examples/cognitive_transfer_bench/plan6_matched_benchmark.py, examples/real_transfer_trial/plan11_human_trial.py` | Resolve all 151 CI-blocking ruff lint errors across 17 files while keeping crsi_kit/arch_graph.py < 300 lines, examples/real_transfer_trial/plan11_human_trial.py < 450 lines, and crsi_kit/controller_store.py <= 732 lines (fixing SIM-0198 line-budget rejections) | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0200 | `PLAN11_P11_5B_REMOTE_CI_FIXES` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `tests/test_execution_policy_ux.py, examples/cognitive_transfer_bench/plan10_independent_replication.py` | Fix the 2 remote GitHub Actions CI failures from run 49111055500: (1) patch crsi_kit.sandbox_adapter.probe_sandbox to unavailable in 3 fail-closed sandbox tests in tests/test_execution_policy_ux.py so ubuntu-latest runners with bwrap installed exercise the fail-closed path deterministically, and (2) bind CRSI_HOME=m_home during _seed_scaled_replication_ledger in examples/cognitive_transfer_bench/plan10_independent_replication.py so append_entry never creates host ~/.crsi/device.json on fresh CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0201 | `PLAN11_P11_5B_OOD_CRSI_HOME_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium (Medium) | `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` | Isolate CRSI_HOME to m_home during Arm B/C distractor-hardened ledger seeding and retrieval evaluation in plan10_ood_benchmark.py (matching SIM-0200) to prevent host ~/.crsi/device.json writes in clean-HOME CI | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0202 | `PLAN11_P11_5B_PY311_FSTRING_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_plan3_crash_point_recovery.py` | Remove PEP 701 trailing space inside f-string {!r } at tests/test_plan3_crash_point_recovery.py line 203 to fix SyntaxError on Python 3.11 CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

@@ -200,7 +200,7 @@ class TestPlan3CrashPointRecovery(IsolatedCRSITestCase):
                 "deadline = time.monotonic() + 25.0\n"
                 "while time.monotonic() < deadline and not pathlib.Path('stop.marker').exists():\n"
                 "    time.sleep(0.05)\n"
-                f"print({ _strict_eval_payload(1.0, passed=True)!r })\n",
+                f"print({_strict_eval_payload(1.0, passed=True)!r})\n",
                 encoding="utf-8",
             )
 
