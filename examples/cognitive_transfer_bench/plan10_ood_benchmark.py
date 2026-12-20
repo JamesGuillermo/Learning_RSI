@@ -20,6 +20,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -547,17 +548,25 @@ def run_plan10_ood_benchmark(
             m_home = temp_root / f"home_{arm}"
             m_ws.mkdir(parents=True, exist_ok=True)
             m_home.mkdir(parents=True, exist_ok=True)
-            sim_map = _seed_distractor_hardened_ledger(m_ws)
-            if arm == "arm_c_full_crsi":
-                _seed_plan10_rules(m_ws, sim_map, home_dir=m_home)
-            arm_mem_ws[arm] = m_ws
-            arm_mem_home[arm] = m_home
-            arm_sim_map[arm] = sim_map
+            prev_crsi_home = os.environ.get("CRSI_HOME")
+            os.environ["CRSI_HOME"] = str(m_home)
+            try:
+                sim_map = _seed_distractor_hardened_ledger(m_ws)
+                if arm == "arm_c_full_crsi":
+                    _seed_plan10_rules(m_ws, sim_map, home_dir=m_home)
+                arm_mem_ws[arm] = m_ws
+                arm_mem_home[arm] = m_home
+                arm_sim_map[arm] = sim_map
 
-            retrieval_diag[arm] = {
-                "paraphrased": _evaluate_retrieval_suite(m_ws, m_home, sim_map, arm=arm, query_mode="paraphrased"),
-                "task_spec": _evaluate_retrieval_suite(m_ws, m_home, sim_map, arm=arm, query_mode="task_spec"),
-            }
+                retrieval_diag[arm] = {
+                    "paraphrased": _evaluate_retrieval_suite(m_ws, m_home, sim_map, arm=arm, query_mode="paraphrased"),
+                    "task_spec": _evaluate_retrieval_suite(m_ws, m_home, sim_map, arm=arm, query_mode="task_spec"),
+                }
+            finally:
+                if prev_crsi_home is None:
+                    os.environ.pop("CRSI_HOME", None)
+                else:
+                    os.environ["CRSI_HOME"] = prev_crsi_home
 
         for attempt_idx in range(1, attempts_per_arm + 1):
             for task in seeded_tasks:
