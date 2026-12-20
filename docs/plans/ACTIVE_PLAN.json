@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-1.1",
-  "notes": "AEGL Ticket 0.2 complete (docs-only, 0 code/test edits): audited exact AST signatures across all 9 reusable crsi_kit/ modules, completed read-only /how trace of crsi_kit/rule_store.py (1612L ratcheted monolith -> confirmed zero-bloat strategy confining new candidate logic to aegl_candidates.py), verified publication metadata & licenses for all 5 primary references (marking deferred Stage B per-repo licenses explicitly unverified until Phase 1.2), and froze docs/plans/AEGL_PREREGISTRATION.md with 10/10 Proposal Section 4 invariants mapped 1:1 to executable assertions across Phases 1-6. Plan AEGL-0 Done; Plan AEGL-1 Active. Next: AEGL Ticket 1.1 (Gemini Neon Medium, <= 70K tokens) — Thin Live AEGL Feed in Existing crsi-ui.",
-  "phase_title": "AEGL Ticket 1.1: Thin Live AEGL Feed in Existing crsi-ui (Gemini Neon Medium)",
+  "current_phase": "AEGL-1.2",
+  "notes": "AEGL Ticket 1.1 complete: added fail-closed crsi_kit/aegl_feed.py (<=450L, 100% Python 3.11+ stdlib), wired GET /api/proof/aegl-feed into crsi_kit/ui_proof.py and thin AEGL Live Evidence section inside existing Proof & Governance tab via crsi_kit/ui_assets/proof_ui.js (preserving 127.0.0.1 loopback, X-CRSI-Token CSRF, strict null badges, WCAG AA contrast, zero edits to rule_store.py), and added tests/test_aegl_feed.py. Next: AEGL Ticket 1.2 (Gemini Neon High, <= 75K tokens) — Freeze & Audit 2-Stage Hybrid Benchmark + Leakage Guard.",
+  "phase_title": "AEGL Ticket 1.2: Freeze & Audit 2-Stage Hybrid Benchmark + Leakage Guard (Gemini Neon High)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T13:27:00+08:00"
+  "updated_at": "2026-12-20T13:55:00+08:00"
 }

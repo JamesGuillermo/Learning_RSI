@@ -1186,3 +1186,14 @@
   - **Why:** Prevent schema drift, legacy monolith bloat, unverified citations, and post-hoc threshold moving before implementing AEGL Phases 1-6.
   - **How:** Read-only AST signature extraction + crsi_kit.how_map trace + web license verification -> human-approved crsi-run worktree docs edit -> full eval + deliberate break checks.
   - **Where:** docs/plans/AEGL_PREREGISTRATION.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md
+
+---
+
+## Conversation 85 (`CONV-0088` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 13:58:47)
+- **My prompt:**
+  > Execute AEGL Ticket 1.1: thin live fail-closed AEGL feed in existing crsi-ui
+- **What? (Distilled question):** Add crsi_kit/aegl_feed.py (<=450L stdlib), wire GET /api/proof/aegl-feed in ui_proof.py and Proof tab panel in proof_ui.js, add tests/test_aegl_feed.py, advance ACTIVE_PLAN.json to AEGL-1.2
+- **Summarized response:**
+  - **Insight:** CRSI self-hosting caught two line-cap violations (SIM-0211 aegl_feed.py 533L, SIM-0212 proof_ui.js 543L) and Windows CRLF SHA mismatch; compacting to 426L and 435L passed 5/5 full self-eval (SIM-0213) and live fail-closed Done Check.
+  - **Important things to know:** aegl_feed.py=426L; ui_proof.py=454L; proof_ui.js=435L; eval=5/5 (85 modules); ruff=0; harness_eval=6/6; LIVE_DONE_CHECK=PASS
+  - **Pareto 80/20:** Fail-closed JSON/JSONL parsing + strict null telemetry + thin Proof tab mounting keeps core zero-dep and under all line caps

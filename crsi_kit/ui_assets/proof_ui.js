@@ -1,5 +1,5 @@
-    /* === Proof & Governance Tab (Plan 11 Phase 11.2b — 100% Offline, Zero CDN) === */
-    let proofScorecardData = null, proofQueueData = null, proofOwnershipData = null;
+    /* === Proof & Governance Tab (Plan 11 Phase 11.2b + AEGL 1.1 — 100% Offline, Zero CDN) === */
+    let proofScorecardData = null, proofQueueData = null, proofOwnershipData = null, proofAeglFeedData = null;
     let proofLogFilter = "", proofOwnershipStore = "all", proofOwnershipScope = "project";
 
     function proofHeaders(isJson) {
@@ -243,6 +243,45 @@
       }).join("");
     }
 
+    function ensureAeglFeedPanel() {
+      const pane = document.getElementById("tab-pane-proof");
+      if (!pane || document.getElementById("proof-aegl-panel")) return;
+      const sec = document.createElement("section");
+      sec.className = "panel";
+      sec.id = "proof-aegl-panel";
+      sec.innerHTML = '<h3><span title="AEGL Live Evidence Feed (crsi.aegl_live_feed.v1)">0. AEGL Live Evidence Feed</span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span id="proof-aegl-state" class="pill warn">State: loading...</span><span id="proof-aegl-tier" class="pill stack">Tier: null</span><span id="proof-aegl-verdict" class="pill">Gate: null</span><button id="btn-proof-aegl-refresh" class="btn live-only" type="button">↻ Refresh AEGL</button></span></h3><div id="proof-aegl-error" class="mini-card reject" role="alert" style="display:none;"></div><div id="proof-aegl-body"></div>';
+      const anchor = document.getElementById("proof-scorecard-panel");
+      if (anchor) pane.insertBefore(sec, anchor);
+      else pane.appendChild(sec);
+    }
+
+    function renderAeglFeed(feed) {
+      proofAeglFeedData = feed;
+      ensureAeglFeedPanel();
+      const sEl = document.getElementById("proof-aegl-state"), tEl = document.getElementById("proof-aegl-tier");
+      const vEl = document.getElementById("proof-aegl-verdict"), eEl = document.getElementById("proof-aegl-error"), bEl = document.getElementById("proof-aegl-body");
+      if (!bEl) return;
+      if (!feed) { if (sEl) { sEl.className = "pill warn"; sEl.textContent = "State: offline"; } bEl.innerHTML = '<div class="hint">AEGL Live Evidence Feed requires running <code>crsi-ui</code> locally.</div>'; return; }
+      const isErr = !!feed.fail_closed || feed.state === "error", isEmpty = feed.state === "empty";
+      const runs = feed.runs || {}, bench = feed.benchmark || {}, cands = feed.candidates || {}, gate = feed.gate_status || {}, tel = runs.telemetry || {};
+      if (sEl) { sEl.className = isErr ? "pill danger" : (isEmpty ? "pill warn" : "pill live"); sEl.textContent = isErr ? "FAIL-CLOSED ERROR" : (isEmpty ? "Empty (No AEGL Runs Yet)" : "Live Artifacts OK"); }
+      if (tEl) tEl.textContent = "Tier: " + (runs.evidence_tier ? String(runs.evidence_tier) : "null") + (runs.human_verified ? " (human_verified)" : "");
+      if (vEl) { const v = gate.verdict; vEl.className = isErr || v === "REJECT" ? "pill danger" : (v === "PROMOTE" ? "pill live" : "pill warn"); vEl.textContent = "Gate: " + (v ? String(v) : "null"); }
+      const errs = Array.isArray(feed.errors) ? feed.errors : [];
+      if (eEl) { eEl.style.display = (isErr && errs.length) ? "block" : "none"; eEl.innerHTML = (isErr && errs.length) ? ('<strong>Fail-Closed Artifact Error:</strong><ul class="risk-list">' + errs.map((e) => "<li>" + escHtml(String(e)) + "</li>").join("") + "</ul>") : ""; }
+      const sh = bench.split_hashes || {}, sc = bench.split_counts || {}, skeys = Object.keys(sh), counts = runs.arm_run_counts || {};
+      const la = bench.leak_audit || {}, armRows = Array.isArray(runs.arm_metrics) ? runs.arm_metrics : [];
+      const armHtml = armRows.length ? armRows.map((a) => "<tr><td><strong>" + escHtml(a.arm) + "</strong></td><td><code>" + escHtml(String(a.run_count)) + "</code></td><td>" + fmtNullable(a.verified_solve_rate, { pct: true }) + "</td><td><code>" + escHtml(String(a.critical_regression_count || 0)) + "</code></td><td><code>" + escHtml(String(a.timeout_count || 0) + "/" + String(a.excluded_count || 0)) + "</code></td><td>" + fmtNullable(a.median_wall_time_sec, { digits: 2 }) + "</td><td>" + fmtNullable(a.actual_tokens_mean, { digits: 1 }) + " / " + fmtNullable(a.actual_cost_usd_mean, { usd: true }) + "</td><td>" + fmtNullable(a.estimated_tokens_mean, { digits: 1 }) + "</td></tr>").join("") : '<tr><td colspan="8" class="hint">' + (isErr ? "Fail-closed error: metrics withheld until corrupt/stale artifacts are fixed." : "No AEGL arm runs recorded yet (honest null state).") + "</td></tr>";
+      const splitsHtml = skeys.length ? ("<strong>Frozen Splits:</strong> " + skeys.map((k) => "<code>" + escHtml(k) + "</code>" + (sc[k] != null ? " (N=" + escHtml(String(sc[k])) + ")" : "") + ": <code>" + escHtml(String(sh[k]).slice(0, 12)) + "…</code>").join(" · ")) : "No benchmark split hashes yet (honest <code>null</code> state).";
+      bEl.innerHTML = '<div class="kpi-grid"><div class="kpi"><div class="kpi-label">Manifest Version</div><div class="kpi-val blue">' + (bench.manifest_version ? "<code>" + escHtml(String(bench.manifest_version)) + "</code>" : fmtNullable(null)) + '</div><div class="kpi-sub">' + (la.leaks_detected != null ? ("Leaks: " + escHtml(String(la.leaks_detected))) : "No frozen manifest yet (null)") + '</div></div><div class="kpi"><div class="kpi-label">Arm Runs</div><div class="kpi-val">' + escHtml(String(runs.total_runs || 0)) + '</div><div class="kpi-sub">' + escHtml(Object.keys(counts).map((k) => k + "=" + counts[k]).join(" · ") || "No runs yet") + '</div></div><div class="kpi"><div class="kpi-label">Quarantined Candidates</div><div class="kpi-val amber">' + escHtml(String(cands.quarantined_count || 0)) + '</div><div class="kpi-sub">Zero unverified auto-promotions</div></div><div class="kpi"><div class="kpi-label">Provider Tok / USD</div><div class="kpi-val">' + fmtNullable(tel.actual_tokens, { digits: 0 }) + " / " + fmtNullable(tel.actual_cost_usd, { usd: true }) + '</div><div class="kpi-sub">Est. (local): ' + fmtNullable(tel.estimated_tokens_total, { digits: 0 }) + '</div></div></div><div class="hint" style="margin-top:8px;">' + splitsHtml + '</div><div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>AEGL Arm</th><th>Runs</th><th>Verified Solve</th><th>Critical Reg.</th><th>TO/Excl</th><th>Wall (s)</th><th>Actual Tok / USD</th><th>Est. Tok</th></tr></thead><tbody>' + armHtml + "</tbody></table></div>";
+    }
+
+    async function refreshAeglFeed() {
+      if (IS_OFFLINE_STATIC) { renderAeglFeed(null); return; }
+      try { renderAeglFeed(await proofFetchJson("/api/proof/aegl-feed")); }
+      catch (err) { renderAeglFeed({ state: "error", fail_closed: true, errors: [String(err && err.message ? err.message : err)], gate_status: { verdict: "ERROR_FAIL_CLOSED" } }); }
+    }
+
     async function refreshProofScorecard() {
       if (IS_OFFLINE_STATIC) { renderProofScorecard(null); return; }
       try { renderProofScorecard(await proofFetchJson(proofScorecardUrl("/api/proof/scorecard"))); }
@@ -265,7 +304,8 @@
     async function refreshProofTab() {
       const offBanner = document.getElementById("proof-offline-banner");
       if (offBanner) offBanner.style.display = IS_OFFLINE_STATIC ? "block" : "none";
-      await Promise.all([refreshProofScorecard(), refreshApprovalQueue(), refreshOwnershipInventory()]);
+      ensureAeglFeedPanel();
+      await Promise.all([refreshAeglFeed(), refreshProofScorecard(), refreshApprovalQueue(), refreshOwnershipInventory()]);
     }
 
     async function handleApprovalDecision(action, ruleId, note) {
@@ -348,7 +388,9 @@
         if (prevSetTab) prevSetTab(tab);
       };
 
+      ensureAeglFeedPanel();
       const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("btn-proof-aegl-refresh", "click", refreshAeglFeed);
       on("tab-btn-proof", "click", () => setMainTab("proof"));
       on("btn-proof-sc-load", "click", () => { const i = document.getElementById("proof-sc-log-input"); proofLogFilter = (i && i.value) || ""; refreshProofScorecard(); });
       on("btn-proof-sc-json", "click", () => handleExecDownload(proofScorecardUrl("/api/proof/scorecard.json"), "scorecard.json"));

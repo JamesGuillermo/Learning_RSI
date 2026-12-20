@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
+from crsi_kit.aegl_feed import build_aegl_feed
 from crsi_kit.control_observer import load_observer_records
 from crsi_kit.convo_quarantine import _lock_path_for, scan_conversations
 from crsi_kit.convo_store import conversations_path, load_conversations
@@ -402,6 +403,13 @@ def handle_proof_get(handler: Any, path: str, parsed: Any) -> bool:
         else:
             ctype, exporter, fname = _SCORECARD_ROUTES[path]
             handler._send_bytes(HTTPStatus.OK, ctype, exporter(scorecard).encode("utf-8"), extra_headers=[("Content-Disposition", f'attachment; filename="{fname}"')])
+        return True
+    if path == "/api/proof/aegl-feed":
+        raw_dir = (qs.get("aegl_dir") or [""])[0].strip() or None
+        try:
+            handler._send_json(HTTPStatus.OK, build_aegl_feed(root, home_dir=home_dir, aegl_dir=raw_dir))
+        except (ValueError, OSError) as exc:
+            handler._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         return True
     if path == "/api/proof/approval-queue":
         handler._send_json(HTTPStatus.OK, collect_approval_queue(root, home_dir=home_dir))

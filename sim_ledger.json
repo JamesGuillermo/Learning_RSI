@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T13:28:42+08:00",
+  "updated_at": "2026-12-20T13:56:50+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7391,6 +7391,118 @@
       "files_changed": 3,
       "lines_added": 210,
       "lines_removed": 6,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0211",
+      "timestamp": "2026-12-20T13:45:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P1_1_THIN_LIVE_FEED",
+      "stack_tags": [],
+      "model": "Gemini Neon (Medium)",
+      "context": "AEGL Ticket 1.1: thin live AEGL feed in existing crsi-ui",
+      "target": "crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py",
+      "change_category": "mixed",
+      "rationale": "Add fail-closed crsi_kit/aegl_feed.py (<=450L stdlib), wire GET /api/proof/aegl-feed in ui_proof.py and AEGL Live Evidence panel in proof_ui.js inside Proof & Governance tab with strict null badges and security/a11y parity, add tests/test_aegl_feed.py, and advance ACTIVE_PLAN.json to AEGL-1.2.",
+      "predicted_outcome": "5/5 full self-eval passes, 0 ruff errors, live AEGL feed serves honest null and fail-closed error states",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 1435,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 1125,
+      "lines_removed": 7,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: aegl_feed.py (533 > 500 lines)"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0212",
+      "timestamp": "2026-12-20T13:52:34+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P1_1_THIN_LIVE_FEED",
+      "stack_tags": [],
+      "model": "Gemini Neon (Medium)",
+      "context": "AEGL Ticket 1.1 retry resolving SIM-0211 module_size_ratchet",
+      "target": "crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py",
+      "change_category": "mixed",
+      "rationale": "Compact crsi_kit/aegl_feed.py from 533L down to 426L (under 450L cap) to resolve SIM-0211 module_size_ratchet while preserving fail-closed JSON/JSONL parsing, strict null telemetry, Proof tab UI wiring, and full tests.",
+      "predicted_outcome": "5/5 full self-eval passes with module_size_ratchet green, 0 ruff errors, and fail-closed AEGL feed live",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 65105,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 1011,
+      "lines_removed": 7,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/85 module(s) failed (63.7s): test_plan11_proof_ui_frontend.py: exit=1 (0.7s): Ran 8 tests in 0.287s |  | …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0213",
+      "timestamp": "2026-12-20T13:56:50+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_P1_1_THIN_LIVE_FEED",
+      "stack_tags": [],
+      "model": "Gemini Neon (Medium)",
+      "context": "AEGL Ticket 1.1 resolving SIM-0211 (aegl_feed.py 426L) and SIM-0212 (proof_ui.js 435L)",
+      "target": "crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, docs/plans/ACTIVE_PLAN.json, tests/test_aegl_feed.py",
+      "change_category": "mixed",
+      "rationale": "Keep both aegl_feed.py (426L <= 450L) and proof_ui.js (435L < 450L) within strict module/frontend line caps while wiring fail-closed /api/proof/aegl-feed and Proof tab AEGL Live Evidence panel.",
+      "predicted_outcome": "5/5 full self-eval passes (all 85 test modules green), 0 ruff errors, live AEGL feed serves honest null and fail-closed error states",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 61766,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 898,
+      "lines_removed": 7,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
