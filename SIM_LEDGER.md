@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-20T10:00:44+08:00`
-- **Totals:** 204 entries (165 Accepted, 36 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-20T11:06:40+08:00`
+- **Totals:** 206 entries (167 Accepted, 36 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -212,6 +212,8 @@
 | SIM-0202 | `PLAN11_P11_5B_PY311_FSTRING_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_plan3_crash_point_recovery.py` | Remove PEP 701 trailing space inside f-string {!r } at tests/test_plan3_crash_point_recovery.py line 203 to fix SyntaxError on Python 3.11 CI runners | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0203 | `PLAN11_P11_5B_PY311_PEP701_GUARD` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `tests/test_py311_compat.py` | Add static PEP 701 f-string conversion-whitespace guard in tests/test_py311_compat.py so local Python 3.13 catches Python 3.11 SyntaxErrors before push | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0204 | `PLAN11_P11_5B_AGENTS_MD_BUDGET` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Helium (Medium) | `AGENTS.md` | Compress promoted Learned Rules bullets in AGENTS.md so total bytes stay well below the 3200-byte Plan 8 ratchet and ablation pct_saved > 0.25 while preserving all SIM IDs and RULE-0005/0006 pointers | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0205 | `DOCS_DEV_EXECUTION_FLOW_FEYNMAN_GUIDE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium (XHigh) | `docs/CRSI_80_20_FEYNMAN_GUIDE.html` | Upgrade docs/CRSI_80_20_FEYNMAN_GUIDE.html into an interactive developer execution-order, branch, and data-flow map synced to c1aee4b with all 53 real modules, Code Map translator bridge, branch simulator, Feynman glossary, and 5-question quiz | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0206 | `DOCS_DEV_GUIDE_A11Y_POLISH` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Helium (XHigh) | `docs/CRSI_80_20_FEYNMAN_GUIDE.html` | Fix Light Mode WCAG AA contrast on amber/green/red pills and branch chips, add scroll-margin-top for sticky header, prevent pill and mod-meta wrapping, and render quiz backticks as inline code tags | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
