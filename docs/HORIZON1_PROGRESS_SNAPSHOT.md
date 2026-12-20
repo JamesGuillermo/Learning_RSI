@@ -1,6 +1,6 @@
-# Horizon-1 Progress Snapshot & Pause Checkpoint (`2026-12-13`)
+# Horizon-1 Progress Snapshot (`2026-12-20`)
 
-> **Status:** Horizon-1 implementation is **~95% complete** (`200` SIM entries, `477` unit tests, `0` ruff lint errors across all CI paths, `100%` Python 3.11+ stdlib zero-dependency core). Remaining plans are **intentionally frozen/paused** while gathering real-world multi-PC usage insights and awaiting next week's token reset.
+> **Status:** Horizon-1 engineering & CI verification are **complete (`8/8` GitHub Actions green on run [`50567972536`](https://github.com/JamesGuillermo/Learning_RSI/actions/runs/50567972536), commit `38e09c8`)** — `204` SIM entries, `478` unit tests, `0` ruff lint errors, `100%` Python 3.11+ stdlib zero-dependency core. Only human gates (`10.4` blind audit scoring, optional remaining `11.4` sessions, and `11.6` Go/No-Go) remain before tagging `v1.0.0` and unlocking Plan 12.
 
 ---
 
@@ -35,30 +35,26 @@ Over Horizon-1, `crsi-kit` evolved from a single-project prototype (`v0.9.2.1`, 
 | **Plan 11 (`11.1`–`11.3`)** | H1 | Proof UI, scorecard export, security & a11y audit | `[x]` Complete | `SIM-0183`..`SIM-0187` |
 | **Plan 11 (`11.4`)** | H1 | Counterbalanced paired human trial | `[~]` Partial | `2/8` genuine human sessions logged on `T02` (`SIM-0188`, `SIM-0191`) |
 | **Side-Quests `11.4b-1..3b`** | H1 | Honest Live Learning Monitor + Whole-Studio Feynman UX pass | `[x]` Complete | `SIM-0192`, `SIM-0193`, `SIM-0196`, `SIM-0197` |
-| **Plan 11 (`11.5` + `11.5b`)** | H1 | CI, license, supply-chain audit, ruff cleanup & remote CI push | `[~]` Nearly Done | `151/151` ruff fixed (`SIM-0199`), Linux `bwrap` + `plan10_independent_replication` fixed (`SIM-0200`), remote CI **476/477** passing; **1 remaining 10-line `CRSI_HOME` fix in `plan10_ood_benchmark.py`** |
-| **Plan 11 (`11.6`)** | H1 | Horizon-1 Go/No-Go Gate | `[ ]` Frozen | Waits for `11.5b` 8/8 CI green + `10.4` blind scoring |
+| **Plan 11 (`11.5` + `11.5b`)** | H1 | CI, license, supply-chain audit, ruff cleanup & remote CI push | `[x]` Complete | `151/151` ruff (`SIM-0199`), Linux `bwrap` + `CRSI_HOME` isolation (`SIM-0200`, `SIM-0201`), Python 3.11 PEP 701 fix + static guard + `RULE-0005`/`0006` (`SIM-0202`, `SIM-0203`), `AGENTS.md` byte budget (`SIM-0204`); **remote CI `8/8` green** (run `50567972536`, `38e09c8`) |
+| **Plan 11 (`11.6`)** | H1 | Horizon-1 Go/No-Go Gate (pre-`v1.0.0` tag) | `[ ]` Next (Human Gate) | Waits for `10.4` blind scoring & explicit human Go/No-Go decision |
 | **Plan 12** | H2 | Multi-project LCOS control plane, MCP hub, local LLM, gated vectors | `[ ]` Locked | Strictly locked until Plan `11.6` `GO` |
 
 ---
 
-## 3. Exact Verification State Today (`2026-12-13`)
+## 3. Exact Verification State Today (`2026-12-20`)
 
-- **Local Self-Eval (`python eval_suite/eval.py`):** **5/5 PASS (`score=1.000`)** across all 84 test modules (`477` unit tests), `py_compile`, `module_size_ratchet`, `privacy_hygiene`, and `readiness_sim`.
+- **Local Self-Eval (`python eval_suite/eval.py`):** **5/5 PASS (`score=1.000`)** across all 84 test modules (`478` unit tests), `py_compile`, `module_size_ratchet`, `privacy_hygiene`, and `readiness_sim`.
 - **Local Ruff Lint (`ruff check crsi_kit eval_suite tests examples`):** **0 errors (`All checks passed!`)**.
 - **Harness Eval (`python -m crsi_kit.harness_eval --project-dir .`):** **6/6 PASS (`score=1.000`)**.
 - **Git Archive Safety:** Previous `origin/main` (`6d9c898`, `v0.9.2.1`) is preserved on remote branch `archive/v0.9.2.1-pre-horizon1` and tag `v0.9.2.1`.
-- **Remote GitHub Actions CI (`ae90e1c`, Run [`49112722318`](https://github.com/JamesGuillermo/Learning_RSI/actions/runs/49112722318)):**
-  - `Run ruff lint check`: **PASS**
-  - `ubuntu-latest / Optional ML (scikit-learn)`: **PASS**
-  - Unit tests: **476 / 477 PASS** (only 1 remaining failure: `test_plan10_ood_transfer.py` -> `host_crsi_writes_detected: 1 != 0` because `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` lines 545–560 needs the exact same `CRSI_HOME=m_home` binding applied to `plan10_independent_replication.py` in `SIM-0200`).
+- **Remote GitHub Actions CI (`38e09c8`, Run [`50567972536`](https://github.com/JamesGuillermo/Learning_RSI/actions/runs/50567972536)):** **`8/8` PASS (`success`)** across `ubuntu-latest` & `windows-latest` × Python `3.11`/`3.12`/`3.13`, `Lint (ruff) & Coverage`, and `Optional ML (scikit-learn)`.
 
 ---
 
-## 4. Exact Resume Sequence (When Tokens Reset Next Week)
+## 4. Exact Resume Sequence (Before Tagging `v1.0.0`)
 
-Do **not** skip ahead or start Plan 12. Resume in this exact order:
+Do **not** skip ahead or start Plan 12. Proceed in this exact order:
 
-1. **Finish `11.5b` (10-line fix, 1 file):** Bind `os.environ["CRSI_HOME"] = str(m_home)` (restored in `finally:`) in `examples/cognitive_transfer_bench/plan10_ood_benchmark.py` lines 545–560 via `crsi-run snapshot`, push to `origin/main`, and verify **8/8** GitHub Actions CI jobs green.
-2. **Execute `10.4`:** Complete blind human audit scoring of the Phase `10.2` packet (`examples/cognitive_transfer_bench/plan10_results/`).
-3. **Execute `11.6`:** Horizon-1 Go/No-Go Gate (carrying forward open `10.4` + `11.4` `[~]` caveats honestly).
-4. **Unlock `Plan 12`** only after `11.6` passes `GO`.
+1. **Execute `10.4`:** Complete blind human audit scoring of the Phase `10.2` packet (`examples/cognitive_transfer_bench/plan10_results/`).
+2. **Execute `11.6`:** Horizon-1 Go/No-Go Gate (carrying forward open `10.4` + `11.4` `[~]` caveats honestly). **Tag `v1.0.0` only after explicit human `GO`.**
+3. **Unlock `Plan 12`** only after `11.6` passes `GO`.

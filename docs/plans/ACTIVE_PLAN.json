@@ -1,9 +1,9 @@
 {
-  "current_phase": "11.5b",
-  "notes": "Plan 11 Phase 11.5b paused cleanly (plans temporarily frozen for multi-PC dogfooding until token reset). Completed: 151/151 ruff lint cleanup (SIM-0199 / 56c67c3), archived pre-Horizon-1 origin/main (6d9c898 / v0.9.2.1) to origin/archive/v0.9.2.1-pre-horizon1, pushed Horizon-1 HEAD, and fixed Linux bwrap + plan10_independent_replication CRSI_HOME isolation (SIM-0200 / ae90e1c). Remote CI run 49112722318 passes ruff, Optional ML, and 476/477 unit tests. Remaining 1-file fix to finish 11.5b: bind CRSI_HOME=m_home during _seed_distractor_hardened_ledger in examples/cognitive_transfer_bench/plan10_ood_benchmark.py (lines 545-560), push for 8/8 green CI, then proceed 10.4 -> 11.6 -> Plan 12.",
-  "phase_title": "Plan 11 Phase 11.5b: Pre-Push Ruff Lint Cleanup & Remote CI Verification (1 CI fix remaining)",
+  "current_phase": "10.4",
+  "notes": "Phase 11.5 + 11.5b COMPLETE: 8/8 GitHub Actions CI green on run 50567972536 (commit 38e09c8, 478 unit tests, 0 ruff errors, Python 3.11-3.13 on ubuntu-latest & windows-latest, Optional ML green). Completed: 151/151 ruff cleanup (SIM-0199), Linux bwrap + plan10_independent_replication CRSI_HOME isolation (SIM-0200), plan10_ood_benchmark CRSI_HOME isolation (SIM-0201), Python 3.11 PEP 701 f-string fix (SIM-0202), static PEP 701 guard + RULE-0005/0006 (SIM-0203), and AGENTS.md Plan 8 byte budget trim (SIM-0204). Next: Phase 10.4 blind human audit scoring -> Phase 11.6 Horizon-1 Go/No-Go (then v1.0.0 tag & Plan 12 unlock).",
+  "phase_title": "Plan 10 Phase 10.4: Blind Human Audit Rubric Scoring (before Plan 11.6 Go/No-Go)",
   "plan_path": "docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md",
   "schema_version": "1",
-  "status": "in_progress",
-  "updated_at": "2026-12-13T21:14:00+08:00"
+  "status": "pending",
+  "updated_at": "2026-12-20T10:33:00+08:00"
 }
