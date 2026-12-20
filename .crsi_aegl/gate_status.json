@@ -1,0 +1,109 @@
+{
+  "candidate_id": "CAND-3af279e4e1",
+  "checks": {
+    "G1_evidence_sufficiency": {
+      "metrics": {
+        "effective_tier": "held_out_repeated_runs",
+        "matched_tasks": 16,
+        "min_attempts_per_arm": 3
+      },
+      "passed": true,
+      "reasons": [],
+      "status": "PASS"
+    },
+    "G2_practical_effect_mde": {
+      "metrics": {
+        "mde_threshold": 0.1,
+        "mean_delta_vs_current": 0.0,
+        "mean_delta_vs_no_sim": 0.0625
+      },
+      "passed": false,
+      "reasons": [
+        "mde_not_met:0.0<0.1"
+      ],
+      "status": "REJECT"
+    },
+    "G3_uncertainty_and_significance": {
+      "metrics": {
+        "bootstrap_ci": {
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "confidence_level": 0.95,
+          "method": "percentile_bootstrap",
+          "null_reason": null,
+          "observed": 16,
+          "observed_mean": 0.0,
+          "resamples": 2000,
+          "seed": 20261213,
+          "total": 16
+        },
+        "sign_test": {
+          "method": "exact_two_sided_sign_test",
+          "n_negative": 0,
+          "n_nonzero": 0,
+          "n_positive": 0,
+          "n_ties": 16,
+          "null_reason": "no_nonzero_deltas",
+          "observed": 16,
+          "p_value": null,
+          "total": 16
+        }
+      },
+      "passed": false,
+      "reasons": [
+        "underpowered_or_all_tie_deltas"
+      ],
+      "status": "INCONCLUSIVE"
+    },
+    "G4_critical_regression_ceiling": {
+      "metrics": {
+        "evaluator_violations": 0,
+        "isolation_breaches": 0,
+        "privacy_breaches": 0,
+        "unreverted_regressions": 0
+      },
+      "passed": true,
+      "reasons": [],
+      "status": "PASS"
+    },
+    "G5_resource_overhead_caps": {
+      "metrics": {
+        "command_count_overhead_ratio": 0.0,
+        "observed_cost_sum_usd": null,
+        "wall_time_overhead_ratio": 0.03619
+      },
+      "passed": true,
+      "reasons": [],
+      "status": "PASS"
+    },
+    "G6_provenance_and_quarantine": {
+      "metrics": {
+        "exit_eligible": true
+      },
+      "passed": true,
+      "reasons": [],
+      "status": "PASS"
+    }
+  },
+  "evaluated_at": "2026-12-20T11:28:00+00:00",
+  "manifest_sha256": "328bf59145c038ff3d4fa1f1cf1824124deeeec18ec21081f369e98587a182d3",
+  "manifest_version": "1.0.0",
+  "metrics": {
+    "excluded_runs": 0,
+    "matched_tasks": 16,
+    "matched_tasks_all_3_arms": 16,
+    "observed_cost_sum_usd": null,
+    "timeout_runs": 0,
+    "total_records": 144
+  },
+  "promotable": false,
+  "reasons": [
+    "mde_not_met:0.0<0.1",
+    "underpowered_or_all_tie_deltas"
+  ],
+  "schema": "crsi.aegl_gate_verdict.v1",
+  "schema_version": "1.0",
+  "stale": false,
+  "verdict": "REJECT",
+  "verdict_sha256": "b8c2c82c0d0b03617ec1e5edcc002041d41d92517806e4b943f03dabff2c8e79"
+}

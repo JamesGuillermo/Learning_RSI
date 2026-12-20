@@ -74,7 +74,7 @@ def _opt_finite_num(value: Any, field: str) -> float | None:
 
 def _load_json_obj(path: Path) -> tuple[dict[str, Any], str]:
     raw = path.read_bytes()
-    sha = hashlib.sha256(raw).hexdigest()
+    sha = hashlib.sha256(raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
     try:
         obj = json.loads(raw.decode("utf-8"), parse_constant=_reject_non_finite)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
@@ -86,7 +86,7 @@ def _load_json_obj(path: Path) -> tuple[dict[str, Any], str]:
 
 def _load_jsonl_objs(path: Path) -> tuple[list[tuple[int, dict[str, Any]]], list[str], str]:
     raw = path.read_bytes()
-    sha = hashlib.sha256(raw).hexdigest()
+    sha = hashlib.sha256(raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as exc:

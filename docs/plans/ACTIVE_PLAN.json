@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-4.2",
-  "notes": "AEGL Ticket 4.1 complete: added crsi_kit/aegl_gate.py (394L, fail-closed 6-gate statistical promotion gate reusing trial_compare.py + statistical_summary.py), crsi_kit/aegl_promotion.py (342L, atomic temp+replace versioned pointer, audit log, one-command rollback, automatic revert on post-promotion safety regression), hardened aegl_candidates.py (429L) against docs/adr/*.md and wildcard-only path patterns, wired promotion state + CSRF-protected POST /api/proof/aegl/rollback into crsi-ui (aegl_feed.py 440L, ui_proof.py 465L, proof_ui.js 449L), and added tests/test_aegl_gate_and_rollback.py. Next: AEGL Ticket 4.2 (Gemini Neon High, <= 80K tokens).",
-  "phase_title": "AEGL Ticket 4.2: Dev Replay -> Frozen One-Shot Holdout Evaluation (Gemini Neon High)",
+  "current_phase": "AEGL-5.1",
+  "notes": "AEGL Ticket 4.2 complete: recorded 3 dev-grounded quarantined candidates (CAND-3af279e4e1, CAND-41c5b786bf, CAND-0cea03545f; SHA-256 895a6371...), ran Stage A dev replay (72 runs, helium-medium: no_sim 16/24, current_sim 19/24, candidate 24/24 -> INCONCLUSIVE fail-closed), froze config/hashes, ran untouched one-shot Stage A holdout (144 runs, helium-medium, 0 tool calls, strict null actual_cost_usd: no_sim 34/48 [70.8%], current_sim 37/48 [77.1%], candidate 37/48 [77.1%] -> REJECT fail-closed, promotable=false, pointer disabled), exported gate_status.json + scorecard bundle + HOLDOUT_VERDICT.md, and added tests/test_aegl_ui_parity.py. Next: AEGL Ticket 5.1 (Gemini Neon High, <= 75K tokens).",
+  "phase_title": "AEGL Ticket 5.1: Automated Blinded Plan 10.4 Audit + Paired Plan 11.4 Remainder (Gemini Neon High)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T16:10:00+08:00"
+  "updated_at": "2026-12-20T19:30:00+08:00"
 }

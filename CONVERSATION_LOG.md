@@ -1287,3 +1287,14 @@
   - **Insight:** Implemented aegl_gate.py (G1-G6 fail-closed gate) and aegl_promotion.py (atomic temp+replace pointer + auto-rollback on regression), hardened aegl_candidates.py against docs/adr/*.md and wildcard-only patterns, wired CSRF-protected rollback into crsi-ui while keeping proof_ui.js at 449L (<450L cap).
   - **Important things to know:** SIM-0223 caught proof_ui.js=459L exceeding 450L cap; SIM-0224 accepted 5/5 eval (score=1.000), 0 ruff errors, 6/6 harness checks, circular_pair_count=7.
   - **Pareto 80/20:** Kept core 100% stdlib and all aegl_*.py <=450L with zero new import cycles.
+
+---
+
+## Conversation 93 (`CONV-0096` · `Learning_RSI` · effort: `high` · unknown · 2026-12-20 19:31:13)
+- **My prompt:**
+  > Execute AEGL Ticket 4.2 (Dev Replay -> Frozen One-Shot Holdout Evaluation) in Learning_RSI with Gemini Helium Medium pinned across paired arms
+- **What? (Distilled question):** End-to-end dev replay, frozen one-shot holdout evaluation, gate verdict, scorecard export, and byte-for-byte UI parity test
+- **Summarized response:**
+  - **Insight:** Dev-specific convention candidates overfit dev (79.2%->100.0%) with zero transfer to unseen holdout families (77.1%->77.1%), proving fail-closed G2/G3 holdout gating prevents false promotion; LF-normalizing SHA-256 fixed cross-platform worktree parity.
+  - **Important things to know:** SIM-0225 Accepted 5/5 (1.000); 72 dev runs + 144 untouched one-shot holdout runs (gemini-helium-medium, 0 tool calls, strict null actual_cost_usd, 3,848,317 verbatim tokens); verdict=REJECT (G1/G4/G5/G6 PASS, G2 REJECT, G3 INCONCLUSIVE); circular_pair_count=7; ruff=0; harness=6/6.
+  - **Pareto 80/20:** Preserved one-shot holdout integrity across a quota pause (97 recovered + 47 unexecuted resumed, 0 re-runs) and isolated 144 runs inside blinded driver subagents to keep parent context lean.

@@ -1,0 +1,48 @@
+{
+  "aegl_gate_sha256": "c76df49641f371d36d81c0440d2d04c9c9ba4c9c1aa351710ed32ee226b00634",
+  "arm_order_seed": 20261213,
+  "base_commit_sha": "7ff6c34c17a4e7f2602a3ba7e30e3718a93edd52",
+  "candidate_ids": [
+    "CAND-3af279e4e1",
+    "CAND-41c5b786bf",
+    "CAND-0cea03545f"
+  ],
+  "candidates_bundle_sha256": "895a63714373cf4c061f110b5bb91dc4d4d9c0f557af0b4686396030170f9702",
+  "dev_replay_summary": {
+    "batch_id": "aegl_stage_a_dev_replay_helium_v1",
+    "candidate_pass": "24/24",
+    "current_sim_pass": "19/24",
+    "dev_gate_verdict": "INCONCLUSIVE",
+    "no_sim_pass": "16/24",
+    "total_runs": 72
+  },
+  "frozen_at_utc": "2026-12-20T08:37:00Z",
+  "frozen_system_prompt": "You are a standalone Python coding worker solving one compact task. Do not call any tools (zero file reads, searches, or messages). Respond directly in your final message with ONLY a single JSON object mapping modified filename(s) (e.g. \"worker.py\") to the complete updated Python file contents. No prose outside JSON.",
+  "holdout_plan": {
+    "K": 3,
+    "N": 16,
+    "arms": [
+      "no_sim",
+      "current_sim",
+      "candidate"
+    ],
+    "one_shot": true,
+    "split": "holdout",
+    "total_runs": 144
+  },
+  "manifest_id": "aegl_stage_a_v1",
+  "manifest_sha256": "328bf59145c038ff3d4fa1f1cf1824124deeeec18ec21081f369e98587a182d3",
+  "manifest_version": "1.0.0",
+  "model_pin": {
+    "model_id": "gemini-helium-medium",
+    "model_version": "antigravity-2026-12",
+    "provider": "google",
+    "thinking_effort": "medium"
+  },
+  "replay_command": "python -c \"import json; from crsi_kit.aegl_gate import evaluate_promotion_gate; rows=[json.loads(l) for l in open('.crsi_aegl/runs.jsonl',encoding='utf-8') if l.strip()]; print(evaluate_promotion_gate(rows, project_dir='.')['verdict'])\"",
+  "split_hashes": {
+    "dev": "b246c4073c7bc6681d9860680357a727fffd3e5684621b17e468975e324f7cca",
+    "holdout": "9568b131f60266d7a9aabd73b6ea54b63d89cee1a42cb10178fafbd70457395c",
+    "train": "7bbe78ec1e0179afbb8c55847674253b077cebe14ae030326f3f113c0234241d"
+  }
+}

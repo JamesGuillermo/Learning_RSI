@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T16:11:18+08:00",
+  "updated_at": "2026-12-20T19:31:05+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -7937,6 +7937,44 @@
       "files_changed": 9,
       "lines_added": 1035,
       "lines_removed": 15,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0225",
+      "timestamp": "2026-12-20T19:31:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "AEGL_TICKET_4_2_HOLDOUT_EVAL",
+      "stack_tags": [
+        "python",
+        "aegl",
+        "benchmark"
+      ],
+      "model": "Gemini Helium (High)",
+      "context": "CRSI worktree cycle",
+      "target": ".crsi_aegl/HOLDOUT_VERDICT.md, .crsi_aegl/SCORECARD.md, .crsi_aegl/archive/dev_baseline_neon_runs.jsonl, .crsi_aegl/archive/dev_replay_helium_runs.jsonl, .crsi_aegl/candidates.jsonl, .crsi_aegl/gate_status.json, .crsi_aegl/holdout_freeze_record.json, .crsi_aegl/runs.jsonl, .crsi_aegl/scorecard.csv, .crsi_aegl/scorecard.json",
+      "change_category": "mixed",
+      "rationale": "AEGL Ticket 4.2: Dev replay (72 runs helium-medium -> INCONCLUSIVE fail-closed), frozen one-shot Stage A holdout (144 runs helium-medium, 0 tool calls, strict null actual_cost_usd -> REJECT fail-closed, pointer disabled), gate_status.json + scorecard bundle + HOLDOUT_VERDICT.md, LF-normalized SHA-256 in aegl_feed.py, tests/test_aegl_ui_parity.py, and ACTIVE_PLAN.json -> AEGL-5.1.",
+      "predicted_outcome": "5/5 full eval_suite checks pass (score=1.000), byte-for-byte UI/verdict parity verified, circular_pair_count<=7, roadmap synced to AEGL-5.1.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 14 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 76674,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 14,
+      "lines_added": 1619,
+      "lines_removed": 80,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
