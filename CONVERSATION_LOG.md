@@ -1216,3 +1216,13 @@
   - **Where:** crsi_kit/aegl_benchmark.py, examples/aegl_bench/, tests/test_aegl_benchmark.py, docs/plans/ACTIVE_PLAN.json
   - **Who:** AEGL pipeline and maintainers reviewing Stage B OSS replication
 - **Trace:** tags: `aegl, benchmark, inv-01, inv-02, inv-09` · SIM: `SIM-0214` · files: `crsi_kit/aegl_benchmark.py, examples/aegl_bench/manifest.json, tests/test_aegl_benchmark.py, docs/plans/ACTIVE_PLAN.json`
+
+---
+
+## Conversation 87 (`CONV-0090` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-20 14:26:49)
+- **My prompt:**
+  > Execute AEGL Ticket 2.1: 3-arm paired live-agent runner (no_sim / current_sim / sham_candidate)
+- **Summarized response:**
+  - **Insight:** Reusing control_observer, trial_compare, and sandbox_adapter via reversible arm mapping kept aegl_runner.py at 443L stdlib with zero edits to control_observer.py or rule_store.py.
+  - **Important things to know:** SIM-0215 Accepted 5/5 (score=1.000); ruff 0 errors; harness_eval 6/6; deliberate canary leak -> EXCL_ISOLATION_BREACH invalidated=True; clean HOME host ~/.crsi/ UNCHANGED=True.
+  - **Pareto 80/20:** Kept base stdlib-only and <=450L cap with full fail-closed isolation, retry<=1, and live aegl_feed.py streaming.

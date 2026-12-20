@@ -324,4 +324,25 @@ def _build_cli() -> argparse.ArgumentParser:
     from crsi_kit.convo_cli import _register_convo_parser
 
     _register_convo_parser(sub)
+
+    p_aegl = sub.add_parser("aegl-run", help="Run a paired 3-arm AEGL benchmark batch and stream to .crsi_aegl/runs.jsonl")
+    p_aegl.add_argument("--manifest", default="examples/aegl_bench/manifest.json", help="Path to frozen AEGL manifest.json")
+    p_aegl.add_argument("--split", default="dev", choices=("train", "dev", "holdout", "all"), help="Benchmark split")
+    p_aegl.add_argument("--task-id", action="append", default=[], help="Optional task ID filter (repeatable)")
+    p_aegl.add_argument("--treatment-arm", default="sham_candidate", choices=("sham_candidate", "candidate"), help="Arm 2 treatment ID")
+    p_aegl.add_argument("--attempts", type=int, default=1, help="Repeats per arm per task")
+    p_aegl.add_argument("--seed", type=int, default=20261213, help="Deterministic arm-order seed")
+    p_aegl.add_argument("--batch-id", default=None, help="Optional explicit batch_id")
+    p_aegl.add_argument("--provider", default="", help="Pinned model provider")
+    p_aegl.add_argument("--model-id", default="", help="Pinned model_id")
+    p_aegl.add_argument("--model-version", default="", help="Pinned model_version")
+    p_aegl.add_argument("--thinking-effort", default="", help="Pinned thinking effort (e.g. medium, high)")
+    p_aegl.add_argument("--allow-unpinned", action="store_true", help="Disable fail-closed pinned model requirement")
+    p_aegl.add_argument("--evidence-tier", default="agent_dev_signal", help="Evidence tier tag for streamed records")
+    p_aegl.add_argument("--timeout-sec", type=float, default=180.0, help="Per-attempt timeout in seconds")
+    p_aegl.add_argument("--max-runs", type=int, default=None, help="Optional batch run-count cap")
+    p_aegl.add_argument("--max-wall-sec", type=float, default=None, help="Optional batch wall-time cap in seconds")
+    p_aegl.add_argument("--max-cost-usd", type=float, default=None, help="Optional batch cost cap in USD")
+    p_aegl.add_argument("--output-dir", default=None, help="Optional AEGL output directory (default: .crsi_aegl)")
+    p_aegl.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON summary")
     return parser

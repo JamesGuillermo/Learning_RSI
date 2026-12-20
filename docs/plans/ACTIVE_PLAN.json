@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-2.1",
-  "notes": "AEGL Ticket 1.2 complete: added 100% Python 3.11+ stdlib crsi_kit/aegl_benchmark.py (manifest validator, INV-02 zero-leakage auditor, INV-01 starter-fail/reference-pass discriminability verifier, INV-09 stdlib-only check), frozen 36-task Stage A repo-convention suite in examples/aegl_bench/ (train=8, dev=12, holdout=16, 0 leaks) with manifest.json live in crsi-ui AEGL Feed, Stage B external OSS audit report & skeleton ONLY (import blocked pending maintainer approval), and tests/test_aegl_benchmark.py. Next: AEGL Ticket 2.1 (Gemini Neon Medium, <= 75K tokens) — 3-Arm Paired Live-Agent Runner.",
-  "phase_title": "AEGL Ticket 2.1: 3-Arm Paired Live-Agent Runner (Gemini Neon Medium)",
+  "current_phase": "AEGL-2.2",
+  "notes": "AEGL Ticket 2.1 complete: added 100% Python 3.11+ stdlib crsi_kit/aegl_runner.py (3-arm paired live-agent runner with seeded randomized arm order, pinned model/thinking-effort fail-closed validation, isolated per-arm CRSI_HOME/CRSI_CONTROLLER_DIR/worktree/cache, cross-arm canary breach detection EXCL_ISOLATION_BREACH, <=1 transient retry for EXCL_RATE_LIMIT, strict null telemetry preservation, and live streaming into .crsi_aegl/runs.jsonl for aegl_feed.py), wired thin crsi-sim aegl-run CLI subcommand, and added tests/test_aegl_runner.py. Next: AEGL Ticket 2.2 (Gemini Neon High, <= 80K tokens) — Run Frozen Dev Baseline + Sham Verification.",
+  "phase_title": "AEGL Ticket 2.2: Run Frozen Dev Baseline + Sham Verification (Gemini Neon High)",
   "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T14:18:00+08:00"
+  "updated_at": "2026-12-20T14:25:00+08:00"
 }

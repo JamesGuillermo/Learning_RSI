@@ -351,6 +351,10 @@ def main(argv: list[str] | None = None) -> int:
         from crsi_kit.convo_cli import _handle_convo_cli
 
         return _handle_convo_cli(args, Path(args.ledger).resolve())
+    if args.command == "aegl-run":
+        from crsi_kit.aegl_runner import handle_aegl_run_cli
+
+        return handle_aegl_run_cli(args, Path(args.ledger).resolve().parent)
     return 1
 
 
