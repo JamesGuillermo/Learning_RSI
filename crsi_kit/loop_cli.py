@@ -249,7 +249,7 @@ def _build_cli() -> argparse.ArgumentParser:
     )
     _add_execution_mode_flags(p_wt_start)
 
-    wt_sub.add_parser("status", help="Show active Git worktree session status")
+    p_wt_status = wt_sub.add_parser("status", help="Show active Git worktree session status")
     p_wt_abort = wt_sub.add_parser("abort", help="Discard isolated worktree without modifying main workspace")
     p_wt_abort.add_argument(
         "--from-controller",
@@ -298,6 +298,9 @@ def _build_cli() -> argparse.ArgumentParser:
         help="DEPRECATED: allow legacy unversioned JSON, CRSI_SCORE=, and exit-0 fallback (removed in v0.11.0)",
     )
     _add_execution_mode_flags(p_base)
+    from crsi_kit.worktree_sessions import register_worktree_cli_args
+
+    register_worktree_cli_args(p_eval, p_wt_start, p_wt_status, p_wt_abort, p_wt_eval)
     return parser
 
 
@@ -367,9 +370,7 @@ def main(argv: list[str] | None = None) -> int:
                 cleanup_unexpected_created=args.cleanup_unexpected_created,
                 cache_extra_inputs=_parse_cache_extra_inputs(args.cache_extra_input),
                 controller_dir=ctrl_dir,
-                legacy_eval=args.legacy_eval,
-                trusted_exec=args.trusted_exec,
-                sandbox=args.sandbox,
+                legacy_eval=args.legacy_eval, trusted_exec=args.trusted_exec, sandbox=args.sandbox, auto_commit=args.auto_commit,
             )
             print(json.dumps(result, indent=2))
             return 0
@@ -406,41 +407,27 @@ def main(argv: list[str] | None = None) -> int:
                     replace=args.replace,
                     reuse_verified_head=args.reuse_verified_head,
                     controller_dir=ctrl_dir,
-                    legacy_eval=args.legacy_eval,
-                    trusted_exec=args.trusted_exec,
-                    sandbox=args.sandbox,
+                    legacy_eval=args.legacy_eval, trusted_exec=args.trusted_exec, sandbox=args.sandbox,
+                    session_name=args.session, owned_paths=args.owned_paths,
                 )
                 printable = {k: v for k, v in wt_state.items() if k not in ("baseline_manifest", "main_manifest")}
                 print(json.dumps(printable, indent=2))
                 return 0
             if args.wt_command == "status":
-                print(json.dumps(get_worktree_status(root, controller_dir=ctrl_dir), indent=2))
+                print(json.dumps(get_worktree_status(root, controller_dir=ctrl_dir, session_name=args.session), indent=2))
                 return 0
             if args.wt_command == "abort":
-                print(json.dumps(abort_worktree_session(root, controller_dir=ctrl_dir, from_controller=args.from_controller), indent=2))
+                print(json.dumps(abort_worktree_session(root, controller_dir=ctrl_dir, from_controller=args.from_controller, session_name=args.session), indent=2))
                 return 0
             if args.wt_command == "evaluate":
                 res = evaluate_worktree_session(
-                    root,
-                    problem_id=args.problem_id,
-                    model=args.model,
-                    rationale=args.rationale,
-                    predicted_outcome=args.predicted,
-                    context=args.context,
-                    allow_tie=args.allow_tie,
-                    force_duplicate=args.force_duplicate,
-                    stack_tags=args.stack_tags,
-                    gate=args.gate,
-                    timeout=args.timeout,
-                    fast_timeout=args.fast_timeout,
-                    global_log=not args.no_global_log,
-                    allow_eval_change=args.allow_eval_change,
-                    force_promote=args.force_promote,
-                    verify_against_head_tests=args.verify_against_head_tests,
-                    controller_dir=ctrl_dir,
-                    legacy_eval=args.legacy_eval,
-                    trusted_exec=args.trusted_exec,
-                    sandbox=args.sandbox,
+                    root, problem_id=args.problem_id, model=args.model, rationale=args.rationale, predicted_outcome=args.predicted,
+                    context=args.context, allow_tie=args.allow_tie, force_duplicate=args.force_duplicate, stack_tags=args.stack_tags,
+                    gate=args.gate, timeout=args.timeout, fast_timeout=args.fast_timeout, global_log=not args.no_global_log,
+                    allow_eval_change=args.allow_eval_change, force_promote=args.force_promote,
+                    verify_against_head_tests=args.verify_against_head_tests, controller_dir=ctrl_dir,
+                    legacy_eval=args.legacy_eval, trusted_exec=args.trusted_exec, sandbox=args.sandbox,
+                    session_name=args.session, auto_commit=args.auto_commit,
                 )
                 print(json.dumps(res, indent=2))
                 return 0

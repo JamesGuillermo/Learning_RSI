@@ -25,12 +25,13 @@ import time
 from typing import Any
 
 from crsi_kit.controller_store import (
-    StateTamperedError,
-    clear_worktree_controller_session,
-    has_active_controller_session,
-    load_controller_worktree_state,
-    save_worktree_controller_session,
-    verify_worktree_controller_session,
+    StateTamperedError, clear_worktree_controller_session, has_active_controller_session,
+    list_active_worktree_controller_sessions, load_controller_worktree_state,
+    normalize_worktree_session_name, save_worktree_controller_session, verify_worktree_controller_session,
+)
+from crsi_kit.worktree_sessions import (
+    check_owned_paths_overlap, check_owned_paths_scope, list_active_worktree_sessions,
+    normalize_owned_paths, scoped_auto_commit, worktree_state_path,
 )
 from crsi_kit.events import emit_event
 from crsi_kit.session_lock import bind_project_session_locks
@@ -126,13 +127,8 @@ def _run_git(
     git_bin = shutil.which("git")
     if not git_bin:
         raise RuntimeError("git executable not found on PATH; worktree isolation requires Git.")
-    proc = subprocess.run(
-        [git_bin, *args],
-        cwd=str(cwd),
-        input=input_bytes,
-        capture_output=True,
-        timeout=60,
-    )
+    git_prefix = ["-c", "core.longpaths=true"] if os.name == "nt" else []
+    proc = subprocess.run([git_bin, *git_prefix, *args], cwd=str(cwd), input=input_bytes, capture_output=True, timeout=60)
     if check and proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace").strip() or proc.stdout.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"git {' '.join(args)} failed (exit={proc.returncode}): {err}")
@@ -155,12 +151,10 @@ def _require_git_project_root(project_dir: str | Path) -> tuple[Path, str]:
     return root, head.stdout.decode("utf-8", errors="replace").strip()
 
 
-def _load_worktree_state_raw(root: Path) -> dict[str, Any]:
-    state_file = root / WORKTREE_STATE_FILENAME
+def _load_worktree_state_raw(root: Path, *, session_name: str | None = None) -> dict[str, Any]:
+    state_file = worktree_state_path(root, session_name, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME)
     if not state_file.exists():
-        raise FileNotFoundError(
-            f"No active worktree session found ({state_file}). Run 'crsi-run worktree start' first."
-        )
+        raise FileNotFoundError(f"No active worktree session found ({state_file}). Run 'crsi-run worktree start' first.")
     try:
         state = json.loads(state_file.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
@@ -170,24 +164,17 @@ def _load_worktree_state_raw(root: Path) -> dict[str, Any]:
     return state
 
 
-def _load_worktree_state(
-    root: Path,
-    *,
-    controller_dir: str | Path | None = None,
-) -> dict[str, Any]:
-    root_real = root.resolve()
-    state_file = root_real / WORKTREE_STATE_FILENAME
+def _load_worktree_state(root: Path, *, controller_dir: str | Path | None = None, session_name: str | None = None) -> dict[str, Any]:
+    root_real, norm = root.resolve(), normalize_worktree_session_name(session_name)
+    state_file = worktree_state_path(root_real, norm, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME)
     if not state_file.exists():
-        if has_active_controller_session(root_real, "worktree", controller_dir=controller_dir):
+        if has_active_controller_session(root_real, "worktree", controller_dir=controller_dir, session_name=norm):
             raise StateTamperedError(
                 f"Workspace worktree state ({state_file}) was deleted while an authoritative controller session is active. "
                 "Use `crsi-run worktree abort --from-controller` to clean up safely."
             )
-        raise FileNotFoundError(
-            f"No active worktree session found ({state_file}). Run 'crsi-run worktree start' first."
-        )
-    raw = _load_worktree_state_raw(root_real)
-    return verify_worktree_controller_session(root_real, raw, controller_dir=controller_dir)
+        raise FileNotFoundError(f"No active worktree session found ({state_file}). Run 'crsi-run worktree start' first.")
+    return verify_worktree_controller_session(root_real, _load_worktree_state_raw(root_real, session_name=norm), controller_dir=controller_dir, session_name=norm)
 
 
 def _rmtree_with_retry(target: Path, attempts: int = 8) -> None:
@@ -483,100 +470,64 @@ def _require_owned_active_worktree(
 
 
 def _cleanup_worktree_state(
-    root: Path,
-    wt_path: Path | None = None,
-    *,
-    expected_session_id: str | None = None,
-    raise_on_unowned: bool = True,
-    controller_dir: str | Path | None = None,
+    root: Path, wt_path: Path | None = None, *, expected_session_id: str | None = None,
+    raise_on_unowned: bool = True, controller_dir: str | Path | None = None, session_name: str | None = None,
 ) -> None:
+    norm = normalize_worktree_session_name(session_name)
     if wt_path is not None:
-        _remove_worktree(
-            root,
-            wt_path,
-            expected_session_id=expected_session_id,
-            raise_on_unowned=raise_on_unowned,
-        )
-    (root / WORKTREE_STATE_FILENAME).unlink(missing_ok=True)
-    clear_worktree_controller_session(root.resolve(), controller_dir=controller_dir)
+        _remove_worktree(root, wt_path, expected_session_id=expected_session_id, raise_on_unowned=raise_on_unowned)
+    worktree_state_path(root, norm, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME).unlink(missing_ok=True)
+    clear_worktree_controller_session(root.resolve(), controller_dir=controller_dir, session_name=norm)
 
 
 def _count_diff_lines(before_text: str, after_text: str) -> tuple[int, int]:
-    diff = list(
-        difflib.unified_diff(
-            before_text.splitlines(),
-            after_text.splitlines(),
-            lineterm="",
-            n=0,
-        )
+    diff = list(difflib.unified_diff(before_text.splitlines(), after_text.splitlines(), lineterm="", n=0))
+    return (
+        sum(1 for ln in diff if ln.startswith("+") and not ln.startswith("+++")),
+        sum(1 for ln in diff if ln.startswith("-") and not ln.startswith("---")),
     )
-    added = sum(1 for ln in diff if ln.startswith("+") and not ln.startswith("+++"))
-    removed = sum(1 for ln in diff if ln.startswith("-") and not ln.startswith("---"))
-    return added, removed
 
 
 def get_worktree_status(
-    project_dir: str | Path,
-    *,
-    controller_dir: str | Path | None = None,
+    project_dir: str | Path, *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> dict[str, Any]:
     """Return active Git worktree session status, or {'active': False}."""
-    root = Path(project_dir).resolve()
-    state_file = root / WORKTREE_STATE_FILENAME
-    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir)
+    root, norm = Path(project_dir).resolve(), normalize_worktree_session_name(session_name)
+    state_file = worktree_state_path(root, norm, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME)
+    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir, session_name=norm)
+    active_sessions = list_active_worktree_sessions(
+        root, list_active_worktree_controller_sessions(root, controller_dir=controller_dir),
+        worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME, is_link_fn=_is_link_or_junction,
+    )
     if not state_file.exists():
         if has_ctrl:
             return {
-                "active": True,
-                "corrupt": True,
-                "tampered": True,
-                "incomplete": True,
-                "controller_verified": False,
-                "state_file": str(state_file),
-                "error": "Workspace .crsi_worktree_state.json missing while authoritative controller session is active",
+                "active": True, "session_name": norm, "active_sessions": active_sessions, "corrupt": True, "tampered": True,
+                "incomplete": True, "controller_verified": False, "state_file": str(state_file),
+                "error": f"Workspace {state_file.name} missing while authoritative controller session is active",
             }
-        return {"active": False, "state_file": str(state_file)}
+        return {"active": False, "session_name": norm, "active_sessions": active_sessions, "state_file": str(state_file)}
     try:
-        state = _load_worktree_state_raw(root)
+        state = _load_worktree_state_raw(root, session_name=norm)
     except ValueError as exc:
-        return {
-            "active": True,
-            "corrupt": True,
-            "controller_verified": False,
-            "state_file": str(state_file),
-            "error": str(exc),
-        }
-    tampered = False
-    incomplete = False
-    tamper_error: str | None = None
+        return {"active": True, "session_name": norm, "active_sessions": active_sessions, "corrupt": True, "controller_verified": False, "state_file": str(state_file), "error": str(exc)}
+    tampered, incomplete, tamper_error = False, False, None
     if has_ctrl:
         try:
-            verify_worktree_controller_session(root, state, controller_dir=controller_dir)
+            verify_worktree_controller_session(root, state, controller_dir=controller_dir, session_name=norm)
         except StateTamperedError as exc:
-            tampered = True
-            tamper_error = str(exc)
+            tampered, tamper_error = True, str(exc)
     else:
-        tampered = True
-        incomplete = True
-        tamper_error = (
-            "Workspace .crsi_worktree_state.json exists without a matching authoritative controller session "
-            "(incomplete or unauthorized state file)."
-        )
+        tampered, incomplete = True, True
+        tamper_error = f"Workspace {state_file.name} exists without a matching authoritative controller session (incomplete or unauthorized state file)."
     wt_path = Path(state["worktree_path"])
     status_policy = resolve_execution_policy(None, inherited_mode=state.get("execution_mode"))
     out: dict[str, Any] = {
-        "active": True,
-        "state_file": str(state_file),
-        "controller_verified": has_ctrl and not tampered,
-        "session_id": state.get("session_id"),
-        "worktree_path": str(wt_path),
-        "worktree_exists": wt_path.exists(),
-        "created_at": state.get("created_at"),
-        "head_sha": state.get("head_sha"),
-        "eval_cmd": state.get("eval_cmd"),
-        "fast_eval_cmd": state.get("fast_eval_cmd"),
-        "baseline_score": state.get("baseline_score"),
-        "baseline_summary": state.get("baseline_summary"),
+        "active": True, "session_name": norm, "active_sessions": active_sessions, "owned_paths": list(state.get("owned_paths") or []),
+        "state_file": str(state_file), "controller_verified": has_ctrl and not tampered, "session_id": state.get("session_id"),
+        "worktree_path": str(wt_path), "worktree_exists": wt_path.exists(), "created_at": state.get("created_at"),
+        "head_sha": state.get("head_sha"), "eval_cmd": state.get("eval_cmd"), "fast_eval_cmd": state.get("fast_eval_cmd"),
+        "baseline_score": state.get("baseline_score"), "baseline_summary": state.get("baseline_summary"),
         **{k: state.get(k, v) for k, v in status_policy.items()},
     }
     if tampered:
@@ -588,66 +539,27 @@ def get_worktree_status(
 
 
 def abort_worktree_session(
-    project_dir: str | Path,
-    *,
-    controller_dir: str | Path | None = None,
-    from_controller: bool = False,
+    project_dir: str | Path, *, controller_dir: str | Path | None = None, from_controller: bool = False, session_name: str | None = None
 ) -> dict[str, Any]:
     """Discard the isolated worktree without modifying the main working tree."""
-    root = Path(project_dir).resolve()
-    state_file = root / WORKTREE_STATE_FILENAME
-    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir)
+    root, norm = Path(project_dir).resolve(), normalize_worktree_session_name(session_name)
+    state_file = worktree_state_path(root, norm, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME)
+    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir, session_name=norm)
     if from_controller:
         if not state_file.exists() and not has_ctrl:
-            return {
-                "aborted": False,
-                "from_controller": True,
-                "message": "No active worktree session to abort.",
-            }
-        state = load_controller_worktree_state(root, controller_dir=controller_dir)
+            return {"aborted": False, "session_name": norm, "from_controller": True, "message": "No active worktree session to abort."}
+        state = load_controller_worktree_state(root, controller_dir=controller_dir, session_name=norm)
         wt_path = Path(state["worktree_path"])
-        _cleanup_worktree_state(
-            root,
-            wt_path,
-            expected_session_id=state.get("session_id"),
-            raise_on_unowned=True,
-            controller_dir=controller_dir,
-        )
-        emit_event(
-            root,
-            "decision",
-            "worktree_aborted",
-            f"Recovered and discarded isolated worktree session {state.get('session_id', '')} from controller",
-            status="aborted",
-            data={"session_id": state.get("session_id"), "from_controller": True},
-        )
-        return {
-            "aborted": True,
-            "session_id": state.get("session_id"),
-            "worktree_removed": not wt_path.exists(),
-            "from_controller": True,
-        }
-
+        _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
+        emit_event(root, "decision", "worktree_aborted", f"Recovered and discarded isolated worktree session {state.get('session_id', '')} from controller", status="aborted", data={"session_id": state.get("session_id"), "session_name": norm, "from_controller": True})
+        return {"aborted": True, "session_name": norm, "session_id": state.get("session_id"), "worktree_removed": not wt_path.exists(), "from_controller": True}
     if not state_file.exists() and not has_ctrl:
-        return {"aborted": False, "message": "No active worktree session to abort."}
-    state = _load_worktree_state(root, controller_dir=controller_dir)
+        return {"aborted": False, "session_name": norm, "message": "No active worktree session to abort."}
+    state = _load_worktree_state(root, controller_dir=controller_dir, session_name=norm)
     wt_path = Path(state["worktree_path"])
-    _cleanup_worktree_state(
-        root,
-        wt_path,
-        expected_session_id=state.get("session_id"),
-        raise_on_unowned=True,
-        controller_dir=controller_dir,
-    )
-    emit_event(
-        root,
-        "decision",
-        "worktree_aborted",
-        f"Discarded isolated worktree session {state.get('session_id', '')}",
-        status="aborted",
-        data={"session_id": state.get("session_id")},
-    )
-    return {"aborted": True, "session_id": state.get("session_id"), "worktree_removed": not wt_path.exists()}
+    _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
+    emit_event(root, "decision", "worktree_aborted", f"Discarded isolated worktree session {state.get('session_id', '')}", status="aborted", data={"session_id": state.get("session_id"), "session_name": norm})
+    return {"aborted": True, "session_name": norm, "session_id": state.get("session_id"), "worktree_removed": not wt_path.exists()}
 
 
 def _try_reuse_verified_head_baseline(
@@ -708,52 +620,39 @@ def _try_reuse_verified_head_baseline(
 
 
 def create_worktree_session(
-    project_dir: str | Path,
-    eval_cmd: str,
-    *,
-    fast_eval_cmd: str | None = None,
-    timeout: int = DEFAULT_TIMEOUT_SECONDS,
-    fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
-    replace: bool = False,
-    reuse_verified_head: bool = False,
-    controller_dir: str | Path | None = None,
-    legacy_eval: bool = False,
-    trusted_exec: bool = False,
-    sandbox: bool = False,
+    project_dir: str | Path, eval_cmd: str, *, fast_eval_cmd: str | None = None,
+    timeout: int = DEFAULT_TIMEOUT_SECONDS, fast_timeout: int = DEFAULT_FAST_TIMEOUT_SECONDS,
+    replace: bool = False, reuse_verified_head: bool = False, controller_dir: str | Path | None = None,
+    legacy_eval: bool = False, trusted_exec: bool = False, sandbox: bool = False,
+    session_name: str | None = None, owned_paths: list[str] | None = None,
 ) -> dict[str, Any]:
     """Create an isolated detached Git worktree and capture baseline evaluation inside it."""
     root, head_sha = _require_git_project_root(project_dir)
+    norm, norm_owned = normalize_worktree_session_name(session_name), normalize_owned_paths(root, owned_paths, _ensure_within_root)
     exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox)
-    state_file = root / WORKTREE_STATE_FILENAME
-    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir)
+    state_file = worktree_state_path(root, norm, worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME)
+    has_ctrl = has_active_controller_session(root, "worktree", controller_dir=controller_dir, session_name=norm)
     if state_file.exists() or has_ctrl:
         if not replace:
             raise RuntimeError(
-                "An active worktree session already exists. Run 'crsi-run worktree status', "
+                f"An active worktree session '{norm}' already exists. Run 'crsi-run worktree status', "
                 "'crsi-run worktree evaluate', or 'crsi-run worktree abort' first (or pass --replace)."
             )
         if has_ctrl:
-            old = load_controller_worktree_state(root, controller_dir=controller_dir)
-            _cleanup_worktree_state(
-                root,
-                Path(old["worktree_path"]),
-                expected_session_id=old.get("session_id"),
-                raise_on_unowned=True,
-                controller_dir=controller_dir,
-            )
+            old = load_controller_worktree_state(root, controller_dir=controller_dir, session_name=norm)
+            _cleanup_worktree_state(root, Path(old["worktree_path"]), expected_session_id=old.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
         else:
             try:
-                old = _load_worktree_state_raw(root)
+                old = _load_worktree_state_raw(root, session_name=norm)
             except ValueError:
                 state_file.unlink(missing_ok=True)
             else:
-                _cleanup_worktree_state(
-                    root,
-                    Path(old["worktree_path"]),
-                    expected_session_id=old.get("session_id"),
-                    raise_on_unowned=True,
-                    controller_dir=controller_dir,
-                )
+                _cleanup_worktree_state(root, Path(old["worktree_path"]), expected_session_id=old.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
+    active_sessions = list_active_worktree_sessions(
+        root, list_active_worktree_controller_sessions(root, controller_dir=controller_dir),
+        worktree_dirname=WORKTREE_DIRNAME, default_filename=WORKTREE_STATE_FILENAME, is_link_fn=_is_link_or_junction,
+    )
+    check_owned_paths_overlap(norm, norm_owned, active_sessions, lambda sn: _load_worktree_state_raw(root, session_name=sn))
 
     pre_head_verification: dict[str, Any] = {}
     if reuse_verified_head:
@@ -821,61 +720,31 @@ def create_worktree_session(
             baseline = run_evaluator(eval_cmd, wt_path, timeout=timeout, legacy_eval=legacy_eval, execution_mode=eff_mode)
 
         state = {
-            "created_at": _now_iso(),
-            "session_id": session_id,
-            "worktree_path": str(wt_path),
-            "head_sha": head_sha,
-            "eval_cmd": eval_cmd,
-            "fast_eval_cmd": clean_fast_cmd,
-            "timeout": int(timeout),
-            "fast_timeout": int(fast_timeout),
-            "legacy_eval": bool(legacy_eval),
-            **exec_policy,
-            "baseline_score": baseline.score,
-            "baseline_summary": baseline.summary,
-            "baseline_exit_code": baseline.exit_code,
-            "baseline_reused_verified_head": baseline_reused,
-            "baseline_verified_sim_id": baseline_verified_sim_id,
+            "created_at": _now_iso(), "session_id": session_id, "session_name": norm, "owned_paths": norm_owned,
+            "worktree_path": str(wt_path), "head_sha": head_sha, "eval_cmd": eval_cmd, "fast_eval_cmd": clean_fast_cmd,
+            "timeout": int(timeout), "fast_timeout": int(fast_timeout), "legacy_eval": bool(legacy_eval), **exec_policy,
+            "baseline_score": baseline.score, "baseline_summary": baseline.summary, "baseline_exit_code": baseline.exit_code,
+            "baseline_reused_verified_head": baseline_reused, "baseline_verified_sim_id": baseline_verified_sim_id,
             "baseline_reuse_fallback_reason": baseline_reuse_fallback,
             "fast_baseline_score": fast_baseline.score if fast_baseline is not None else None,
             "fast_baseline_exit_code": fast_baseline.exit_code if fast_baseline is not None else None,
             "fast_baseline_blocking_failures": list(fast_baseline.blocking_failures) if fast_baseline is not None else [],
             "fast_baseline_summary": fast_baseline.summary if fast_baseline is not None else None,
-            "evaluator_hashes": evaluator_hashes,
-            "protected_test_hashes": protected_test_hashes,
-            "unresolved_dynamic_dependencies": unresolved_dynamic,
-            "baseline_manifest": baseline_manifest,
-            "main_manifest": main_manifest,
+            "evaluator_hashes": evaluator_hashes, "protected_test_hashes": protected_test_hashes,
+            "unresolved_dynamic_dependencies": unresolved_dynamic, "baseline_manifest": baseline_manifest, "main_manifest": main_manifest,
         }
-        # Crash-consistent commit order: persist authoritative HMAC controller record FIRST,
-        # then write workspace .crsi_worktree_state.json with full rollback on failure.
-        save_worktree_controller_session(root, state, controller_dir=controller_dir)
+        save_worktree_controller_session(root, state, controller_dir=controller_dir, session_name=norm)
         ctrl_committed = True
         atomic_write_text(state_file, json.dumps(state, indent=2) + "\n")
     except BaseException:
         if ctrl_committed:
-            _cleanup_worktree_state(
-                root,
-                wt_path,
-                expected_session_id=session_id,
-                raise_on_unowned=False,
-                controller_dir=controller_dir,
-            )
+            _cleanup_worktree_state(root, wt_path, expected_session_id=session_id, raise_on_unowned=False, controller_dir=controller_dir, session_name=norm)
         else:
-            _remove_worktree(
-                root,
-                wt_path,
-                expected_session_id=session_id,
-                raise_on_unowned=False,
-            )
+            _remove_worktree(root, wt_path, expected_session_id=session_id, raise_on_unowned=False)
         raise
     emit_event(
-        root,
-        "snapshot",
-        "worktree_created",
-        f"Created isolated Git worktree {session_id}; baseline={baseline.score:.3f}",
-        status="ok",
-        data={"session_id": session_id, "worktree_path": str(wt_path), "baseline_score": baseline.score, "eval_cmd": eval_cmd, **exec_policy},
+        root, "snapshot", "worktree_created", f"Created isolated Git worktree {session_id} (session={norm}); baseline={baseline.score:.3f}",
+        status="ok", data={"session_id": session_id, "session_name": norm, "owned_paths": norm_owned, "worktree_path": str(wt_path), "baseline_score": baseline.score, "eval_cmd": eval_cmd, **exec_policy},
     )
     return state
 
@@ -1018,33 +887,18 @@ def _promote_worktree_changes(
 
 
 def evaluate_worktree_session(
-    project_dir: str | Path,
-    problem_id: str,
-    model: str,
-    rationale: str,
-    predicted_outcome: str,
-    *,
-    context: str = "CRSI worktree cycle",
-    allow_tie: bool = False,
-    force_duplicate: bool = False,
-    ledger_name: str = "sim_ledger.json",
-    stack_tags: list[str] | None = None,
-    gate: str = "auto",
-    timeout: int | None = None,
-    fast_timeout: int | None = None,
-    global_log: bool = True,
-    home_dir: str | Path | None = None,
-    allow_eval_change: bool = False,
-    force_promote: bool = False,
-    verify_against_head_tests: bool = False,
-    controller_dir: str | Path | None = None,
-    legacy_eval: bool | None = None,
-    trusted_exec: bool = False,
-    sandbox: bool = False,
+    project_dir: str | Path, problem_id: str, model: str, rationale: str, predicted_outcome: str, *,
+    context: str = "CRSI worktree cycle", allow_tie: bool = False, force_duplicate: bool = False,
+    ledger_name: str = "sim_ledger.json", stack_tags: list[str] | None = None, gate: str = "auto",
+    timeout: int | None = None, fast_timeout: int | None = None, global_log: bool = True,
+    home_dir: str | Path | None = None, allow_eval_change: bool = False, force_promote: bool = False,
+    verify_against_head_tests: bool = False, controller_dir: str | Path | None = None,
+    legacy_eval: bool | None = None, trusted_exec: bool = False, sandbox: bool = False,
+    session_name: str | None = None, auto_commit: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits inside the active worktree, promote on Accepted or discard on Rejected."""
-    root = Path(project_dir).resolve()
-    state = _load_worktree_state(root, controller_dir=controller_dir)
+    root, norm = Path(project_dir).resolve(), normalize_worktree_session_name(session_name)
+    state = _load_worktree_state(root, controller_dir=controller_dir, session_name=norm)
     exec_policy = _require_runnable_policy(root, trusted_exec=trusted_exec, sandbox=sandbox, inherited_mode=state.get("execution_mode"))
     wt_path = _require_owned_active_worktree(root, state["worktree_path"], state.get("session_id"))
 
@@ -1054,22 +908,14 @@ def evaluate_worktree_session(
     changes = _diff_manifest(before_manifest, after_manifest, ignored_rels=set())
     changed_files = sorted(set(changes["modified"] + changes["created"] + changes["deleted"]))
     target_display = ", ".join(changed_files[:10]) if changed_files else "(no files changed)"
+    check_owned_paths_scope(norm, list(state.get("owned_paths") or []), changed_files)
 
     if not force_duplicate:
         dupes = check_duplicate_rejection(ledger_path, problem_id, rationale, target_display)
         if dupes:
-            _cleanup_worktree_state(
-                root,
-                wt_path,
-                expected_session_id=state.get("session_id"),
-                raise_on_unowned=True,
-                controller_dir=controller_dir,
-            )
+            _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
             ids = ", ".join(d["id"] for d in dupes)
-            raise RuntimeError(
-                f"Blocked by SIM guard: rationale overlaps prior Rejected attempt(s) [{ids}] "
-                f"for '{problem_id}'. Discarded worktree."
-            )
+            raise RuntimeError(f"Blocked by SIM guard: rationale overlaps prior Rejected attempt(s) [{ids}] for '{problem_id}'. Discarded worktree.")
 
     # Calculate diff line metrics between main baseline and worktree candidate
     total_added = 0
@@ -1104,13 +950,7 @@ def evaluate_worktree_session(
             block_tags.append("evaluator_tampered")
         if tampered_tests:
             block_tags.append("test_tampered")
-        _cleanup_worktree_state(
-            root,
-            wt_path,
-            expected_session_id=state.get("session_id"),
-            raise_on_unowned=True,
-            controller_dir=controller_dir,
-        )
+        _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
         entry = append_entry(
             ledger_path,
             {
@@ -1205,7 +1045,7 @@ def evaluate_worktree_session(
     promoted_files: list[str] = []
     if verdict == "Accepted":
         promoted_files = _promote_worktree_changes(root, wt_path, changes, state.get("main_manifest") or {}, force_promote=force_promote)
-    _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir)
+    _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir, session_name=norm)
 
     reverted = verdict == "Rejected"
     notes = (
@@ -1225,6 +1065,7 @@ def evaluate_worktree_session(
             "failure_signatures": candidate.failure_signatures, "blocking_failures": candidate.blocking_failures,
         },
     )
+    commit_info = scoped_auto_commit(root, promoted_files, str(entry["id"]), rationale, ledger_name=ledger_name, run_git_fn=_run_git) if (verdict == "Accepted" and auto_commit) else None
     try:
         from crsi_kit import memory_outcome
         _ret_ids = memory_outcome.read_recent_retrieval_ids(root)
@@ -1237,16 +1078,20 @@ def evaluate_worktree_session(
         f"{entry['id']} {verdict} (worktree, {baseline_score:.3f} -> {candidate.score:.3f}) for {problem_id}",
         status="accepted" if verdict == "Accepted" else "rejected",
         data={
-            "id": entry["id"], "problem_id": problem_id, "verdict": verdict, "reverted": reverted,
-            "eval_tier": eval_tier, "short_circuited": short_circuited, "promoted_files": promoted_files, **exec_policy,
+            "id": entry["id"], "problem_id": problem_id, "verdict": verdict, "reverted": reverted, "session_name": norm,
+            "eval_tier": eval_tier, "short_circuited": short_circuited, "promoted_files": promoted_files,
+            **({"commit_sha": commit_info.get("commit_sha"), "auto_commit": commit_info} if commit_info is not None else {}), **exec_policy,
         },
     )
     recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
-    return {
-        "verdict": verdict, "gate": effective_gate, "reverted": reverted, "eval_tier": eval_tier,
+    out: dict[str, Any] = {
+        "verdict": verdict, "gate": effective_gate, "reverted": reverted, "session_name": norm, "eval_tier": eval_tier,
         "short_circuited": short_circuited, "promoted_files": promoted_files, "changed_files": changed_files,
         "evaluator_tampered": [], "unresolved_dynamic_dependencies": list(state.get("unresolved_dynamic_dependencies") or []),
         "blocking_failures": candidate.blocking_failures, "baseline_score": baseline_score, "candidate_score": candidate.score,
         "score_delta": entry["score_delta"], **exec_policy, "global_lesson_recorded": recorded is not None, "sim_entry": entry,
     }
+    if commit_info is not None:
+        out["auto_commit"], out["commit_sha"] = commit_info, commit_info.get("commit_sha")
+    return out
 bind_project_session_locks(globals(), ("create_worktree_session", "evaluate_worktree_session", "abort_worktree_session"))

@@ -27,6 +27,11 @@ import stat
 from typing import Any
 
 from crsi_kit.sim_store import CRSI_HOME_ENV_VAR, atomic_copy_file, atomic_write_text, file_lock, resolve_home_dir
+from crsi_kit.worktree_sessions import (
+    list_controller_worktree_names,
+    normalize_worktree_session_name,
+    worktree_record_filename,
+)
 
 CONTROLLER_ENV_VAR = "CRSI_CONTROLLER_DIR"
 KEY_FILENAME = "controller.key"
@@ -173,28 +178,22 @@ def _sign_envelope(body: dict[str, Any], key: bytes) -> str:
 
 
 def has_active_controller_session(
-    project_root: Path,
-    kind: str,
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, kind: str, *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> bool:
     """Return True if an authoritative controller record exists for `project_root` (`snapshot` or `worktree`)."""
     if kind not in ("snapshot", "worktree"):
         raise ValueError(f"Unknown session kind: {kind}")
     sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
-    rec = sdir / f"{kind}.json"
+    rec = sdir / (worktree_record_filename(session_name) if kind == "worktree" else f"{kind}.json")
     return rec.is_file() and not _is_link_or_reparse(rec)
 
 
 def _load_verified_envelope(
-    project_root: Path,
-    kind: str,
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, kind: str, *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> dict[str, Any]:
     ctrl_root = resolve_controller_dir(controller_dir)
     sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
-    rec_path = sdir / f"{kind}.json"
+    rec_path = sdir / (worktree_record_filename(session_name) if kind == "worktree" else f"{kind}.json")
     if _is_link_or_reparse(rec_path) or not rec_path.is_file():
         raise StateTamperedError(
             f"Workspace {kind} state has no matching authoritative controller session in {ctrl_root} "
@@ -215,13 +214,14 @@ def _load_verified_envelope(
     body = envelope.get("body")
     if not isinstance(sig, str) or not isinstance(body, dict):
         raise StateTamperedError(f"Controller {kind} record missing body or HMAC signature.")
-    expected_sig = _sign_envelope(body, key)
-    if not hmac.compare_digest(sig, expected_sig):
+    if not hmac.compare_digest(sig, _sign_envelope(body, key)):
         raise StateTamperedError(f"Controller {kind} record failed HMAC verification (tampered controller record).")
     expected_repo = os.path.normcase(str(project_root.resolve()))
     actual_repo = os.path.normcase(str(Path(str(body.get("repo_root", ""))).resolve()))
     if actual_repo != expected_repo or body.get("kind") != kind:
         raise StateTamperedError(f"Controller {kind} record repository mismatch.")
+    if kind == "worktree" and normalize_worktree_session_name(body.get("session_name")) != normalize_worktree_session_name(session_name):
+        raise StateTamperedError("Controller worktree record session mismatch.")
     return body
 
 
@@ -666,67 +666,49 @@ def clear_snapshot_controller_session(
         pass
 
 
+def list_active_worktree_controller_sessions(project_root: Path, *, controller_dir: str | Path | None = None) -> list[str]:
+    return list_controller_worktree_names(_repo_session_dir(project_root, controller_dir=controller_dir), _is_link_or_reparse)
+
+
 def save_worktree_controller_session(
-    project_root: Path,
-    state: dict[str, Any],
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, state: dict[str, Any], *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> Path:
     """Persist authoritative HMAC-signed worktree session state outside the workspace."""
-    root_real = project_root.resolve()
-    ctrl_root = resolve_controller_dir(controller_dir)
+    norm = normalize_worktree_session_name(session_name if session_name is not None else state.get("session_name"))
+    root_real, ctrl_root = project_root.resolve(), resolve_controller_dir(controller_dir)
     _prune_deleted_repo_sessions(ctrl_root)
     key = _load_or_create_hmac_key(ctrl_root)
     sdir = _repo_session_dir(root_real, controller_dir=controller_dir)
     sdir.mkdir(parents=True, exist_ok=True)
-    body = {
-        "kind": "worktree",
-        "repo_root": str(root_real),
-        "workspace_state_sha256": canonical_state_sha256(state),
-        "state": state,
-    }
-    envelope = {"body": body, "hmac": _sign_envelope(body, key)}
-    return atomic_write_text(sdir / "worktree.json", json.dumps(envelope, indent=2) + "\n")
+    body = {"kind": "worktree", "session_name": norm, "repo_root": str(root_real), "workspace_state_sha256": canonical_state_sha256(state), "state": state}
+    return atomic_write_text(sdir / worktree_record_filename(norm), json.dumps({"body": body, "hmac": _sign_envelope(body, key)}, indent=2) + "\n")
 
 
 def verify_worktree_controller_session(
-    project_root: Path,
-    workspace_state: dict[str, Any],
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, workspace_state: dict[str, Any], *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> dict[str, Any]:
-    """Verify workspace `.crsi_worktree_state.json` matches the authoritative controller record."""
-    body = _load_verified_envelope(project_root, "worktree", controller_dir=controller_dir)
-    actual_sha = canonical_state_sha256(workspace_state)
-    if not hmac.compare_digest(actual_sha, str(body.get("workspace_state_sha256", ""))):
-        raise StateTamperedError(
-            "Worktree safety state (.crsi_worktree_state.json) was modified after session start! "
-            "Refusing to evaluate or delete using tampered state."
-        )
+    """Verify workspace worktree state matches the authoritative controller record."""
+    norm = normalize_worktree_session_name(session_name if session_name is not None else workspace_state.get("session_name"))
+    body = _load_verified_envelope(project_root, "worktree", controller_dir=controller_dir, session_name=norm)
+    if not hmac.compare_digest(canonical_state_sha256(workspace_state), str(body.get("workspace_state_sha256", ""))):
+        raise StateTamperedError("Worktree safety state (.crsi_worktree_state.json) was modified after session start! Refusing to evaluate or delete using tampered state.")
     return dict(body["state"])
 
 
 def load_controller_worktree_state(
-    project_root: Path,
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> dict[str, Any]:
     """Load the authoritative worktree state directly from the controller (for safe recovery/abort)."""
-    body = _load_verified_envelope(project_root, "worktree", controller_dir=controller_dir)
-    return dict(body["state"])
+    return dict(_load_verified_envelope(project_root, "worktree", controller_dir=controller_dir, session_name=session_name)["state"])
 
 
 def clear_worktree_controller_session(
-    project_root: Path,
-    *,
-    controller_dir: str | Path | None = None,
+    project_root: Path, *, controller_dir: str | Path | None = None, session_name: str | None = None
 ) -> None:
     sdir = _repo_session_dir(project_root, controller_dir=controller_dir)
-    rec = sdir / "worktree.json"
+    rec = sdir / worktree_record_filename(session_name)
     if rec.exists() and not _is_link_or_reparse(rec):
         rec.unlink(missing_ok=True)
-    try:
+    with suppress(OSError):
         if sdir.is_dir() and not any(sdir.iterdir()):
             sdir.rmdir()
-    except OSError:
-        pass

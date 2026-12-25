@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T16:32:41+08:00",
+  "updated_at": "2026-12-25T21:12:07+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8594,6 +8594,235 @@
       "files_changed": 4,
       "lines_added": 224,
       "lines_removed": 24,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0243",
+      "timestamp": "2026-12-25T20:37:12+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Add Windows -c core.longpaths=true in _run_git, opt-in --auto-commit via git commit --only on verified paths + SIM ledger, and named multi-session worktrees (--session, --owned-paths) with HMAC controller keying and unit tests.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) with zero regressions and all new multi-session, auto-commit, and longpaths tests passing.",
+      "observed_outcome": "2/3 self-eval (fast-only) checks passed (score=0.667) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=fast); main workspace untouched.",
+      "eval_duration_ms": 2097,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 683,
+      "lines_removed": 48,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: controller_store.py (796 > 732 lines), git_isolation.py (1481 > 1290 lin…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0244",
+      "timestamp": "2026-12-25T20:44:23+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/worktree_sessions.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Extract named multi-session worktree helpers, owned-path overlap/scope guards, and scoped git commit --only auto-commit into crsi_kit/worktree_sessions.py (staying under module_size_ratchet caps), add Windows -c core.longpaths=true in _run_git, wire --session/--owned-paths/--auto-commit in controller_store, git_isolation, loop_runner, and loop_cli, and add tests/test_worktree_multises_autocommit.py.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) including module_size_ratchet, privacy_hygiene, py311_compat, and all unit tests.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 0.0,
+      "candidate_score": 0.0,
+      "score_delta": 0.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=improve, tier=full); main workspace untouched.",
+      "eval_duration_ms": 125430,
+      "eval_exit_code": 1,
+      "gate": "improve",
+      "reverted": true,
+      "files_changed": 6,
+      "lines_added": 685,
+      "lines_removed": 361,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 7/101 module(s) failed (123.0s): test_aegl_quarantine_adversarial.py: exit=1 (1.5s): Ran 8 tests in 1.046s …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0245",
+      "timestamp": "2026-12-25T20:53:03+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/worktree_sessions.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Modular worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true in _run_git, verified on clean 1.000 baseline.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) with all 101 unit test modules passing.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 109056,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 6,
+      "lines_added": 685,
+      "lines_removed": 361,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 7/101 module(s) failed (106.5s): test_aegl_quarantine_adversarial.py: exit=1 (2.0s): Ran 8 tests in 1.345s …"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0246",
+      "timestamp": "2026-12-25T20:59:47+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/worktree_sessions.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Add crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true in _run_git; fix loop_cli.py so auto_commit is passed only to evaluate_and_select and never snapshot_baseline; add tests/test_worktree_multises_autocommit.py.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) with all 101 unit test modules passing and changes promoted cleanly.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 103005,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 6,
+      "lines_added": 683,
+      "lines_removed": 355,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/101 module(s) failed (100.9s): test_arch_safety_nets.py: exit=1 (1.2s): Ran 3 tests in 0.902s |  | FAILED…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0247",
+      "timestamp": "2026-12-25T21:06:32+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/worktree_sessions.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Zero-cycle leaf module crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true; wired into controller_store, git_isolation, loop_runner, and loop_cli with tests/test_worktree_multises_autocommit.py.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) including all 101 unit test modules, circular import ratchet, module size ratchet, and readiness_sim.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 119361,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 6,
+      "lines_added": 706,
+      "lines_removed": 355,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/101 module(s) failed (116.8s): test_plan10_ood_transfer.py: exit=1 (33.4s): Ran 4 tests in 32.875s |  | F…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0248",
+      "timestamp": "2026-12-25T21:12:07+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi_kit/loop_runner.py, crsi_kit/worktree_sessions.py, tests/test_worktree_multises_autocommit.py",
+      "change_category": "mixed",
+      "rationale": "Zero-cycle leaf module crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true; wired into controller_store, git_isolation, loop_runner, and loop_cli with tests/test_worktree_multises_autocommit.py (clean retry after transient OOD transfer timing flake).",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) with all 101 unit test modules passing and changes promoted cleanly.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 84094,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 706,
+      "lines_removed": 355,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

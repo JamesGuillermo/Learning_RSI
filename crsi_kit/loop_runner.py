@@ -1480,6 +1480,7 @@ def evaluate_and_select(
     legacy_eval: bool | None = None,
     trusted_exec: bool = False,
     sandbox: bool = False,
+    auto_commit: bool = False,
 ) -> dict[str, Any]:
     """Evaluate candidate edits against saved snapshot, accept or revert, and log to SIM."""
     root = Path(project_dir).resolve()
@@ -1808,6 +1809,12 @@ def evaluate_and_select(
         effective_legacy_eval=effective_legacy_eval,
         exec_policy=exec_policy,
     )
+    if verdict == "Accepted" and auto_commit:
+        from crsi_kit.worktree_sessions import scoped_auto_commit
+
+        sim_id = str((decision.get("sim_entry") or {}).get("id") or "SIM")
+        commit_info = scoped_auto_commit(root, sorted(backup_map.keys()), sim_id, rationale, ledger_name=ledger_name)
+        decision["auto_commit"], decision["commit_sha"] = commit_info, commit_info.get("commit_sha")
     _record_code_only_memory_outcome(root, decision, baseline_score, candidate.score, verdict, candidate.exit_code)
     return decision
 
