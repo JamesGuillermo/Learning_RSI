@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T12:47:49+08:00",
+  "updated_at": "2026-12-25T13:09:52+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8256,6 +8256,79 @@
       "files_changed": 1,
       "lines_added": 2,
       "lines_removed": 2,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0234",
+      "timestamp": "2026-12-25T13:05:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_WAVE4_LIVE_CUTOVER_CLOSURE",
+      "stack_tags": [],
+      "model": "Gemini",
+      "context": "CRSI cycle",
+      "target": "docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, docs/plans/ACTIVE_PLAN.json",
+      "change_category": "docs",
+      "rationale": "Mark Plan 12 Wave 4 (Phase 12.4) Done after live cutover, MCP verification, blank-folder smoke test, and full gates",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000)",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Auto-reverted to snapshot (gate=no-regress). Blocked by critical failure(s): nonzero_exit_code.",
+      "eval_duration_ms": 83177,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 2,
+      "lines_added": 5,
+      "lines_removed": 5,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 2/97 module(s) failed (79.8s): test_arch_graph_ui.py: exit=1 (1.3s): Ran 5 tests in 0.813s |  | FAILED (fai…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0235",
+      "timestamp": "2026-12-25T13:09:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_WAVE4_CLOSURE_AND_ROADMAP_SYNC",
+      "stack_tags": [],
+      "model": "Gemini",
+      "context": "CRSI worktree cycle",
+      "target": "docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py",
+      "change_category": "mixed",
+      "rationale": "Mark Plan 12 (12.1-12.4) Done and ACTIVE_PLAN.json completed after live cutover & smoke test, and update roadmap-sync tests to strictly assert [x]/done when ACTIVE_PLAN status is completed",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), 97/97 unit test modules green",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 76729,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 20,
+      "lines_removed": 15,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

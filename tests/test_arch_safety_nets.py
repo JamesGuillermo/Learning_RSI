@@ -86,6 +86,8 @@ class TestArchSafetyNets(unittest.TestCase):
 
         graph = build_arch_graph(REPO_ROOT)
         ui_states = {p["id"]: p["state"] for p in graph.get("plan_progress") or []}
+        is_completed = str(active.get("status") or "").strip().lower() == "completed"
+        expected_ui_state = "done" if is_completed else "active"
 
         if aegl_match is not None:
             active_phase = int(aegl_match.group(1))
@@ -101,28 +103,30 @@ class TestArchSafetyNets(unittest.TestCase):
                     f"(found [{marker}] {label}).",
                 )
             cur_marker, cur_label = statuses[active_phase]
+            allowed_markers = ("x",) if is_completed else ("~", "x")
             self.assertIn(
                 cur_marker,
-                ("~", "x"),
-                f"Roadmap drift: active Plan AEGL-{active_phase} must be [~] Active while ACTIVE_PLAN.json is {phase_str} "
-                f"(found [{cur_marker}] {cur_label}).",
+                allowed_markers,
+                f"Roadmap drift: Plan AEGL-{active_phase} marker mismatch while ACTIVE_PLAN.json is {phase_str} "
+                f"(status={active.get('status')!r}, found [{cur_marker}] {cur_label}).",
             )
             for phase_idx in range(active_phase):
                 self.assertEqual(ui_states.get(f"Plan AEGL-{phase_idx}"), "done")
-            self.assertEqual(ui_states.get(f"Plan AEGL-{active_phase}"), "active")
+            self.assertEqual(ui_states.get(f"Plan AEGL-{active_phase}"), expected_ui_state)
         else:
             assert num_match is not None
             active_plan_num = int(num_match.group(1))
             num_statuses = _parse_numeric_plan_statuses(plan_text)
             self.assertIn(active_plan_num, num_statuses, f"Missing roadmap row for Plan {active_plan_num}.")
             cur_marker, cur_label = num_statuses[active_plan_num]
+            allowed_markers = ("x",) if is_completed else ("~", "x")
             self.assertIn(
                 cur_marker,
-                ("~", "x"),
-                f"Roadmap drift: active Plan {active_plan_num} must be [~] Active while ACTIVE_PLAN.json is {phase_str} "
-                f"(found [{cur_marker}] {cur_label}).",
+                allowed_markers,
+                f"Roadmap drift: Plan {active_plan_num} marker mismatch while ACTIVE_PLAN.json is {phase_str} "
+                f"(status={active.get('status')!r}, found [{cur_marker}] {cur_label}).",
             )
-            self.assertEqual(ui_states.get(f"Plan {active_plan_num}"), "active")
+            self.assertEqual(ui_states.get(f"Plan {active_plan_num}"), expected_ui_state)
             for aegl_idx in range(6):
                 self.assertEqual(ui_states.get(f"Plan AEGL-{aegl_idx}"), "done")
 

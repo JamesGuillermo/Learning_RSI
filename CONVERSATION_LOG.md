@@ -1359,3 +1359,60 @@
   - **Insight:** Adding plan12/** to ci.yml push triggers lets all 3 parallel Wave 2 branches verify Ubuntu/Windows and Python 3.11-3.13 independently before Wave 3 merges.
   - **Important things to know:** Updated .github/workflows/ci.yml and PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md (SIM-0230, 5/5 score=1.000); pushed main to origin.
   - **Pareto 80/20:** Verify every wave on remote CI immediately so finalization carries zero cross-OS surprise burden.
+
+---
+
+## Conversation 98 (`CONV-0150` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 12:03:23)
+- **My prompt:**
+  > Execute Plan 12 Wave 1 (Phase 12.1): global always_on trigger frontmatter and strict sparse retrieval filtering, evaluate via crsi-run worktree, advance ACTIVE_PLAN.json to 12.2, commit and push to origin/main.
+- **What? (Distilled question):** Implement Plan 12.1 sparse rejection/episode filtering and always_on rule frontmatter, verify via crsi-run worktree, advance active plan to 12.2, and push main.
+- **Summarized response:**
+  - **Insight:** Separating query-scoped rejection and episode filtering into a small stdlib module (sparse_filter.py) satisfies both strict sparse retrieval and legacy module line-cap ratchets, while updating both setup_wizard.py (global crsi-sim-protocol.md) and init_project.py (project rules) removes all full-scan ledger instructions.
+  - **Important things to know:** SIM-0231 Accepted (5/5 full self-eval checks, score=1.000); ruff clean; test_py311_compat clean; line counts: sparse_filter.py 228L<=250L, status.py 1426L<=1429L, init_project.py 811L<=811L, setup_wizard.py 200L<=500L; ACTIVE_PLAN.json advanced to 12.2; pushed commit 87bc446 to origin/main.
+  - **Pareto 80/20:** 20% of the change (sparse_filter.py + always_on frontmatter in setup_wizard.py/init_project.py) eliminates 80% of agent startup context bloat from unrelated open rejections and full-ledger scans.
+- **5W1H Breakdown:**
+  - **Why:** Prevent unrelated open rejections and full-ledger scan instructions from bloating agent context before launching Wave 2 parallel tracks.
+  - **How:** Built stdlib sparse_filter.py, wired into status.py, added trigger: always_on frontmatter and sparse retrieval pointers to setup_wizard.py and init_project.py, validated in isolated crsi-run worktree.
+  - **Where:** crsi_kit/sparse_filter.py, crsi_kit/status.py, crsi_kit/init_project.py, crsi_kit/setup_wizard.py, tests/test_plan12_sparse_and_trigger.py, docs/plans/ACTIVE_PLAN.json
+
+---
+
+## Conversation 99 (`CONV-0151` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 12:17:51)
+- **My prompt:**
+  > Execute Plan 12 Parallel Track 12.2B (code-only per-memory outcome scoring)
+- **What? (Distilled question):** Implement crsi_kit/memory_outcome.py and tests/test_plan12_memory_outcome.py in isolated worktree branch plan12/12.2b-scoring and push for CI
+- **Summarized response:**
+  - **Insight:** Calibrating Wilson lower-bound z=0.70 enforces n=1 cold-start conservatism (67.1) while cleanly reaching >=85.0 at n>=3 consistent wins (86.0) for Voyager compile_candidate graduation; running eval.py --fast-only caught line-cap overshoot before commit.
+  - **Important things to know:** Branch plan12/12.2b-scoring at commit 60053d1 pushed to origin; crsi_kit/memory_outcome.py is 438 lines (<=450 cap), 100% Python 3.11+ stdlib; 12/12 unit/py311/hygiene tests and ruff check passed; eval --fast-only score=1.000.
+  - **Pareto 80/20:** Isolated worktree + SHA-256 hash-chained JSONL + fail-closed ManualScoreInjectionError + Wilson z=0.70 delivers full Track 12.2B contract with zero shared-file edits.
+- **5W1H Breakdown:**
+  - **Why:** Deliver Track 12.2B in parallel with Tracks 12.2A and 12.2C without merge conflicts
+  - **How:** Created git worktree .crsi_worktrees/plan12-12.2b-scoring from main 87bc446, wrote exclusive module and CRSI_HOME-isolated tests, verified and pushed
+  - **Where:** crsi_kit/memory_outcome.py, tests/test_plan12_memory_outcome.py
+
+---
+
+## Conversation 100 (`CONV-0152` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 12:19:18)
+- **My prompt:**
+  > Execute Plan 12 Parallel Track 12.2A stdlib MCP server
+- **What? (Distilled question):** Build zero-dep Python 3.11+ stdlib MCP server and 5 sparse tools on isolated branch plan12/12.2a-mcp
+- **Summarized response:**
+  - **Insight:** Using use_fts5=False on uninitialized workspaces and a temp dir in crsi_advise guarantees zero stray files in blank workspaces while preserving FTS5 and retrieval traces for initialized projects.
+  - **Important things to know:** mcp_server.py=355L, mcp_tools.py=423L, 15/15 unittest ok, ruff clean, pushed 3105277 to plan12/12.2a-mcp
+  - **Pareto 80/20:** Dual Content-Length/NDJSON stdio framing plus stdout isolation makes a zero-dep MCP server interoperable across clients.
+- **Trace:** tags: `plan12, mcp, stdlib`
+
+---
+
+## Conversation 101 (`CONV-0153` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 12:39:36)
+- **My prompt:**
+  > Execute Plan 12 Wave 3 (Phase 12.3 Integration): merge Wave 2 branches, wire crsi-mcp, setup_wizard --install-mcp, code-only outcome hooks, live skill_registry, Honest Verified Memory Scoreboard, add tests/test_plan12_integration.py, evaluate, advance ACTIVE_PLAN.json to 12.4, commit and push origin/main.
+- **What? (Distilled question):** Merge CI-green Wave 2 tracks (MCP, scoring, skills), integrate all Phase 12.3 wiring and UI scoreboard, verify via crsi-run worktree, commit, and push main.
+- **Summarized response:**
+  - **Insight:** Checking module_size_ratchet caps and circular-import ratchets before editing let all three Wave 2 tracks merge cleanly into an isolated worktree and wire into loop_runner, git_isolation, mcp_tools, live_learning_monitor, ui_dashboard, and memory_scores_ui.js on the first full evaluation pass.
+  - **Important things to know:** SIM-0232 Accepted (5/5 full self-eval checks, score=1.000); 59/59 targeted Plan 12 + safety tests & ruff passed; git_isolation.py 1252L<=1290L, ui_dashboard.py 485L<=500L, live_learning_monitor.py 442L<450L, memory_scores_ui.js 212L<=350L; ACTIVE_PLAN.json advanced to 12.4; pushed commit c93a144 to origin/main.
+  - **Pareto 80/20:** 20% upfront line-cap and contract verification prevents 80% of multi-module integration rejections across runner hooks, UI assets, and Python 3.11 CI.
+- **5W1H Breakdown:**
+  - **Why:** Unify the three parallel Wave 2 tracks (crsi-mcp, code-only memory scoring, hardened skill registry) into live CLI, runner, and dashboard flows before Wave 4 cutover.
+  - **How:** Merged plan12/12.2a-mcp, 12.2b-scoring, and 12.2c-skills inside a crsi-run worktree, wired pyproject.toml, setup_wizard.py, loop_runner.py, git_isolation.py, mcp_tools.py, live_learning_monitor.py, ui_dashboard.py, memory_scores_ui.js, executive_dashboard.js, and index.html, added test_plan12_integration.py, and promoted via crsi-run worktree evaluate.
+  - **Where:** pyproject.toml, crsi_kit/setup_wizard.py, crsi_kit/loop_runner.py, crsi_kit/git_isolation.py, crsi_kit/mcp_tools.py, crsi_kit/live_learning_monitor.py, crsi_kit/ui_dashboard.py, crsi_kit/ui_assets/memory_scores_ui.js, crsi_kit/ui_assets/index.html, tests/test_plan12_integration.py

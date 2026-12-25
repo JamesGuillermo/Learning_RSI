@@ -1,6 +1,6 @@
 # Plan 12 — LCOS Harness Auto-Activation, Sparse Retrieval, Code-Only Memory Scoring & Hardened Skills
 
-> **Status:** **ACTIVE** (Horizon 2 unlocked after `AEGL-5.2` / `Plan 11.6 GO`). `AEGL-6.1` Stage B external replication is cleanly paused on branch `wip/aegl-6.1` (`56d5ddb`).
+> **Status:** **DONE** (`12.1`–`12.4` complete; Horizon 2 LCOS harness, sparse retrieval, code-only memory scoring & hardened skills live-verified for `v1.0.0`). `AEGL-6.1` Stage B external replication remains cleanly paused on branch `wip/aegl-6.1` (`56d5ddb`).
 > **Design Rule:** **Efficient & Effective Token Use** — zero redundant rebuilds of existing `crsi-kit` engines, strict `<= 500` lines per new module (`eval_suite/eval.py` ratchet), **100% Python 3.11+ stdlib** (zero new pip dependencies), privacy-clean (`tests/test_hygiene.py`), and `CRSI_HOME`-hermetic (`RULE-0005`, `RULE-0006`).
 > **Mandatory Per-Phase Push & CI Contract:** Every completed phase/wave **MUST push its verified commit** (`git push origin main` for sequential Waves 1, 3, 4; `git push -u origin plan12/<track>` for parallel Wave 2 branches) and **confirm GitHub Actions CI (`ubuntu-latest` + `windows-latest` × Python `3.11–3.13`) is green** before advancing to the next wave. `.github/workflows/ci.yml` triggers on both `main` and `plan12/**` so cross-OS and Python 3.11 regressions are caught immediately with zero end-of-plan merge surprises.
 > **Research Alignment:** *Harness Optimization* ([Niklaus, 2026](https://huggingface.co/spaces/joelniklaus/harness-optimization); *Meta-Harness*, [arXiv:2603.28052](https://openreview.net/pdf?id=tmbOUyFx3R)), *Self-Improvement Memory* ([arXiv:2611.18856](https://arxiv.org/abs/2611.18856)), and *Voyager Programmatic Skills* ([arXiv:2305.16291](https://arxiv.org/abs/2305.16291)).
@@ -31,7 +31,7 @@
 | A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & holdout replay | Plan 11 | `[x]` Done (`4.1`–`4.2`) |
 | A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[x]` Done (`5.1`–`5.2`; Plan 12 unlocked) |
 | A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B external OSS replication (optional external proof) | Plan 11 | `[ ]` Paused (saved on `wip/aegl-6.1`; deferred until after Plan 12) |
-| H2 | **Plan 12** | H2 | LCOS harness auto-activation (`crsi-mcp`), sparse retrieval, code-only memory scoring & hardened skills | Plan 11 | `[~]` Active (`12.4` next) |
+| H2 | **Plan 12** | H2 | LCOS harness auto-activation (`crsi-mcp`), sparse retrieval, code-only memory scoring & hardened skills | Plan 11 | `[x]` Done (`12.1`–`12.4` live-verified) |
 
 ---
 
