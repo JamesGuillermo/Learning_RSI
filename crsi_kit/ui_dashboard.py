@@ -43,6 +43,7 @@ LIVE_MONITOR_JS_PLACEHOLDER = "/* __CRSI_LIVE_MONITOR_JS__ */"
 MEMORY_SCORES_JS_PLACEHOLDER = "/* __CRSI_MEMORY_SCORES_JS__ */"
 CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
 ARCH_MAP_JS_PLACEHOLDER = "/* __CRSI_ARCH_MAP_JS__ */"
+VISUAL_GUIDE_JS_PLACEHOLDER = "/* __CRSI_VISUAL_GUIDE_JS__ */"
 
 
 def _stat_sig(path: Path) -> tuple[bool, int, int]:
@@ -78,6 +79,7 @@ def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
         (CONVO_JOURNAL_JS_PLACEHOLDER, "convo_journal.js"),
         (ARCH_MAP_JS_PLACEHOLDER, "arch_map.js"),
         (PROOF_UI_JS_PLACEHOLDER, "proof_ui.js"),
+        (VISUAL_GUIDE_JS_PLACEHOLDER, "visual_guide_ui.js"),
     ):
         asset_path = assets_dir / fname
         out = out.replace(placeholder, asset_path.read_text(encoding="utf-8") if asset_path.exists() else "")

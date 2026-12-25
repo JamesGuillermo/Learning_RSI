@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T13:09:52+08:00`
-- **Totals:** 235 entries (186 Accepted, 46 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T13:54:49+08:00`
+- **Totals:** 236 entries (187 Accepted, 46 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -243,6 +243,7 @@
 | SIM-0233 | `PLAN12_WIN_UTF8_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (High) | `tests/test_plan12_integration.py` | Pass explicit encoding=utf-8 to node subprocess.run calls in tests/test_plan12_integration.py so Windows cp1252 CI runners decode UTF-8 middot cleanly without PYTHONUTF8=1 | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0234 | `PLAN12_WAVE4_LIVE_CUTOVER_CLOSURE` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini | `docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, docs/plans/ACTIVE_PLAN.json` | Mark Plan 12 Wave 4 (Phase 12.4) Done after live cutover, MCP verification, blank-folder smoke test, and full gates | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0235 | `PLAN12_WAVE4_CLOSURE_AND_ROADMAP_SYNC` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py` | Mark Plan 12 (12.1-12.4) Done and ACTIVE_PLAN.json completed after live cutover & smoke test, and update roadmap-sync tests to strictly assert [x]/done when ACTIVE_PLAN status is completed | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0236 | `V100_CYCLE1_VISUAL_GUIDE_SELF_DOGFOOD` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `AGENTS.md, crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_ui.js, crsi_kit/ui_dashboard.py, tests/test_v100_visual_guide_ui.py` | Cycle 1: Update AGENTS.md Rule #1 for permanent crsi-mcp self-dogfooding within no-prose byte/line caps; build crsi-ui Option A (Visual Guide tab + inline ? plain-English explainers + privacy-safe header toggle in visual_guide_ui.js 410L, zero CDNs, WCAG AA); add CRSI_HOME-isolated tests in tests/test_v100_visual_guide_ui.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

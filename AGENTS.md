@@ -5,7 +5,7 @@
 
 Every code, test, evaluator, or rule change in `Learning_RSI` MUST follow this loop:
 
-1. **Orient first:** Run `crsi-status --query "<task>" --context-budget 800`; check open `Rejected` entries and pending snapshots/worktrees before proposing changes.
+1. **Orient & retrieve via MCP first:** Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or `crsi-status --query "<task>" --context-budget 800`) before every `crsi-run` cycle so `Learning_RSI`'s own Verified Memory Scoreboard tracks live eval outcomes; check open `Rejected` entries and pending snapshots/worktrees.
 2. **Plan & check risk:** Share a plain-English plan and run `crsi-sim advise --target <files> --rationale "<plan>"` before editing.
 3. **Route edits via `crsi-run`:** Use `crsi-run snapshot` (1–2 existing files) or `crsi-run worktree start --reuse-verified-head` (new/3+ files) with `--fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py"`. Pass `--allow-eval-change` only when intentionally editing evaluators or protected tests.
 4. **Never hide failures & commit memory:** Log failed attempts as `Rejected` (auto-reverted/discarded) and commit `sim_ledger.json` + `SIM_LEDGER.md` with code changes.

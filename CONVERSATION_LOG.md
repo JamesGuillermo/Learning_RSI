@@ -1416,3 +1416,48 @@
   - **Why:** Unify the three parallel Wave 2 tracks (crsi-mcp, code-only memory scoring, hardened skill registry) into live CLI, runner, and dashboard flows before Wave 4 cutover.
   - **How:** Merged plan12/12.2a-mcp, 12.2b-scoring, and 12.2c-skills inside a crsi-run worktree, wired pyproject.toml, setup_wizard.py, loop_runner.py, git_isolation.py, mcp_tools.py, live_learning_monitor.py, ui_dashboard.py, memory_scores_ui.js, executive_dashboard.js, and index.html, added test_plan12_integration.py, and promoted via crsi-run worktree evaluate.
   - **Where:** pyproject.toml, crsi_kit/setup_wizard.py, crsi_kit/loop_runner.py, crsi_kit/git_isolation.py, crsi_kit/mcp_tools.py, crsi_kit/live_learning_monitor.py, crsi_kit/ui_dashboard.py, crsi_kit/ui_assets/memory_scores_ui.js, crsi_kit/ui_assets/index.html, tests/test_plan12_integration.py
+
+---
+
+## Conversation 102 (`CONV-0154` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 13:18:38)
+- **My prompt:**
+  > Execute Plan 12 Wave 4 (Phase 12.4 Live Cutover & Verification): editable install, crsi-setup --install-mcp, verify global MCP config & always_on rule, run blank-folder smoke test outside repo, run full gates, mark Plan 12 Done, commit + push origin/main, verify CI green, clean up plan12/* branches, and provide v1.0.0 Go/No-Go summary.
+- **What? (Distilled question):** Complete Plan 12 Wave 4 live workstation cutover, blank-folder verification, full gates, closure commit/push, CI verification, branch cleanup, and v1.0.0 Go/No-Go recommendation.
+- **Summarized response:**
+  - **Insight:** Live cutover verified crsi-mcp auto-orientation, sparse retrieval, code-only memory scoring, and read-only hardened skill execution outside the repo; routing Plan 12 closure through crsi-run caught hardcoded 'active' assertions in test_arch_graph_ui.py and test_arch_safety_nets.py when ACTIVE_PLAN.json transitions to status='completed', which were fixed cleanly in an isolated worktree (SIM-0235).
+  - **Important things to know:** Installed crsi-kit editable + crsi-setup --install-mcp; verified mcp_config.json and always_on crsi-sim-protocol.md; blank-folder smoke test passed 4/4 (0 stray files, 0 unrelated rejection leaks, RULE-0001 null->86.0 via 3 verified runs, read-only skill check_factor ran via crsi-mcp); SIM-0235 Accepted (5/5 full eval score=1.000, 97/97 test modules, ruff clean, 14/14 py311/hygiene/no-prose tests); pushed bf217b3 to origin/main; deleted 3 merged plan12/* branches & worktrees; GitHub Actions CI run 51729780004 passed 8/8 across ubuntu-latest and windows-latest Python 3.11-3.13.
+  - **Pareto 80/20:** Verify end-to-end live cutover in an isolated blank directory outside the repo and close plans through crsi-run so hidden roadmap-state test assumptions surface and get fixed before tagging v1.0.0.
+- **5W1H Breakdown:**
+  - **Why:** Confirm Plan 12 LCOS harness and verified memory work live on the workstation and meet all release criteria for v1.0.0.
+  - **How:** Editable install, crsi-setup --install-mcp, stdio JSON-RPC smoke test outside repo, full eval/ruff/hygiene gates, crsi-run worktree closure (SIM-0235), git push main, branch/worktree cleanup, and GitHub Actions REST API verification.
+  - **Where:** docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, docs/plans/ACTIVE_PLAN.json, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py, ~/.gemini/config/mcp_config.json, ~/.gemini/config/rules/crsi-sim-protocol.md
+
+---
+
+## Conversation 103 (`CONV-0155` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 13:39:49)
+- **My prompt:**
+  > Read docs/my_prompts/007_prompt.md, enhance the prompt preserving original thoughts 1-5, let user review first, ask clarifications if needed, answer ss002.png question, and advise whether to run in a new window with handoff prompt.
+- **What? (Distilled question):** Enhance 007_prompt.md for v1.0.0 public docs cleanup, crsi-ui built-in visual guide, live screenshots, Verified Memory Scoreboard population, and official v1.0.0 tag.
+- **Summarized response:**
+  - **Insight:** ss002.png shows Unscored (null) and mcp_events_attached=false because crsi-mcp was just installed in Wave 4 and Learning_RSI has not yet completed a crsi_retrieve -> crsi-run cycle; running the enhanced 007 prompt in a fresh chat window both maximizes context budget and legitimately populates the scoreboard via live crsi-mcp auto-activation.
+  - **Important things to know:** Updated gitignored docs/my_prompts/007_prompt.md preserving original 1-5 verbatim plus structured 5-task v1.0.0 release prompt; identified stale v0.9.2.1 references across README.md, SIMPLE_GUIDE.md, CRSI_80_20_FEYNMAN_GUIDE, pyproject.toml, and crsi_kit/__init__.py; prepared clarifying questions and fresh-window handoff recommendation.
+  - **Pareto 80/20:** Answer the ss002.png mystery upfront, preserve all 5 original user thoughts verbatim, ask only high-leverage design questions (theme/privacy, guide layout, scoreboard dogfooding), and execute in a fresh chat window so crsi-mcp auto-populates real scores.
+- **5W1H Breakdown:**
+  - **Why:** Ensure the v1.0.0 public documentation, crsi-ui visual onboarding, and release tag match the creator's Feynman + 80/20 taste before execution.
+  - **How:** Inspected ss002.png, README.md, SIMPLE_GUIDE.md, CRSI_80_20_FEYNMAN_GUIDE.md, pyproject.toml, and crsi_kit/__init__.py, then authored the enhanced prompt into docs/my_prompts/007_prompt.md for review.
+  - **Where:** docs/my_prompts/007_prompt.md, docs/my_prompts/screenshots/ss002.png
+
+---
+
+## Conversation 104 (`CONV-0156` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 13:46:13)
+- **My prompt:**
+  > Confirmed Q1 Option A, Q2 Dark Theme, Q3 Learning_RSI must always self-dogfood and apply progress tracking to itself not just external projects, Q4 80% user-friendly / 20% technical README; revise 007_prompt.md and guide what to do next.
+- **What? (Distilled question):** Revise 007_prompt.md with confirmed preferences (Option A Visual Guide, Dark Theme screenshots, mandatory Learning_RSI self-dogfooding, 80/20 README) and provide next-step handoff instructions.
+- **Summarized response:**
+  - **Insight:** Persisted self-dogfooding preference as GIST-0091 and embedded AGENTS.md Rule #1 self-dogfooding update plus 3-cycle crsi_retrieve->crsi-run execution directly into 007_prompt.md so Learning_RSI always scores its own progress live.
+  - **Important things to know:** Updated gitignored docs/my_prompts/007_prompt.md preserving original 1-5 verbatim plus locked-in preferences and 3-cycle execution plan (Cycle 1: Visual Guide + AGENTS.md self-dogfooding; Cycle 2: 80/20 README + docs/TECHNICAL_REFERENCE.md + all guides; Cycle 3: v1.0.0 bump + Dark-Theme privacy-clean screenshots + 8/8 CI + git tag v1.0.0); logged GIST-0091.
+  - **Pareto 80/20:** Start a fresh chat window with the finalized handoff prompt so crsi-mcp auto-activates from Turn 1 and executes all 3 verified cycles cleanly with full context budget.
+- **5W1H Breakdown:**
+  - **Why:** Lock in user design choices and permanent self-dogfooding behavior before cutting the official v1.0.0 release.
+  - **How:** Rewrote docs/my_prompts/007_prompt.md with exact answers to Q1-Q4, saved GIST-0091 via crsi-sim gist add, and prepared copy-paste handoff prompt for a fresh chat window.
+  - **Where:** docs/my_prompts/007_prompt.md, ~/.crsi/gists.jsonl

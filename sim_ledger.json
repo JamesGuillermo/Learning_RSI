@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T13:09:52+08:00",
+  "updated_at": "2026-12-25T13:54:49+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8329,6 +8329,45 @@
       "files_changed": 4,
       "lines_added": 20,
       "lines_removed": 15,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0236",
+      "timestamp": "2026-12-25T13:54:49+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_CYCLE1_VISUAL_GUIDE_SELF_DOGFOOD",
+      "stack_tags": [
+        "python",
+        "html",
+        "js",
+        "ui"
+      ],
+      "model": "Gemini Neon",
+      "context": "Prompt 007 Cycle 1 (Tasks 2 & 4)",
+      "target": "AGENTS.md, crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_ui.js, crsi_kit/ui_dashboard.py, tests/test_v100_visual_guide_ui.py",
+      "change_category": "mixed",
+      "rationale": "Cycle 1: Update AGENTS.md Rule #1 for permanent crsi-mcp self-dogfooding within no-prose byte/line caps; build crsi-ui Option A (Visual Guide tab + inline ? plain-English explainers + privacy-safe header toggle in visual_guide_ui.js 410L, zero CDNs, WCAG AA); add CRSI_HOME-isolated tests in tests/test_v100_visual_guide_ui.py.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), Accepted, and Learning_RSI Verified Memory Scoreboard attaches MCP retrieval event #1.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 92884,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 653,
+      "lines_removed": 8,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

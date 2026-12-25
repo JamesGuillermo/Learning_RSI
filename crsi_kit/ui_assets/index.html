@@ -542,9 +542,75 @@
     .guide-list { margin: 10px 0 2px 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; color: var(--ink); }
     .guide-list li { line-height: 1.45; }
     .guide-list .hint { color: var(--muted); }
+    .help-q-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      margin-left: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .help-q-btn:hover, .help-q-btn[aria-expanded="true"] {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+    .help-q-pop {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--blue);
+      background: var(--card-alt);
+      font-size: 0.81rem;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+    .guide-grid { display: flex; flex-direction: column; gap: 16px; }
+    .guide-svg-frame { width: 100%; overflow-x: auto; }
+    .guide-callout-list {
+      margin: 2px 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .guide-callout-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+    }
+    .guide-pin {
+      flex: 0 0 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
+    }
+    .guide-example-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .guide-good { border-left: 4px solid var(--green); }
+    .guide-warn { border-left: 4px solid var(--amber); }
+    .guide-when { border-left: 4px solid var(--blue); }
 
     @media (max-width: 960px) {
-      .two-col { grid-template-columns: 1fr; }
+      .two-col, .guide-callout-list, .guide-example-row { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .risk-form { grid-template-columns: 1fr; }
     }
@@ -566,6 +632,7 @@
           <button id="mode-simple" class="active" type="button" title="Simple Mode">Everyday View</button>
           <button id="mode-builder" type="button" title="Under-the-Hood">Developer Details</button>
         </div>
+        <button id="privacy-path-toggle" class="btn" type="button" aria-pressed="false" title="Mask local OS path for clean screenshots">Hide Local Path</button>
         <button id="theme-toggle" class="btn" type="button" title="Dark ComfyUI">Dark Theme</button>
       </div>
     </header>
@@ -577,6 +644,7 @@
         <button id="tab-btn-arch" role="tab" aria-selected="false" aria-controls="tab-pane-arch" type="button" title="Architecture Map">Code Map</button>
         <button id="tab-btn-convo" role="tab" aria-selected="false" aria-controls="tab-pane-convo" type="button" title="Conversation Journal">Session Notes</button>
         <button id="tab-btn-classic" role="tab" aria-selected="false" aria-controls="tab-pane-classic" type="button" title="Pipeline (Classic)">Full Controls &amp; Memory</button>
+        <button id="tab-btn-guide" role="tab" aria-selected="false" aria-controls="tab-pane-guide" type="button" title="Annotated Plain-English Visual Guide">Visual Guide</button>
       </div>
       <div class="action-bar" id="action-bar">
         <button id="btn-run-eval" class="btn primary live-only" type="button" title="Run Automated Safety Check (Eval Gate)">▶ Run Safety Check</button>
@@ -611,6 +679,7 @@
         <div class="health-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:0.95rem;" title="Workspace Health Card">Quick Workspace Health Check</strong>
+            <button type="button" class="help-q-btn" data-help-key="health_card" aria-expanded="false" aria-label="Explain Quick Workspace Health Check">?</button>
             <span id="exec-health-badge" class="pill warn">IDLE</span>
             <span id="exec-health-meta" class="hint"></span>
           </div>
@@ -624,6 +693,7 @@
           <span id="exec-monitor-plain" class="pill warn">Early Dev Signal — Descriptive Only (Not Final Proof)</span>
           <span id="exec-monitor-tier" class="pill">evidence_tier: dev_signal</span>
           <span id="exec-monitor-contract" class="hint">Unmeasured values stay blank (<code>null</code>), never faked as 0 or pass (<code>not_assessable</code>).</span>
+          <button type="button" class="help-q-btn" data-help-key="live_monitor" aria-expanded="false" aria-label="Explain Live Learning Monitor">?</button>
         </div>
         <button id="btn-export-live-monitor" class="btn" type="button">⬇ Export Live Monitor JSON</button>
       </section>
@@ -668,7 +738,7 @@
 
       <section class="panel" id="exec-memory-scoreboard-panel">
         <h3>
-          <span title="Honest Verified Memory Scoreboard (Code-Only)">Verified Memory Scoreboard (Code-Only Outcomes)</span>
+          <span title="Honest Verified Memory Scoreboard (Code-Only)">Verified Memory Scoreboard (Code-Only Outcomes) <button type="button" class="help-q-btn" data-help-key="memory_scoreboard" aria-expanded="false" aria-label="Explain Verified Memory Scoreboard">?</button></span>
           <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="exec-ms-mcp-badge" class="pill nullable">mcp_events_attached: false</span>
             <span id="exec-ms-chain-badge" class="pill live">SHA-256 Chain OK</span>
@@ -716,7 +786,7 @@
           </table>
         </div>
         <div style="margin-top:8px;">
-          <strong style="font-size:0.86rem;">Hardened Procedural Skills (0-Scan Tools)</strong>
+          <strong style="font-size:0.86rem;">Hardened Procedural Skills (0-Scan Tools) <button type="button" class="help-q-btn" data-help-key="hardened_skills" aria-expanded="false" aria-label="Explain Hardened Procedural Skills">?</button></strong>
           <div id="exec-hardened-skills-list" class="list-cards" style="margin-top:6px;"></div>
         </div>
       </section>
@@ -791,7 +861,7 @@
 
       <section class="panel" id="proof-scorecard-panel">
         <h3>
-          <span title="Validated Auditable Scorecard (crsi.auditable_scorecard.v1)">1. Verified Scorecard (Honest Proof Summary)</span>
+          <span title="Validated Auditable Scorecard (crsi.auditable_scorecard.v1)">1. Verified Scorecard (Honest Proof Summary) <button type="button" class="help-q-btn" data-help-key="proof_approvals" aria-expanded="false" aria-label="Explain Proof and Approvals">?</button></span>
           <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="proof-sc-tier" class="pill stack">Evidence Strength: -</span>
             <span id="proof-sc-label" class="pill">-</span>
@@ -900,7 +970,7 @@
       </section>
       <section class="panel" id="convo-journal-panel">
         <h3>
-          <span>Session Notes (Why Decisions Were Made)</span>
+          <span>Session Notes (Why Decisions Were Made) <button type="button" class="help-q-btn" data-help-key="session_notes" aria-expanded="false" aria-label="Explain Session Notes">?</button></span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="convo-count" class="hint">0 note(s)</span>
             <div class="seg" role="group" aria-label="Journal Scope">
@@ -928,7 +998,7 @@
     <div id="tab-pane-arch" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-arch" style="display:none;">
       <section class="panel">
         <h3>
-          <span>Zero-Token Interactive Architecture &amp; Dependency Map</span>
+          <span>Zero-Token Interactive Architecture &amp; Dependency Map <button type="button" class="help-q-btn" data-help-key="code_map" aria-expanded="false" aria-label="Explain Code Map">?</button></span>
           <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <span id="arch-plan-badge" class="pill stack">Loading plan...</span>
             <button id="btn-arch-refresh" class="btn live-only" type="button">↻ Refresh Live Scan</button>
@@ -1007,7 +1077,7 @@
     <div id="tab-pane-classic" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-classic" style="display:none;">
     <section class="canvas-card">
       <div class="canvas-head">
-        <h2 id="pipeline-heading" title="Live AI Safety Pipeline">Step-by-Step Safety Loop</h2>
+        <h2 id="pipeline-heading" title="Live AI Safety Pipeline">Step-by-Step Safety Loop <button type="button" class="help-q-btn" data-help-key="classic_pipeline" aria-expanded="false" aria-label="Explain Step-by-Step Safety Loop">?</button></h2>
         <span class="hint">Click any step to inspect what happened, file changes, and Automated Safety Check results</span>
       </div>
       <div id="pipeline-row" class="pipeline-row"></div>
@@ -1100,6 +1170,26 @@
         </div>
       </div>
     </section>
+    </div>
+
+    <div id="tab-pane-guide" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-guide" style="display:none;">
+      <section class="panel" id="visual-guide-intro">
+        <h3>
+          <span>CRSI Studio Visual Guide — Plain-English Tour of Every Screen</span>
+          <span class="pill live">100% Offline · Zero CDNs · Dark &amp; Light Ready</span>
+        </h3>
+        <div class="hint">New to CRSI Studio? Each card below maps a real panel with numbered callouts (<strong>1–4</strong>), plain-English meaning, <strong>Good vs. Warning</strong> examples, and exact <strong>When It Updates</strong> triggers. You can also click any <strong>?</strong> badge on the dashboard for an instant inline explainer.</div>
+        <div class="exec-filters" role="group" aria-label="Filter Visual Guide sections">
+          <button type="button" class="btn active" data-vg-filter="ALL" aria-pressed="true">All 6 Panels</button>
+          <button type="button" class="btn" data-vg-filter="overview" aria-pressed="false">1. Overview &amp; Learning</button>
+          <button type="button" class="btn" data-vg-filter="scoreboard" aria-pressed="false">2. Verified Scoreboard</button>
+          <button type="button" class="btn" data-vg-filter="proof" aria-pressed="false">3. Proof &amp; Approvals</button>
+          <button type="button" class="btn" data-vg-filter="codemap" aria-pressed="false">4. Code Map</button>
+          <button type="button" class="btn" data-vg-filter="convo" aria-pressed="false">5. Session Notes</button>
+          <button type="button" class="btn" data-vg-filter="classic" aria-pressed="false">6. Full Controls</button>
+        </div>
+      </section>
+      <div id="visual-guide-sections" class="guide-grid"></div>
     </div>
   </div>
 
@@ -1862,6 +1952,7 @@
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
 /* __CRSI_PROOF_UI_JS__ */
+/* __CRSI_VISUAL_GUIDE_JS__ */
 
     (function wireTablistKeyboard() {
       const tablist = document.querySelector('[role="tablist"]');
