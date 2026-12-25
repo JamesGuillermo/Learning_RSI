@@ -71,10 +71,12 @@ flowchart TD
     F --> G{"Did all checks pass<br/>with 0 blocking failures?"}
     G -->|"YES (Accepted)"| H["Keep / Promote Edit<br/>Log Accepted + Update SHA-256 Scoreboard"]
     G -->|"NO (Rejected)"| I["AUTO-REVERT / DISCARD<br/>Restore exact baseline + Log Rejected"]
-    H --> J["6. Commit code + sim_ledger.json + SIM_LEDGER.md"]
+    H --> J["6. Scoped commit (--auto-commit)<br/>verified code + sim_ledger.json + SIM_LEDGER.md"]
     I --> K["Next attempt reads Rejected lesson<br/>and tries a different approach"]
     K --> B
 ```
+
+> **Parallel Agent Windows:** Multiple agents can work on the same repo simultaneously using `--session <name> --owned-paths <paths...>` on `crsi-run worktree start` and `--session <name> --auto-commit` on `worktree evaluate` (each gets an isolated worktree, ownership checks, and a scoped `git commit --only`).
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T21:12:07+08:00",
+  "updated_at": "2026-12-25T21:23:16+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8823,6 +8823,79 @@
       "files_changed": 6,
       "lines_added": 706,
       "lines_removed": 355,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0249",
+      "timestamp": "2026-12-25T21:18:52+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "AGENTS.md, README.md, START_PROMPT.md, crsi_kit/init_project.py, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/TECHNICAL_REFERENCE.md",
+      "change_category": "mixed",
+      "rationale": "Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit (git commit --only), and Windows core.longpaths across README.md, AGENTS.md, START_PROMPT.md, init_project.py templates, TECHNICAL_REFERENCE.md, SETUP_AND_USER_GUIDE.md, and CRSI_80_20_FEYNMAN_GUIDE.md.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) and --auto-commit creates a clean scoped commit.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 84496,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 7,
+      "lines_added": 32,
+      "lines_removed": 16,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/101 module(s) failed (82.7s): test_plan8_no_prose_audit.py: exit=1 (1.3s): Ran 8 tests in 0.910s |  | FAI…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0250",
+      "timestamp": "2026-12-25T21:23:16+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "AGENTS.md, README.md, START_PROMPT.md, crsi_kit/init_project.py, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/TECHNICAL_REFERENCE.md",
+      "change_category": "mixed",
+      "rationale": "Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit, and Windows core.longpaths across README, compact AGENTS.md (passing >25% byte-reduction ratchet), START_PROMPT.md, init_project.py templates, TECHNICAL_REFERENCE.md, SETUP_AND_USER_GUIDE.md, and CRSI_80_20_FEYNMAN_GUIDE.md.",
+      "predicted_outcome": "Full self-eval passes 5/5 (score=1.000) and --auto-commit creates a clean scoped commit.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 7 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 82566,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 7,
+      "lines_added": 32,
+      "lines_removed": 16,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

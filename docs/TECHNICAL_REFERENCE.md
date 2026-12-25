@@ -15,7 +15,7 @@ All entry points are declared in `pyproject.toml` and run on **100% Python 3.11+
 | `crsi-mcp` | `crsi_kit.mcp_server:main` | Local JSON-RPC 2.0 stdio MCP server exposing 5 sparse memory/governance tools (see Section 4). |
 | `crsi-status` | `crsi_kit.status:main` | Context-budgeted orientation brief. Flags: `--query "<topic>"`, `--context-budget <tokens>`, `--max-chars <n>`, `--global` (works outside Git with `0` stray files), `--json`. |
 | `crsi-sim` | `crsi_kit.sim_cli:main` | Memory, risk, analytics & lifecycle operations: `search`, `advise [--use-ml]`, `metrics [--json|--csv]`, `calibrate`, `promote <SIM-ID> [--dry-run]`, `log-check [--coverage]`, `merge`, `migrate`, `upgrade [--dry-run] [--refresh-templates]`, `plan set/show/clear`, `rule propose/list/show/approve/contest/supersede/archive/validate [--promote-global]`, `gist add/recall/revise/reinforce/list/show/archive/export/validate`, `convo add/list/query/export/promote`. |
-| `crsi-run` | `crsi_kit.loop_cli:main` | Fail-closed snapshot & isolated worktree loop: `snapshot`, `evaluate`, `status`, `abort [--from-controller]`, `cache status/clear`, `worktree start/status/evaluate/abort`. Key flags: `--target`, `--fast-eval-cmd`, `--eval-cmd`, `--cache-eval`, `--reuse-verified-head`, `--gate {auto,improve,no-regress}`, `--allow-eval-change`, `--verify-against-head-tests`, `--trusted-exec`, `--sandbox`, `--timeout`. |
+| `crsi-run` | `crsi_kit.loop_cli:main` | Fail-closed snapshot & isolated worktree loop: `snapshot`, `evaluate`, `status`, `abort [--from-controller]`, `cache status/clear`, `worktree start/status/evaluate/abort`. Key flags: `--target`, `--fast-eval-cmd`, `--eval-cmd`, `--cache-eval`, `--reuse-verified-head`, `--session <name>`, `--owned-paths <paths...>`, `--auto-commit`, `--gate {auto,improve,no-regress}`, `--allow-eval-change`, `--verify-against-head-tests`, `--trusted-exec`, `--sandbox`, `--timeout`. |
 | `crsi-ui` | `crsi_kit.ui_server:main` | Localhost-only (`127.0.0.1`) HTTP + SSE Web Studio with 6 tabs. Flags: `--project-dir`, `--port` (default `8765`), `--no-open`, `--no-probe`. Supports `?demo_header=1` privacy-safe header mode. |
 | `crsi-sync` | `crsi_kit.workspace_sync:main` | Multi-repo ledger CSV merge, optional cloud push (`--dry-run`), cross-project lessons `export`/`import`, and sanitized `export-community [--redact ...]`. |
 
@@ -95,7 +95,7 @@ Full threat catalog: [EXECUTION_THREAT_MODEL.md](EXECUTION_THREAT_MODEL.md) and 
 - **Execution modes:** `host-argv` (default, `shell=False`, rejects shell metacharacters), `--trusted-exec` (explicit host shell opt-in with loud banner), `--sandbox` (Linux `bubblewrap`/`bwrap` only; fails closed on Windows/macOS or missing userns—zero silent downgrade).
 - **Process cleanup & I/O caps:** Win32 Job Objects (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) on Windows; process-group `SIGKILL` + `bwrap --die-with-parent` on POSIX; independent `4 MiB` stdout/stderr drain cap.
 - **Off-workspace HMAC controller store:** Session state and pre-baseline backups are HMAC-signed and stored in `$CRSI_CONTROLLER_DIR` or `$CRSI_HOME/.crsi/sessions/<repo_hash>/` (`crsi_kit/controller_store.py`). Interrupted or tampered workspace sessions recover idempotently via `crsi-run abort --from-controller`.
-- **Worktree isolation:** `crsi-run worktree start` creates a detached Git worktree under `.crsi_worktrees/` with transactional promotion rollback and automatic cleanup. *(Isolates repo files, not an OS security sandbox.)*
+- **Worktree isolation & parallel sessions:** `crsi-run worktree start` creates a detached Git worktree under `.crsi_worktrees/` with transactional promotion rollback, automatic Windows `-c core.longpaths=true` handling, and automatic cleanup (`crsi_kit/worktree_sessions.py`). Parallel agent windows can run concurrently via `--session <name> --owned-paths <paths...>` (HMAC controller records and workspace state keyed per session, blocking overlapping ownership at `start` and out-of-scope edits at `evaluate`). Passing `--auto-commit` on `evaluate` or `worktree evaluate` runs a scoped `git commit --only` strictly for verified files + `sim_ledger.json` + `SIM_LEDGER.md` (never sweeps unrelated staged files, never pushes). *(Isolates repo files, not an OS security sandbox.)*
 - **Atomic writes & `CRSI_HOME` isolation:** Temp-file replacement + retry-safe lock files (handling Windows `DELETE_PENDING` races). Setting `CRSI_HOME` isolates all user-level stores (`~/.crsi/*`) for tests and multi-tenant benchmarks.
 - **Web Studio security (`crsi-ui`):** Strictly bound to `127.0.0.1`; requires per-session `X-CRSI-Token` + `HttpOnly; SameSite=Strict` session cookie; enforces `Host`, `Origin`, and `Sec-Fetch-Site` DNS-rebinding/CSRF guards plus strict `Content-Security-Policy` with zero external CDNs.
 
@@ -107,9 +107,9 @@ Full threat catalog: [EXECUTION_THREAT_MODEL.md](EXECUTION_THREAT_MODEL.md) and 
 crsi_kit/
 ├── mcp_server.py, mcp_tools.py       # JSON-RPC 2.0 stdio MCP server & 5 sparse tools
 ├── memory_outcome.py, skill_registry.py  # SHA-256 outcome chain, Wilson scoring & hardened skills
-├── loop_cli.py, loop_runner.py, git_isolation.py, sandbox_adapter.py,
-│   controller_store.py, recovery_manager.py, evaluator_contract.py,
-│   gate_persistence.py, eval_cache.py, session_lock.py  # Execution & recovery engine
+├── loop_cli.py, loop_runner.py, git_isolation.py, worktree_sessions.py,
+│   sandbox_adapter.py, controller_store.py, recovery_manager.py,
+│   evaluator_contract.py, gate_persistence.py, eval_cache.py, session_lock.py  # Execution & recovery engine
 ├── sim_store.py, rule_store.py, gist_store.py, convo_store.py,
 │   promotion_firewall.py, memory_index.py, plan_store.py, status.py  # CoALA 4x3 memory brain
 ├── risk_advisor.py, ml_advisor.py, metrics.py, statistical_summary.py,

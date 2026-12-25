@@ -24,8 +24,9 @@ Stage 1 — Plan First + 5W1H Pre-Build Grill Check (No Code Yet):
 - Ask clarifying questions on any ambiguity or edge case BEFORE editing, then wait for my "Go".
 
 Stage 2 — Execute via CRSI + SIM (After I Approve):
-- 1–2 existing files: `crsi-run snapshot --target <files> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` -> edit -> `crsi-run evaluate --problem-id <ID> --model "<model>" --rationale "..." --predicted "..."`.
-- New or 3+ files: `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` -> edit -> `crsi-run worktree evaluate ...`.
+- 1–2 existing files: `crsi-run snapshot --target <files> --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --cache-eval` -> edit -> `crsi-run evaluate --problem-id <ID> --model "<model>" --rationale "..." --predicted "..." [--auto-commit]`.
+- New or 3+ files: `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` -> edit -> `crsi-run worktree evaluate ... [--auto-commit]`.
+- Parallel agent windows (disjoint files/dirs): `crsi-run worktree start --session <track> --owned-paths <paths...> --eval-cmd "python eval_suite/eval.py"` -> edit -> `crsi-run worktree evaluate --session <track> --auto-commit ...` (scoped `git commit --only`, never pushes).
 ```
 
 ## Box 2 — Session End Checklist

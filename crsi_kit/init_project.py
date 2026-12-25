@@ -59,7 +59,7 @@ def _render_rule_body(stacks: list[str], eval_cmd: str) -> str:
         "1. Query SIM sparsely via `crsi_retrieve` or `crsi-status --query \"<task>\"` (never full-scan raw ledger files), and run `crsi-sim advise --target <files> --rationale \"<plan>\"` before risky edits.\n"
         "2. Check for `Rejected` entries under the same `problem_id` or matching `stack_tags`; never repeat a rejected approach unless model/context changed and you explain why.\n"
         "3. State `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` before making 1 focused edit.\n"
-        f"4. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd \"{eval_cmd}\" --problem-id <ID> --rationale \"<why>\"` -> edit -> `crsi-run evaluate ...`. For new files or 3+ files: use `crsi-run worktree start --eval-cmd \"{eval_cmd}\"` -> edit -> `crsi-run worktree evaluate ...`.\n"
+        f"4. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd \"{eval_cmd}\" --problem-id <ID> --rationale \"<why>\"` -> edit -> `crsi-run evaluate ... [--auto-commit]`. For new/3+ files: `crsi-run worktree start --eval-cmd \"{eval_cmd}\"` (add `--session <name> --owned-paths <paths...>` for parallel agents) -> edit -> `crsi-run worktree evaluate ... [--session <name>] [--auto-commit]` (scoped `git commit --only`, never pushes).\n"
         "5. Default `--gate auto` accepts non-regressing edits at a 1.0 baseline and requires strict improvement otherwise (`--gate improve` forces strict benchmark hill-climbing). Regressions auto-revert; log both `Accepted` and `Rejected` attempts to `sim_ledger.json` and commit the ledger with your code.\n"
         "6. **Automatic Human Conversation Journal (Layer C, Zero AI Bloat):** Before finishing EVERY substantive reply, YOU (the agent) must author `--prompt-what`, `--insight`, `--facts`, `--pareto`, `--thinking-effort` (`low|medium|high`), and constructable 5W1H fields (`--why`, `--how`, `--why-this`, `--why-now`, `--where`, `--who`) yourself from your own answer and execute `crsi-sim convo add --prompt \"...\" ... --sync-md` via your shell tool — DO NOT ask the user for permission or ask the user to write insight/pareto (skip `--prompt-what` and 5W1H only on trivial turns like `yes`). Never scan or dump the full conversation log into AI context; only use `crsi-sim convo query \"<topic>\" --limit 3` when past conversation context is explicitly needed.\n"
     )
@@ -99,9 +99,9 @@ Stage 1 — Plan First + 5W1H Pre-Build Grill Check (No Code Yet):
 2. Clarify **What, Why, Who, Where, When, How, and Done Criteria** in plain steps, and ask clarifying questions on ambiguities or edge cases BEFORE editing. Wait for my approval.
 
 Stage 2 — Build & Verify (After I Approve):
-1. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`. For new files or 3+ files: `crsi-run worktree start --eval-cmd "{eval_cmd}"`.
+1. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd "{eval_cmd}" --problem-id <ID> --rationale "<why>"`. For new/3+ files: `crsi-run worktree start --eval-cmd "{eval_cmd}"` (add `--session <name> --owned-paths <paths...>` for parallel agent windows).
 2. Make ONE focused change at a time (`Problem_ID`, `Target`, `Rationale`, `Predicted_Outcome`); never repeat a `Rejected` approach under the same `Problem_ID` unless context changed.
-3. Run `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>"` (or `crsi-run worktree evaluate ...`) to keep verified changes, auto-revert regressions, and log both Accepted and Rejected runs.
+3. Run `crsi-run evaluate --problem-id <ID> --model "<your-model>" --rationale "<why>" --predicted "<expected>" [--auto-commit]` (or `crsi-run worktree evaluate [--session <name>] [--auto-commit] ...`) to keep verified changes, auto-revert regressions, log both Accepted and Rejected runs, and optionally run a scoped `git commit --only` on verified files + ledger.
 ```
 
 ## 2. Session-End Checklist (Before Closing Chat)

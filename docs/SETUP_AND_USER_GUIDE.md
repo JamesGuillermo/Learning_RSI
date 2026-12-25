@@ -135,8 +135,20 @@ New users often wonder: *"Why does the Verified Memory Scoreboard show `Unscored
 **Daily loop (4 habits):**
 1. Start every new chat by pasting **Box 0** from `START_PROMPT.md` (calls `crsi_orient` + `crsi_retrieve`).
 2. Review the AI's plain-English plan + `crsi_advise` risk check before saying `"Go"`.
-3. Let your AI run `crsi-run snapshot` (1–2 files) or `crsi-run worktree start` (new / 3+ files) → `evaluate`.
-4. Commit `sim_ledger.json` + `SIM_LEDGER.md` alongside code, and distill 1–2 short gists at session end.
+3. Let your AI run `crsi-run snapshot` (1–2 files) or `crsi-run worktree start` (new / 3+ files) → `evaluate [--auto-commit]`.
+4. Commit `sim_ledger.json` + `SIM_LEDGER.md` alongside code (or pass `--auto-commit` for scoped `git commit --only`), and distill 1–2 short gists at session end.
+
+**Parallel agent windows (disjoint worktrees + scoped auto-commit):**
+```bash
+# Window A
+crsi-run worktree start --session track-a --owned-paths src/player/ --eval-cmd "python eval_suite/eval.py"
+crsi-run worktree evaluate --session track-a --auto-commit --problem-id TRACK_A --model "<model>" --rationale "..." --predicted "..."
+
+# Window B (simultaneously, same repo)
+crsi-run worktree start --session track-b --owned-paths src/enemies/ --eval-cmd "python eval_suite/eval.py"
+crsi-run worktree evaluate --session track-b --auto-commit --problem-id TRACK_B --model "<model>" --rationale "..." --predicted "..."
+```
+*(Each session gets its own detached worktree, HMAC controller record, overlap/scope enforcement, and scoped `git commit --only` that never touches unrelated staged files or pushes.)*
 
 | Symptom | Plain-English Cause | Exact Fix |
 | :--- | :--- | :--- |
