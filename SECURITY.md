@@ -2,9 +2,9 @@
 
 ## Scope & Release Status
 
-`crsi-kit` is currently a local-first V1 alpha developer/researcher workbench (`0.9.x`). Its security model prioritizes **honest OS isolation guarantees**, **fail-closed verification**, and **local-first privacy** with zero mandatory cloud dependencies.
+`crsi-kit` **`v1.0.0`** is a local-first external memory, evaluation, and recovery harness for AI coding assistants. Its security model prioritizes **honest OS isolation guarantees**, **fail-closed verification**, **tamper-evident SHA-256 memory scoring**, and **local-first privacy** with zero mandatory cloud dependencies or external CDNs.
 
-For the full threat catalog (T1–T6), trust boundary, and `bwrap` mount specification, see [`docs/EXECUTION_THREAT_MODEL.md`](docs/EXECUTION_THREAT_MODEL.md) and [`docs/adr/0001-trust-boundary.md`](docs/adr/0001-trust-boundary.md).
+For the full threat catalog (T1–T6), trust boundary, and `bwrap` mount specification, see [`docs/EXECUTION_THREAT_MODEL.md`](docs/EXECUTION_THREAT_MODEL.md), [`docs/TECHNICAL_REFERENCE.md`](docs/TECHNICAL_REFERENCE.md), and [`docs/adr/0001-trust-boundary.md`](docs/adr/0001-trust-boundary.md).
 
 ---
 
@@ -27,7 +27,7 @@ For the full threat catalog (T1–T6), trust boundary, and `bwrap` mount specifi
 
 ---
 
-## Platform Isolation Matrix (V1)
+## Platform Isolation Matrix (`v1.0.0`)
 
 | Platform | Approved V1 Sandbox Backend | FS / Net / Env Isolation | Process-Tree Kill & Output Cap | `--sandbox` Behavior |
 | --- | --- | --- | --- | --- |
@@ -38,21 +38,22 @@ For the full threat catalog (T1–T6), trust boundary, and `bwrap` mount specifi
 
 ---
 
-## Privacy & Local Memory Boundary
+## Local Studio (`crsi-ui`), MCP (`crsi-mcp`) & Memory Integrity Boundary
 
-- Controller state (`$CRSI_CONTROLLER_DIR`, default `~/.crsi`), HMAC keys, backups, and private conversation journals are local-only and must never be committed to Git.
-- Base `crsi-kit` uses 100% Python 3.11+ stdlib with zero third-party runtime dependencies.
-- `tests/test_hygiene.py` runs as a blocking gate in CI and self-evaluation to prevent accidental leakage of personal paths, credentials, or private IDs.
+- **Localhost-only Studio (`crsi-ui`):** Binds strictly to `127.0.0.1`, enforces per-session `X-CRSI-Token` + `HttpOnly; SameSite=Strict` cookies, validates `Host`/`Origin`/`Sec-Fetch-Site` against DNS-rebinding & CSRF, ships zero external CDNs, and includes a privacy-safe header toggle (`Hide Local Path` / `?demo_header=1`).
+- **Local stdio MCP (`crsi-mcp`):** Communicates strictly over local `stdio` (no listening network socket) and creates zero stray files when orienting in uninitialized directories.
+- **Tamper-evident memory scoring & hardened skills:** `.crsi_local/memory_outcomes.jsonl` uses a SHA-256 hash chain computed exclusively by Python evaluation hooks (zero LLM score injection); graduated skills in `skill_registry` carry SHA-256 checksums and read-only (`0o444`) filesystem permissions.
+- **Privacy & zero-dep guarantee:** Controller state (`$CRSI_CONTROLLER_DIR`, default `~/.crsi`), HMAC keys, backups, and private conversation journals stay local-only. Base `crsi-kit` uses 100% Python 3.11+ stdlib and enforces `tests/test_hygiene.py` as a blocking CI/self-eval gate.
 
 ---
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in `crsi-kit` (such as a sandbox escape, policy bypass, shell injection, or secret-redaction bypass):
+If you discover a security issue in `crsi-kit` (such as a sandbox escape, policy bypass, shell injection, CSRF bypass, or secret-redaction bypass):
 
 1. **Do not** open a public issue with exploit details or sensitive local logs.
 2. Report privately via **GitHub Security Advisories** ("Report a vulnerability" in the repository's Security tab) with:
    - Affected version / commit SHA and host OS (`python --version`, `bwrap --version` if applicable)
    - Minimal reproduction steps in a disposable temporary directory
    - Expected fail-closed behavior vs. observed behavior
-3. We will acknowledge reports promptly, validate fixes with a regression test in `tests/test_evaluator_execution_policy.py` or `tests/test_sandbox_adapter.py`, and coordinate disclosure once patched.
+3. We will acknowledge reports promptly, validate fixes with a regression test in `tests/test_evaluator_execution_policy.py`, `tests/test_sandbox_adapter.py`, or `tests/test_plan11_security_and_a11y_audit.py`, and coordinate disclosure once patched.

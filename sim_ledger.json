@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T13:54:49+08:00",
+  "updated_at": "2026-12-25T14:06:16+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8368,6 +8368,87 @@
       "files_changed": 5,
       "lines_added": 653,
       "lines_removed": 8,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0237",
+      "timestamp": "2026-12-25T14:00:19+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_CYCLE2_PUBLIC_DOCS_80_20_REFRESH",
+      "stack_tags": [
+        "docs",
+        "markdown",
+        "html"
+      ],
+      "model": "Gemini Neon",
+      "context": "Prompt 007 Cycle 2 (Task 1)",
+      "target": "CONTRIBUTING.md, README.md, SECURITY.md, SIMPLE_GUIDE.md, START_PROMPT.md, STEP_BY_STEP_PLAYBOOK.md, docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/SETUP_AND_USER_GUIDE.md",
+      "change_category": "docs",
+      "rationale": "Cycle 2: Rewrite README.md to 80% user-friendly / 20% technical, move heavy specs to docs/TECHNICAL_REFERENCE.md, and refresh all 11 public GitHub guides (SIMPLE_GUIDE, CRSI_80_20_FEYNMAN_GUIDE.md/.html, SETUP_AND_USER_GUIDE, UPGRADE_GUIDE, HORIZON1_PROGRESS_SNAPSHOT, STEP_BY_STEP_PLAYBOOK, START_PROMPT, CONTRIBUTING, SECURITY, non_coder_pack/README_NON_CODERS) in Feynman + 80/20 style with v1.0.0 status and Verified Memory Scoreboard lifecycle.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), Accepted, and Learning_RSI Verified Memory Scoreboard logs verified eval event #2.",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 77172,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 13,
+      "lines_added": 471,
+      "lines_removed": 659,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/98 module(s) failed (75.3s): test_memory_and_status.py: exit=1 (7.3s): Ran 10 tests in 6.950s |  | FAILED…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0238",
+      "timestamp": "2026-12-25T14:06:16+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_CYCLE2_PUBLIC_DOCS_80_20_REFRESH",
+      "stack_tags": [
+        "docs",
+        "markdown",
+        "html"
+      ],
+      "model": "Gemini Neon",
+      "context": "Prompt 007 Cycle 2 retry (Task 1)",
+      "target": "CONTRIBUTING.md, README.md, SECURITY.md, SIMPLE_GUIDE.md, START_PROMPT.md, STEP_BY_STEP_PLAYBOOK.md, docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/SETUP_AND_USER_GUIDE.md",
+      "change_category": "docs",
+      "rationale": "Cycle 2 retry (fixing SIM-0237): Preserve Daily Use (10-Line Card) and scripted mechanism-check anchors in README.md for test_memory_and_status.py while delivering 80/20 README, docs/TECHNICAL_REFERENCE.md, and all 11 refreshed public guides.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), Accepted, and Verified Memory Scoreboard logs verified eval event #3.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 13 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 78028,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 13,
+      "lines_added": 477,
+      "lines_removed": 664,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

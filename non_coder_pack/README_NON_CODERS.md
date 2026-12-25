@@ -1,6 +1,6 @@
-# 3-Minute Non-Coder Setup Guide (Google Sheets + Gemini Web App)
+# 3-Minute Non-Coder Setup Guide (Google Sheets + Gemini Web App · `v1.0.0`)
 
-No Python, no terminal, and no coding editor required! Follow these 3 easy steps to use **CRSI + SIM** with Google Sheets and the Gemini Web App.
+No Python, no terminal, and no coding editor required! Follow these 3 easy steps to give **Gemini Web** a real memory notebook so it stops repeating old mistakes.
 
 ---
 
@@ -20,7 +20,8 @@ No Python, no terminal, and no coding editor required! Follow these 3 easy steps
 2. Copy the prompt inside `GEMINI_WEB_START_PROMPT.md` into the Gem instructions (or paste it as your first message).
 3. Whenever you start a project (like automating a form or compliance tracker), attach or paste rows from your `SIM_Master_Ledger` Sheet so Gemini learns from every past project without repeating old mistakes!
 
-## Optional Bonus: Visual Dashboard (Zero Install!)
-Want to see your Diary as a visual pipeline and score chart in your browser (100% private, nothing uploaded)?
+## Optional Bonus: Offline Visual Studio + Built-In Visual Guide (Zero Install!)
+Want to see your Diary as a clean visual dashboard right inside your browser (100% private, zero external CDNs, nothing uploaded)?
 1. Export your `SIM_Master_Ledger` Google Sheet via **File -> Download -> Comma Separated Values (.csv)**.
-2. Double-click `crsi_kit/ui_assets/index.html` in your browser and drag-and-drop your `.csv` file into the drop zone!
+2. Double-click `crsi_kit/ui_assets/index.html` in your browser and drag-and-drop your `.csv` file into the drop zone.
+3. Click the **Visual Guide** tab (or any **`?`** button) inside the page for an annotated plain-English tour of every chart and badge!

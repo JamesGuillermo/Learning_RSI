@@ -1,12 +1,15 @@
-# Contributing to crsi-kit
+# Contributing to `crsi-kit` (`v1.0.0`)
 
-Thank you for contributing! To keep this repository clean, cross-platform, and safe for everyone:
+Thank you for contributing! To keep `crsi-kit` clean, cross-platform, privacy-safe, and beginner-friendly:
 
-1. **Never commit personal data:** Do not commit personal emails, API keys, `.env` files, Google Drive IDs, or hardcoded home directory paths.
-2. **Run tests & hygiene checks before opening a PR:**
+1. **Never commit personal data:** No personal emails, API keys, `.env` files, Google Drive IDs, or hardcoded home directory paths (`tests/test_hygiene.py` is a blocking gate).
+2. **Orient via `crsi-mcp` & follow CRSI + SIM:** Call `crsi_orient` + `crsi_retrieve` (or `crsi-status`) before proposing edits, check risk with `crsi-sim advise`, and route code/test/doc changes through `crsi-run snapshot` or `crsi-run worktree` so outcomes are verified and logged to `sim_ledger.json` + `SIM_LEDGER.md`.
+3. **Keep `crsi_kit/` 100% zero-dependency Python 3.11+ stdlib:** Base modules must import only Python 3.11+ stdlib (`crsi-kit[ml]` stays strictly opt-in). New Python modules must stay `<= 500` lines (`module_size_ratchet`), and new `crsi-ui` JS must use `escHtml()`, zero CDNs, and pass `node --check`.
+4. **Run all verification gates before opening a PR:**
    ```bash
-   python -m unittest discover -s tests -v
+   python eval_suite/eval.py
+   ruff check crsi_kit eval_suite tests
+   python -m unittest tests/test_py311_compat.py tests/test_hygiene.py tests/test_plan8_no_prose_audit.py -v
    ```
-3. **Follow CRSI + SIM:** Make focused, verifiable changes with clear rationales and passing evaluators.
-4. **Keep `crsi_kit/` zero-dependency:** Core modules should rely only on the Python 3.11+ standard library so anyone can install and run them anywhere.
-5. **Independent Adversarial QA Gate (Before Tagging Releases):** Before tagging a release, run an adversarial verification in a clean temporary sandbox (`CRSI_HOME` and `CRSI_CONTROLLER_DIR` isolated) using inputs **not** copied from the author's unit tests (e.g., `drive.google.com` + `docs.google.com` URLs, spaced Windows/POSIX home paths, malformed JSONL, cycle graphs, loopback URLs, and host `~/.crsi/` zero-leakage checks).
+5. **Isolate tests with `CRSI_HOME`:** Every test that touches user-level memory (`~/.crsi/`) must inherit `IsolatedCRSITestCase` or bind `CRSI_HOME` to a temp directory so host `~/.crsi/` is never written.
+6. **Independent Adversarial QA Gate (Before Tagging Releases):** Run adversarial checks in a clean temp sandbox (`CRSI_HOME` and `CRSI_CONTROLLER_DIR` isolated) covering malformed JSONL, path/URL redaction, cycle graphs, loopback auth/CSRF guards, and zero host `~/.crsi/` leakage.

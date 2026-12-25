@@ -561,9 +561,9 @@
       <div class="sub">What runs first, which branch fires, what data passes across every arrow, and what finishes last (no fluff).</div>
     </div>
     <div class="header-right">
-      <span class="pill blue mono">Synced: c1aee4b</span>
+      <span class="pill blue mono">Release: v1.0.0</span>
       <span class="pill green">8/8 CI Green</span>
-      <span class="pill purple">53 Modules · 28.7k Lines</span>
+      <span class="pill purple">Plans 0–12 · 0-Dep Stdlib</span>
       <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme">Light Mode</button>
     </div>
   </div>
@@ -571,7 +571,7 @@
     <a href="#flow">1. Execution Order &amp; Data Flow</a>
     <a href="#sim">2. Branch Simulator</a>
     <a href="#bridge">3. Code Map Translator</a>
-    <a href="#pareto">4. Pareto 80/20 (All 53 Modules)</a>
+    <a href="#pareto">4. Pareto 80/20 (Core Modules)</a>
     <a href="#glossary">5. Feynman Glossary</a>
     <a href="#quiz">6. Active-Recall Quiz</a>
   </nav>
@@ -580,7 +580,7 @@
 <main>
   <section class="card" id="intro">
     <div class="callout">
-      <strong>30-second Feynman mental model:</strong> Think of an AI coding agent like a brilliant contractor who gets amnesia every time a chat ends. <strong>crsi-kit</strong> does <em>not</em> retrain the AI's brain — it wraps a <strong>briefing clerk</strong> (<code>crsi-status</code>), a <strong>trap spotter</strong> (<code>crsi-sim advise</code>), a <strong>safety airbag + neutral inspector</strong> (<code>crsi-run</code>), and a <strong>control dashboard</strong> (<code>crsi-ui</code>) around the AI using pure Python 3.11+ stdlib.
+      <strong>30-second Feynman mental model (`v1.0.0`):</strong> Think of an AI coding agent like a brilliant contractor who gets amnesia every time a chat ends. <strong>crsi-kit</strong> does <em>not</em> retrain the AI's brain — it wraps an auto-orienting <strong>MCP briefing clerk</strong> (<code>crsi-mcp</code> / <code>crsi-status</code>), a <strong>trap spotter</strong> (<code>crsi-sim advise</code>), a <strong>safety airbag + neutral inspector + SHA-256 memory scorer</strong> (<code>crsi-run</code>), and a <strong>6-tab self-documenting dashboard</strong> (<code>crsi-ui</code> with built-in <strong>Visual Guide</strong>) around the AI using pure Python 3.11+ stdlib.
     </div>
   </section>
 
@@ -637,7 +637,7 @@
             <td><span class="pill blue">CLI / UI</span></td>
             <td><code>status</code>, <code>loop_cli</code>, <code>sim_cli</code>, <code>ui_server</code>, <code>ui_dashboard</code>, <code>ui_proof</code>, <code>arch_graph</code>, <code>plan_store</code>, <code>init_project</code></td>
             <td><strong>First (Entrypoint)</strong> &amp; <strong>Viewer</strong> — parses flags, enforces policies, prints or renders output.</td>
-            <td>CLI args, HTTP/SSE JSON, <code>ACTIVE_PLAN.json</code>, 5 Studio tabs (<em>Overview &amp; Learning, Proof &amp; Approvals, Code Map, Session Notes, Full Controls &amp; Memory</em>).</td>
+            <td>CLI args, HTTP/SSE JSON, <code>ACTIVE_PLAN.json</code>, 6 Studio tabs (<em>Overview &amp; Learning, Proof &amp; Approvals, Code Map, Session Notes, Full Controls &amp; Memory, Visual Guide</em>).</td>
           </tr>
           <tr>
             <td><span class="pill amber">Execution / Isolation</span></td>
@@ -986,7 +986,7 @@
         {
           num: 3,
           kind: "branch",
-          title: "Branch: Route to 5 Studio Tabs & Specialized APIs",
+          title: "Branch: Route to 6 Studio Tabs & Specialized APIs",
           module: "ui_dashboard + ui_proof + arch_graph + convo_store + live_learning_monitor",
           short: "Each tab loads its own focused offline JS module inside ui_assets/index.html.",
           feynman: "One control desk with 5 clean screens — each pulls only the exact slice of data it shows.",

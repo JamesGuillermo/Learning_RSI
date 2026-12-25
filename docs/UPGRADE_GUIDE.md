@@ -16,7 +16,7 @@ AI assistants sometimes warn against upgrading because they confuse disposable c
 
 ---
 
-## 2. The 3-Step Safe Upgrade Recipe (Any PC, Any Old Version)
+## 2. The 3-Step Safe Upgrade Recipe (Any PC, Any Old Version → `v1.0.0`)
 
 ### Step 1 — Finish or Undo Any Pending Snapshot/Worktree First
 Inside each project you plan to upgrade, run:
@@ -26,14 +26,15 @@ crsi-status
 - If it reports a **pending snapshot** or **pending worktree**, finish it (`crsi-run evaluate ...` / `crsi-run worktree evaluate ...`) or undo it (`crsi-run abort` / `crsi-run worktree abort`) first.
 - `crsi-sim upgrade` will **refuse to run** (fail closed) while a session is pending so in-flight edits can never be corrupted.
 
-### Step 2 — Update the `crsi-kit` Package on This PC
+### Step 2 — Update the `crsi-kit` Package & MCP Setup on This PC
 In your `Learning_RSI` folder:
 ```bash
 cd <path-to-Learning_RSI>
 git pull
 pip install -e . --no-deps --no-build-isolation
-crsi-setup --install-antigravity
+crsi-setup --install-mcp
 ```
+*(Optional: also run `crsi-setup --install-antigravity` if you use global Antigravity skills.)*
 - Check installed version anytime:
   ```bash
   python -c "import crsi_kit; print(crsi_kit.__version__)"
@@ -110,7 +111,8 @@ To roll back, simply copy any file from `.crsi_local/upgrade_backups/<folder>/pr
 
 ## 6. Version-Specific Upgrade Notes
 
-- **Horizon-1 (`v0.9.2.1` + Plans 0–11, `2026-12-13`):** The previous pre-Horizon-1 `main` (`6d9c898`, `v0.9.2.1`) is archived at branch `archive/v0.9.2.1-pre-horizon1` and tag `v0.9.2.1`. Upgrading to Horizon-1 `main` preserves 100% of your `sim_ledger.json`, `crsi_rules.jsonl`, and `~/.crsi/*` files, and adds the fail-closed `crsi.eval.v1` contract, OS-honest execution boundaries (`--trusted-exec` on Windows), Proof & Approvals UI, Live Learning Monitor, and Code Map (`crsi_kit/arch_graph.py`). See [docs/SETUP_AND_USER_GUIDE.md](SETUP_AND_USER_GUIDE.md) and [docs/HORIZON1_PROGRESS_SNAPSHOT.md](HORIZON1_PROGRESS_SNAPSHOT.md).
+- **`v1.0.0` Official Release (Plans 0–12 + AEGL 0–5 + Built-In `crsi-ui` Visual Guide):** Upgrading from `v0.9.x` or Horizon-1 preserves 100% of `sim_ledger.json`, `crsi_rules.jsonl`, `AGENTS.md` Learned Rules, and `~/.crsi/*`. Run `crsi-setup --install-mcp` once per PC to register the local `crsi-mcp` stdio server (auto-orienting new chats and populating the SHA-256 **Verified Memory Scoreboard** whenever `crsi_retrieve` precedes `crsi-run`), then run `crsi-sim upgrade` inside each project. In `crsi-ui`, open the new **Visual Guide** tab (or click any **`?`** button) for a built-in plain-English tour.
+- **Horizon-1 (`v0.9.2.1` + Plans 0–11, `2026-12-13`):** The previous pre-Horizon-1 `main` (`6d9c898`, `v0.9.2.1`) is archived at branch `archive/v0.9.2.1-pre-horizon1` and tag `v0.9.2.1`. Upgrading preserves 100% of your `sim_ledger.json`, `crsi_rules.jsonl`, and `~/.crsi/*` files, and adds the fail-closed `crsi.eval.v1` contract, OS-honest execution boundaries (`--trusted-exec` on Windows), Proof & Approvals UI, Live Learning Monitor, and Code Map (`crsi_kit/arch_graph.py`). See [docs/SETUP_AND_USER_GUIDE.md](SETUP_AND_USER_GUIDE.md) and [docs/HORIZON1_PROGRESS_SNAPSHOT.md](HORIZON1_PROGRESS_SNAPSHOT.md).
 
 - **Upgrading from `v0.5 / v0.6 → v0.8.7+`:**
   - Older `v0.5/v0.6` setups sometimes kept `sim_ledger.json` in `.crsi_local/sim_ledger.json` or ignored `sim_ledger.json` in `.gitignore`.

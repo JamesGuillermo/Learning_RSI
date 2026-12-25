@@ -1,3 +1,13 @@
+# `v1.0.0` Release Status & Historical Horizon-1 Audit Trail
+
+> **`v1.0.0` Release Status (`2026-12-25` — Ready for Official `v1.0.0` Tag):**
+> - **Plans 0–12 + AEGL Phases 0–5: `[x]` Complete.** Plan 12 delivered global `always_on` sparse orientation (`crsi-mcp` JSON-RPC 2.0 stdio server), zero-stray-file blank workspace orientation, SHA-256 hash-chained code-only Verified Memory Scoreboard (Wilson lower-bound `0–100`), read-only SHA-256 Hardened Procedural Skills, and live cutover verification (`SIM-0231`–`SIM-0235`).
+> - **`v1.0.0` Polish Complete:** Built-in **Visual Guide** tab + inline `?` plain-English explainers + privacy-safe header toggle inside `crsi-ui`, permanent `crsi-mcp` self-dogfooding in `AGENTS.md` (with `Learning_RSI`'s own Verified Memory Scoreboard live and populated), and 80/20 public documentation cleanup (`README.md` + `docs/TECHNICAL_REFERENCE.md`).
+> - **Honest Open Items (Non-Blocking for `v1.0.0`):** Optional **AEGL-6.1 Stage B** (expanded live benchmark track) is intentionally paused on branch `wip/aegl-6.1`; Plan `10.4` retains `human_scoring_status = "pending"` alongside `120/120` dual-auditor `independent_agent_qa`; Plan `11.4` keeps `2/8` genuine human sessions strictly separate from `8/8` automated paired agent trials.
+> - **Historical Provenance:** Sections 1–6 below preserve the original Horizon-1 (`2026-12-20`) checkpoint, `ADR 0005` drift reconciliation, and `Plan 11.6 GO` sign-off verbatim.
+
+---
+
 # Horizon-1 Progress Snapshot (`2026-12-20`)
 
 > **Status:** Horizon-1 engineering & CI verification are **complete (`8/8` GitHub Actions green on run [`50567972536`](https://github.com/JamesGuillermo/Learning_RSI/actions/runs/50567972536), commit `38e09c8`)** — `204` SIM entries, `478` unit tests, `0` ruff lint errors, `100%` Python 3.11+ stdlib zero-dependency core. Only human gates (`10.4` blind audit scoring, optional remaining `11.4` sessions, and `11.6` Go/No-Go) remain before tagging `v1.0.0` and unlocking Plan 12.

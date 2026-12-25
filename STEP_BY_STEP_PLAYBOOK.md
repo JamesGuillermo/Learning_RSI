@@ -1,6 +1,6 @@
-# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v0.9.2.1` · Horizon-1)
+# Complete Setup Guide, Step-by-Step Playbook & Workflow (`crsi-kit v1.0.0`)
 
-> **Looking for the newest Feynman + Pareto 80/20 PC Setup, Multi-Project & Dashboard Navigation Guide?** Start with **[docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md)** and **[docs/HORIZON1_PROGRESS_SNAPSHOT.md](docs/HORIZON1_PROGRESS_SNAPSHOT.md)**. Use this playbook below for stack-specific recipes (Sheets/Apps Script, Gmail/Calendar, Drive/Docs/Slides, Colab, Full-Stack Web).
+> **Want the 2-minute overview or fresh PC guide first?** Start with **[README.md](README.md)** or **[docs/SETUP_AND_USER_GUIDE.md](docs/SETUP_AND_USER_GUIDE.md)**. Looking for deep CLI flags, schemas, Wilson scoring math, or MCP JSON-RPC specs? See **[docs/TECHNICAL_REFERENCE.md](docs/TECHNICAL_REFERENCE.md)**. Use this playbook below for stack-specific recipes (Sheets/Apps Script, Full-Stack Web, Gmail/Calendar, Drive/Docs/Slides, Colab, WSL).
 
 > **Feeling overwhelmed? Start with Part 1 only (takes 2 minutes).**  
 > You do **not** need to memorize every command in Parts 4 and 5 — your AI assistant runs them for you once you paste `START_PROMPT.md`.
@@ -14,9 +14,9 @@
 git clone https://github.com/JamesGuillermo/Learning_RSI.git
 cd Learning_RSI
 pip install -e . --no-deps --no-build-isolation
-crsi-setup --install-antigravity
+crsi-setup --install-mcp
 ```
-*(No terminal or code editor at all? Jump straight to **[Work Type F: Non-Coder Mode](#work-type-f-zero-code--non-coder-mode-google-sheets--gemini-web-only)** below!)*
+*(Optional: also run `crsi-setup --install-antigravity` for global Antigravity skills. No terminal or code editor at all? Jump straight to **[Work Type F: Non-Coder Mode](#work-type-f-zero-code--non-coder-mode-google-sheets--gemini-web-only)** below!)*
 
 ### 2. One-Time Project Setup *(run once inside any project folder)*
 ```bash
@@ -37,7 +37,7 @@ This creates 4 files in your project folder:
 3. **Approve one step at a time:** Say *"Approved: Step 1 only."* The AI handles snapshots, edits, checks, auto-undo on failures, and Diary logging for you.
 4. **End of chat:** Paste **Box 2 (Session-End Checklist)** so your Diary (`sim_ledger.json` + `SIM_LEDGER.md`) is committed alongside your code.
 
-*(Want to watch the AI work visually? Run **`crsi-ui`** to open the free local dashboard at `http://127.0.0.1:8765`.)*
+*(Want to watch the AI work visually? Run **`crsi-ui`** to open the free 6-tab local Studio at `http://127.0.0.1:8765`, including the live **Verified Memory Scoreboard** — populates automatically once `crsi_retrieve` via `crsi-mcp` precedes `crsi-run` — and the built-in **Visual Guide** tab with inline `?` explainers!)*
 
 ---
 
@@ -148,9 +148,9 @@ Open **[non_coder_pack/README_NON_CODERS.md](non_coder_pack/README_NON_CODERS.md
 
 ---
 
-## Part 5: Optional Power-User Reference (`v0.9.2`)
+## Part 5: Optional Power-User Reference (`v1.0.0`)
 
-*You can ignore this table until you want extra speed, automation, analytics, or self-tuning!*
+*Need full JSON schemas, Wilson lower-bound scoring math, MCP JSON-RPC 2.0 tool specs, or execution trust boundaries? See **[docs/TECHNICAL_REFERENCE.md](docs/TECHNICAL_REFERENCE.md)**.*
 
 | Need | Command |
 | :--- | :--- |
