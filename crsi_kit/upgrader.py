@@ -25,7 +25,14 @@ from crsi_kit import __version__ as CRSI_VERSION
 from crsi_kit.eval_cache import clear_eval_cache
 from crsi_kit.events import emit_event
 from crsi_kit.git_isolation import get_worktree_status
-from crsi_kit.init_project import _ensure_gitignore, refresh_managed_rules
+from crsi_kit.init_project import (
+    MANAGED_END,
+    MANAGED_START,
+    _ensure_gitignore,
+    _find_managed_span,
+    _render_start_prompt,
+    refresh_managed_rules,
+)
 from crsi_kit.loop_runner import get_snapshot_status
 from crsi_kit.memory_index import sync_index
 from crsi_kit.sim_store import (
@@ -116,6 +123,41 @@ def _inspect_home_memory(home: Path) -> dict[str, Any]:
         "environment_notes_exists": (crsi_dir / "environment.md").is_file(),
     }
     return info
+
+
+def _refresh_start_prompt(root: Path, template_res: dict[str, Any], *, ledger_name: str, dry_run: bool) -> None:
+    """Safely upgrade a CRSI-generated or managed START_PROMPT.md while preserving custom prompts."""
+    sp_path = root / "START_PROMPT.md"
+    if not sp_path.is_file():
+        return
+    existing = sp_path.read_text(encoding="utf-8", errors="replace")
+    proj_name = root.name
+    lp = root / ledger_name
+    if lp.is_file():
+        try:
+            proj_name = str(json.loads(lp.read_text(encoding="utf-8")).get("project") or root.name)
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    stacks = list(template_res.get("detected_stacks") or [])
+    eval_cmd = str(template_res.get("recommended_eval_cmd") or "python eval_suite/eval.py")
+    rendered = _render_start_prompt(proj_name, stacks, eval_cmd)
+    span = _find_managed_span(existing)
+    if span is not None:
+        s_i, e_a, s_m, e_m = span
+        e_a += 1 if (e_a < len(existing) and existing[e_a] == "\n") else 0
+        inner = rendered.removeprefix(f"{MANAGED_START}\n").removesuffix(f"\n{MANAGED_END}\n").strip()
+        candidate = existing[:s_i] + f"{s_m}\n{inner}\n{e_m}\n" + existing[e_a:]
+    elif existing.lstrip().startswith("# Plan-First Start Prompts — ") and "## 0. New Chat / Model-Switch Orientation Ritual" in existing:
+        candidate = rendered
+    else:
+        template_res["actions"]["start_prompt"] = "preserved_unmanaged"
+        return
+    if candidate == existing:
+        template_res["actions"]["start_prompt"] = "unchanged"
+        return
+    if not dry_run:
+        sp_path.write_text(candidate, encoding="utf-8")
+    template_res["actions"]["start_prompt"] = "would_update" if dry_run else "updated"
 
 
 def _create_upgrade_backup(
@@ -256,12 +298,18 @@ def upgrade_project(
     planned_actions.append("Ensure .gitignore includes all CRSI temporary/cache entries (additive)")
     if refresh_templates:
         planned_actions.append(
-            "Refresh CRSI-managed protocol blocks in existing IDE rule files (preserving CRSI-LEARNED-RULES, user prose, and eval_suite/eval.py)"
+            "Refresh CRSI-managed protocol blocks in existing IDE rule files and START_PROMPT.md (preserving CRSI-LEARNED-RULES, user prose, and eval_suite/eval.py)"
+        )
+    else:
+        planned_actions.append(
+            f"IDE rule files and START_PROMPT.md left unchanged (pass --refresh-templates to update them to v{CRSI_VERSION})"
         )
     planned_actions.append("Clear disposable .crsi_eval_cache.json and rebuild disposable .crsi_index.sqlite cache")
 
     if dry_run:
         template_preview = refresh_managed_rules(root, dry_run=True) if refresh_templates else None
+        if template_preview is not None:
+            _refresh_start_prompt(root, template_preview, ledger_name=ledger_name, dry_run=True)
         return {
             "crsi_version": CRSI_VERSION,
             "project_root": str(root),
@@ -337,6 +385,7 @@ def upgrade_project(
         # 7. Additive .gitignore + optional safe template refresh
         if refresh_templates:
             template_result = refresh_managed_rules(root, dry_run=False)
+            _refresh_start_prompt(root, template_result, ledger_name=ledger_name, dry_run=False)
         else:
             _ensure_gitignore(root)
 
@@ -354,7 +403,7 @@ def upgrade_project(
     except Exception:
         # Automatic fail-safe restore of canonical project files from backup_dir
         project_bak = backup_dir / "project"
-        for rel in (ledger_name, "SIM_LEDGER.md", "AGENTS.md", "crsi_rules.jsonl", LEGACY_LEDGER_REL.as_posix()):
+        for rel in (ledger_name, "SIM_LEDGER.md", "AGENTS.md", "START_PROMPT.md", "crsi_rules.jsonl", LEGACY_LEDGER_REL.as_posix()):
             bak_file = project_bak / rel
             if bak_file.is_file():
                 dst = root / rel

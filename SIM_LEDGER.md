@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T15:00:05+08:00`
-- **Totals:** 241 entries (191 Accepted, 47 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T16:32:41+08:00`
+- **Totals:** 242 entries (192 Accepted, 47 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -249,6 +249,7 @@
 | SIM-0239 | `V100_CYCLE3A_VERSION_BUMP_1_0_0` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/__init__.py, pyproject.toml` | Cycle 3a: Bump pyproject.toml version to 1.0.0 (Development Status :: 5 - Production/Stable) and crsi_kit/__init__.py __version__ to 1.0.0. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0240 | `V100_CYCLE3B_WIRE_DARK_SCREENSHOTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `README.md, crsi_kit/ui_assets/visual_guide_ui.js, docs/SETUP_AND_USER_GUIDE.md, screenshots_images/crsi_ui_codemap_dark_v100.png, screenshots_images/crsi_ui_controls_or_proof_dark_v100.png, screenshots_images/crsi_ui_overview_dark_v100.png, screenshots_images/crsi_ui_visual_guide_dark_v100.png` | Cycle 3b: Add 4 privacy-clean Dark-Theme v1.0.0 crsi-ui screenshots into screenshots_images/, wire them into README.md and docs/SETUP_AND_USER_GUIDE.md, and align Visual Guide SVG pin badges to top-right box corners with zero text overlap. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0241 | `V101_DYNAMIC_USER_MANUAL_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 3.1 Pro | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_manual_data.js, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_kit/ui_assets/visual_guide_ui.js, crsi_kit/ui_dashboard.py, tests/test_v101_dynamic_user_manual_ui.py` | Upgrade crsi-ui Visual Guide tab into a searchable, dynamic in-app Software User Manual (28 entries across all 6 tabs, Master Color/Legend Decoder, live workspace mirror, modular <=450L JS assets, 13 new deep-linked inline ? explainers) with CRSI_HOME-isolated Node DOM test coverage. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0242 | `V100_UPGRADE_START_PROMPT_REFRESH` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/init_project.py, crsi_kit/sim_cli.py, crsi_kit/upgrader.py, tests/test_v102_upgrade_start_prompt.py` | Update _render_start_prompt to v1.0.0 LCOS MCP managed template, refresh START_PROMPT.md during crsi-sim upgrade --refresh-templates (preserving custom prompts/prose), add START_PROMPT.md rollback and clear CLI template status output, and add regression tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

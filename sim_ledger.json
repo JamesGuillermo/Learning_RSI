@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T15:00:05+08:00",
+  "updated_at": "2026-12-25T16:32:41+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8560,6 +8560,40 @@
       "files_changed": 6,
       "lines_added": 1357,
       "lines_removed": 310,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0242",
+      "timestamp": "2026-12-25T16:32:41+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_UPGRADE_START_PROMPT_REFRESH",
+      "stack_tags": [],
+      "model": "Gemini Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/init_project.py, crsi_kit/sim_cli.py, crsi_kit/upgrader.py, tests/test_v102_upgrade_start_prompt.py",
+      "change_category": "mixed",
+      "rationale": "Update _render_start_prompt to v1.0.0 LCOS MCP managed template, refresh START_PROMPT.md during crsi-sim upgrade --refresh-templates (preserving custom prompts/prose), add START_PROMPT.md rollback and clear CLI template status output, and add regression tests.",
+      "predicted_outcome": "All fast and full self-eval checks pass (score=1.000) and changes merge cleanly into workspace.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 4 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 85317,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 4,
+      "lines_added": 224,
+      "lines_removed": 24,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

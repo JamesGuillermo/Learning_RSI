@@ -71,7 +71,7 @@ def _render_cursor_rule(body: str) -> str:
 
 def _render_start_prompt(project_name: str, stacks: list[str], eval_cmd: str) -> str:
     stack_str = ", ".join(stacks) if stacks else "general"
-    return f"""# Plan-First Start Prompts — {project_name}
+    body = f"""# Plan-First Start Prompts — {project_name}
 
 Copy-paste the prompts below whenever starting a new chat, switching AI models, or closing a session on this project.
 
@@ -80,10 +80,10 @@ Copy-paste the prompts below whenever starting a new chat, switching AI models, 
 ```text
 Before doing anything on {project_name} ({stack_str}):
 1. Read `AGENTS.md` and `START_PROMPT.md`.
-2. Run `crsi-status --query "<a few words about today's task>" --context-budget 800` and read the output.
-3. If `crsi-status` shows an **Active plan**, open that exact plan file/phase instead of guessing open editor tabs; if it shows **HEAD status: verified clean**, skip redundant baseline evals.
-4. If it shows a pending snapshot or worktree, stop and report it (`crsi-run status` / `crsi-run worktree status`).
-5. Summarize in 5 bullets what you learned (open Rejected ideas, recent changes, active plan/phase, anything relevant to my task).
+2. Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or run `crsi-status --query "<today's task>" --context-budget 800`) so Verified Memory Scoreboard tracks real eval outcomes.
+3. If an **Active plan** is shown, open that exact plan file/phase; if **HEAD status: verified clean**, skip redundant baseline evals.
+4. If a pending snapshot or worktree is active, stop and report it (`crsi-run status` / `crsi-run worktree status`).
+5. Summarize in 5 bullets what you learned (open Rejected ideas, active rules, recent changes, active plan/phase, relevant context).
 Do NOT edit any files yet.
 ```
 
@@ -95,7 +95,7 @@ Project: {project_name} | Stacks: {stack_str} | Eval: {eval_cmd}
 Operate in two stages using CRSI + Self-Improvement Memory (SIM):
 
 Stage 1 — Plan First + 5W1H Pre-Build Grill Check (No Code Yet):
-1. Run `crsi-status --query "<task>" --context-budget 800` and `crsi-sim advise --target <files> --rationale "<plan>"`.
+1. Call `crsi_orient` + `crsi_retrieve` + `crsi_advise` via `crsi-mcp` (or run `crsi-status --query "<task>" --context-budget 800` and `crsi-sim advise --target <files> --rationale "<plan>"`).
 2. Clarify **What, Why, Who, Where, When, How, and Done Criteria** in plain steps, and ask clarifying questions on ambiguities or edge cases BEFORE editing. Wait for my approval.
 
 Stage 2 — Build & Verify (After I Approve):
@@ -108,32 +108,29 @@ Stage 2 — Build & Verify (After I Approve):
 
 ```text
 Before closing this session on {project_name}:
-1. Run `crsi-status` and confirm zero pending snapshots or worktrees.
+1. Call `crsi_orient` (or run `crsi-status`) and confirm zero pending snapshots or worktrees.
 2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
 3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
 ```
 
-## 2b. Optional Chat-End Gist Distillation & Visual Replay (Works With or Without Git)
+## 2b. Optional Chat-End Gist Distillation & Visual Replay
 
 ```text
 Before closing this chat (optional — skip if nothing generalizable emerged):
-1. Distill 1–2 abstract mental models, decisions, or open curiosity threads (<=400 chars each, no raw transcripts or private paths).
-2. Save in 1 line to `$CRSI_HOME/.crsi/gists.jsonl` (or refine via `gist revise` / `gist reinforce`):
-   - `crsi-sim gist add --kind mental_model --summary "<5W1H takeaway>" --concepts tag_one tag_two --open-question "<optional>" --epistemic grounded_note --source-mode chat_distill`
-3. Export a compact visual replay anytime: `crsi-sim gist export --md` or `crsi-sim gist export --csv gists_replay.csv` (or browse in `crsi-ui`).
+1. Distill 1–2 abstract mental models, decisions, or open questions (<=400 chars each, no raw transcripts or private paths).
+2. Save via `crsi-sim gist add --kind mental_model --summary "<5W1H takeaway>" --concepts tag_one tag_two --open-question "<optional>" --epistemic grounded_note --source-mode chat_distill`.
+3. Export replay anytime: `crsi-sim gist export --md` or `crsi-sim gist export --csv gists_replay.csv` (or browse in `crsi-ui`).
 ```
-
----
 
 ## 3. Gemini Web App / Gem (No Terminal Needed)
 
 ```text
 Before proposing code or formulas for {project_name} ({stack_str}):
 1. Check the attached `SIM_Playbook` / `SIM_Master_Ledger` (or past lessons I pasted) so we avoid repeating failed approaches.
-2. Give me a clear, non-technical plan first so I can verify whether it is acceptable and practical for my workflow. Wait for my approval before writing code.
-3. After each step we test together, give me a 1-line summary row (`Problem_ID | Target | What we tried | Accepted or Rejected | Why`) so I can save it to my SIM Diary.
-```
-"""
+2. Give me a clear, non-technical plan first and wait for my approval before writing code.
+3. After each step we test together, give me a 1-line summary row (`Problem_ID | Target | What we tried | Accepted or Rejected | Why`) for my SIM Diary.
+```"""
+    return f"{MANAGED_START}\n{body}\n{MANAGED_END}\n"
 
 
 _STACK_EVAL_TEMPLATE = r'''"""Hybrid behavioral + hygiene CRSI evaluator generated by crsi-init.
@@ -513,10 +510,9 @@ def refresh_managed_rules(
     eval_cmd: str | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Safely refresh ONLY CRSI-managed protocol blocks in existing IDE rule files and .gitignore.
+    """Safely refresh CRSI-managed protocol blocks in IDE rule files, START_PROMPT.md, and .gitignore.
 
-    Strictly preserves `<!-- CRSI-LEARNED-RULES:START -->` blocks, custom user instructions,
-    `START_PROMPT.md`, and custom `eval_suite/eval.py` checks.
+    Preserves `<!-- CRSI-LEARNED-RULES:START -->` blocks, custom user prose, custom START_PROMPT.md, and eval_suite/eval.py.
     """
     root = Path(target_dir).resolve()
     detected_stacks = stacks if stacks is not None else detect_stacks(root)

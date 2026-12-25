@@ -1501,3 +1501,18 @@
   - **Important things to know:** SIM-0241 Accepted (5/5 full eval score=1.000, 99 test modules); Verified Memory Scoreboard live-attached MCP eval events (mcp_events_attached=true, SHA-256 Chain OK, 6 eval events, 23 scored / 317 unscored, Avg 70.8); live browser verified all 10 Dark+Light theme checks with 0 JS/API errors and updated privacy-clean screenshot.
   - **Pareto 80/20:** Data/UI sharding + live-state mirror + deep-linked ? popovers turn an overview tab into a self-maintaining offline Software User Manual in <1210 total JS lines.
 - **Trace:** tags: `crsi_ui, user_manual, v101, visual_guide`
+
+---
+
+## Conversation 108 (`CONV-0164` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 16:32:51)
+- **My prompt:**
+  > Fix crsi-sim upgrade so START_PROMPT.md updates to v1.0.0 LCOS MCP prompts and is not misleading
+- **What? (Distilled question):** Investigate why crsi-sim upgrade left START_PROMPT.md on pre-v1.0.0 CLI prompts and fix init_project, upgrader, and sim_cli.
+- **Summarized response:**
+  - **Insight:** refresh_managed_rules skipped START_PROMPT.md and _render_start_prompt was still pre-v1.0.0, so upgraded repos kept calling crsi-status instead of crsi-mcp tools and never fed retrieval traces to the Verified Memory Scoreboard.
+  - **Important things to know:** Updated _render_start_prompt to v1.0.0 MCP managed block; added _refresh_start_prompt in upgrader.py; added Templates status output in sim_cli.py; added test_v102_upgrade_start_prompt.py; verified via SIM-0242 (5/5 full self-eval, score=1.000).
+  - **Pareto 80/20:** Updating START_PROMPT.md inside crsi-sim upgrade --refresh-templates (with safe backup and custom-prose preservation) eliminates the main silent adoption gap for v1.0.0 LCOS.
+- **5W1H Breakdown:**
+  - **Why:** Upgraded projects looked quiet in crsi-ui because their copy-paste START_PROMPT.md never told agents to call crsi_orient/crsi_retrieve.
+  - **How:** Wrapped _render_start_prompt in crsi:start/end markers, upgraded legacy crsi-init START_PROMPT.md in place during --refresh-templates, preserved unmanaged custom prompts, and printed explicit Templates status in CLI.
+  - **Where:** crsi_kit/init_project.py, crsi_kit/upgrader.py, crsi_kit/sim_cli.py, tests/test_v102_upgrade_start_prompt.py

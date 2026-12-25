@@ -150,6 +150,12 @@ def main(argv: list[str] | None = None) -> int:
             )
             if receipt.get("backup_dir"):
                 print(f"  Backup: {receipt['backup_dir']}")
+            tpl = receipt.get("templates_refreshed") or {}
+            if tpl:
+                tpl_summary = ", ".join(f"{k}={v}" for k, v in sorted(tpl.items()))
+                print(f"  Templates: {tpl_summary}")
+            elif not args.refresh_templates:
+                print("  Templates: skipped (pass --refresh-templates to update AGENTS.md, IDE rules & START_PROMPT.md)")
             for act in receipt.get("planned_actions") or receipt.get("actions") or []:
                 print(f"  - {act}")
         return 0
