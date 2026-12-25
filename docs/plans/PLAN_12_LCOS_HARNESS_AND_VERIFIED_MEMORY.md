@@ -2,6 +2,7 @@
 
 > **Status:** **ACTIVE** (Horizon 2 unlocked after `AEGL-5.2` / `Plan 11.6 GO`). `AEGL-6.1` Stage B external replication is cleanly paused on branch `wip/aegl-6.1` (`56d5ddb`).
 > **Design Rule:** **Efficient & Effective Token Use** — zero redundant rebuilds of existing `crsi-kit` engines, strict `<= 500` lines per new module (`eval_suite/eval.py` ratchet), **100% Python 3.11+ stdlib** (zero new pip dependencies), privacy-clean (`tests/test_hygiene.py`), and `CRSI_HOME`-hermetic (`RULE-0005`, `RULE-0006`).
+> **Mandatory Per-Phase Push & CI Contract:** Every completed phase/wave **MUST push its verified commit** (`git push origin main` for sequential Waves 1, 3, 4; `git push -u origin plan12/<track>` for parallel Wave 2 branches) and **confirm GitHub Actions CI (`ubuntu-latest` + `windows-latest` × Python `3.11–3.13`) is green** before advancing to the next wave. `.github/workflows/ci.yml` triggers on both `main` and `plan12/**` so cross-OS and Python 3.11 regressions are caught immediately with zero end-of-plan merge surprises.
 > **Research Alignment:** *Harness Optimization* ([Niklaus, 2026](https://huggingface.co/spaces/joelniklaus/harness-optimization); *Meta-Harness*, [arXiv:2603.28052](https://openreview.net/pdf?id=tmbOUyFx3R)), *Self-Improvement Memory* ([arXiv:2611.18856](https://arxiv.org/abs/2611.18856)), and *Voyager Programmatic Skills* ([arXiv:2305.16291](https://arxiv.org/abs/2305.16291)).
 
 ---
@@ -72,13 +73,13 @@ Each Wave 2 track creates **100% exclusive new files** (`<= 500` lines each) and
   - `crsi_kit/status.py` *(small delta, stay strictly `<= 1429` lines)* — delegate `--query` rejection filtering to `sparse_filter.py` so `open_rejections` and `Rejected Approaches` only show query-matched items (max `3`) instead of dumping every unresolved rejection in the ledger.
   - `crsi_kit/init_project.py` *(small delta, stay strictly `<= 811` lines)* — add `trigger: always_on` YAML frontmatter to the global `crsi-sim-protocol.md` template, remove the `"Inspect sim_ledger.json / SIM_LEDGER.md"` full-scan instruction, and point agents to sparse retrieval (`crsi_orient` / `crsi_retrieve` MCP tools or `crsi-status --query`).
   - `tests/test_plan12_sparse_and_trigger.py` *(new)* — verifies `trigger: always_on` frontmatter, zero `"Inspect sim_ledger.json"` full-scan wording, and that `crsi-status --query "<topic>"` never dumps unrelated open rejections.
-- **Done Criteria:** `python eval_suite/eval.py` passes (`score=1.000`), `ruff check` clean, `test_py311_compat` clean, `ACTIVE_PLAN.json` advanced to `12.2`.
+- **Done Criteria:** `python eval_suite/eval.py` passes (`score=1.000`), `ruff check` clean, `test_py311_compat` clean, `ACTIVE_PLAN.json` advanced to `12.2`, committed with `sim_ledger.json` + `SIM_LEDGER.md`, **pushed to `origin/main`**, and **GitHub Actions CI verified green**.
 
 ---
 
 ### Wave 2 — Three Independent Parallel Tracks (Run Simultaneously in Separate Agent Windows / Git Branches!)
 
-> **Parallel Git Safety Rule:** Launch **Track A**, **Track B**, and **Track C** on 3 separate short-lived branches (`plan12/12.2a-mcp`, `plan12/12.2b-scoring`, `plan12/12.2c-skills`) branched from the committed `12.1` `main` SHA. Each agent validates its new modules with `python -m unittest <its_test_file>` + `python eval_suite/eval.py --fast-only`, then Wave 3 merges all 3 branches cleanly with zero conflicts and runs 1 combined `crsi-run` verification.
+> **Parallel Git Safety & CI Rule:** Launch **Track A**, **Track B**, and **Track C** on 3 separate short-lived branches (`plan12/12.2a-mcp`, `plan12/12.2b-scoring`, `plan12/12.2c-skills`) branched from the CI-green `12.1` `main` SHA. Each agent validates locally (`unittest` + `test_py311_compat` + `test_hygiene` + `ruff`), **pushes its branch (`git push -u origin plan12/...`) so GitHub Actions CI validates Ubuntu + Windows × Python 3.11–3.13 independently**, and confirms green CI. Wave 3 merges all 3 CI-green branches with zero conflicts and runs 1 combined `crsi-run` verification + `origin/main` push.
 
 #### Track `12.2A` (Parallel) — Zero-Dep Stdlib MCP Server (`crsi-mcp`)
 - **Model & Budget:** Gemini Neon (`High`), target `<= 65K` tokens.
@@ -129,7 +130,7 @@ Each Wave 2 track creates **100% exclusive new files** (`<= 500` lines each) and
     - Fleet `Avg`, `Median`, `Scored vs. Unscored` counts, and `Hardened Skills` count,
     - Honest `mcp_events_attached` boolean derived from actual retrieval traces.
   - `tests/test_plan12_integration.py` — end-to-end integration test covering blank workspace MCP orient → sparse retrieve → `crsi-run` code-only memory score update → `/api/dashboard` JSON payload → hardened skill invocation.
-- **Done Criteria:** `python eval_suite/eval.py` passes (`score=1.000`), `ruff check` clean, `pip install -e . --no-deps --no-build-isolation` registers `crsi-mcp`, `ACTIVE_PLAN.json` advanced to `12.4`.
+- **Done Criteria:** `python eval_suite/eval.py` passes (`score=1.000`), `ruff check` clean, `pip install -e . --no-deps --no-build-isolation` registers `crsi-mcp`, `ACTIVE_PLAN.json` advanced to `12.4`, committed with `sim_ledger.json` + `SIM_LEDGER.md`, **pushed to `origin/main`**, and **GitHub Actions CI verified green**.
 
 ---
 
@@ -144,17 +145,17 @@ Each Wave 2 track creates **100% exclusive new files** (`<= 500` lines each) and
      - New memory starts `Unscored (None)` and updates strictly via code-only eval,
      - First real recurring repo skill compiles, locks read-only, and runs via `crsi-mcp`.
   4. Run full verification: `python eval_suite/eval.py`, `python -m unittest tests/test_py311_compat.py tests/test_hygiene.py tests/test_plan8_no_prose_audit.py`, `ruff check crsi_kit eval_suite tests`.
-  5. Update `PLAN_12` status to `[x]` Done and present `v1.0.0` Go/No-Go summary.
+  5. Update `PLAN_12` status to `[x]` Done, **push final commit to `origin/main`**, confirm **GitHub Actions CI green**, optionally clean up merged `plan12/*` branches, and present `v1.0.0` Go/No-Go summary.
 
 ---
 
 ## 4. Operator Execution Guide & Copy-Paste Agent Handoff Prompts
 
 > **How to Execute Without Getting Lost:**
-> 1. Run **Wave 1** in 1 fresh chat window → wait for commit on `main`.
-> 2. Open **3 fresh chat windows at the same time** and paste **Wave 2A**, **Wave 2B**, and **Wave 2C** (one prompt per window) → when all 3 finish, run Wave 3.
-> 3. Run **Wave 3** in 1 fresh chat window → merges Wave 2 branches, wires everything together, and commits to `main`.
-> 4. Run **Wave 4** in 1 fresh chat window → live workstation cutover & smoke test!
+> 1. Run **Wave 1** in 1 fresh chat window → commits, pushes `origin/main`, confirms CI green.
+> 2. Open **3 fresh chat windows at the same time** and paste **Wave 2A**, **Wave 2B**, and **Wave 2C** (one prompt per window) → each pushes its `plan12/*` branch and confirms CI green independently.
+> 3. Run **Wave 3** in 1 fresh chat window → merges the 3 CI-green Wave 2 branches, wires everything together, commits, pushes `origin/main`, confirms CI green.
+> 4. Run **Wave 4** in 1 fresh chat window → live workstation cutover, smoke test, final push & CI green!
 
 ### Prompt 1 — Wave 1 (`Phase 12.1` — Start Here)
 **Select Model:** Gemini Neon (`Medium` or `High`) | **Context Budget:** `<= 50K`
@@ -169,11 +170,11 @@ First:
 Then implement Phase 12.1 via `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300`:
 - Keep `crsi_kit/sparse_filter.py` <= 250 lines and legacy files strictly within their `eval_suite/eval.py` line caps.
 - Ensure 100% Python 3.11+ stdlib (no PEP 701 f-strings; run `tests/test_py311_compat.py`) and `CRSI_HOME` test isolation (`RULE-0005`).
-- Evaluate via `crsi-run worktree evaluate`, advance `ACTIVE_PLAN.json` to `12.2`, and commit code + `sim_ledger.json` + `SIM_LEDGER.md` to `main`.
-- Stop when `main` is green and report the exact `main` commit SHA so I can launch Wave 2 in parallel.
+- Evaluate via `crsi-run worktree evaluate`, advance `ACTIVE_PLAN.json` to `12.2`, commit code + `sim_ledger.json` + `SIM_LEDGER.md` to `main`, and **push to `origin/main` (`git push origin main`)**.
+- Check GitHub Actions CI status (`gh run list -L 3` / `gh run watch` if `gh` is available, otherwise report the commit SHA + Actions link) and stop once `main` is pushed & verified green so I can launch Wave 2 in parallel.
 ```
 
-### Prompt 2A / 2B / 2C — Wave 2 (Run All 3 in Parallel After Wave 1 Commits!)
+### Prompt 2A / 2B / 2C — Wave 2 (Run All 3 in Parallel After Wave 1 Is Pushed & CI-Green!)
 
 **Window A — Track `12.2A` (Stdlib MCP Server)** | **Model:** Gemini Neon (`High`) | **Budget:** `<= 65K`
 ```text
@@ -186,7 +187,7 @@ Rules for safe parallel execution:
    - `crsi_kit/mcp_tools.py` (<= 450 lines, 100% Python 3.11+ stdlib)
    - `tests/test_plan12_mcp_server.py` (100% CRSI_HOME-isolated)
 3. Verify with: `python -m unittest tests/test_plan12_mcp_server.py tests/test_py311_compat.py tests/test_hygiene.py -v` and `ruff check crsi_kit/mcp_server.py crsi_kit/mcp_tools.py tests/test_plan12_mcp_server.py`.
-4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2A stdlib MCP server"`) and report the branch name + test summary. (SIM ledger logging happens cleanly on `main` right after Wave 2 merges in Wave 3.)
+4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2A stdlib MCP server"`), **push to origin (`git push -u origin plan12/12.2a-mcp`)** so GitHub Actions CI validates it across Ubuntu/Windows & Python 3.11–3.13, and report the branch name, CI status, and test summary. (SIM ledger logging happens cleanly on `main` right after Wave 2 merges in Wave 3.)
 ```
 
 **Window B — Track `12.2B` (Code-Only Per-Memory Scoring)** | **Model:** Gemini Neon (`High`) | **Budget:** `<= 65K`
@@ -199,7 +200,7 @@ Rules for safe parallel execution:
    - `crsi_kit/memory_outcome.py` (<= 450 lines, 100% Python 3.11+ stdlib)
    - `tests/test_plan12_memory_outcome.py` (100% CRSI_HOME-isolated; verify new memory starts `None`, manual/AI score injection rejected, exact avg/median math `[95, 70, 87, 97, 80] -> avg 85.8, median 87.0`, SHA-256 chain integrity)
 3. Verify with: `python -m unittest tests/test_plan12_memory_outcome.py tests/test_py311_compat.py tests/test_hygiene.py -v` and `ruff check crsi_kit/memory_outcome.py tests/test_plan12_memory_outcome.py`.
-4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2B code-only per-memory outcome scoring"`) and report the branch name + test summary.
+4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2B code-only per-memory outcome scoring"`), **push to origin (`git push -u origin plan12/12.2b-scoring`)** so GitHub Actions CI validates it across Ubuntu/Windows & Python 3.11–3.13, and report the branch name, CI status, and test summary.
 ```
 
 **Window C — Track `12.2C` (Hardened Procedural Skill Registry)** | **Model:** Gemini Neon (`Medium` or `High`) | **Budget:** `<= 65K`
@@ -212,22 +213,22 @@ Rules for safe parallel execution:
    - `crsi_kit/skill_registry.py` (<= 450 lines, 100% Python 3.11+ stdlib)
    - `tests/test_plan12_skill_registry.py` (100% CRSI_HOME-isolated; verify >=3 verified refs gate, isolated unittest gate, SHA-256 tamper fail-closed, read-only lock)
 3. Verify with: `python -m unittest tests/test_plan12_skill_registry.py tests/test_py311_compat.py tests/test_hygiene.py -v` and `ruff check crsi_kit/skill_registry.py tests/test_plan12_skill_registry.py`.
-4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2C stdlib hardened skill registry"`) and report the branch name + test summary.
+4. Commit your branch (`git commit --no-verify -m "feat(plan12): 12.2C stdlib hardened skill registry"`), **push to origin (`git push -u origin plan12/12.2c-skills`)** so GitHub Actions CI validates it across Ubuntu/Windows & Python 3.11–3.13, and report the branch name, CI status, and test summary.
 ```
 
-### Prompt 3 — Wave 3 (`Phase 12.3` — Merge Wave 2 & Wire Everything Together)
+### Prompt 3 — Wave 3 (`Phase 12.3` — Merge CI-Green Wave 2 & Wire Everything Together)
 **Select Model:** Gemini Neon (`High`) | **Context Budget:** `<= 75K`
 ```text
 Execute Plan 12 — Wave 3 (Phase 12.3 Integration) from `docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md`.
 
-1. Merge the three parallel Wave 2 branches (`plan12/12.2a-mcp`, `plan12/12.2b-scoring`, `plan12/12.2c-skills`) inside a `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` session.
+1. Verify all 3 Wave 2 branches (`plan12/12.2a-mcp`, `plan12/12.2b-scoring`, `plan12/12.2c-skills`) passed CI, then merge them cleanly inside a `crsi-run worktree start --reuse-verified-head --fast-eval-cmd "python eval_suite/eval.py --fast-only" --eval-cmd "python eval_suite/eval.py" --timeout 300` session.
 2. Wire:
    - `pyproject.toml` (`crsi-mcp` entry point),
    - `crsi_kit/setup_wizard.py` (`--install-mcp` safe merge into `~/.gemini/config/mcp_config.json` + global rule refresh),
    - `crsi_kit/loop_runner.py` & `crsi_kit/git_isolation.py` (tiny code-only outcome hook calling `memory_outcome.record_verified_outcome`),
    - `crsi_kit/mcp_tools.py` (live `skill_registry` wiring),
    - `crsi_kit/ui_dashboard.py`, `crsi_kit/live_learning_monitor.py`, `crsi_kit/ui_assets/memory_scores_ui.js`, `crsi_kit/ui_assets/index.html` (Honest Verified Memory Scoreboard with avg, median, unscored count, hardened skills, and `mcp_events_attached`).
-3. Add `tests/test_plan12_integration.py`, evaluate via `crsi-run worktree evaluate`, advance `ACTIVE_PLAN.json` to `12.4`, and commit code + `sim_ledger.json` + `SIM_LEDGER.md`.
+3. Add `tests/test_plan12_integration.py`, evaluate via `crsi-run worktree evaluate`, advance `ACTIVE_PLAN.json` to `12.4`, commit code + `sim_ledger.json` + `SIM_LEDGER.md`, **push to `origin/main` (`git push origin main`)**, and verify GitHub Actions CI is green before reporting back.
 ```
 
 ### Prompt 4 — Wave 4 (`Phase 12.4` — Live Workstation Cutover & Final Smoke Test)
@@ -238,5 +239,5 @@ Execute Plan 12 — Wave 4 (Phase 12.4 Live Cutover & Verification) from `docs/p
 1. Run `pip install -e . --no-deps --no-build-isolation` and `crsi-setup --install-mcp`.
 2. Verify `~/.gemini/config/mcp_config.json` and `~/.gemini/config/rules/crsi-sim-protocol.md` (`trigger: always_on`).
 3. Run the blank-folder smoke test outside `Learning_RSI` confirming: auto-orient via `crsi-mcp` (0 stray files), sparse top-3 retrieval (0 unrelated rejection dumps), new memory `Unscored -> code-only score`, and 1 hardened skill run.
-4. Run full gates (`python eval_suite/eval.py`, `ruff check`, `test_py311_compat`, `test_hygiene`, `test_plan8_no_prose_audit`), mark Plan 12 `[x] Done`, and give me a concise executive Go/No-Go summary for `v1.0.0`.
+4. Run full gates (`python eval_suite/eval.py`, `ruff check`, `test_py311_compat`, `test_hygiene`, `test_plan8_no_prose_audit`), mark Plan 12 `[x] Done`, commit + **push to `origin/main` (`git push origin main`)**, verify final GitHub Actions CI green (and clean up merged `plan12/*` remote branches), and give me a concise executive Go/No-Go summary for `v1.0.0`.
 ```

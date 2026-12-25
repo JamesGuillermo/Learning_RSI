@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T11:43:54+08:00`
-- **Totals:** 229 entries (181 Accepted, 45 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T11:48:38+08:00`
+- **Totals:** 230 entries (182 Accepted, 45 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -237,6 +237,7 @@
 | SIM-0227 | `AEGL_P5_2_HORIZON1_CLOSURE_11_6` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-4-helium-high | `.crsi_aegl/closure_bundle/aegl_stage_a_holdout/SCORECARD.md, .crsi_aegl/closure_bundle/aegl_stage_a_holdout/scorecard.csv, .crsi_aegl/closure_bundle/aegl_stage_a_holdout/scorecard.json, .crsi_aegl/closure_bundle/automated_agent_trial/SCORECARD.md, .crsi_aegl/closure_bundle/automated_agent_trial/scorecard.csv, .crsi_aegl/closure_bundle/automated_agent_trial/scorecard.json, .crsi_aegl/closure_bundle/horizon1_closure_record.json, .crsi_aegl/closure_bundle/human_trial/SCORECARD.md, .crsi_aegl/closure_bundle/human_trial/scorecard.csv, .crsi_aegl/closure_bundle/human_trial/scorecard.json` | AEGL Ticket 5.2 (human-approved Plan 11.6 GO): compile Horizon-1 closure bundle under .crsi_aegl/closure_bundle/ (split human 2/8 vs automated 8/8 0W/4T/0L vs verbatim Stage A holdout REJECT fail-closed, Plan 10.4 independent_agent_qa with human_scoring_status=pending, strict null actual_cost_usd), write docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, update docs/HORIZON1_PROGRESS_SNAPSHOT.md, AEGL_PHASED_EXECUTION_PLAN.md, and ACTIVE_PLAN.json to AEGL-6.1, unlock Plan 12 (updating test_arch_graph_ui.py:203 locked->queued). No v1.0.0 tag. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0228 | `PLAN12_ACTIVATION_AND_HYGIENE` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini Neon High | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_hygiene.py` | Activate Plan 12 (LCOS Harness Auto-Activation, Sparse Retrieval, Code-Only Per-Memory Scoring, Hardened Skills) as ACTIVE_PLAN.json, pause AEGL-6.1 on wip/aegl-6.1, update arch_graph Plan 12 state assertion to active, and exclude binary files and local docs/my_prompts from privacy regex scan | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0229 | `PLAN12_ACTIVATION_AND_HYGIENE` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon High | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py, tests/test_hygiene.py` | Resolve SIM-0228: activate Plan 12 in ACTIVE_PLAN.json, generalize test_arch_safety_nets.py to validate both AEGL and numeric Plan 12 roadmap sync, update test_arch_graph_ui.py Plan 12 state assertion to active, and skip binary files and local docs/my_prompts in test_hygiene.py | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0230 | `PLAN12_CI_PUSH_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon High | `docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, .github/workflows/ci.yml` | Add mandatory per-phase git push and GitHub Actions CI green gate to Plan 12 waves and handoff prompts, and enable push CI on plan12/** parallel branches in .github/workflows/ci.yml | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
