@@ -1334,3 +1334,28 @@
   - **Where:** AEGL Ticket 5.2 / .crsi_aegl/closure_bundle/ and docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md
   - **Who:** Human maintainer reviewing Horizon-1 closure and starting AEGL Ticket 6.1
 - **Trace:** tags: `aegl-5-2, plan-11-6, closure-bundle, horizon1, go-no-go` · SIM: `SIM-0227` · files: `docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/plans/ACTIVE_PLAN.json, docs/plans/AEGL_PHASED_EXECUTION_PLAN.md, tests/test_arch_graph_ui.py`
+
+---
+
+## Conversation 96 (`CONV-0148` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 11:44:12)
+- **My prompt:**
+  > Audit 3 CRSI-LCOS complaints + research report, grill-me, draft parallel Plan 12 and activate it
+- **What? (Distilled question):** Diagnose auto-activation, graph/scoring trust, and full-ledger scan issues; activate parallel Plan 12
+- **Summarized response:**
+  - **Insight:** External report missed existing FTS5/BM25 and code-only eval; real gaps are missing trigger:always_on, no MCP server, unfiltered rejection dumps, no per-memory verified score, and no compiled skills.
+  - **Important things to know:** Paused AEGL-6.1 on wip/aegl-6.1 (56d5ddb); activated Plan 12 via SIM-0229 (5/5 eval score=1.000); fixed binary PNG false-positive in test_hygiene.py and generalized test_arch_safety_nets.py.
+  - **Pareto 80/20:** Pause AEGL-6.1 token burn; execute 4-wave Plan 12 with 3 conflict-free parallel Wave 2 tracks (MCP, memory scoring, skill registry).
+- **5W1H Breakdown:**
+  - **Why:** Fix daily CRSI usability and token efficiency without rebuilding already-built engines
+  - **How:** 4-wave plan with strict file ownership and 100% Python stdlib <=500L modules
+
+---
+
+## Conversation 97 (`CONV-0149` · `Learning_RSI` · effort: `low` · unknown · 2026-12-25 11:48:56)
+- **My prompt:**
+  > Add mandatory per-phase git push and CI check to Plan 12 and push main
+- **What? (Distilled question):** Integrate per-phase push + CI green verification across Plan 12 and ci.yml
+- **Summarized response:**
+  - **Insight:** Adding plan12/** to ci.yml push triggers lets all 3 parallel Wave 2 branches verify Ubuntu/Windows and Python 3.11-3.13 independently before Wave 3 merges.
+  - **Important things to know:** Updated .github/workflows/ci.yml and PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md (SIM-0230, 5/5 score=1.000); pushed main to origin.
+  - **Pareto 80/20:** Verify every wave on remote CI immediately so finalization carries zero cross-OS surprise burden.
