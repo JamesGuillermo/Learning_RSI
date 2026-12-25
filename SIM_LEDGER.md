@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T12:38:35+08:00`
-- **Totals:** 232 entries (184 Accepted, 45 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T12:47:49+08:00`
+- **Totals:** 233 entries (185 Accepted, 45 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -240,6 +240,7 @@
 | SIM-0230 | `PLAN12_CI_PUSH_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon High | `docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, .github/workflows/ci.yml` | Add mandatory per-phase git push and GitHub Actions CI green gate to Plan 12 waves and handoff prompts, and enable push CI on plan12/** parallel branches in .github/workflows/ci.yml | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0231 | `PLAN12_PHASE12_1_SPARSE_AND_TRIGGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/init_project.py, crsi_kit/setup_wizard.py, crsi_kit/sparse_filter.py, crsi_kit/status.py, tests/test_plan12_sparse_and_trigger.py` | Plan 12.1: Add crsi_kit/sparse_filter.py (228L <= 250L) for strict query-scoped rejection and episode filtering in status.py (1426L <= 1429L), add trigger: always_on frontmatter and sparse retrieval instructions to global crsi-sim-protocol.md (setup_wizard.py) and project rule templates (init_project.py 811L <= 811L), and add tests/test_plan12_sparse_and_trigger.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0232 | `PLAN12_WAVE3_INTEGRATION` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (High) | `crsi_kit/git_isolation.py, crsi_kit/live_learning_monitor.py, crsi_kit/loop_runner.py, crsi_kit/mcp_server.py, crsi_kit/mcp_tools.py, crsi_kit/memory_outcome.py, crsi_kit/setup_wizard.py, crsi_kit/skill_registry.py, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html` | Plan 12 Wave 3 (Phase 12.3): merge CI-green Wave 2 branches (12.2a-mcp, 12.2b-scoring, 12.2c-skills), wire crsi-mcp entrypoint, setup_wizard --install-mcp safe merge, code-only outcome hooks in loop_runner & git_isolation, live skill_registry & compile_candidates in mcp_tools, Honest Verified Memory Scoreboard in live_learning_monitor/ui_dashboard/memory_scores_ui.js/index.html, add tests/test_plan12_integration.py, and advance ACTIVE_PLAN.json to 12.4. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0233 | `PLAN12_WIN_UTF8_FIX` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (High) | `tests/test_plan12_integration.py` | Pass explicit encoding=utf-8 to node subprocess.run calls in tests/test_plan12_integration.py so Windows cp1252 CI runners decode UTF-8 middot cleanly without PYTHONUTF8=1 | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

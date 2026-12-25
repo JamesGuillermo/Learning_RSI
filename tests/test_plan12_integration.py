@@ -357,7 +357,7 @@ class TestPlan12Integration(IsolatedCRSITestCase):
             tf.write("\n".join(scripts))
             tmp_js = Path(tf.name)
         try:
-            proc = subprocess.run([node_bin, "--check", str(tmp_js)], capture_output=True, text=True, timeout=15)
+            proc = subprocess.run([node_bin, "--check", str(tmp_js)], capture_output=True, text=True, encoding="utf-8", timeout=15)
             self.assertEqual(proc.returncode, 0, proc.stderr)
         finally:
             tmp_js.unlink(missing_ok=True)
@@ -396,7 +396,7 @@ class TestPlan12Integration(IsolatedCRSITestCase):
             tf2.write(harness)
             tmp_run = Path(tf2.name)
         try:
-            res = subprocess.run([node_bin, str(tmp_run)], capture_output=True, text=True, timeout=15)
+            res = subprocess.run([node_bin, str(tmp_run)], capture_output=True, text=True, encoding="utf-8", timeout=15)
             self.assertEqual(res.returncode, 0, res.stderr)
             out = json.loads(res.stdout)
         finally:

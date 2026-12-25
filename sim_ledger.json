@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T12:38:35+08:00",
+  "updated_at": "2026-12-25T12:47:49+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8222,6 +8222,40 @@
       "files_changed": 19,
       "lines_added": 3877,
       "lines_removed": 99,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0233",
+      "timestamp": "2026-12-25T12:47:49+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_WIN_UTF8_FIX",
+      "stack_tags": [],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI cycle",
+      "target": "tests/test_plan12_integration.py",
+      "change_category": "tests",
+      "rationale": "Pass explicit encoding=utf-8 to node subprocess.run calls in tests/test_plan12_integration.py so Windows cp1252 CI runners decode UTF-8 middot cleanly without PYTHONUTF8=1",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) and windows-latest CI matrix passes",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress). [eval_changed=true: tests/test_plan12_integration.py]",
+      "eval_duration_ms": 101543,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 2,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
