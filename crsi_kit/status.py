@@ -40,6 +40,7 @@ from crsi_kit.sim_store import (
     resolve_home_dir,
     sanitize_text,
 )
+from crsi_kit.sparse_filter import filter_episodes_sparse, filter_open_rejections, filter_rejected_by_problem
 from crsi_kit.stack_detector import detect_stacks, recommend_eval_command
 
 CHARS_PER_TOKEN = 4
@@ -809,7 +810,10 @@ def build_status(
             f'No baseline recorded yet — run `crsi-run baseline --target <file> --eval-cmd "{eval_cmd}" --model "<your-model>"`.'
         )
 
-    open_rejections = [pid for pid, group in (ledger.get("rejected_by_problem") or {}).items() if not group["resolved_later"]]
+    clean_query = str(query or "").strip()
+    if clean_query and isinstance(ledger.get("rejected_by_problem"), dict):
+        ledger["rejected_by_problem"] = filter_rejected_by_problem(ledger["rejected_by_problem"], clean_query)
+    open_rejections = filter_open_rejections(ledger.get("rejected_by_problem") or {}, clean_query or None)
     if open_rejections:
         next_actions.append("Unresolved Rejected problems (check before proposing): " + ", ".join(open_rejections))
 
@@ -833,7 +837,6 @@ def build_status(
         )
 
     allow_unverified = bool(include_global) if include_unverified_candidates is None else (bool(include_global) and bool(include_unverified_candidates))
-    clean_query = str(query or "").strip()
     relevant_memories: list[dict[str, Any]] = []
     if clean_query:
         q_lim = max(1, int(query_limit))
@@ -854,7 +857,7 @@ def build_status(
             msg = f"CORRUPT MEMORY STORE ({uwarn})"
             if msg not in warnings:
                 warnings.append(msg)
-        relevant_memories = [ep for ep in (unified.get("episodes") or []) if allow_unverified or ep.get("source") != "global"]
+        relevant_memories = filter_episodes_sparse([ep for ep in (unified.get("episodes") or []) if allow_unverified or ep.get("source") != "global"], clean_query, max_items=q_lim)
         active_rules = [
             _format_rule_summary(r, default_source="project")
             for r in (unified.get("rules") or [])[:q_lim]
@@ -1051,7 +1054,7 @@ def _render_sections(
                 f"{_truncate(e['rationale']).replace('|', '/')} |"
             )
 
-    rejected = ledger.get("rejected_by_problem") or {}
+    rejected = filter_rejected_by_problem(ledger.get("rejected_by_problem") or {}, query_text, include_resolved=include_resolved_rejected)
     if rejected:
         rej_lines: list[str] = []
         # Always list unresolved OPEN rejections ahead of resolved ones

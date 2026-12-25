@@ -45,6 +45,7 @@ IDE_TARGET_KEYS: dict[str, tuple[str, ...]] = {
     "minimal": (),
 }
 MERGED_KEYS = {"agents_md", "copilot_instructions"}
+ANTIGRAVITY_RULE_PREFIX = "---\ntrigger: always_on\ndescription: Apply CRSI + Self-Improvement Memory (SIM) with sparse retrieval.\n---\n\n"
 
 
 def _render_rule_body(stacks: list[str], eval_cmd: str) -> str:
@@ -54,8 +55,8 @@ def _render_rule_body(stacks: list[str], eval_cmd: str) -> str:
         f"- **Detected Stacks:** `{stack_line}`\n"
         f"- **Default Verification Command:** `{eval_cmd}`\n\n"
         "Before modifying any agent harness, prompt, rule, skill, `Code.gs`, or automation/application code:\n"
-        "0. On a new chat or model switch, run `crsi-status --query \"<task>\" --context-budget 800` (or `python -m crsi_kit.status`). If a pending snapshot or worktree exists, finish it (`crsi-run evaluate` / `crsi-run worktree evaluate`) or undo it (`crsi-run abort` / `crsi-run worktree abort`) — never overwrite it.\n"
-        "1. Read `sim_ledger.json` (and `SIM_LEDGER.md`) in this project first, and run `crsi-sim advise --target <files> --rationale \"<plan>\"` before risky edits.\n"
+        "0. On a new chat or model switch, call `crsi_orient` / `crsi_retrieve` MCP tools or run `crsi-status --query \"<task>\" --context-budget 800`. If a pending snapshot or worktree exists, finish it (`crsi-run evaluate` / `crsi-run worktree evaluate`) or undo it (`crsi-run abort` / `crsi-run worktree abort`) — never overwrite it.\n"
+        "1. Query SIM sparsely via `crsi_retrieve` or `crsi-status --query \"<task>\"` (never full-scan raw ledger files), and run `crsi-sim advise --target <files> --rationale \"<plan>\"` before risky edits.\n"
         "2. Check for `Rejected` entries under the same `problem_id` or matching `stack_tags`; never repeat a rejected approach unless model/context changed and you explain why.\n"
         "3. State `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` before making 1 focused edit.\n"
         f"4. For 1–2 existing files: `crsi-run snapshot --target <file> --eval-cmd \"{eval_cmd}\" --problem-id <ID> --rationale \"<why>\"` -> edit -> `crsi-run evaluate ...`. For new files or 3+ files: use `crsi-run worktree start --eval-cmd \"{eval_cmd}\"` -> edit -> `crsi-run worktree evaluate ...`.\n"
@@ -548,7 +549,7 @@ def refresh_managed_rules(
             actions[key] = "preserved_unmanaged"
 
     standalone_targets = (
-        ("rule", root / ".agents" / "rules" / "crsi-sim.md", rule_body),
+        ("rule", root / ".agents" / "rules" / "crsi-sim.md", ANTIGRAVITY_RULE_PREFIX + rule_body),
         ("cursor_rule", root / ".cursor" / "rules" / "crsi-sim.mdc", _render_cursor_rule(rule_body)),
     )
     for key, path, content in standalone_targets:
@@ -624,7 +625,7 @@ def bootstrap_project(
     created["sim_markdown"] = str(root / "SIM_LEDGER.md")
 
     all_ide_targets = {
-        "rule": (root / ".agents" / "rules" / "crsi-sim.md", rule_body),
+        "rule": (root / ".agents" / "rules" / "crsi-sim.md", ANTIGRAVITY_RULE_PREFIX + rule_body),
         "agents_md": (root / "AGENTS.md", rule_body),
         "copilot_instructions": (root / ".github" / "copilot-instructions.md", rule_body),
         "cursor_rule": (root / ".cursor" / "rules" / "crsi-sim.mdc", _render_cursor_rule(rule_body)),

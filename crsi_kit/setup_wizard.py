@@ -40,7 +40,7 @@ crsi-init .
 
 ## 2. Five-Step CRSI + SIM Loop
 
-1. **Read SIM First:** Run `crsi-status` (or inspect `sim_ledger.json` / `SIM_LEDGER.md`, plus your cloud `SIM_Master_Ledger` if configured).
+1. **Read SIM Sparsely:** Call `crsi_orient` / `crsi_retrieve` MCP tools or run `crsi-status --query "<task>" --context-budget 800` (plus your cloud `SIM_Master_Ledger` if configured) — do not full-scan raw ledger files.
 2. **Isolate One Recurring Problem:** Assign a clear `problem_id` and run `crsi-sim check` so you **never** repeat a `Rejected` approach unless model/context changed and you justify why.
 3. **Propose with Hypothesis (Before Editing):** State `Target`, `Rationale`, and `Predicted_Outcome` for 1 focused edit.
 4. **Snapshot & Evaluate Empirically:**
@@ -81,12 +81,17 @@ crsi-init .
 - **Never** scan or dump the full conversation log into AI context; if past conversation context is explicitly needed, use weighted top-K retrieval: `crsi-sim convo query "<topic>" --limit 3`.
 """
 
-RULE_CONTENT = """# CRSI + Self-Improvement Memory (SIM) Global Protocol
+RULE_CONTENT = """---
+trigger: always_on
+description: Always-on CRSI + Self-Improvement Memory (SIM) global protocol with sparse retrieval.
+---
+
+# CRSI + Self-Improvement Memory (SIM) Global Protocol
 
 When editing any agent harness or automation logic (`GEMINI.md`, `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, prompt templates, `Code.gs`, or automation scripts) OR when `sim_ledger.json` exists in the workspace:
 
-0. **Handoff First:** On a new chat or model switch, run `crsi-status`. If it reports a PENDING SNAPSHOT, finish it with `crsi-run evaluate` or undo it with `crsi-run abort` — never start a new snapshot on top of it.
-1. **Read SIM First:** Inspect `sim_ledger.json` / `SIM_LEDGER.md` before proposing edits. Never repeat a `Rejected` approach under the same `problem_id` unless the model/context changed and you explain why.
+0. **Handoff First (Sparse Retrieval):** On a new chat or model switch, call the `crsi_orient` / `crsi_retrieve` MCP tools or run `crsi-status --query "<task>" --context-budget 800`. If it reports a PENDING SNAPSHOT or WORKTREE, finish it (`crsi-run evaluate` / `crsi-run worktree evaluate`) or undo it (`crsi-run abort` / `crsi-run worktree abort`) — never start a new snapshot on top of it.
+1. **Query SIM Sparsely (Never Full-Scan):** Use `crsi_retrieve` / `crsi-status --query "<task>"` and `crsi-sim advise --target <files> --rationale "<plan>"` before proposing edits — do not full-scan raw ledger files. Never repeat a `Rejected` approach under the same `problem_id` unless the model/context changed and you explain why.
 2. **State Hypothesis Before Editing:** Declare `Problem_ID`, `Target`, `Rationale`, and `Predicted_Outcome` for 1 focused change.
 3. **Evaluate & Log Empirically:** Snapshot before editing, run the concrete test/evaluator command (`crsi-run`), keep only verified improvements (default `--gate auto`: no regression at a 1.0 baseline, strict improvement otherwise), and log **both** `Accepted` and `Rejected` attempts to `sim_ledger.json`.
 4. **Workspace Safety:** Never auto-send emails or run destructive Drive/Sheets/database commands without explicit user confirmation.

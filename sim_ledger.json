@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T11:48:38+08:00",
+  "updated_at": "2026-12-25T12:02:27+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8154,6 +8154,40 @@
       "files_changed": 2,
       "lines_added": 25,
       "lines_removed": 24,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0231",
+      "timestamp": "2026-12-25T12:02:27+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_PHASE12_1_SPARSE_AND_TRIGGER",
+      "stack_tags": [],
+      "model": "Gemini Neon (Medium)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/init_project.py, crsi_kit/setup_wizard.py, crsi_kit/sparse_filter.py, crsi_kit/status.py, tests/test_plan12_sparse_and_trigger.py",
+      "change_category": "mixed",
+      "rationale": "Plan 12.1: Add crsi_kit/sparse_filter.py (228L <= 250L) for strict query-scoped rejection and episode filtering in status.py (1426L <= 1429L), add trigger: always_on frontmatter and sparse retrieval instructions to global crsi-sim-protocol.md (setup_wizard.py) and project rule templates (init_project.py 811L <= 811L), and add tests/test_plan12_sparse_and_trigger.py.",
+      "predicted_outcome": "score=1.000 (5/5 self-eval checks pass, ruff clean, py311 compat clean)",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 85889,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 429,
+      "lines_removed": 12,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

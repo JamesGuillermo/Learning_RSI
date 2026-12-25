@@ -1,9 +1,9 @@
 {
-  "current_phase": "12.1",
-  "notes": "Plan 12 activated (AEGL-6.1 safely paused on branch wip/aegl-6.1 at 56d5ddb). Execute 4-wave parallel plan: Wave 1 (12.1 Global Always-On Rule & Strict Sparse Filter) -> Wave 2 (12.2A crsi-mcp, 12.2B Code-Only Per-Memory Scoring, 12.2C Hardened Skill Registry in parallel) -> Wave 3 (12.3 Wiring & Honest crsi-ui Memory Scoreboard) -> Wave 4 (12.4 Live Workstation Cutover & Blank-Project Smoke Test).",
-  "phase_title": "Phase 12.1: Global Always-On Trigger & Strict Sparse Retrieval Filtering",
+  "current_phase": "12.2",
+  "notes": "Phase 12.1 complete (SIM-0231, score=1.000). Ready to launch Wave 2 parallel branches from CI-green main.",
+  "phase_title": "Wave 2 (Parallel): 12.2A crsi-mcp, 12.2B Code-Only Per-Memory Scoring, 12.2C Hardened Skill Registry",
   "plan_path": "docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-25T11:42:00+08:00"
+  "updated_at": "2026-12-25T12:03:07+08:00"
 }

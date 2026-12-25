@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T11:48:38+08:00`
-- **Totals:** 230 entries (182 Accepted, 45 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T12:02:27+08:00`
+- **Totals:** 231 entries (183 Accepted, 45 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -238,6 +238,7 @@
 | SIM-0228 | `PLAN12_ACTIVATION_AND_HYGIENE` | **Rejected** | 0.000 -> 0.000 | +0.000 | Gemini Neon High | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_hygiene.py` | Activate Plan 12 (LCOS Harness Auto-Activation, Sparse Retrieval, Code-Only Per-Memory Scoring, Hardened Skills) as ACTIVE_PLAN.json, pause AEGL-6.1 on wip/aegl-6.1, update arch_graph Plan 12 state assertion to active, and exclude binary files and local docs/my_prompts from privacy regex scan | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0229 | `PLAN12_ACTIVATION_AND_HYGIENE` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon High | `.gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py, tests/test_hygiene.py` | Resolve SIM-0228: activate Plan 12 in ACTIVE_PLAN.json, generalize test_arch_safety_nets.py to validate both AEGL and numeric Plan 12 roadmap sync, update test_arch_graph_ui.py Plan 12 state assertion to active, and skip binary files and local docs/my_prompts in test_hygiene.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0230 | `PLAN12_CI_PUSH_CONTRACT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon High | `docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, .github/workflows/ci.yml` | Add mandatory per-phase git push and GitHub Actions CI green gate to Plan 12 waves and handoff prompts, and enable push CI on plan12/** parallel branches in .github/workflows/ci.yml | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0231 | `PLAN12_PHASE12_1_SPARSE_AND_TRIGGER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/init_project.py, crsi_kit/setup_wizard.py, crsi_kit/sparse_filter.py, crsi_kit/status.py, tests/test_plan12_sparse_and_trigger.py` | Plan 12.1: Add crsi_kit/sparse_filter.py (228L <= 250L) for strict query-scoped rejection and episode filtering in status.py (1426L <= 1429L), add trigger: always_on frontmatter and sparse retrieval instructions to global crsi-sim-protocol.md (setup_wizard.py) and project rule templates (init_project.py 811L <= 811L), and add tests/test_plan12_sparse_and_trigger.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
