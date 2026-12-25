@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T14:06:16+08:00",
+  "updated_at": "2026-12-25T14:08:51+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8449,6 +8449,44 @@
       "files_changed": 13,
       "lines_added": 477,
       "lines_removed": 664,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0239",
+      "timestamp": "2026-12-25T14:08:51+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_CYCLE3A_VERSION_BUMP_1_0_0",
+      "stack_tags": [
+        "python",
+        "release",
+        "packaging"
+      ],
+      "model": "Gemini Neon",
+      "context": "Prompt 007 Cycle 3a (Task 5 version bump)",
+      "target": "crsi_kit/__init__.py, pyproject.toml",
+      "change_category": "code",
+      "rationale": "Cycle 3a: Bump pyproject.toml version to 1.0.0 (Development Status :: 5 - Production/Stable) and crsi_kit/__init__.py __version__ to 1.0.0.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), Accepted, and Verified Memory Scoreboard logs verified eval event #4.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 81710,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 3,
+      "lines_removed": 3,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
