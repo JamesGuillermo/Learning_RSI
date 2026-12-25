@@ -98,7 +98,17 @@ New users often wonder: *"Why does the Verified Memory Scoreboard show `Unscored
 ## 5. Complete Dashboard Navigation Guide (`crsi-ui` — 6 Tabs, Dark & Light Themes)
 
 <!-- V100_USER_GUIDE_SCREENSHOTS:START -->
-![CRSI Studio Overview](screenshots_images/executive_dashboard_v092.png)
+**Live Verified Memory Scoreboard (`Overview & Learning` — Dark Theme)**
+![CRSI Studio — Live Verified Memory Scoreboard](../screenshots_images/crsi_ui_overview_dark_v100.png)
+
+**Built-In Visual Guide (`Visual Guide` Tab — Numbered Callouts &amp; Plain-English Examples)**
+![CRSI Studio — Built-In Visual Guide](../screenshots_images/crsi_ui_visual_guide_dark_v100.png)
+
+**Zero-Token Code Map (`Code Map` Tab — Live Python AST &amp; Plan Roadmap)**
+![CRSI Studio — Code Map](../screenshots_images/crsi_ui_codemap_dark_v100.png)
+
+**6-Node Safety Loop &amp; Pre-Edit Risk Check (`Full Controls &amp; Memory` Tab)**
+![CRSI Studio — Full Controls and Safety Pipeline](../screenshots_images/crsi_ui_controls_or_proof_dark_v100.png)
 <!-- V100_USER_GUIDE_SCREENSHOTS:END -->
 
 ### Top Bar Controls (Always Visible)

@@ -219,13 +219,18 @@
           '<text x="' + (b.x + 12) + '" y="' + (b.y + 38) + '" font-size="10" fill="var(--muted)">' + escHtml(b.sub) + "</text>"
         );
       }).join("");
-      const pinsHtml = (sec.pins || []).map((p) => (
-        '<g class="vg-pin-marker">' +
-          '<circle cx="' + p.x + '" cy="' + p.y + '" r="10.5" fill="var(--btn-primary-bg)" stroke="var(--card)" stroke-width="2" />' +
-          '<text x="' + p.x + '" y="' + (p.y + 3.8) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--btn-primary-ink)">' + escHtml(String(p.n)) + "</text>" +
-          "<title>" + escHtml(p.n + ". " + p.label + ": " + p.desc) + "</title>" +
-        "</g>"
-      )).join("");
+      const pinsHtml = (sec.pins || []).map((p, idx) => {
+        const box = (sec.boxes || [])[idx];
+        const px = box ? (box.x + box.w - 16) : p.x;
+        const py = box ? (box.y + 18) : p.y;
+        return (
+          '<g class="vg-pin-marker">' +
+            '<circle cx="' + px + '" cy="' + py + '" r="10.5" fill="var(--btn-primary-bg)" stroke="var(--card)" stroke-width="2" />' +
+            '<text x="' + px + '" y="' + (py + 3.8) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--btn-primary-ink)">' + escHtml(String(p.n)) + "</text>" +
+            "<title>" + escHtml(p.n + ". " + p.label + ": " + p.desc) + "</title>" +
+          "</g>"
+        );
+      }).join("");
       return (
         '<svg viewBox="0 0 520 162" width="100%" height="162" role="img" aria-label="' + escHtml(sec.svgTitle) + '" style="display:block;border-radius:10px;background:var(--canvas-bg);border:1px solid var(--border);">' +
           boxesHtml + pinsHtml +

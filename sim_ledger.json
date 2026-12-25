@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T14:08:51+08:00",
+  "updated_at": "2026-12-25T14:19:29+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8487,6 +8487,45 @@
       "files_changed": 2,
       "lines_added": 3,
       "lines_removed": 3,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0240",
+      "timestamp": "2026-12-25T14:19:29+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V100_CYCLE3B_WIRE_DARK_SCREENSHOTS",
+      "stack_tags": [
+        "docs",
+        "ui",
+        "screenshots",
+        "release"
+      ],
+      "model": "Gemini Neon",
+      "context": "Prompt 007 Cycle 3b (Task 3 screenshots & wiring)",
+      "target": "README.md, crsi_kit/ui_assets/visual_guide_ui.js, docs/SETUP_AND_USER_GUIDE.md, screenshots_images/crsi_ui_codemap_dark_v100.png, screenshots_images/crsi_ui_controls_or_proof_dark_v100.png, screenshots_images/crsi_ui_overview_dark_v100.png, screenshots_images/crsi_ui_visual_guide_dark_v100.png",
+      "change_category": "mixed",
+      "rationale": "Cycle 3b: Add 4 privacy-clean Dark-Theme v1.0.0 crsi-ui screenshots into screenshots_images/, wire them into README.md and docs/SETUP_AND_USER_GUIDE.md, and align Visual Guide SVG pin badges to top-right box corners with zero text overlap.",
+      "predicted_outcome": "5/5 self-eval checks pass (score=1.000), Accepted, and Verified Memory Scoreboard logs verified eval event #5.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 7 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 95427,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 7,
+      "lines_added": 18148,
+      "lines_removed": 9,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

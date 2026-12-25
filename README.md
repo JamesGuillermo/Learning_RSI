@@ -29,7 +29,22 @@
 ## See It Live — Local Web Studio (`crsi-ui` · Dark Theme, 100% Local, Zero CDNs)
 
 <!-- V100_SCREENSHOTS:START -->
-![CRSI Studio — Overview & Learning](screenshots_images/executive_dashboard_v092.png)
+**1. Live Verified Memory Scoreboard (`Overview & Learning` — Dark Theme, Real SHA-256 Outcomes)**
+![CRSI Studio — Live Verified Memory Scoreboard](screenshots_images/crsi_ui_overview_dark_v100.png)
+
+**2. Built-In Visual Guide Tab (`100% Offline`, Numbered Callouts + Good vs. Warning Examples)**
+![CRSI Studio — Built-In Visual Guide](screenshots_images/crsi_ui_visual_guide_dark_v100.png)
+
+<details>
+<summary><strong>More Dark-Theme Screenshots: Code Map (0-Token AST) &amp; 6-Node Safety Pipeline</strong></summary>
+
+**3. Zero-Token Code Map &amp; Plan 0–12 Roadmap (`Code Map`)**
+![CRSI Studio — Zero-Token Code Map](screenshots_images/crsi_ui_codemap_dark_v100.png)
+
+**4. Live 6-Node Safety Loop, Score Trajectory &amp; Pre-Edit Risk Check (`Full Controls &amp; Memory`)**
+![CRSI Studio — Full Controls and Safety Pipeline](screenshots_images/crsi_ui_controls_or_proof_dark_v100.png)
+
+</details>
 <!-- V100_SCREENSHOTS:END -->
 
 `crsi-ui` opens locally at `http://127.0.0.1:8765` with **6 plain-English tabs** (Light & Dark themes, zero external CDNs, plus a **Hide Local Path** privacy toggle for clean screenshots):
