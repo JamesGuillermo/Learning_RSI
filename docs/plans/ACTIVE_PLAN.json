@@ -1,9 +1,9 @@
 {
-  "current_phase": "AEGL-6.1",
-  "notes": "AEGL Ticket 5.2 complete (human-approved Plan 11.6 GO): compiled Horizon-1 closure bundle under .crsi_aegl/closure_bundle/ (split human 2/8 vs automated 8/8 0W/4T/0L vs AEGL Stage A holdout 144-run REJECT fail-closed, Plan 10.4 independent_agent_qa with human_scoring_status=pending preserved, strict null actual_cost_usd), wrote docs/plans/PLAN_11_6_CLOSURE_BUNDLE.md, updated docs/HORIZON1_PROGRESS_SNAPSHOT.md and roadmap table, unlocked Plan 12 (tests/test_arch_graph_ui.py updated to queued). No v1.0.0 Git tag created. Next: AEGL Ticket 6.1 (Gemini Neon High, <= 80K tokens).",
-  "phase_title": "AEGL Ticket 6.1: Clean-Room Replication & Stage B External OSS Evaluation (Gemini Neon High)",
-  "plan_path": "docs/plans/AEGL_PHASED_EXECUTION_PLAN.md",
+  "current_phase": "12.1",
+  "notes": "Plan 12 activated (AEGL-6.1 safely paused on branch wip/aegl-6.1 at 56d5ddb). Execute 4-wave parallel plan: Wave 1 (12.1 Global Always-On Rule & Strict Sparse Filter) -> Wave 2 (12.2A crsi-mcp, 12.2B Code-Only Per-Memory Scoring, 12.2C Hardened Skill Registry in parallel) -> Wave 3 (12.3 Wiring & Honest crsi-ui Memory Scoreboard) -> Wave 4 (12.4 Live Workstation Cutover & Blank-Project Smoke Test).",
+  "phase_title": "Phase 12.1: Global Always-On Trigger & Strict Sparse Retrieval Filtering",
+  "plan_path": "docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-20T20:06:00+08:00"
+  "updated_at": "2026-12-25T11:42:00+08:00"
 }

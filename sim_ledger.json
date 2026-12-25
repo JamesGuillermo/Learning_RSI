@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-20T20:07:35+08:00",
+  "updated_at": "2026-12-25T11:43:54+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8047,6 +8047,79 @@
       "files_changed": 15,
       "lines_added": 1938,
       "lines_removed": 10,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0228",
+      "timestamp": "2026-12-25T11:36:38+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_ACTIVATION_AND_HYGIENE",
+      "stack_tags": [],
+      "model": "Gemini Neon High",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_hygiene.py",
+      "change_category": "mixed",
+      "rationale": "Activate Plan 12 (LCOS Harness Auto-Activation, Sparse Retrieval, Code-Only Per-Memory Scoring, Hardened Skills) as ACTIVE_PLAN.json, pause AEGL-6.1 on wip/aegl-6.1, update arch_graph Plan 12 state assertion to active, and exclude binary files and local docs/my_prompts from privacy regex scan",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000) with zero hygiene violations and Plan 12 active",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 0.0,
+      "candidate_score": 0.0,
+      "score_delta": 0.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=improve, tier=full); main workspace untouched.",
+      "eval_duration_ms": 78314,
+      "eval_exit_code": 1,
+      "gate": "improve",
+      "reverted": true,
+      "files_changed": 5,
+      "lines_added": 266,
+      "lines_removed": 6,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/92 module(s) failed (76.5s): test_arch_safety_nets.py: exit=1 (0.7s): Ran 3 tests in 0.500s |  | FAILED (…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0229",
+      "timestamp": "2026-12-25T11:43:54+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_ACTIVATION_AND_HYGIENE",
+      "stack_tags": [],
+      "model": "Gemini Neon High",
+      "context": "CRSI worktree cycle",
+      "target": ".gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md, tests/test_arch_graph_ui.py, tests/test_arch_safety_nets.py, tests/test_hygiene.py",
+      "change_category": "mixed",
+      "rationale": "Resolve SIM-0228: activate Plan 12 in ACTIVE_PLAN.json, generalize test_arch_safety_nets.py to validate both AEGL and numeric Plan 12 roadmap sync, update test_arch_graph_ui.py Plan 12 state assertion to active, and skip binary files and local docs/my_prompts in test_hygiene.py",
+      "predicted_outcome": "5/5 self-eval (full) checks pass (score=1.000) with zero hygiene or safety-net failures",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=improve).",
+      "eval_duration_ms": 70601,
+      "eval_exit_code": 0,
+      "gate": "improve",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 328,
+      "lines_removed": 33,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

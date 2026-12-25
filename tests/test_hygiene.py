@@ -76,12 +76,29 @@ PATTERNS = [
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
 
+BINARY_EXTENSIONS = frozenset({
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".ico",
+    ".bmp",
+    ".pdf",
+    ".zip",
+})
+
+
 def iter_publishable_files(root: Path = REPO_ROOT) -> list[Path]:
     files: list[Path] = []
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
+        if path.suffix.lower() in BINARY_EXTENSIONS:
+            continue
         rel = path.relative_to(root)
+        if rel.parts[:2] == ("docs", "my_prompts"):
+            continue
         if any(part in IGNORED_DIRS or part.endswith(".egg-info") for part in rel.parts):
             continue
         if len(rel.parts) == 1 and rel.name in IGNORED_ROOT_FILES:
