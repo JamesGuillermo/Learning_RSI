@@ -239,6 +239,9 @@
       if (typeof renderLiveLearningMonitor === "function") {
         renderLiveLearningMonitor(data);
       }
+      if (typeof renderMemoryScoreboard === "function") {
+        renderMemoryScoreboard(data);
+      }
       populateStorySelects(data.story_rows || []);
       renderStoryTable();
       renderRulesPanel(data.rules || []);

@@ -31,7 +31,7 @@
 | A4 | **Plan AEGL-4** | AEGL | Fail-closed statistical gate, atomic rollback & holdout replay | Plan 11 | `[x]` Done (`4.1`–`4.2`) |
 | A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[x]` Done (`5.1`–`5.2`; Plan 12 unlocked) |
 | A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B external OSS replication (optional external proof) | Plan 11 | `[ ]` Paused (saved on `wip/aegl-6.1`; deferred until after Plan 12) |
-| H2 | **Plan 12** | H2 | LCOS harness auto-activation (`crsi-mcp`), sparse retrieval, code-only memory scoring & hardened skills | Plan 11 | `[~]` Active (`12.1` next) |
+| H2 | **Plan 12** | H2 | LCOS harness auto-activation (`crsi-mcp`), sparse retrieval, code-only memory scoring & hardened skills | Plan 11 | `[~]` Active (`12.4` next) |
 
 ---
 

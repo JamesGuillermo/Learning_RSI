@@ -21,11 +21,13 @@ from typing import Any
 from crsi_kit.events import events_path, read_events
 from crsi_kit.gist_store import gists_path, load_gists
 from crsi_kit.learning_metrics import summarize_sim_ledger_learning_metrics
+from crsi_kit.memory_outcome import build_memory_scoreboard, has_mcp_retrieval_events
 from crsi_kit.metrics import CHARS_PER_TOKEN, classify_change_category, compute_ledger_metrics, detect_post_hoc_fixes
 from crsi_kit.proof_metrics import ROUNDING_DECIMALS
 from crsi_kit.rule_store import global_rules_path, load_global_rules, load_rules, rules_path_for
 from crsi_kit.scorecard_export import NOT_ASSESSABLE, NULL_TELEMETRY_CONTRACT
 from crsi_kit.sim_store import load_ledger
+from crsi_kit.skill_registry import list_skills
 from crsi_kit.trial_compare import INSUFFICIENT_EVIDENCE_LABEL
 
 LIVE_LEARNING_MONITOR_SCHEMA = "crsi.live_learning_monitor.v1"
@@ -327,6 +329,36 @@ def _build_aligned_ledger_metrics(m_summary: Mapping[str, Any], lrn: Mapping[str
     }
 
 
+def _collect_verified_memory_scoreboard(root: Path, home_dir: str | Path | None) -> dict[str, Any]:
+    try:
+        return build_memory_scoreboard(root, home_dir=home_dir)
+    except (OSError, ValueError) as exc:
+        return {
+            "schema": "crsi.memory_outcome.v1", "schema_version": "1.0",
+            "chain_valid": False, "chain_head_sha256": None, "error": str(exc),
+            "outcome_event_count": 0, "mcp_events_attached": has_mcp_retrieval_events(root),
+            "fleet": {"avg": None, "median": None, "scored_count": 0, "unscored_count": 0, "total_count": 0, "compile_candidate_count": 0},
+            "compile_candidates": [], "memories": [],
+        }
+
+
+def _collect_hardened_skills_summary(root: Path, home_dir: str | Path | None) -> dict[str, Any]:
+    try:
+        items = list_skills(project_dir=root, home_dir=home_dir)
+    except (OSError, ValueError):
+        items = []
+    compact = [
+        {
+            "skill_id": str(s.get("skill_id") or ""), "summary": str(s.get("summary") or ""),
+            "version": str(s.get("version") or "1.0.0"), "scope": str(s.get("scope") or "project"),
+            "read_only": bool(s.get("read_only", True)), "source_count": len(s.get("source_sim_ids") or []),
+            "verified_at": s.get("verified_at"),
+        }
+        for s in items if isinstance(s, dict)
+    ]
+    return {"count": len(compact), "skills": compact}
+
+
 def build_live_learning_monitor(
     project_dir: str | Path = ".",
     *,
@@ -349,6 +381,9 @@ def build_live_learning_monitor(
     first_try, rework_rollback = summarize_first_try_and_trends(entries, window_size=window_size)
     recurrence = summarize_failure_signature_recurrence(entries)
     attribution = _collect_memory_attribution(root, home_dir)
+    scoreboard = _collect_verified_memory_scoreboard(root, home_dir)
+    hardened_skills = _collect_hardened_skills_summary(root, home_dir)
+    mcp_attached = bool(scoreboard.get("mcp_events_attached"))
 
     ledger_toks = int(m_summary.get("ledger_tokens_est") or 0)
     brief_toks = int(m_summary.get("status_brief_tokens_est") or 0)
@@ -392,9 +427,11 @@ def build_live_learning_monitor(
             "Actual provider tokens and USD cost remain strictly null (not_assessable) unless supplied by a real provider usage telemetry source.",
             "Memory and rule attribution counts are observational only and do not establish causal lift.",
         ],
+        "verified_memory_scoreboard": scoreboard,
+        "hardened_skills": hardened_skills,
         "ext_plan12_hooks": {
             "registry_project_key": None,
-            "mcp_events_attached": False,
+            "mcp_events_attached": mcp_attached,
             "local_llm_usage_attached": False,
         },
     }

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
+import shutil
 
 from crsi_kit.profiles import get_active_profile, import_from_cloud_config, list_profiles, save_profile, use_profile
-from crsi_kit.sim_store import resolve_home_dir
+from crsi_kit.sim_store import atomic_write_text, resolve_home_dir
 
 SKILL_CONTENT = """---
 name: crsi-sim-loop
@@ -112,10 +114,69 @@ def install_antigravity_global(home_dir: str | Path | None = None) -> dict[str, 
     return {"skill": str(skill_path), "rule": str(rule_path)}
 
 
+def install_mcp_config(
+    home_dir: str | Path | None = None,
+    *,
+    command: str = "crsi-mcp",
+    args: list[str] | None = None,
+    refresh_rules: bool = True,
+) -> dict[str, object]:
+    """Safely merge `crsi-mcp` into `~/.gemini/config/mcp_config.json` with backup and rule refresh."""
+    base = resolve_home_dir(home_dir) / ".gemini" / "config"
+    config_path = base / "mcp_config.json"
+    base.mkdir(parents=True, exist_ok=True)
+
+    backup_path: Path | None = None
+    data: dict[str, object] = {}
+    if config_path.exists():
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        backup_path = base / f"mcp_config.json.{ts}.bak"
+        shutil.copy2(config_path, backup_path)
+        raw_text = config_path.read_text(encoding="utf-8").strip()
+        if raw_text:
+            parsed = json.loads(raw_text)
+            if not isinstance(parsed, dict):
+                raise ValueError(f"Expected JSON object in {config_path.name}, got {type(parsed).__name__}.")
+            data = parsed
+
+    existing_servers = data.get("mcpServers")
+    if existing_servers is None:
+        servers: dict[str, object] = {}
+    elif isinstance(existing_servers, dict):
+        servers = dict(existing_servers)
+    else:
+        raise ValueError("Existing mcp_config.json 'mcpServers' field must be a JSON object.")
+
+    servers["crsi-mcp"] = {"command": str(command or "crsi-mcp"), "args": list(args) if args is not None else []}
+    data["mcpServers"] = servers
+    atomic_write_text(config_path, json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+    refreshed = install_antigravity_global(home_dir=home_dir) if refresh_rules else None
+    return {
+        "mcp_config": str(config_path),
+        "backup": str(backup_path) if backup_path is not None else None,
+        "server_name": "crsi-mcp",
+        "server_count": len(servers),
+        "refreshed_global": refreshed,
+    }
+
+
+def _is_mcp_configured(config_path: Path) -> bool:
+    if not config_path.is_file():
+        return False
+    try:
+        parsed = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    servers = parsed.get("mcpServers") if isinstance(parsed, dict) else None
+    return isinstance(servers, dict) and "crsi-mcp" in servers
+
+
 def get_status(home_dir: str | Path | None = None, probe: bool = False) -> dict[str, object]:
     home = resolve_home_dir(home_dir)
     skill_path = home / ".gemini" / "config" / "skills" / "crsi-sim-loop" / "SKILL.md"
     rule_path = home / ".gemini" / "config" / "rules" / "crsi-sim-protocol.md"
+    mcp_config_path = home / ".gemini" / "config" / "mcp_config.json"
     profile_dir = home / ".crsi"
     try:
         active = get_active_profile(home_dir=home)
@@ -133,6 +194,8 @@ def get_status(home_dir: str | Path | None = None, probe: bool = False) -> dict[
         "home": str(home),
         "antigravity_skill_installed": skill_path.exists(),
         "antigravity_rule_installed": rule_path.exists(),
+        "mcp_config_path": str(mcp_config_path),
+        "mcp_configured": _is_mcp_configured(mcp_config_path),
         "crsi_profile_dir": str(profile_dir),
         "crsi_profile_dir_exists": profile_dir_exists,
         "active_profile": active_name,
@@ -155,6 +218,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Install global Antigravity skill and rule into ~/.gemini/config/",
     )
+    parser.add_argument(
+        "--install-mcp",
+        action="store_true",
+        help="Safely merge crsi-mcp into ~/.gemini/config/mcp_config.json and refresh global always_on rule",
+    )
     parser.add_argument("--status", action="store_true", help="Print local installation status")
     parser.add_argument("--profile", default=None, help="Create/update a named cloud profile")
     parser.add_argument("--account", default="", help="Google account email for --profile")
@@ -167,7 +235,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     result: dict[str, object] = {}
-    if args.install_antigravity:
+    if args.install_mcp:
+        result["mcp_installed"] = install_mcp_config()
+    elif args.install_antigravity:
         result["installed"] = install_antigravity_global()
     if args.import_config:
         result["imported_profile"] = import_from_cloud_config(

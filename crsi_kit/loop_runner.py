@@ -1710,12 +1710,14 @@ def evaluate_and_select(
                 reverted=True,
                 cleaned_created=cleaned_created,
             )
-            return persist_fast_short_circuit_rejection(
+            decision = persist_fast_short_circuit_rejection(
                 _decision_ctx(short_recovery),
                 fast_res=fast_res,
                 fast_cache_hit=fast_cache_hit,
                 exec_policy=exec_policy,
             )
+            _record_code_only_memory_outcome(root, decision, baseline_score, fast_res.score, "Rejected", fast_res.exit_code)
+            return decision
 
         emit_event(
             root,
@@ -1793,7 +1795,7 @@ def evaluate_and_select(
         cleaned_created=cleaned_created,
     )
 
-    return persist_full_eval_decision(
+    decision = persist_full_eval_decision(
         _decision_ctx(recovery_summary),
         gate_verdict=gate_verdict,
         candidate=candidate,
@@ -1806,6 +1808,27 @@ def evaluate_and_select(
         effective_legacy_eval=effective_legacy_eval,
         exec_policy=exec_policy,
     )
+    _record_code_only_memory_outcome(root, decision, baseline_score, candidate.score, verdict, candidate.exit_code)
+    return decision
+
+
+def _record_code_only_memory_outcome(
+    root: Path, decision: dict[str, Any], baseline_score: float, candidate_score: float, verdict: str, eval_exit_code: int
+) -> None:
+    """Code-only outcome hook: score retrieved memories strictly from verified eval outcomes."""
+    from crsi_kit import memory_outcome
+
+    sim_id = str((decision.get("sim_entry") or {}).get("id") or "")
+    if not sim_id:
+        return
+    try:
+        retrieved_ids = memory_outcome.read_recent_retrieval_ids(root)
+        if retrieved_ids:
+            memory_outcome.record_verified_outcome(
+                root, sim_id, retrieved_ids, baseline_score, candidate_score, verdict, eval_exit_code, source="crsi_run"
+            )
+    except (OSError, ValueError):
+        pass
 
 
 def run_cycle(

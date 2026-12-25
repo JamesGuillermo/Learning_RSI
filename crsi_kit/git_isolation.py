@@ -1204,20 +1204,8 @@ def evaluate_worktree_session(
     verdict = "Accepted" if passed_gate else "Rejected"
     promoted_files: list[str] = []
     if verdict == "Accepted":
-        promoted_files = _promote_worktree_changes(
-            root,
-            wt_path,
-            changes,
-            state.get("main_manifest") or {},
-            force_promote=force_promote,
-        )
-    _cleanup_worktree_state(
-        root,
-        wt_path,
-        expected_session_id=state.get("session_id"),
-        raise_on_unowned=True,
-        controller_dir=controller_dir,
-    )
+        promoted_files = _promote_worktree_changes(root, wt_path, changes, state.get("main_manifest") or {}, force_promote=force_promote)
+    _cleanup_worktree_state(root, wt_path, expected_session_id=state.get("session_id"), raise_on_unowned=True, controller_dir=controller_dir)
 
     reverted = verdict == "Rejected"
     notes = (
@@ -1228,63 +1216,37 @@ def evaluate_worktree_session(
     entry = append_entry(
         ledger_path,
         {
-            "problem_id": problem_id,
-            "stack_tags": stack_tags or [],
-            "model": model,
-            "context": context,
-            "target": target_display,
-            "rationale": rationale,
-            "predicted_outcome": predicted_outcome,
-            "observed_outcome": candidate.summary,
-            "baseline_score": baseline_score,
-            "candidate_score": candidate.score,
-            "verdict": verdict,
-            "notes": notes,
-            "eval_duration_ms": candidate.duration_ms,
-            "eval_exit_code": candidate.exit_code,
-            "gate": effective_gate,
-            "reverted": reverted,
-            "files_changed": len(changed_files),
-            "lines_added": total_added,
-            "lines_removed": total_removed,
-            "failure_signatures": candidate.failure_signatures,
-            "blocking_failures": candidate.blocking_failures,
+            "problem_id": problem_id, "stack_tags": stack_tags or [], "model": model, "context": context,
+            "target": target_display, "rationale": rationale, "predicted_outcome": predicted_outcome,
+            "observed_outcome": candidate.summary, "baseline_score": baseline_score, "candidate_score": candidate.score,
+            "verdict": verdict, "notes": notes, "eval_duration_ms": candidate.duration_ms, "eval_exit_code": candidate.exit_code,
+            "gate": effective_gate, "reverted": reverted, "files_changed": len(changed_files),
+            "lines_added": total_added, "lines_removed": total_removed,
+            "failure_signatures": candidate.failure_signatures, "blocking_failures": candidate.blocking_failures,
         },
     )
+    try:
+        from crsi_kit import memory_outcome
+        _ret_ids = memory_outcome.read_recent_retrieval_ids(root)
+        if _ret_ids:
+            memory_outcome.record_verified_outcome(root, str(entry["id"]), _ret_ids, baseline_score, candidate.score, verdict, candidate.exit_code, source="crsi_run")
+    except (OSError, ValueError):
+        pass
     emit_event(
-        root,
-        "decision",
-        verdict.lower(),
+        root, "decision", verdict.lower(),
         f"{entry['id']} {verdict} (worktree, {baseline_score:.3f} -> {candidate.score:.3f}) for {problem_id}",
         status="accepted" if verdict == "Accepted" else "rejected",
         data={
-            "id": entry["id"],
-            "problem_id": problem_id,
-            "verdict": verdict,
-            "reverted": reverted,
-            "eval_tier": eval_tier,
-            "short_circuited": short_circuited,
-            "promoted_files": promoted_files,
-            **exec_policy,
+            "id": entry["id"], "problem_id": problem_id, "verdict": verdict, "reverted": reverted,
+            "eval_tier": eval_tier, "short_circuited": short_circuited, "promoted_files": promoted_files, **exec_policy,
         },
     )
     recorded = record_global_lesson(entry, home_dir=home_dir) if global_log else None
     return {
-        "verdict": verdict,
-        "gate": effective_gate,
-        "reverted": reverted,
-        "eval_tier": eval_tier,
-        "short_circuited": short_circuited,
-        "promoted_files": promoted_files,
-        "changed_files": changed_files,
-        "evaluator_tampered": [],
-        "unresolved_dynamic_dependencies": list(state.get("unresolved_dynamic_dependencies") or []),
-        "blocking_failures": candidate.blocking_failures,
-        "baseline_score": baseline_score,
-        "candidate_score": candidate.score,
-        "score_delta": entry["score_delta"],
-        **exec_policy,
-        "global_lesson_recorded": recorded is not None,
-        "sim_entry": entry,
+        "verdict": verdict, "gate": effective_gate, "reverted": reverted, "eval_tier": eval_tier,
+        "short_circuited": short_circuited, "promoted_files": promoted_files, "changed_files": changed_files,
+        "evaluator_tampered": [], "unresolved_dynamic_dependencies": list(state.get("unresolved_dynamic_dependencies") or []),
+        "blocking_failures": candidate.blocking_failures, "baseline_score": baseline_score, "candidate_score": candidate.score,
+        "score_delta": entry["score_delta"], **exec_policy, "global_lesson_recorded": recorded is not None, "sim_entry": entry,
     }
 bind_project_session_locks(globals(), ("create_worktree_session", "evaluate_worktree_session", "abort_worktree_session"))

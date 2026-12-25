@@ -666,6 +666,61 @@
         <div class="panel"><h3><span title="Memory &amp; Rule Attribution + Category Breakdown">What the System Remembers (Inventory Only — No Causal Claim)</span><span class="hint">Counts only · runs by type</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
       </section>
 
+      <section class="panel" id="exec-memory-scoreboard-panel">
+        <h3>
+          <span title="Honest Verified Memory Scoreboard (Code-Only)">Verified Memory Scoreboard (Code-Only Outcomes)</span>
+          <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="exec-ms-mcp-badge" class="pill nullable">mcp_events_attached: false</span>
+            <span id="exec-ms-chain-badge" class="pill live">SHA-256 Chain OK</span>
+          </span>
+        </h3>
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi">
+            <div class="kpi-label">Fleet Avg (Scored Only)</div>
+            <div id="exec-ms-kpi-avg" class="kpi-val green">Unscored (null)</div>
+            <div class="kpi-sub">Excludes unscored memories; Wilson lower-bound 0–100</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Fleet Median (Scored Only)</div>
+            <div id="exec-ms-kpi-median" class="kpi-val blue">Unscored (null)</div>
+            <div class="kpi-sub">Resistant to single outliers; zero AI-injected scores</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Scored vs. Unscored</div>
+            <div id="exec-ms-kpi-counts" class="kpi-val amber">0 scored · 0 unscored</div>
+            <div class="kpi-sub">New memories always start Unscored (null)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Hardened Skills</div>
+            <div id="exec-ms-kpi-skills" class="kpi-val purple">0 hardened · 0 ready</div>
+            <div class="kpi-sub">Read-only SHA-256 skills &amp; compile-ready candidates</div>
+          </div>
+        </div>
+        <div id="exec-memory-scores-chart" style="margin-bottom:12px;"></div>
+        <div class="exec-filters">
+          <select id="memory-score-filter-status" aria-label="Filter memories by score status">
+            <option value="ALL">All Memories</option>
+            <option value="SCORED">Scored Only</option>
+            <option value="UNSCORED">Unscored Only</option>
+            <option value="COMPILE_READY">Compile Ready</option>
+          </select>
+          <input id="memory-score-filter-search" type="search" aria-label="Search memories by ID or summary" placeholder="Search memory ID or summary..." />
+          <span id="exec-memory-scores-count" class="hint">0 memory item(s)</span>
+        </div>
+        <div class="table-wrap" style="max-height:280px;overflow-y:auto;margin-bottom:12px;">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Memory</th><th>Code-Verified Score (0–100 or Unscored)</th><th>n</th><th>Status</th><th>Compile Ready?</th></tr>
+            </thead>
+            <tbody id="exec-memory-scores-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:8px;">
+          <strong style="font-size:0.86rem;">Hardened Procedural Skills (0-Scan Tools)</strong>
+          <div id="exec-hardened-skills-list" class="list-cards" style="margin-top:6px;"></div>
+        </div>
+      </section>
+
       <section class="panel" id="exec-story-panel">
         <h3>
           <span title="1-Line Story Table">Recent Runs at a Glance</span>
@@ -1803,6 +1858,7 @@
 
 /* __CRSI_EXEC_DASHBOARD_JS__ */
 /* __CRSI_LIVE_MONITOR_JS__ */
+/* __CRSI_MEMORY_SCORES_JS__ */
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
 /* __CRSI_PROOF_UI_JS__ */

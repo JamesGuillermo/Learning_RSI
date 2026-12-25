@@ -29,6 +29,7 @@ from crsi_kit.convo_store import (
 )
 from crsi_kit.gist_store import gists_path, load_gists
 from crsi_kit.live_learning_monitor import build_live_learning_monitor, export_live_learning_monitor_json
+from crsi_kit.memory_outcome import outcomes_path, retrieval_trace_path
 from crsi_kit.metrics import (
     VALID_CHANGE_CATEGORIES, compute_ledger_metrics, export_gists_csv, export_gists_markdown, export_metrics_csv,
 )
@@ -39,6 +40,7 @@ from crsi_kit.ui_proof import PROOF_UI_JS_PLACEHOLDER, handle_proof_get, handle_
 
 EXEC_DASHBOARD_JS_PLACEHOLDER = "/* __CRSI_EXEC_DASHBOARD_JS__ */"
 LIVE_MONITOR_JS_PLACEHOLDER = "/* __CRSI_LIVE_MONITOR_JS__ */"
+MEMORY_SCORES_JS_PLACEHOLDER = "/* __CRSI_MEMORY_SCORES_JS__ */"
 CONVO_JOURNAL_JS_PLACEHOLDER = "/* __CRSI_CONVO_JOURNAL_JS__ */"
 ARCH_MAP_JS_PLACEHOLDER = "/* __CRSI_ARCH_MAP_JS__ */"
 
@@ -55,12 +57,14 @@ def dashboard_fingerprint_extras(
     project_dir: str | Path,
     home_dir: str | Path | None = None,
 ) -> tuple[Any, ...]:
-    """Stat-only fingerprint for rules and gists so SSE reflects live changes cheaply."""
+    """Stat-only fingerprint for rules, gists, conversations, and Plan 12 memory outcomes."""
     root = Path(project_dir).resolve()
     return (
         _stat_sig(rules_path_for(root)),
         _stat_sig(gists_path(home_dir)),
         _stat_sig(conversations_path(home_dir)),
+        _stat_sig(outcomes_path(root)),
+        _stat_sig(retrieval_trace_path(root)),
     )
 
 
@@ -70,6 +74,7 @@ def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
     for placeholder, fname in (
         (EXEC_DASHBOARD_JS_PLACEHOLDER, "executive_dashboard.js"),
         (LIVE_MONITOR_JS_PLACEHOLDER, "live_monitor_ui.js"),
+        (MEMORY_SCORES_JS_PLACEHOLDER, "memory_scores_ui.js"),
         (CONVO_JOURNAL_JS_PLACEHOLDER, "convo_journal.js"),
         (ARCH_MAP_JS_PLACEHOLDER, "arch_map.js"),
         (PROOF_UI_JS_PLACEHOLDER, "proof_ui.js"),
@@ -337,13 +342,14 @@ def collect_dashboard_payload(
 
     summary_out = {**summary, "current_score": latest_score}
     health_card = cached_health_card or derive_instant_health_card(root, metrics_summary=summary_out)
-    rules = _load_safe_rules(root, home_dir)
-    gists = _load_safe_gists(home_dir)
-
+    rules, gists = _load_safe_rules(root, home_dir), _load_safe_gists(home_dir)
+    live_monitor = build_live_learning_monitor(root, home_dir=home_dir, status_budget=status_budget)
     return {
         "health_card": health_card,
         "summary": summary_out,
-        "live_learning_monitor": build_live_learning_monitor(root, home_dir=home_dir, status_budget=status_budget),
+        "live_learning_monitor": live_monitor,
+        "memory_scoreboard": live_monitor.get("verified_memory_scoreboard"),
+        "hardened_skills": live_monitor.get("hardened_skills"),
         "charts": {
             "score_progression": score_series,
             "verdict_counts": {"accepted": int(summary.get("accepted") or 0), "rejected": int(summary.get("rejected") or 0), "baseline": int(summary.get("baseline") or 0)},
@@ -379,32 +385,15 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
 
     if path == "/api/export/metrics.csv":
         csv_text = export_metrics_csv(compute_ledger_metrics(root)["rows"])
-        handler._send_bytes(
-            HTTPStatus.OK,
-            "text/csv; charset=utf-8",
-            csv_text.encode("utf-8"),
-            extra_headers=[("Content-Disposition", 'attachment; filename="crsi_metrics.csv"')],
-        )
+        handler._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_text.encode("utf-8"), extra_headers=[("Content-Disposition", 'attachment; filename="crsi_metrics.csv"')])
         return True
-
     if path == "/api/export/gists.csv":
         csv_text = export_gists_csv(_load_safe_gists(home_dir))
-        handler._send_bytes(
-            HTTPStatus.OK,
-            "text/csv; charset=utf-8",
-            csv_text.encode("utf-8"),
-            extra_headers=[("Content-Disposition", 'attachment; filename="crsi_gists.csv"')],
-        )
+        handler._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_text.encode("utf-8"), extra_headers=[("Content-Disposition", 'attachment; filename="crsi_gists.csv"')])
         return True
-
     if path == "/api/export/gists.md":
         md_text = export_gists_markdown(_load_safe_gists(home_dir))
-        handler._send_bytes(
-            HTTPStatus.OK,
-            "text/markdown; charset=utf-8",
-            md_text.encode("utf-8"),
-            extra_headers=[("Content-Disposition", 'attachment; filename="CRSI_GIST_REPLAY.md"')],
-        )
+        handler._send_bytes(HTTPStatus.OK, "text/markdown; charset=utf-8", md_text.encode("utf-8"), extra_headers=[("Content-Disposition", 'attachment; filename="CRSI_GIST_REPLAY.md"')])
         return True
 
     if path == "/api/conversations":

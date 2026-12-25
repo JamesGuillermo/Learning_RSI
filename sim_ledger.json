@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T12:02:27+08:00",
+  "updated_at": "2026-12-25T12:38:35+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8188,6 +8188,40 @@
       "files_changed": 5,
       "lines_added": 429,
       "lines_removed": 12,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0232",
+      "timestamp": "2026-12-25T12:38:35+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN12_WAVE3_INTEGRATION",
+      "stack_tags": [],
+      "model": "Gemini Neon (High)",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/git_isolation.py, crsi_kit/live_learning_monitor.py, crsi_kit/loop_runner.py, crsi_kit/mcp_server.py, crsi_kit/mcp_tools.py, crsi_kit/memory_outcome.py, crsi_kit/setup_wizard.py, crsi_kit/skill_registry.py, crsi_kit/ui_assets/executive_dashboard.js, crsi_kit/ui_assets/index.html",
+      "change_category": "mixed",
+      "rationale": "Plan 12 Wave 3 (Phase 12.3): merge CI-green Wave 2 branches (12.2a-mcp, 12.2b-scoring, 12.2c-skills), wire crsi-mcp entrypoint, setup_wizard --install-mcp safe merge, code-only outcome hooks in loop_runner & git_isolation, live skill_registry & compile_candidates in mcp_tools, Honest Verified Memory Scoreboard in live_learning_monitor/ui_dashboard/memory_scores_ui.js/index.html, add tests/test_plan12_integration.py, and advance ACTIVE_PLAN.json to 12.4.",
+      "predicted_outcome": "5/5 full self-eval checks pass (score=1.000) with zero regressions and all module caps preserved",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 19 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 90094,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 19,
+      "lines_added": 3877,
+      "lines_removed": 99,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
