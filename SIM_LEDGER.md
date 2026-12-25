@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-25T14:19:29+08:00`
-- **Totals:** 240 entries (190 Accepted, 47 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-25T15:00:05+08:00`
+- **Totals:** 241 entries (191 Accepted, 47 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -248,6 +248,7 @@
 | SIM-0238 | `V100_CYCLE2_PUBLIC_DOCS_80_20_REFRESH` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `CONTRIBUTING.md, README.md, SECURITY.md, SIMPLE_GUIDE.md, START_PROMPT.md, STEP_BY_STEP_PLAYBOOK.md, docs/CRSI_80_20_FEYNMAN_GUIDE.html, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/SETUP_AND_USER_GUIDE.md` | Cycle 2 retry (fixing SIM-0237): Preserve Daily Use (10-Line Card) and scripted mechanism-check anchors in README.md for test_memory_and_status.py while delivering 80/20 README, docs/TECHNICAL_REFERENCE.md, and all 11 refreshed public guides. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0239 | `V100_CYCLE3A_VERSION_BUMP_1_0_0` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/__init__.py, pyproject.toml` | Cycle 3a: Bump pyproject.toml version to 1.0.0 (Development Status :: 5 - Production/Stable) and crsi_kit/__init__.py __version__ to 1.0.0. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0240 | `V100_CYCLE3B_WIRE_DARK_SCREENSHOTS` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `README.md, crsi_kit/ui_assets/visual_guide_ui.js, docs/SETUP_AND_USER_GUIDE.md, screenshots_images/crsi_ui_codemap_dark_v100.png, screenshots_images/crsi_ui_controls_or_proof_dark_v100.png, screenshots_images/crsi_ui_overview_dark_v100.png, screenshots_images/crsi_ui_visual_guide_dark_v100.png` | Cycle 3b: Add 4 privacy-clean Dark-Theme v1.0.0 crsi-ui screenshots into screenshots_images/, wire them into README.md and docs/SETUP_AND_USER_GUIDE.md, and align Visual Guide SVG pin badges to top-right box corners with zero text overlap. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0241 | `V101_DYNAMIC_USER_MANUAL_UI` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 3.1 Pro | `crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_manual_data.js, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_kit/ui_assets/visual_guide_ui.js, crsi_kit/ui_dashboard.py, tests/test_v101_dynamic_user_manual_ui.py` | Upgrade crsi-ui Visual Guide tab into a searchable, dynamic in-app Software User Manual (28 entries across all 6 tabs, Master Color/Legend Decoder, live workspace mirror, modular <=450L JS assets, 13 new deep-linked inline ? explainers) with CRSI_HOME-isolated Node DOM test coverage. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

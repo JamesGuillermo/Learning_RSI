@@ -1461,3 +1461,43 @@
   - **Why:** Lock in user design choices and permanent self-dogfooding behavior before cutting the official v1.0.0 release.
   - **How:** Rewrote docs/my_prompts/007_prompt.md with exact answers to Q1-Q4, saved GIST-0091 via crsi-sim gist add, and prepared copy-paste handoff prompt for a fresh chat window.
   - **Where:** docs/my_prompts/007_prompt.md, ~/.crsi/gists.jsonl
+
+---
+
+## Conversation 105 (`CONV-0157` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 14:29:56)
+- **My prompt:**
+  > Execute Prompt 007 Cycles 1-3 end-to-end: permanent MCP self-dogfooding, built-in crsi-ui Visual Guide, 80/20 public docs cleanup, Dark-Theme privacy-clean screenshots, 8/8 CI green, and official v1.0.0 tag.
+- **What? (Distilled question):** Ship crsi-kit v1.0.0 across 3 verified MCP-to-crsi-run worktree cycles with built-in Studio Visual Guide, 80/20 docs, live scoreboard screenshots, and annotated v1.0.0 release tag.
+- **Summarized response:**
+  - **Insight:** Dogfooding crsi_retrieve before every crsi-run cycle populated Learning_RSI's own SHA-256 Verified Memory Scoreboard organically across 5 real eval events (including 1 real caught README test regression SIM-0237), graduating 2 memories to compile_ready with zero fake scores.
+  - **Important things to know:** Cycle 1 SIM-0236 added AGENTS.md MCP rule + visual_guide_ui.js (415L, zero CDN, WCAG AA, inline ? explainers, privacy-safe header) + tests/test_v100_visual_guide_ui.py; Cycle 2 SIM-0237 caught missing README test anchors and auto-reverted, SIM-0238 passed all 13 public docs + TECHNICAL_REFERENCE.md; Cycle 3 SIM-0239 bumped to 1.0.0 and SIM-0240 wired 4 Dark-Theme PNGs; commit 929ec7f passed 8/8 GitHub Actions CI (run 51738787943) and tagged v1.0.0.
+  - **Pareto 80/20:** Pair a self-documenting Visual Guide + inline ? explainers inside the dashboard with an 80/20 README so non-technical users grasp the value immediately while deep specs live in TECHNICAL_REFERENCE.md.
+- **5W1H Breakdown:**
+  - **Why:** Public GitHub docs were overly technical and crsi-ui lacked built-in visual explanations and live self-dogfooded scoreboard proof before cutting v1.0.0.
+  - **How:** Executed 4 verified crsi_retrieve -> crsi-run worktree cycles (SIM-0236..SIM-0240), captured 4 privacy-clean Dark-Theme screenshots on a fresh crsi-ui v1.0.0 port, verified 8/8 CI green, then pushed annotated tag v1.0.0.
+  - **Why now:** Final release milestone unlocking official v1.0.0 cut after Plans 0-12 and AEGL 0-5.
+  - **Where:** Learning_RSI (AGENTS.md, crsi_kit/ui_assets/, README.md, docs/, screenshots_images/, pyproject.toml)
+  - **Who:** Creator & AI agent
+
+---
+
+## Conversation 106 (`CONV-0158` · `Learning_RSI` · effort: `medium` · unknown · 2026-12-25 14:44:58)
+- **My prompt:**
+  > Enhance docs/my_prompts/008_prompt.md preserving creator opinion and produce a handoff prompt for another agent window.
+- **What? (Distilled question):** Upgrade 008_prompt.md into a comprehensive execution spec for turning crsi-ui's Visual Guide tab into a full dynamic software User Manual covering every card, metric, graph, bar, color, legend, badge, and control.
+- **Summarized response:**
+  - **Insight:** A 6-panel overview is only a map; a real in-app software user manual needs instant search, a master color/legend decoder, exhaustive component-by-component breakdowns (all 4 Overview charts, Scoreboard, Recent Runs, Guardrails, Gists, Proof, Code Map, Session Notes, Full Controls), dynamic live-workspace value mirrors, and deep-linked inline ? explainers.
+  - **Important things to know:** Preserved creator note verbatim in docs/my_prompts/008_prompt.md (gitignored), inventoried every real crsi-ui component from index.html and live_monitor_ui.js/memory_scores_ui.js/executive_dashboard.js, enforced <=450L JS modular split and <=500L ui_dashboard.py cap, and wrote a clean copy-paste handoff prompt for another agent window.
+  - **Pareto 80/20:** Split manual data (visual_guide_manual_data.js) from rendering/search logic (visual_guide_ui.js) so the full dynamic software manual stays modular, zero-CDN, WCAG AA compliant, and searchable across every metric and color.
+
+---
+
+## Conversation 107 (`CONV-0159` · `Learning_RSI` · effort: `high` · unknown · 2026-12-25 15:06:07)
+- **My prompt:**
+  > Execute docs/my_prompts/008_prompt.md end-to-end: upgrade crsi-ui Visual Guide into a searchable dynamic Software User Manual with Master Color/Legend Decoder, live workspace mirror, 21 deep-linked inline ? explainers, tests, browser verification, and CI green.
+- **What? (Distilled question):** Upgrade crsi-ui Visual Guide tab into a comprehensive offline dynamic Software User Manual covering all 6 tabs and controls
+- **Summarized response:**
+  - **Insight:** Sharding manual data into visual_guide_manual_data.js (374L) and visual_guide_manual_extra.js (423L) while keeping visual_guide_ui.js (411L) backward-compatible with standalone VISUAL_GUIDE_SECTIONS tests delivered 28 live-mirrored manual entries, 21 deep-linked ? explainers, and a theme-adaptive Master Color/Legend Decoder without bloating ui_dashboard.py (491L) or touching ui_server.py (800L).
+  - **Important things to know:** SIM-0241 Accepted (5/5 full eval score=1.000, 99 test modules); Verified Memory Scoreboard live-attached MCP eval events (mcp_events_attached=true, SHA-256 Chain OK, 6 eval events, 23 scored / 317 unscored, Avg 70.8); live browser verified all 10 Dark+Light theme checks with 0 JS/API errors and updated privacy-clean screenshot.
+  - **Pareto 80/20:** Data/UI sharding + live-state mirror + deep-linked ? popovers turn an overview tab into a self-maintaining offline Software User Manual in <1210 total JS lines.
+- **Trace:** tags: `crsi_ui, user_manual, v101, visual_guide`

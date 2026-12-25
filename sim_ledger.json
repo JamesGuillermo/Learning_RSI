@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T14:19:29+08:00",
+  "updated_at": "2026-12-25T15:00:05+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8526,6 +8526,40 @@
       "files_changed": 7,
       "lines_added": 18148,
       "lines_removed": 9,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0241",
+      "timestamp": "2026-12-25T15:00:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "V101_DYNAMIC_USER_MANUAL_UI",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_manual_data.js, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_kit/ui_assets/visual_guide_ui.js, crsi_kit/ui_dashboard.py, tests/test_v101_dynamic_user_manual_ui.py",
+      "change_category": "mixed",
+      "rationale": "Upgrade crsi-ui Visual Guide tab into a searchable, dynamic in-app Software User Manual (28 entries across all 6 tabs, Master Color/Legend Decoder, live workspace mirror, modular <=450L JS assets, 13 new deep-linked inline ? explainers) with CRSI_HOME-isolated Node DOM test coverage.",
+      "predicted_outcome": "5/5 full eval checks pass (score=1.000, Accepted) with all line caps, WCAG/a11y, XSS, privacy, py311, and Node DOM smoke checks green.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 6 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 83397,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 6,
+      "lines_added": 1357,
+      "lines_removed": 310,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

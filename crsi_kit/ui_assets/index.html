@@ -608,9 +608,20 @@
     .guide-good { border-left: 4px solid var(--green); }
     .guide-warn { border-left: 4px solid var(--amber); }
     .guide-when { border-left: 4px solid var(--blue); }
+    .vg-legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .vg-legend-item { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-alt); font-size: 0.82rem; }
+    .vg-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; flex: 0 0 14px; }
+    .vg-legend-svg { margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); display: inline-flex; align-items: center; }
+    .vg-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .vg-toggle-btn { min-width: 30px; padding: 4px 8px; font-weight: 800; }
+    .vg-entry-title { font-size: 0.96rem; color: var(--ink); }
+    .vg-live-pill { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    .vg-entry-body { display: flex; flex-direction: column; gap: 8px; }
+    .vg-read-list { margin: 6px 0 2px 18px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .vg-flash-highlight { box-shadow: 0 0 0 3px var(--blue), var(--shadow); border-color: var(--blue); }
 
     @media (max-width: 960px) {
-      .two-col, .guide-callout-list, .guide-example-row { grid-template-columns: 1fr; }
+      .two-col, .guide-callout-list, .guide-example-row, .vg-legend-grid { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .risk-form { grid-template-columns: 1fr; }
     }
@@ -727,13 +738,13 @@
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span title="Rolling First-Try Acceptance &amp; Rollback Trend">Pass vs. Rollback Trend (10-Run Moving Window)</span><span id="exec-chart-first-try-meta" class="hint">10-run window · inline chart</span></h3><div id="exec-chart-first-try"></div></div>
-        <div class="panel"><h3><span title="Failure-Signature Recurrence &amp; Open vs. Resolved">Did Past Mistakes Come Back?</span><span id="exec-chart-recurrence-meta" class="hint">Stayed fixed vs. came back</span></h3><div id="exec-chart-recurrence"></div></div>
+        <div class="panel" id="exec-chart-first-try-panel"><h3><span title="Rolling First-Try Acceptance &amp; Rollback Trend">Pass vs. Rollback Trend (10-Run Moving Window) <button type="button" class="help-q-btn" data-help-key="chart_first_try" aria-expanded="false" aria-label="Explain Pass vs. Rollback Trend">?</button></span><span id="exec-chart-first-try-meta" class="hint">10-run window · inline chart</span></h3><div id="exec-chart-first-try"></div></div>
+        <div class="panel" id="exec-chart-recurrence-panel"><h3><span title="Failure-Signature Recurrence &amp; Open vs. Resolved">Did Past Mistakes Come Back? <button type="button" class="help-q-btn" data-help-key="chart_recurrence" aria-expanded="false" aria-label="Explain Did Past Mistakes Come Back">?</button></span><span id="exec-chart-recurrence-meta" class="hint">Stayed fixed vs. came back</span></h3><div id="exec-chart-recurrence"></div></div>
       </section>
 
       <section class="two-col">
-        <div class="panel"><h3><span>Avoided Repeat Mistakes vs. Follow-Up Fixes</span><span class="hint">Matches Proof &amp; Approvals</span></h3><div id="exec-chart-rework-avoid"></div></div>
-        <div class="panel"><h3><span title="Memory &amp; Rule Attribution + Category Breakdown">What the System Remembers (Inventory Only — No Causal Claim)</span><span class="hint">Counts only · runs by type</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
+        <div class="panel" id="exec-chart-rework-avoid-panel"><h3><span>Avoided Repeat Mistakes vs. Follow-Up Fixes <button type="button" class="help-q-btn" data-help-key="chart_rework_avoid" aria-expanded="false" aria-label="Explain Avoided Repeat Mistakes vs. Follow-Up Fixes">?</button></span><span class="hint">Matches Proof &amp; Approvals</span></h3><div id="exec-chart-rework-avoid"></div></div>
+        <div class="panel" id="exec-chart-attribution-panel"><h3><span title="Memory &amp; Rule Attribution + Category Breakdown">What the System Remembers (Inventory Only — No Causal Claim) <button type="button" class="help-q-btn" data-help-key="chart_attribution" aria-expanded="false" aria-label="Explain What the System Remembers">?</button></span><span class="hint">Counts only · runs by type</span></h3><div id="exec-chart-attribution"></div><div id="exec-chart-categories"></div></div>
       </section>
 
       <section class="panel" id="exec-memory-scoreboard-panel">
@@ -793,7 +804,7 @@
 
       <section class="panel" id="exec-story-panel">
         <h3>
-          <span title="1-Line Story Table">Recent Runs at a Glance</span>
+          <span title="1-Line Story Table">Recent Runs at a Glance <button type="button" class="help-q-btn" data-help-key="story_table" aria-expanded="false" aria-label="Explain Recent Runs at a Glance">?</button></span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="exec-story-count" class="hint">0 run(s)</span>
             <button id="btn-export-metrics-csv" class="btn live-only" type="button">⬇ Export Metrics CSV</button>
@@ -829,12 +840,12 @@
 
       <section class="two-col">
         <div class="panel" id="exec-rules-panel">
-          <h3><span>Active Do / Avoid Guardrails (<code>crsi_rules.jsonl</code>)</span><span id="exec-rules-count" class="pill">0 active</span></h3>
+          <h3><span>Active Do / Avoid Guardrails (<code>crsi_rules.jsonl</code>) <button type="button" class="help-q-btn" data-help-key="active_guardrails" aria-expanded="false" aria-label="Explain Active Do / Avoid Guardrails">?</button></span><span id="exec-rules-count" class="pill">0 active</span></h3>
           <div id="exec-rules-list" class="list-cards" style="max-height:380px;overflow-y:auto;"></div>
         </div>
         <div class="panel" id="exec-gists-panel">
           <h3>
-            <span title="Conversation &amp; Gist Replay">Short Takeaways (Gists)</span>
+            <span title="Conversation &amp; Gist Replay">Short Takeaways (Gists) <button type="button" class="help-q-btn" data-help-key="short_takeaways" aria-expanded="false" aria-label="Explain Short Takeaways">?</button></span>
             <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span id="exec-gists-count" class="hint">0 takeaway(s)</span>
               <button id="btn-export-gists-csv" class="btn live-only" type="button">⬇ CSV</button>
@@ -906,7 +917,7 @@
 
       <section class="panel" id="proof-approval-panel">
         <h3>
-          <span title="Human Approval Queue (global_candidate to global_verified)">2. Pending Cross-Project Lessons (Needs Your Approval)</span>
+          <span title="Human Approval Queue (global_candidate to global_verified)">2. Pending Cross-Project Lessons (Needs Your Approval) <button type="button" class="help-q-btn" data-help-key="approval_queue" aria-expanded="false" aria-label="Explain Pending Cross-Project Lessons">?</button></span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="proof-aq-counts" class="hint">0 pending</span>
             <button id="btn-proof-aq-refresh" class="btn live-only" type="button">↻ Refresh Queue</button>
@@ -928,7 +939,7 @@
 
       <section class="panel" id="proof-ownership-panel">
         <h3>
-          <span title="One-Click Data Ownership (Inspect, Export, Supersede, Delete)">3. Your Data &amp; Privacy Controls</span>
+          <span title="One-Click Data Ownership (Inspect, Export, Supersede, Delete)">3. Your Data &amp; Privacy Controls <button type="button" class="help-q-btn" data-help-key="data_ownership" aria-expanded="false" aria-label="Explain Your Data and Privacy Controls">?</button></span>
           <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="proof-own-counts" class="hint">0 record(s)</span>
             <div class="seg" role="group" aria-label="Ownership Scope">
@@ -1017,7 +1028,7 @@
 
       <section class="panel" id="arch-plan-map-section">
         <h3>
-          <span>1. Plan 05 Progress Map</span>
+          <span>1. Plan 05 Progress Map <button type="button" class="help-q-btn" data-help-key="arch_plan_map" aria-expanded="false" aria-label="Explain Plan Progress Map">?</button></span>
           <span class="hint">Auto-synced live from <code>PLAN_05_LCOS_MASTER_BACKLOG.md</code> + <code>ACTIVE_PLAN.json</code></span>
         </h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.78rem;margin:6px 0 8px;">
@@ -1032,7 +1043,7 @@
 
       <section class="panel" id="arch-diagram-section">
         <h3>
-          <span>2. Local Architecture Diagram (GitDiagram-Style)</span>
+          <span>2. Local Architecture Diagram (GitDiagram-Style) <button type="button" class="help-q-btn" data-help-key="arch_diagram" aria-expanded="false" aria-label="Explain Local Architecture Diagram">?</button></span>
           <span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <button id="btn-arch-arrows" class="btn" type="button">Arrows: All (Dimmed)</button>
             <button id="btn-arch-clear" class="btn" type="button">Clear Selection</button>
@@ -1120,7 +1131,7 @@
 
     <section class="panel" id="risk-advisor-panel">
       <h3>
-        <span title="Pre-Edit Risk Advisor">Pre-Edit Risk Check</span>
+        <span title="Pre-Edit Risk Advisor">Pre-Edit Risk Check <button type="button" class="help-q-btn" data-help-key="risk_advisor" aria-expanded="false" aria-label="Explain Pre-Edit Risk Check">?</button></span>
         <span id="risk-engine-badge" class="hint">Check planned changes against Saved Lessons &amp; Do / Avoid Guardrails before editing files</span>
       </h3>
       <form id="risk-form" class="risk-form">
@@ -1137,8 +1148,8 @@
     </section>
 
     <section class="two-col">
-      <div class="panel">
-        <h3><span>Saved Lessons History (SIM Ledger)</span><span id="search-mode-badge" class="hint"></span></h3>
+      <div class="panel" id="saved-lessons-panel">
+        <h3><span>Saved Lessons History (SIM Ledger) <button type="button" class="help-q-btn" data-help-key="saved_lessons" aria-expanded="false" aria-label="Explain Saved Lessons History">?</button></span><span id="search-mode-badge" class="hint"></span></h3>
         <div class="filter-bar">
           <input id="diary-search" type="search" aria-label="Search experiment diary" placeholder="Search saved lessons by error, topic, file, or reason..." />
           <div class="seg" id="verdict-filters">
@@ -1175,20 +1186,29 @@
     <div id="tab-pane-guide" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-guide" style="display:none;">
       <section class="panel" id="visual-guide-intro">
         <h3>
-          <span>CRSI Studio Visual Guide — Plain-English Tour of Every Screen</span>
+          <span>CRSI Studio Software User Manual — Dynamic Reference for Every Screen</span>
           <span class="pill live">100% Offline · Zero CDNs · Dark &amp; Light Ready</span>
         </h3>
-        <div class="hint">New to CRSI Studio? Each card below maps a real panel with numbered callouts (<strong>1–4</strong>), plain-English meaning, <strong>Good vs. Warning</strong> examples, and exact <strong>When It Updates</strong> triggers. You can also click any <strong>?</strong> badge on the dashboard for an instant inline explainer.</div>
-        <div class="exec-filters" role="group" aria-label="Filter Visual Guide sections">
-          <button type="button" class="btn active" data-vg-filter="ALL" aria-pressed="true">All 6 Panels</button>
+        <div class="hint">Search any card, KPI, chart, bar, color, badge, table column, filter, or control across all 6 tabs. Each entry mirrors live values from your workspace and links straight to the live component. Click any <strong>?</strong> badge anywhere in the app to jump straight to its manual entry.</div>
+        <div class="exec-filters">
+          <input id="vg-manual-search" type="search" aria-label="Search the CRSI Studio User Manual" placeholder="Search manual (e.g. Wilson, amber, post-hoc, Gists, Guardrails, Circular, null, Hide Local Path)..." />
+          <span id="vg-match-count" class="pill">Showing 0 of 0 documented components</span>
+          <button id="vg-expand-all" type="button" class="btn">Expand All</button>
+          <button id="vg-collapse-all" type="button" class="btn">Collapse All</button>
+        </div>
+        <div class="exec-filters" role="group" aria-label="Filter User Manual chapters">
+          <button type="button" class="btn active" data-vg-filter="ALL" aria-pressed="true">All Manual Chapters</button>
+          <button type="button" class="btn" data-vg-filter="legend" aria-pressed="false">Master Color &amp; Legend Key</button>
+          <button type="button" class="btn" data-vg-filter="topbar" aria-pressed="false">Top Bar &amp; Actions</button>
           <button type="button" class="btn" data-vg-filter="overview" aria-pressed="false">1. Overview &amp; Learning</button>
-          <button type="button" class="btn" data-vg-filter="scoreboard" aria-pressed="false">2. Verified Scoreboard</button>
+          <button type="button" class="btn" data-vg-filter="scoreboard" aria-pressed="false">2. Verified Scoreboard &amp; Skills</button>
           <button type="button" class="btn" data-vg-filter="proof" aria-pressed="false">3. Proof &amp; Approvals</button>
           <button type="button" class="btn" data-vg-filter="codemap" aria-pressed="false">4. Code Map</button>
           <button type="button" class="btn" data-vg-filter="convo" aria-pressed="false">5. Session Notes</button>
-          <button type="button" class="btn" data-vg-filter="classic" aria-pressed="false">6. Full Controls</button>
+          <button type="button" class="btn" data-vg-filter="classic" aria-pressed="false">6. Full Controls &amp; Memory</button>
         </div>
       </section>
+      <div id="visual-guide-legend"></div>
       <div id="visual-guide-sections" class="guide-grid"></div>
     </div>
   </div>
@@ -1952,6 +1972,8 @@
 /* __CRSI_CONVO_JOURNAL_JS__ */
 /* __CRSI_ARCH_MAP_JS__ */
 /* __CRSI_PROOF_UI_JS__ */
+/* __CRSI_VISUAL_GUIDE_DATA_JS__ */
+/* __CRSI_VISUAL_GUIDE_EXTRA_JS__ */
 /* __CRSI_VISUAL_GUIDE_JS__ */
 
     (function wireTablistKeyboard() {
