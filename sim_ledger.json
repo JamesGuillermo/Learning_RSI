@@ -8942,6 +8942,47 @@
         "python": "3.13",
         "device": "d6657"
       }
+    },
+    {
+      "id": "SIM-0254",
+      "timestamp": "2026-12-27T23:04:30+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_2C_EXTERNAL_SKILL_ROUTER",
+      "stack_tags": [
+        "python",
+        "stdlib",
+        "sqlite",
+        "fts5",
+        "plan13",
+        "external-skills"
+      ],
+      "model": "Gemini Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/external_skills.py, tests/test_plan13_external_skills.py",
+      "change_category": "mixed",
+      "rationale": "Plan 13 Wave 2 Track 13.2C: add stdlib crsi_kit/external_skills.py (447L) with frontmatter-only SKILL.md parsing, multi-root discovery + CRSI_EXTERNAL_SKILL_ROOTS, curated reference registry, incremental SQLite FTS5/fallback index at CRSI_HOME/.crsi/external_skills.db, search_external_skills(query, k=3), and tests/test_plan13_external_skills.py",
+      "predicted_outcome": "Full self-eval (5/5) + fast-eval (3/3) + ruff + hygiene + py311 + reachability pass at score 1.000",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 86881,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 675,
+      "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
     }
   ],
   "stacks": []

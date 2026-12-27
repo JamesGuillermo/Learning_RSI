@@ -2,7 +2,7 @@
 
 - **Schema Version:** `1.2`
 - **Last Updated:** `2026-12-27T22:41:55+08:00`
-- **Totals:** 251 entries (195 Accepted, 53 Rejected, 3 Baseline)
+- **Totals:** 252 entries (196 Accepted, 53 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -259,6 +259,7 @@
 | SIM-0249 | `DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 3.1 Pro | `AGENTS.md, README.md, START_PROMPT.md, crsi_kit/init_project.py, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/TECHNICAL_REFERENCE.md` | Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit (git commit --only), and Windows core.longpaths across README.md, AGENTS.md, START_PROMPT.md, init_project.py templates, TECHNICAL_REFERENCE.md, SETUP_AND_USER_GUIDE.md, and CRSI_80_20_FEYNMAN_GUIDE.md. | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0250 | `DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 3.1 Pro | `AGENTS.md, README.md, START_PROMPT.md, crsi_kit/init_project.py, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/TECHNICAL_REFERENCE.md` | Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit, and Windows core.longpaths across README, compact AGENTS.md (passing >25% byte-reduction ratchet), START_PROMPT.md, init_project.py templates, TECHNICAL_REFERENCE.md, SETUP_AND_USER_GUIDE.md, and CRSI_80_20_FEYNMAN_GUIDE.md. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0251 | `PLAN13_W1_13_1_TASTE_AND_CI` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon | `.github/workflows/ci.yml, crsi_kit/user_taste.py, docs/plans/PLAN_13_LIVING_SKILLS_TASTE_AND_EXTERNAL_ROUTER.md, tests/test_plan13_reachability.py, tests/test_plan13_user_taste.py` | Plan 13.1: add plan13/** CI trigger, persistent user_taste store (<=320L, <=200-token orient formatter, privacy sanitizer), Plan 13 roadmap sync table, unit tests, and AST reachability gate scaffold | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0254 | `PLAN13_2C_EXTERNAL_SKILL_ROUTER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/external_skills.py, tests/test_plan13_external_skills.py` | Plan 13 Wave 2 Track 13.2C: add stdlib crsi_kit/external_skills.py (447L) with frontmatter-only SKILL.md parsing, multi-root discovery + CRSI_EXTERNAL_SKILL_ROOTS, curated reference registry, incremental SQLite FTS5/fallback index at CRSI_HOME/.crsi/external_skills.db, search_external_skills(query, k=3), and tests/test_plan13_external_skills.py | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
