@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-27T22:41:55+08:00",
+  "updated_at": "2026-12-27T22:58:53+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8935,6 +8935,45 @@
       "files_changed": 5,
       "lines_added": 695,
       "lines_removed": 1,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0252",
+      "timestamp": "2026-12-27T22:58:53+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_TRACK_13_2A_LIFECYCLE",
+      "stack_tags": [
+        "python",
+        "stdlib",
+        "plan13",
+        "skill_lifecycle"
+      ],
+      "model": "Gemini Neon",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/skill_lifecycle.py, tests/test_plan13_skill_lifecycle.py",
+      "change_category": "mixed",
+      "rationale": "Plan 13 Wave 2 Track 13.2A: add stdlib crsi_kit/skill_lifecycle.py (434L) with ACT-R base-level activation, FSRS retrievability, Wilson lower-bound composite scoring, lifecycle state machine (active/dormant/reactivated/quarantined/pruned_noise), verified-skill non-deletion guarantee, rank_skills_optional_ml stub, and tests/test_plan13_skill_lifecycle.py.",
+      "predicted_outcome": "Full self-eval 5/5 (1.000), fast-only 3/3 (1.000), ruff, py311_compat, hygiene, and reachability all green.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 2 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 82790,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 2,
+      "lines_added": 643,
+      "lines_removed": 0,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
