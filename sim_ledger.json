@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-27T23:41:34+08:00",
+  "updated_at": "2026-12-28T00:02:31+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -9156,6 +9156,40 @@
       "files_changed": 17,
       "lines_added": 1580,
       "lines_removed": 34,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0258",
+      "timestamp": "2026-12-28T00:02:31+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_4_LIVE_DOGFOOD_SKILLS_DOCS",
+      "stack_tags": [],
+      "model": "gemini-3.1-pro",
+      "context": "CRSI worktree cycle",
+      "target": "AGENTS.md, README.md, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_skills/py311_fstring_check.py, crsi_skills/skills_manifest.json, crsi_skills/test_py311_fstring_check.py, crsi_skills/workflows/wf_aegl_p0_1_activation_adr0005.md, crsi_skills/workflows/wf_aegl_p1_1_thin_live_feed.md, crsi_skills/workflows/wf_atomic_replace_retry.md, crsi_skills/workflows/wf_ci_perf_jitter.md",
+      "change_category": "mixed",
+      "rationale": "Plan 13 Wave 4 (13.4): live dogfooding on Learning_RSI creating 33 real Tier-1 workflow skills in crsi_skills/workflows/ and Tier-2 hardened py311_fstring_check in crsi_skills/, verifying live execution/lifecycle/external router/crsi-ui, syncing docs + Visual Guide manual, and marking ACTIVE_PLAN 13.4 completed.",
+      "predicted_outcome": "Full eval_suite/eval.py passes (1.0), all Plan 13 skills/docs/UI checks green, and promoted changes leave unrelated dirty files untouched.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 44 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 81544,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 44,
+      "lines_added": 1678,
+      "lines_removed": 13,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

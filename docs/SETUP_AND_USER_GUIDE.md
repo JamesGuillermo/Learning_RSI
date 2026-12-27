@@ -91,7 +91,7 @@ New users often wonder: *"Why does the Verified Memory Scoreboard show `Unscored
 1. **Initial state (`Unscored (null)`):** Every new rule and episode starts with `verified_score = null`, excluded from Fleet Avg/Median so new memories never skew real metrics.
 2. **Retrieve before editing:** Your AI calls `crsi_retrieve` via `crsi-mcp` (writing a local trace line into `.crsi_local/retrieval_trace.jsonl`).
 3. **Evaluate real tests via `crsi-run`:** When `crsi-run evaluate` or `crsi-run worktree evaluate` finishes, Python automatically attributes the real test pass/fail verdict to the retrieved memory IDs and appends a **SHA-256 hash-chained** entry to `.crsi_local/memory_outcomes.jsonl`. The badge flips to **`mcp_events_attached: true`** and live scores (`0–100` Wilson lower-bound) appear!
-4. **Graduate to Hardened Skills:** Once a memory accumulates **`>= 3` verified wins**, a conservative score **`>= 85.0`**, and **`0` regressions**, it lights up as **`Compile Ready`** and can graduate via `skill_registry.harden_skill` into a read-only, SHA-256-verified **Hardened Procedural Skill**.
+4. **Graduate to Living 2-Tier Skills (`crsi-sim skill`):** Recurring `Accepted`/`Rejected` ledger patterns auto-compile into portable **Tier-1 workflow skills** (`crsi_skills/workflows/`), while deterministic helpers graduate via isolated `unittest` + SHA-256 read-only locks into **Tier-2 hardened Python skills** (`crsi_skills/`). Use `crsi-sim taste show|set` for persistent cross-window preferences (`<= 200` tokens), `crsi-sim skill external --query "<topic>"` for reference-only external skill lookup, and `crsi-sim handoff save` for copy-paste next-window prompts.
 
 ---
 

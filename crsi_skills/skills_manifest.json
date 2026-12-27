@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "skills": {
+    "py311_fstring_check": {
+      "compile_candidate_proof": false,
+      "entry_args": {
+        "paths": "list of Python file paths"
+      },
+      "read_only": true,
+      "scope": "project",
+      "script_name": "py311_fstring_check.py",
+      "sha256": "9f4adb1491e3b44a0be3e711168d3e02f573b8b40566bd25423e12986fd618f6",
+      "signature": "py311_fstring_check(paths) - Read-only stdlib checker flagging PEP 701 f-string conversion whitespace.",
+      "skill_id": "py311_fstring_check",
+      "source_sim_ids": [
+        "SIM-0003",
+        "SIM-0004",
+        "SIM-0005"
+      ],
+      "summary": "Read-only stdlib checker flagging PEP 701 f-string conversion whitespace.",
+      "test_name": "test_py311_fstring_check.py",
+      "verified_at": "2026-12-27T23:59:29+08:00",
+      "version": "1.0.0"
+    }
+  },
+  "superseded_episodes": {
+    "SIM-0003": {
+      "marked_at": "2026-12-27T23:59:29+08:00",
+      "superseded_by_skill": "py311_fstring_check"
+    },
+    "SIM-0004": {
+      "marked_at": "2026-12-27T23:59:29+08:00",
+      "superseded_by_skill": "py311_fstring_check"
+    },
+    "SIM-0005": {
+      "marked_at": "2026-12-27T23:59:29+08:00",
+      "superseded_by_skill": "py311_fstring_check"
+    }
+  }
+}

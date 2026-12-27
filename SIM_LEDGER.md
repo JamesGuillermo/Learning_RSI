@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-27T23:41:34+08:00`
-- **Totals:** 257 entries (200 Accepted, 54 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-28T00:02:31+08:00`
+- **Totals:** 258 entries (201 Accepted, 54 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -265,6 +265,7 @@
 | SIM-0255 | `PLAN13_2C_EXTERNAL_SKILL_ROUTER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/external_skills.py, tests/test_plan13_external_skills.py` | Plan 13 Wave 2 Track 13.2C: add stdlib crsi_kit/external_skills.py (447L) with frontmatter-only SKILL.md parsing, multi-root discovery + CRSI_EXTERNAL_SKILL_ROOTS, curated reference registry, incremental SQLite FTS5/fallback index at CRSI_HOME/.crsi/external_skills.db, search_external_skills(query, k=3), and tests/test_plan13_external_skills.py | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0256 | `PLAN13_3_FULL_E2E_WIRING` | **Rejected** | 1.000 -> 0.000 | -1.000 | Gemini 3.1 Pro | `CONVERSATION_LOG.md, crsi_kit/handoff.py, crsi_kit/init_project.py, crsi_kit/loop_runner.py, crsi_kit/mcp_skill_ops.py, crsi_kit/mcp_tools.py, crsi_kit/setup_wizard.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/skill_cli.py` | Plan 13 Wave 3 (13.3): add handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js; wire CLI, MCP, loop_runner post-eval hook, crsi-ui, global rule templates; flip ENFORCE_WAVE3_REACHABILITY=True, add test_plan13_integration.py, advance ACTIVE_PLAN.json to 13.4 | 4/5 self-eval (full) checks passed (score=0.800) (exit_code=1) |
 | SIM-0257 | `PLAN13_3_FULL_E2E_WIRING` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini 3.1 Pro | `crsi_kit/handoff.py, crsi_kit/init_project.py, crsi_kit/loop_runner.py, crsi_kit/mcp_skill_ops.py, crsi_kit/mcp_tools.py, crsi_kit/setup_wizard.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/skill_cli.py, crsi_kit/skill_dashboard.py` | Plan 13 Wave 3 (13.3) v2: wire handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js, CLI/MCP/loop_runner/UI/global-rules with ENFORCE_WAVE3_REACHABILITY=True and test_plan13_integration.py, fixing SIM-0256 test_plan12_mcp_server tight budget=100 cap and _load_optional_skill_registry mock forwarding | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0258 | `PLAN13_4_LIVE_DOGFOOD_SKILLS_DOCS` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-3.1-pro | `AGENTS.md, README.md, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_skills/py311_fstring_check.py, crsi_skills/skills_manifest.json, crsi_skills/test_py311_fstring_check.py, crsi_skills/workflows/wf_aegl_p0_1_activation_adr0005.md, crsi_skills/workflows/wf_aegl_p1_1_thin_live_feed.md, crsi_skills/workflows/wf_atomic_replace_retry.md, crsi_skills/workflows/wf_ci_perf_jitter.md` | Plan 13 Wave 4 (13.4): live dogfooding on Learning_RSI creating 33 real Tier-1 workflow skills in crsi_skills/workflows/ and Tier-2 hardened py311_fstring_check in crsi_skills/, verifying live execution/lifecycle/external router/crsi-ui, syncing docs + Visual Guide manual, and marking ACTIVE_PLAN 13.4 completed. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

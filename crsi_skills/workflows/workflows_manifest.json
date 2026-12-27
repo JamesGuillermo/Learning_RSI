@@ -1,0 +1,964 @@
+{
+  "schema_version": 1,
+  "workflows": {
+    "wf_aegl_p0_1_activation_adr0005": {
+      "avoid": [
+        "AEGL Ticket 0.1 (docs-only): ratify ADR-0005 activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), commit finalized v2.1 AEGL_PHASED_EXECUTION_PLAN.md and hygiene-clean source pr",
+        "Fix SIM-0207 hygiene violation by avoiding literal slash-delimited phrase quote in ADR-0005 while activating AEGL in ACTIVE_PLAN.json (next: Ticket 0.2), committing finalized v2.1",
+        "privacy_hygiene_failed",
+        "nonzero_exit_code",
+        "privacy_hygiene: exit=1 (1.0s): Ran 2 tests in 0.903s | | FAILED (failures=1)",
+        "unit_tests: 1/84 module(s) failed (64.5s): test_arch_graph_ui.py: exit=1 (1.1s): Ran 5 tests in 0.688s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0072",
+        "GIST-0095",
+        "GIST-0080",
+        "GIST-0003",
+        "GIST-0060"
+      ],
+      "markdown_name": "wf_aegl_p0_1_activation_adr0005.md",
+      "scope": "project",
+      "sha256": "8b9df31306c02e03cda575964325b3f2edcd4908d64fa3e3bffc11beefb9483c",
+      "skill_id": "wf_aegl_p0_1_activation_adr0005",
+      "source_sim_ids": [
+        "SIM-0209"
+      ],
+      "steps": [
+        "Resolve SIM-0208 arch_graph collision without touching code/tests: use AEGL-0.2 phase prefix in ACTIVE_PLAN.json and add 6-column Horizon-1+AEGL Roadmap Status Table to AEGL_PHASED"
+      ],
+      "summary": "Verified workflow for AEGL_P0_1_ACTIVATION_ADR0005: Resolve SIM-0208 arch_graph collision without touching code/tests: use AEGL-0.2 phase prefix in ACTIVE_PLAN.json and add 6-column Horizon-1+AEGL Roadmap Status Table to AEGL_PHASED",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving AEGL_P0_1_ACTIVATION_ADR0005 touching docs/HORIZON1_PROGRESS_SNAPSHOT.md, docs/adr/0005-aegl-activation-and-automated-"
+    },
+    "wf_aegl_p1_1_thin_live_feed": {
+      "avoid": [
+        "Add fail-closed crsi_kit/aegl_feed.py (<=450L stdlib), wire GET /api/proof/aegl-feed in ui_proof.py and AEGL Live Evidence panel in proof_ui.js inside Proof & Governance tab with s",
+        "Compact crsi_kit/aegl_feed.py from 533L down to 426L (under 450L cap) to resolve SIM-0211 module_size_ratchet while preserving fail-closed JSON/JSONL parsing, strict null telemetry",
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: aegl_feed.py (533 > 500 lines)",
+        "unit_tests: 1/85 module(s) failed (63.7s): test_plan11_proof_ui_frontend.py: exit=1 (0.7s): Ran 8 tests in 0.287s | | \u2026"
+      ],
+      "gist_refs": [
+        "GIST-0075",
+        "GIST-0046",
+        "GIST-0009",
+        "GIST-0015",
+        "GIST-0057"
+      ],
+      "markdown_name": "wf_aegl_p1_1_thin_live_feed.md",
+      "scope": "project",
+      "sha256": "e55180c40a4f6a5cb4f7162f57199c2e9f137b5a6c18b8d28b224020b8d41db1",
+      "skill_id": "wf_aegl_p1_1_thin_live_feed",
+      "source_sim_ids": [
+        "SIM-0213"
+      ],
+      "steps": [
+        "Keep both aegl_feed.py (426L <= 450L) and proof_ui.js (435L < 450L) within strict module/frontend line caps while wiring fail-closed /api/proof/aegl-feed and Proof tab AEGL Live Ev"
+      ],
+      "summary": "Verified workflow for AEGL_P1_1_THIN_LIVE_FEED: Keep both aegl_feed.py (426L <= 450L) and proof_ui.js (435L < 450L) within strict module/frontend line caps while wiring fail-closed /api/proof/aegl-feed and Proof tab AEGL Live Ev",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving AEGL_P1_1_THIN_LIVE_FEED touching crsi_kit/aegl_feed.py, crsi_kit/ui_assets/proof_ui.js, crsi_kit/ui_proof.py, doc"
+    },
+    "wf_atomic_replace_retry": {
+      "avoid": [
+        "Use only 5 os.replace retries in atomic_write_text under Windows Defender lock contention",
+        "PermissionError: os.replace"
+      ],
+      "gist_refs": [
+        "GIST-0014",
+        "GIST-0004",
+        "GIST-0009",
+        "GIST-0011",
+        "GIST-0013"
+      ],
+      "markdown_name": "wf_atomic_replace_retry.md",
+      "scope": "project",
+      "sha256": "c29fac9c63a6817a1a958d2f6e0b03345dfd471317ebee5bf671a12e441758da",
+      "skill_id": "wf_atomic_replace_retry",
+      "source_sim_ids": [
+        "SIM-0016"
+      ],
+      "steps": [
+        "Raise atomic_write_text os.replace retries to 20 with linear backoff on PermissionError"
+      ],
+      "summary": "Verified workflow for ATOMIC_REPLACE_RETRY: Raise atomic_write_text os.replace retries to 20 with linear backoff on PermissionError",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving ATOMIC_REPLACE_RETRY touching crsi_kit/sim_store.py"
+    },
+    "wf_ci_perf_jitter": {
+      "avoid": [
+        "Scale CI performance budget only on Windows runners leaving Linux CI at tight 2.0s local cap",
+        "AssertionError: 2.13s >= 2.00s budget"
+      ],
+      "gist_refs": [
+        "GIST-0093",
+        "GIST-0015",
+        "GIST-0034",
+        "GIST-0057",
+        "GIST-0059"
+      ],
+      "markdown_name": "wf_ci_perf_jitter.md",
+      "scope": "project",
+      "sha256": "88d89a7780e38d99bb4f721730b649a746af2e00cbfc6fe16292b51463a46953",
+      "skill_id": "wf_ci_perf_jitter",
+      "source_sim_ids": [
+        "SIM-0020"
+      ],
+      "steps": [
+        "Apply _CI_SCALE headroom on both Linux (2.0x) and Windows (2.5x) CI runners while keeping 1.0x strict locally"
+      ],
+      "summary": "Verified workflow for CI_PERF_JITTER: Apply _CI_SCALE headroom on both Linux (2.0x) and Windows (2.5x) CI runners while keeping 1.0x strict locally",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving CI_PERF_JITTER touching examples/readiness_sim/run_readiness_sim.py"
+    },
+    "wf_doc_routing": {
+      "avoid": [
+        "Add broad keyword 'google' at top of app_routes to catch Google Doc tasks"
+      ],
+      "gist_refs": [
+        "GIST-0044",
+        "GIST-0041",
+        "GIST-0045",
+        "GIST-0078",
+        "GIST-0007"
+      ],
+      "markdown_name": "wf_doc_routing.md",
+      "scope": "project",
+      "sha256": "d6705c09b86fca5745e57d9cb8eb4e3d6f9019e363068c4fc53dfa9b792dfc54",
+      "skill_id": "wf_doc_routing",
+      "source_sim_ids": [
+        "SIM-0004"
+      ],
+      "steps": [
+        "Avoiding SIM-0002 broad 'google' match; place specific 'google doc'/'gdocs' route before gcalendar's 'meeting' keyword"
+      ],
+      "summary": "Verified workflow for DOC_ROUTING: Avoiding SIM-0002 broad 'google' match; place specific 'google doc'/'gdocs' route before gcalendar's 'meeting' keyword",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving DOC_ROUTING touching examples/workspace_triage_eval/harness_rules.json"
+    },
+    "wf_docs_worktree_multisession_autocommit": {
+      "avoid": [
+        "Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit (git commit --only), and Windows core.longpaths across README.md, AGENTS.md, START_PROMPT.md",
+        "nonzero_exit_code",
+        "unit_tests: 1/101 module(s) failed (82.7s): test_plan8_no_prose_audit.py: exit=1 (1.3s): Ran 8 tests in 0.910s | | FAI\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0094",
+        "GIST-0097",
+        "GIST-0006",
+        "GIST-0044",
+        "GIST-0002"
+      ],
+      "markdown_name": "wf_docs_worktree_multisession_autocommit.md",
+      "scope": "project",
+      "sha256": "849e76d5af88281dd41c337400cdb45b8085a94c06f7ccd2615d1dc6527f2e3b",
+      "skill_id": "wf_docs_worktree_multisession_autocommit",
+      "source_sim_ids": [
+        "SIM-0250"
+      ],
+      "steps": [
+        "Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit, and Windows core.longpaths across README, compact AGENTS.md (passing >25% byte-reduction ra"
+      ],
+      "summary": "Verified workflow for DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT: Document named multi-session worktrees (--session, --owned-paths), scoped --auto-commit, and Windows core.longpaths across README, compact AGENTS.md (passing >25% byte-reduction r",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving DOCS_WORKTREE_MULTISESSION_AUTOCOMMIT touching AGENTS.md, README.md, START_PROMPT.md, crsi_kit/init_project.py, docs/CRSI_80_20"
+    },
+    "wf_file_lock_delete_pending": {
+      "avoid": [
+        "Only catch FileExistsError in file_lock O_CREAT|O_EXCL loop on Windows NTFS",
+        "PermissionError: DELETE_PENDING"
+      ],
+      "gist_refs": [
+        "GIST-0004",
+        "GIST-0011",
+        "GIST-0014",
+        "GIST-0019",
+        "GIST-0031"
+      ],
+      "markdown_name": "wf_file_lock_delete_pending.md",
+      "scope": "project",
+      "sha256": "29059e2c1a60c49bd03e19ce882ad75764442d18610b084baa6d4bd53f2f7f9c",
+      "skill_id": "wf_file_lock_delete_pending",
+      "source_sim_ids": [
+        "SIM-0018"
+      ],
+      "steps": [
+        "Retry transient PermissionError (DELETE_PENDING race) in file_lock acquire and unlock on Windows"
+      ],
+      "summary": "Verified workflow for FILE_LOCK_DELETE_PENDING: Retry transient PermissionError (DELETE_PENDING race) in file_lock acquire and unlock on Windows",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving FILE_LOCK_DELETE_PENDING touching crsi_kit/sim_store.py"
+    },
+    "wf_hygiene_git_diagram_exclude": {
+      "avoid": [
+        "Exclude git_diagram/ from privacy hygiene scan to fix false-positive email matches on diagram.png and greptile.md",
+        "test_tampered"
+      ],
+      "gist_refs": [
+        "GIST-0004",
+        "GIST-0095",
+        "GIST-0005",
+        "GIST-0010",
+        "GIST-0008"
+      ],
+      "markdown_name": "wf_hygiene_git_diagram_exclude.md",
+      "scope": "project",
+      "sha256": "4b512643bff1f6668333367ba16cfd89191877bac9d1d27175099edb625ca65d",
+      "skill_id": "wf_hygiene_git_diagram_exclude",
+      "source_sim_ids": [
+        "SIM-0107"
+      ],
+      "steps": [
+        "Exclude git_diagram/ from privacy hygiene scan with --allow-eval-change"
+      ],
+      "summary": "Verified workflow for HYGIENE_GIT_DIAGRAM_EXCLUDE: Exclude git_diagram/ from privacy hygiene scan with --allow-eval-change",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving HYGIENE_GIT_DIAGRAM_EXCLUDE touching tests/test_hygiene.py"
+    },
+    "wf_plan05_phase14_e2e_gate_verify": {
+      "avoid": [
+        "Add Phase 1.4 end-to-end crsi-run gate verification tests in disposable fixtures covering strict fake exit-0 rejection/revert, deterministic passing/failing/llm_judge mapping, and",
+        "Retry Phase 1.4 end-to-end crsi-run gate verification tests after unrelated transient parallel timeout flake in test_v085_phase1_snapshot_ordering.py (SIM-0122, verified 4/4 pass s",
+        "Run Phase 1.4 end-to-end crsi-run gate verification tests uncached (resolving SIM-0122 transient parallel timeout flake and SIM-0123 cached replay)",
+        "nonzero_exit_code",
+        "unit_tests: 1/40 module(s) failed (45.0s): test_v085_phase1_snapshot_ordering.py: exit=1 (8.0s): Ran 4 tests in 7.473s \u2026",
+        "unit_tests: 1/40 module(s) failed (45.4s): test_v085_phase1_snapshot_ordering.py: exit=1 (7.6s): Ran 4 tests in 7.080s \u2026"
+      ],
+      "gist_refs": [
+        "GIST-0011",
+        "GIST-0045",
+        "GIST-0015",
+        "GIST-0092",
+        "GIST-0093"
+      ],
+      "markdown_name": "wf_plan05_phase14_e2e_gate_verify.md",
+      "scope": "project",
+      "sha256": "c7fed69a8a9ed3aa630295ecc5aa8489893402ff557b8401e41840442ec152b3",
+      "skill_id": "wf_plan05_phase14_e2e_gate_verify",
+      "source_sim_ids": [
+        "SIM-0125"
+      ],
+      "steps": [
+        "Add Phase 1.4 end-to-end crsi-run gate verification tests using loop_cli.main() in disposable fixtures (halving Windows subprocess contention while exercising real evaluator subpro"
+      ],
+      "summary": "Verified workflow for PLAN05_PHASE14_E2E_GATE_VERIFY: Add Phase 1.4 end-to-end crsi-run gate verification tests using loop_cli.main() in disposable fixtures (halving Windows subprocess contention while exercising real evaluator subpro",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN05_PHASE14_E2E_GATE_VERIFY touching tests/test_evaluator_contract.py"
+    },
+    "wf_plan05_sidequest_25b_visual_svg_map": {
+      "avoid": [
+        "Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG (parsed dynamically from PLAN_05_LCOS_MASTER_BACKLOG.md), GitDiagram-style interactive SVG with direc",
+        "test_tampered"
+      ],
+      "gist_refs": [
+        "GIST-0016",
+        "GIST-0014",
+        "GIST-0015",
+        "GIST-0060",
+        "GIST-0072"
+      ],
+      "markdown_name": "wf_plan05_sidequest_25b_visual_svg_map.md",
+      "scope": "project",
+      "sha256": "a4995cc9499fb671cbe2cd996cf9241e79466b251acac6eace654de6566008fd",
+      "skill_id": "wf_plan05_sidequest_25b_visual_svg_map",
+      "source_sim_ids": [
+        "SIM-0134"
+      ],
+      "steps": [
+        "Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG, GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coup"
+      ],
+      "summary": "Verified workflow for PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP: Upgrade Side-Quest 2.5 Architecture Map tab with live Plan 05 Progress Map SVG, GitDiagram-style interactive SVG with directed arrows and plain-English shape/color legend, AST Coup",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN05_SIDEQUEST_25B_VISUAL_SVG_MAP touching crsi_kit/arch_graph.py, crsi_kit/ui_assets/arch_map.js, crsi_kit/ui_assets/index"
+    },
+    "wf_plan07_phase73_how_map": {
+      "avoid": [
+        "Implement Plan 7 Phase 7.3 /how-style advisory human and agent suggestion output (crsi_kit/how_map.py + crsi-status --how CLI wiring + tests/test_plan7_how_map.py)",
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: status.py (1441 > 1429 lines)"
+      ],
+      "gist_refs": [
+        "GIST-0037",
+        "GIST-0014",
+        "GIST-0038",
+        "GIST-0090",
+        "GIST-0004"
+      ],
+      "markdown_name": "wf_plan07_phase73_how_map.md",
+      "scope": "project",
+      "sha256": "78c346514a0363a0136fefbbe086188710c77733d30801942aa322969408a54b",
+      "skill_id": "wf_plan07_phase73_how_map",
+      "source_sim_ids": [
+        "SIM-0161"
+      ],
+      "steps": [
+        "Implement Plan 7 Phase 7.3 /how advisory suggestion output in crsi_kit/how_map.py with 5-line register_how_args/dispatch_how_args hook in crsi_kit/status.py (staying under 1429-lin"
+      ],
+      "summary": "Verified workflow for PLAN07_PHASE73_HOW_MAP: Implement Plan 7 Phase 7.3 /how advisory suggestion output in crsi_kit/how_map.py with 5-line register_how_args/dispatch_how_args hook in crsi_kit/status.py (staying under 1429-lin",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN07_PHASE73_HOW_MAP touching crsi_kit/how_map.py, crsi_kit/status.py, tests/test_plan7_how_map.py"
+    },
+    "wf_plan07_phase74_context_benchmark": {
+      "avoid": [
+        "Implement Plan 7 Phase 7.4 deterministic recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/test_plan7_cont",
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: context_benchmark.py (526 > 500 lines)"
+      ],
+      "gist_refs": [
+        "GIST-0031",
+        "GIST-0014",
+        "GIST-0038",
+        "GIST-0044",
+        "GIST-0075"
+      ],
+      "markdown_name": "wf_plan07_phase74_context_benchmark.md",
+      "scope": "project",
+      "sha256": "58b88f19db7b7c9755f84dc10315f8381ca186edfd178adeafcab2f733103f7e",
+      "skill_id": "wf_plan07_phase74_context_benchmark",
+      "source_sim_ids": [
+        "SIM-0163"
+      ],
+      "steps": [
+        "Compact 434-line (<450/<500 ratchet) Plan 7 Phase 7.4 recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/te"
+      ],
+      "summary": "Verified workflow for PLAN07_PHASE74_CONTEXT_BENCHMARK: Compact 434-line (<450/<500 ratchet) Plan 7 Phase 7.4 recall and context-efficiency benchmark (crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tests/te",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN07_PHASE74_CONTEXT_BENCHMARK touching crsi_kit/context_benchmark.py, docs/plans/PLAN_05_P7_4_CONTEXT_BENCHMARK.md, tes"
+    },
+    "wf_plan11_p11_4_partial_human_checkpoint": {
+      "avoid": [
+        "Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T0",
+        "nonzero_exit_code",
+        "unit_tests: 1/81 module(s) failed (69.1s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.608s | | FAILED (fai\u2026",
+        "unit_tests: 1/81 module(s) failed (73.4s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.715s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0060",
+        "GIST-0025",
+        "GIST-0007",
+        "GIST-0013",
+        "GIST-0015"
+      ],
+      "markdown_name": "wf_plan11_p11_4_partial_human_checkpoint.md",
+      "scope": "project",
+      "sha256": "be261bfd00fce8ddfa157456cfd84e3b71d49810f7320a64528f8b4f6472f88b",
+      "skill_id": "wf_plan11_p11_4_partial_human_checkpoint",
+      "source_sim_ids": [
+        "SIM-0191"
+      ],
+      "steps": [
+        "Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T0"
+      ],
+      "summary": "Verified workflow for PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT: Record honest [~] Partial Phase 11.4 checkpoint with 2/8 genuine human T02 sessions (Arm A 1.000/83s vs Arm C 1.000/121s tie with +38s CRSI overhead, strict null tokens/USD, T03/T",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN11_P11_4_PARTIAL_HUMAN_CHECKPOINT touching docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_05_LCOS_MASTER_BACKLOG.md, docs/pla"
+    },
+    "wf_plan11_p11_5b_ruff_lint_cleanup": {
+      "avoid": [
+        "Resolve all 151 CI-blocking ruff lint errors across 17 files (5 crsi_kit, 5 examples, 7 tests) while preserving backward-compat re-exports, module_size_ratchet caps (controller_sto",
+        "nonzero_exit_code",
+        "unit_tests: 2/84 module(s) failed (72.2s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.658s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0066",
+        "GIST-0031",
+        "GIST-0009",
+        "GIST-0011",
+        "GIST-0044"
+      ],
+      "markdown_name": "wf_plan11_p11_5b_ruff_lint_cleanup.md",
+      "scope": "project",
+      "sha256": "2eaab66b0076d0765bce978ee2b0eb3795c77d7acad691ad40c7c905abe86221",
+      "skill_id": "wf_plan11_p11_5b_ruff_lint_cleanup",
+      "source_sim_ids": [
+        "SIM-0199"
+      ],
+      "steps": [
+        "Resolve all 151 CI-blocking ruff lint errors across 17 files while keeping crsi_kit/arch_graph.py < 300 lines, examples/real_transfer_trial/plan11_human_trial.py < 450 lines, and c"
+      ],
+      "summary": "Verified workflow for PLAN11_P11_5B_RUFF_LINT_CLEANUP: Resolve all 151 CI-blocking ruff lint errors across 17 files while keeping crsi_kit/arch_graph.py < 300 lines, examples/real_transfer_trial/plan11_human_trial.py < 450 lines, and c",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN11_P11_5B_RUFF_LINT_CLEANUP touching crsi_kit/arch_graph.py, crsi_kit/controller_store.py, crsi_kit/eval_contract.py,"
+    },
+    "wf_plan11_phase11_2a_proof_ui_api": {
+      "avoid": [
+        "Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) and wire ui_server.py/ui_dashboard.py for validated Proof Scorecard APIs (strict log allowlist), zero-mutation fail-closed",
+        "nonzero_exit_code",
+        "unit_tests: 1/78 module(s) failed (67.8s): test_arch_graph_ui.py: exit=1 (1.2s): Ran 5 tests in 0.682s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0031",
+        "GIST-0090",
+        "GIST-0003",
+        "GIST-0014",
+        "GIST-0080"
+      ],
+      "markdown_name": "wf_plan11_phase11_2a_proof_ui_api.md",
+      "scope": "project",
+      "sha256": "a3a7fea10d2dda6bde4fcf92193404854053eee7a2080d5d1869f3a91e789b3a",
+      "skill_id": "wf_plan11_phase11_2a_proof_ui_api",
+      "source_sim_ids": [
+        "SIM-0185"
+      ],
+      "steps": [
+        "Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) + ui_server.py/ui_dashboard.py wiring + tests/test_plan11_proof_ui_api.py, and fix Plan 11 active status wording in PLAN_0"
+      ],
+      "summary": "Verified workflow for PLAN11_PHASE11_2A_PROOF_UI_API: Plan 11 Phase 11.2a: Add crsi_kit/ui_proof.py (446 lines) + ui_server.py/ui_dashboard.py wiring + tests/test_plan11_proof_ui_api.py, and fix Plan 11 active status wording in PLAN_0",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN11_PHASE11_2A_PROOF_UI_API touching crsi_kit/ui_dashboard.py, crsi_kit/ui_proof.py, crsi_kit/ui_server.py, docs/plan"
+    },
+    "wf_plan11_sidequest_11_4b_3a_feynman_ux_part1": {
+      "avoid": [
+        "Side-Quest 11.4b-3a: Whole-Studio Plain-English (Feynman) UX pass Part 1 of 2 across index.html, live_monitor_ui.js, and proof_ui.js with collapsible plain-English studio guide, di",
+        "nonzero_exit_code",
+        "unit_tests: 1/84 module(s) failed (68.0s): test_ui_and_sync.py: exit=1 (4.5s): Ran 12 tests in 3.969s | | FAILED (fail\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0064",
+        "GIST-0031",
+        "GIST-0065",
+        "GIST-0003",
+        "GIST-0009"
+      ],
+      "markdown_name": "wf_plan11_sidequest_11_4b_3a_feynman_ux_part1.md",
+      "scope": "project",
+      "sha256": "6640f8f380b415c4ae9ef04048abe944337e1fa34b82b83f2e703df68f4ad320",
+      "skill_id": "wf_plan11_sidequest_11_4b_3a_feynman_ux_part1",
+      "source_sim_ids": [
+        "SIM-0196"
+      ],
+      "steps": [
+        "Preserve legacy test_ui_and_sync markers via title tooltips alongside plain-English Feynman UX pass across index.html, live_monitor_ui.js, and proof_ui.js (resolving SIM-0195)"
+      ],
+      "summary": "Verified workflow for PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1: Preserve legacy test_ui_and_sync markers via title tooltips alongside plain-English Feynman UX pass across index.html, live_monitor_ui.js, and proof_ui.js (resolving SIM-0195",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN11_SIDEQUEST_11_4B_3A_FEYNMAN_UX_PART1 touching crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/live_monitor_ui.js, crsi_kit/u"
+    },
+    "wf_plan12_activation_and_hygiene": {
+      "avoid": [
+        "Activate Plan 12 (LCOS Harness Auto-Activation, Sparse Retrieval, Code-Only Per-Memory Scoring, Hardened Skills) as ACTIVE_PLAN.json, pause AEGL-6.1 on wip/aegl-6.1, update arch_gr",
+        "nonzero_exit_code",
+        "unit_tests: 1/92 module(s) failed (76.5s): test_arch_safety_nets.py: exit=1 (0.7s): Ran 3 tests in 0.500s | | FAILED (\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0095",
+        "GIST-0072",
+        "GIST-0080",
+        "GIST-0090",
+        "GIST-0007"
+      ],
+      "markdown_name": "wf_plan12_activation_and_hygiene.md",
+      "scope": "project",
+      "sha256": "8d97e1e482314167888c89aba412e938d1e7f7202f6ff39005ff579ee3239e83",
+      "skill_id": "wf_plan12_activation_and_hygiene",
+      "source_sim_ids": [
+        "SIM-0229"
+      ],
+      "steps": [
+        "Resolve SIM-0228: activate Plan 12 in ACTIVE_PLAN.json, generalize test_arch_safety_nets.py to validate both AEGL and numeric Plan 12 roadmap sync, update test_arch_graph_ui.py Pla"
+      ],
+      "summary": "Verified workflow for PLAN12_ACTIVATION_AND_HYGIENE: Resolve SIM-0228: activate Plan 12 in ACTIVE_PLAN.json, generalize test_arch_safety_nets.py to validate both AEGL and numeric Plan 12 roadmap sync, update test_arch_graph_ui.py Pla",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN12_ACTIVATION_AND_HYGIENE touching .gitignore, docs/plans/ACTIVE_PLAN.json, docs/plans/PLAN_12_LCOS_HARNESS_AND_VER"
+    },
+    "wf_plan13_3_full_e2e_wiring": {
+      "avoid": [
+        "Plan 13 Wave 3 (13.3): add handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js; wire CLI, MCP, loop_runner post-eval hook, crsi-ui, global rule template",
+        "nonzero_exit_code",
+        "unit_tests: 1/107 module(s) failed (82.8s): test_plan12_mcp_server.py: exit=1 (2.3s): Ran 9 tests in 1.790s | | FAILED\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0009",
+        "GIST-0099",
+        "GIST-0011",
+        "GIST-0045",
+        "GIST-0087"
+      ],
+      "markdown_name": "wf_plan13_3_full_e2e_wiring.md",
+      "scope": "project",
+      "sha256": "a183ce6eaf75dd5e2d98a735094bf530ac57ed46fec5b77295ca6c8618c59bca",
+      "skill_id": "wf_plan13_3_full_e2e_wiring",
+      "source_sim_ids": [
+        "SIM-0257"
+      ],
+      "steps": [
+        "Plan 13 Wave 3 (13.3) v2: wire handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js, CLI/MCP/loop_runner/UI/global-rules with ENFORCE_WAVE3_REACHABILITY="
+      ],
+      "summary": "Verified workflow for PLAN13_3_FULL_E2E_WIRING: Plan 13 Wave 3 (13.3) v2: wire handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js, CLI/MCP/loop_runner/UI/global-rules with ENFORCE_WAVE3_REACHABILITY=",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN13_3_FULL_E2E_WIRING touching crsi_kit/handoff.py, crsi_kit/init_project.py, crsi_kit/loop_runner.py, crsi_kit"
+    },
+    "wf_plan1_phase13_eval_templates": {
+      "avoid": [
+        "Upgrade crsi-init generated evaluator template and repo self-evaluator eval_suite/eval.py to emit strict crsi.eval.v1 JSON, keeping init_project.py within 811-line cap and preservi",
+        "unit_tests: 1/40 module(s) failed (48.5s): test_v092_eval_speed.py: exit=1 (1.4s): Ran 2 tests in 1.070s | | FAILED (f\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0010",
+        "GIST-0011",
+        "GIST-0045",
+        "GIST-0008",
+        "GIST-0009"
+      ],
+      "markdown_name": "wf_plan1_phase13_eval_templates.md",
+      "scope": "project",
+      "sha256": "9f75d45b736fae54c8b91dbaa0272d37f59ca8082caa6f64368e85f18d11c76c",
+      "skill_id": "wf_plan1_phase13_eval_templates",
+      "source_sim_ids": [
+        "SIM-0121"
+      ],
+      "steps": [
+        "Resolve SIM-0120: upgrade crsi-init evaluator template and eval_suite/eval.py to strict crsi.eval.v1 JSON AND align test_v092_eval_speed.py and test_v092_verification_gate.py asser"
+      ],
+      "summary": "Verified workflow for PLAN1_PHASE13_EVAL_TEMPLATES: Resolve SIM-0120: upgrade crsi-init evaluator template and eval_suite/eval.py to strict crsi.eval.v1 JSON AND align test_v092_eval_speed.py and test_v092_verification_gate.py asser",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN1_PHASE13_EVAL_TEMPLATES touching crsi_kit/init_project.py, eval_suite/eval.py, tests/test_evaluator_contract.py,"
+    },
+    "wf_plan1_phase1_2_fail_closed_parser": {
+      "avoid": [
+        "Implement strict crsi.eval.v1 fail-closed parser in crsi_kit/eval_contract.py, wire explicit --legacy-eval opt-in with deprecation warning across loop_runner, loop_cli, and git_iso",
+        "unit_tests: 2/40 module(s) failed (35.0s): test_risk_ml_and_harness.py: exit=1 (8.3s): Ran 8 tests in 8.057s | | FAILE\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0009",
+        "GIST-0011",
+        "GIST-0010",
+        "GIST-0008",
+        "GIST-0045"
+      ],
+      "markdown_name": "wf_plan1_phase1_2_fail_closed_parser.md",
+      "scope": "project",
+      "sha256": "589a119dcd0fedf49ac592adc51677b5f6f1e289193f3a7d4aa1d2bbed260d41",
+      "skill_id": "wf_plan1_phase1_2_fail_closed_parser",
+      "source_sim_ids": [
+        "SIM-0119"
+      ],
+      "steps": [
+        "Fix test_risk_ml_and_harness quoting and test_worktree_and_cache --legacy-eval CLI flag so all 40/40 unit test modules and 65/65 readiness_sim checks pass with strict crsi.eval.v1"
+      ],
+      "summary": "Verified workflow for PLAN1_PHASE1_2_FAIL_CLOSED_PARSER: Fix test_risk_ml_and_harness quoting and test_worktree_and_cache --legacy-eval CLI flag so all 40/40 unit test modules and 65/65 readiness_sim checks pass with strict crsi.eval.v1",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN1_PHASE1_2_FAIL_CLOSED_PARSER touching crsi_kit/eval_contract.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, crsi"
+    },
+    "wf_plan3_phase3_4_controller_key_lock": {
+      "avoid": [
+        "Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -",
+        "nonzero_exit_code",
+        "unit_tests: 1/47 module(s) failed (45.0s): test_arch_graph_ui.py: exit=1 (0.8s): Ran 5 tests in 0.457s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0016",
+        "GIST-0066",
+        "GIST-0004",
+        "GIST-0009",
+        "GIST-0011"
+      ],
+      "markdown_name": "wf_plan3_phase3_4_controller_key_lock.md",
+      "scope": "project",
+      "sha256": "9258d7742446facc5e45480224c708a58b8717000961daebfb8d71b332507b52",
+      "skill_id": "wf_plan3_phase3_4_controller_key_lock",
+      "source_sim_ids": [
+        "SIM-0140"
+      ],
+      "steps": [
+        "Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -"
+      ],
+      "summary": "Verified workflow for PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK: Guard cold-start controller.key creation in controller_store._load_or_create_hmac_key() with double-checked file_lock to prevent concurrent multi-project HMAC overwrite race (net -",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN3_PHASE3_4_CONTROLLER_KEY_LOCK touching crsi_kit/controller_store.py"
+    },
+    "wf_plan5_phase51_observer_schema_storage": {
+      "avoid": [
+        "Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py implementing append-only JSONL passive control observer schema under isolated CRS",
+        "nonzero_exit_code",
+        "unit_tests: 1/51 module(s) failed (42.7s): test_arch_graph_ui.py: exit=1 (1.0s): Ran 5 tests in 0.644s | | FAILED (fai\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0025",
+        "GIST-0031",
+        "GIST-0003",
+        "GIST-0014",
+        "GIST-0016"
+      ],
+      "markdown_name": "wf_plan5_phase51_observer_schema_storage.md",
+      "scope": "project",
+      "sha256": "6c4ea2e3613cc977f10a5a7331b2eefc260bf1571a9b8481fde6b4c13cb05ee5",
+      "skill_id": "wf_plan5_phase51_observer_schema_storage",
+      "source_sim_ids": [
+        "SIM-0146"
+      ],
+      "steps": [
+        "Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py for Plan 5 Phase 5.1 passive control observer schema and isolated storage, and sy"
+      ],
+      "summary": "Verified workflow for PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE: Add crsi_kit/control_observer.py (434 lines, stdlib-only) and tests/test_plan5_control_observer.py for Plan 5 Phase 5.1 passive control observer schema and isolated storage, and s",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN5_PHASE51_OBSERVER_SCHEMA_STORAGE touching crsi_kit/control_observer.py, tests/test_arch_graph_ui.py, tests/test_plan5_cont"
+    },
+    "wf_plan5_phase52_command_wrapper": {
+      "avoid": [
+        "Add fail-closed command_event schema fields to control_observer.py and implement stdlib-only non-interfering command wrapper in control_wrapper.py preserving exact stdout/stderr/ex",
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: control_wrapper.py (524 > 500 lines)"
+      ],
+      "gist_refs": [
+        "GIST-0031",
+        "GIST-0014",
+        "GIST-0026",
+        "GIST-0025",
+        "GIST-0003"
+      ],
+      "markdown_name": "wf_plan5_phase52_command_wrapper.md",
+      "scope": "project",
+      "sha256": "fec49964cea17924311d4b8b82e57f349a3f57969d9ad0537edc2aa0aec348d0",
+      "skill_id": "wf_plan5_phase52_command_wrapper",
+      "source_sim_ids": [
+        "SIM-0148"
+      ],
+      "steps": [
+        "Resolve SIM-0147 line cap by compacting stdlib-only crsi_kit/control_wrapper.py to 425 lines (<450) with dataclass CommandObserverSession, extend control_observer.py (462 lines) wi"
+      ],
+      "summary": "Verified workflow for PLAN5_PHASE52_COMMAND_WRAPPER: Resolve SIM-0147 line cap by compacting stdlib-only crsi_kit/control_wrapper.py to 425 lines (<450) with dataclass CommandObserverSession, extend control_observer.py (462 lines) wi",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN5_PHASE52_COMMAND_WRAPPER touching crsi_kit/control_observer.py, crsi_kit/control_wrapper.py, tests/test_plan5_comm"
+    },
+    "wf_plan6_phase64_statistical_summary": {
+      "avoid": [
+        "Plan 6 Phase 6.4: Implement stdlib-only crsi_kit/statistical_summary.py (368 lines) with evidence sufficiency auto-tagging across all 5 ratified conditions, inferential suppression",
+        "nonzero_exit_code",
+        "unit_tests: 1/59 module(s) failed (65.0s): test_v081_hardening.py: exit=1 (11.8s): Ran 1 test in 11.039s | | FAILED (e\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0033",
+        "GIST-0031",
+        "GIST-0014",
+        "GIST-0011",
+        "GIST-0013"
+      ],
+      "markdown_name": "wf_plan6_phase64_statistical_summary.md",
+      "scope": "project",
+      "sha256": "1b77e2a491e48ca4c90d000158193bf44c61c6abc3f9e77628584cf5839a4b39",
+      "skill_id": "wf_plan6_phase64_statistical_summary",
+      "source_sim_ids": [
+        "SIM-0156"
+      ],
+      "steps": [
+        "Plan 6 Phase 6.4 (retry after transient Windows parallel-load flake in unrelated test_v081_hardening.py during SIM-0155): Implement stdlib-only crsi_kit/statistical_summary.py (368"
+      ],
+      "summary": "Verified workflow for PLAN6_PHASE64_STATISTICAL_SUMMARY: Plan 6 Phase 6.4 (retry after transient Windows parallel-load flake in unrelated test_v081_hardening.py during SIM-0155): Implement stdlib-only crsi_kit/statistical_summary.py (368",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN6_PHASE64_STATISTICAL_SUMMARY touching crsi_kit/statistical_summary.py, tests/test_plan6_statistical_summary.py"
+    },
+    "wf_plan8_p8_2_pure_deterministic_ops": {
+      "avoid": [
+        "Plan 8 Phase 8.2: Extract pure deterministic operations with backward-compatible wrappers in eval_cache.py (is_eval_result_cacheable, build_eval_cache_key_payload), plan_store.py (",
+        "nonzero_exit_code",
+        "unit_tests: 1/65 module(s) failed (56.3s): test_v082_phase2.py: exit=1 (0.9s): Ran 1 test in 0.627s | | FAILED (failur\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0041",
+        "GIST-0044",
+        "GIST-0010",
+        "GIST-0040",
+        "GIST-0045"
+      ],
+      "markdown_name": "wf_plan8_p8_2_pure_deterministic_ops.md",
+      "scope": "project",
+      "sha256": "6d1af756088c70dec0af342f3844cd0dd6e1ed04a0395f15b59d6a7b310a488b",
+      "skill_id": "wf_plan8_p8_2_pure_deterministic_ops",
+      "source_sim_ids": [
+        "SIM-0167"
+      ],
+      "steps": [
+        "Fix SIM-0166: keep allow_blocking_failures=True default in is_eval_result_cacheable so deterministic exit_code=0 contract checks (test_v082_phase2) stay cacheable while rejecting t"
+      ],
+      "summary": "Verified workflow for PLAN8_P8_2_PURE_DETERMINISTIC_OPS: Fix SIM-0166: keep allow_blocking_failures=True default in is_eval_result_cacheable so deterministic exit_code=0 contract checks (test_v082_phase2) stay cacheable while rejecting t",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN8_P8_2_PURE_DETERMINISTIC_OPS touching crsi_kit/eval_cache.py, crsi_kit/plan_store.py, crsi_kit/sim_store.py, tests/tes"
+    },
+    "wf_plan8_p8_4_efficiency_verification": {
+      "avoid": [
+        "Plan 8 Phase 8.4: Add reproducible efficiency verification tests and before/after (ae8c41b vs 54a1162) verification report confirming zero regressions and retaining Phase 8.2-8.3 c",
+        "nonzero_exit_code",
+        "unit_tests: 1/67 module(s) failed (49.0s): test_plan3_project_locking.py: exit=1 (7.1s): Ran 6 tests in 6.841s | | FAI\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0043",
+        "GIST-0019",
+        "GIST-0044",
+        "GIST-0014",
+        "GIST-0040"
+      ],
+      "markdown_name": "wf_plan8_p8_4_efficiency_verification.md",
+      "scope": "project",
+      "sha256": "ca0d694f1e09c33c015ac01eb885628da6ee7ac39c4b5b20a596c69daea4f016",
+      "skill_id": "wf_plan8_p8_4_efficiency_verification",
+      "source_sim_ids": [
+        "SIM-0170"
+      ],
+      "steps": [
+        "Plan 8 Phase 8.4 retry after unrelated transient parallel flake in test_plan3_project_locking.py (SIM-0169): add reproducible efficiency verification tests and before/after (ae8c41"
+      ],
+      "summary": "Verified workflow for PLAN8_P8_4_EFFICIENCY_VERIFICATION: Plan 8 Phase 8.4 retry after unrelated transient parallel flake in test_plan3_project_locking.py (SIM-0169): add reproducible efficiency verification tests and before/after (ae8c41",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving PLAN8_P8_4_EFFICIENCY_VERIFICATION touching docs/plans/PLAN_05_P8_4_EFFICIENCY_VERIFICATION.md, tests/test_plan8_efficiency_"
+    },
+    "wf_v085_phase2_crash_consistency": {
+      "avoid": [
+        "Use per-session controller backup dirs with post-commit pruning, controller-first commit ordering with rollback in snapshot_baseline and create_worktree_session, incomplete-state s",
+        "unit_tests: exit=1 (57.5s): Ran 87 tests in 56.971s | | FAILED (failures=1)"
+      ],
+      "gist_refs": [
+        "GIST-0009",
+        "GIST-0031",
+        "GIST-0041",
+        "GIST-0011",
+        "GIST-0013"
+      ],
+      "markdown_name": "wf_v085_phase2_crash_consistency.md",
+      "scope": "project",
+      "sha256": "5274b4a20f43c2cb05c5837868dcf0883f42250046f0c9ebe5f79a2f7e474920",
+      "skill_id": "wf_v085_phase2_crash_consistency",
+      "source_sim_ids": [
+        "SIM-0057"
+      ],
+      "steps": [
+        "Preserve status.py compatibility by keeping corrupt strictly for malformed/missing JSON while flagging unverified workspace state tampered+incomplete, alongside per-session backup"
+      ],
+      "summary": "Verified workflow for V085_PHASE2_CRASH_CONSISTENCY: Preserve status.py compatibility by keeping corrupt strictly for malformed/missing JSON while flagging unverified workspace state tampered+incomplete, alongside per-session backup",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving V085_PHASE2_CRASH_CONSISTENCY touching crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_runner.py"
+    },
+    "wf_v085_phase5_readiness_sim_and_release": {
+      "avoid": [
+        "Add 4 v0.8.5 hardening checks to readiness_sim (48->52), bump crsi-kit version to 0.8.5, and update README, SIMPLE_GUIDE, and STEP_BY_STEP_PLAYBOOK",
+        "readiness_sim: exit=1 (26.2s): VERDICT: NEEDS FIXES BEFORE ROLLOUT | --------------------------------------------------\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0013",
+        "GIST-0014",
+        "GIST-0051",
+        "GIST-0003",
+        "GIST-0004"
+      ],
+      "markdown_name": "wf_v085_phase5_readiness_sim_and_release.md",
+      "scope": "project",
+      "sha256": "ae1279e0f0d24745a64ec1824ba9f68fd103265b3c9632ab3d26f440316513b7",
+      "skill_id": "wf_v085_phase5_readiness_sim_and_release",
+      "source_sim_ids": [
+        "SIM-0062"
+      ],
+      "steps": [
+        "Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5,"
+      ],
+      "summary": "Verified workflow for V085_PHASE5_READINESS_SIM_AND_RELEASE: Fix Web Studio readiness check to assert 401 on unauthenticated GET /api/state (403 on spoofed Host/Origin, 200 with token), complete 52-check readiness_sim, bump version to 0.8.5",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving V085_PHASE5_READINESS_SIM_AND_RELEASE touching README.md, SIMPLE_GUIDE.md, STEP_BY_STEP_PLAYBOOK.md, crsi_kit/__init__.py, exam"
+    },
+    "wf_v090_harden_p1_reuse_verified_head": {
+      "avoid": [
+        "Export check_head_verification from status.py and add fail-closed --reuse-verified-head option to crsi-run worktree start (skipping redundant full baseline only when working tree i",
+        "Make init_ledger truly idempotent (avoid rewriting updated_at in sim_ledger.json/SIM_LEDGER.md on no-op calls so worktree start/abort never dirties clean Git repos), export check_h",
+        "unit_tests: exit=1 (142.0s): Ran 143 tests in 140.569s | | FAILED (failures=1)",
+        "unit_tests: exit=1 (104.2s): Ran 143 tests in 103.399s | | FAILED (errors=1)"
+      ],
+      "gist_refs": [
+        "GIST-0009",
+        "GIST-0025",
+        "GIST-0013",
+        "GIST-0014",
+        "GIST-0094"
+      ],
+      "markdown_name": "wf_v090_harden_p1_reuse_verified_head.md",
+      "scope": "project",
+      "sha256": "696eadabf09b7f1c105f376deb3b41f5162263a2b29a4683c22a50753edf3ec2",
+      "skill_id": "wf_v090_harden_p1_reuse_verified_head",
+      "source_sim_ids": [
+        "SIM-0080"
+      ],
+      "steps": [
+        "Add ignore_cleanup_errors=True for Windows git-tempdir teardown reliability alongside idempotent init_ledger, exported check_head_verification, and fail-closed --reuse-verified-hea"
+      ],
+      "summary": "Verified workflow for V090_HARDEN_P1_REUSE_VERIFIED_HEAD: Add ignore_cleanup_errors=True for Windows git-tempdir teardown reliability alongside idempotent init_ledger, exported check_head_verification, and fail-closed --reuse-verified-hea",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving V090_HARDEN_P1_REUSE_VERIFIED_HEAD touching crsi_kit/git_isolation.py, crsi_kit/loop_runner.py, crsi_kit/sim_store.py, crsi_"
+    },
+    "wf_v100_cycle2_public_docs_80_20_refresh": {
+      "avoid": [
+        "Cycle 2: Rewrite README.md to 80% user-friendly / 20% technical, move heavy specs to docs/TECHNICAL_REFERENCE.md, and refresh all 11 public GitHub guides (SIMPLE_GUIDE, CRSI_80_20_",
+        "nonzero_exit_code",
+        "unit_tests: 1/98 module(s) failed (75.3s): test_memory_and_status.py: exit=1 (7.3s): Ran 10 tests in 6.950s | | FAILED\u2026"
+      ],
+      "gist_refs": [
+        "GIST-0048",
+        "GIST-0049",
+        "GIST-0066",
+        "GIST-0003",
+        "GIST-0044"
+      ],
+      "markdown_name": "wf_v100_cycle2_public_docs_80_20_refresh.md",
+      "scope": "project",
+      "sha256": "c8d7bbe773f1025dee775ee068079a0c99d7cf5bfd53dda2043d48fc538c4974",
+      "skill_id": "wf_v100_cycle2_public_docs_80_20_refresh",
+      "source_sim_ids": [
+        "SIM-0238"
+      ],
+      "steps": [
+        "Cycle 2 retry (fixing SIM-0237): Preserve Daily Use (10-Line Card) and scripted mechanism-check anchors in README.md for test_memory_and_status.py while delivering 80/20 README, do"
+      ],
+      "summary": "Verified workflow for V100_CYCLE2_PUBLIC_DOCS_80_20_REFRESH: Cycle 2 retry (fixing SIM-0237): Preserve Daily Use (10-Line Card) and scripted mechanism-check anchors in README.md for test_memory_and_status.py while delivering 80/20 README, d",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving V100_CYCLE2_PUBLIC_DOCS_80_20_REFRESH touching CONTRIBUTING.md, README.md, SECURITY.md, SIMPLE_GUIDE.md, START_PROMPT.md, STEP_"
+    },
+    "wf_win_ci_tsc_probe": {
+      "avoid": [
+        "Probe tsc --version during crsi-status CLI check on 2-vCPU Windows CI",
+        "ci_windows_tsc_timeout"
+      ],
+      "gist_refs": [
+        "GIST-0004",
+        "GIST-0005",
+        "GIST-0014",
+        "GIST-0016",
+        "GIST-0051"
+      ],
+      "markdown_name": "wf_win_ci_tsc_probe.md",
+      "scope": "project",
+      "sha256": "93d7bf48e75b03443eeb1e8a16ce0165732f195dd0fcca99f7cfec10eae288fa",
+      "skill_id": "wf_win_ci_tsc_probe",
+      "source_sim_ids": [
+        "SIM-0014"
+      ],
+      "steps": [
+        "Move tsc from VERSION_PROBE_TOOLS to LOCATE_ONLY_TOOLS so crsi-status locates without spawning slow tsc.cmd"
+      ],
+      "summary": "Verified workflow for WIN_CI_TSC_PROBE: Move tsc from VERSION_PROBE_TOOLS to LOCATE_ONLY_TOOLS so crsi-status locates without spawning slow tsc.cmd",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving WIN_CI_TSC_PROBE touching crsi_kit/status.py"
+    },
+    "wf_worktree_multisession_autocommit_longpaths": {
+      "avoid": [
+        "Add Windows -c core.longpaths=true in _run_git, opt-in --auto-commit via git commit --only on verified paths + SIM ledger, and named multi-session worktrees (--session, --owned-pat",
+        "Extract named multi-session worktree helpers, owned-path overlap/scope guards, and scoped git commit --only auto-commit into crsi_kit/worktree_sessions.py (staying under module_siz",
+        "Modular worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true in _run_g",
+        "Add crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.longpaths=true in _",
+        "Zero-cycle leaf module crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core.",
+        "nonzero_exit_code",
+        "module_size_ratchet: module size cap exceeded: controller_store.py (796 > 732 lines), git_isolation.py (1481 > 1290 lin\u2026",
+        "unit_tests: 7/101 module(s) failed (123.0s): test_aegl_quarantine_adversarial.py: exit=1 (1.5s): Ran 8 tests in 1.046s \u2026"
+      ],
+      "gist_refs": [
+        "GIST-0094",
+        "GIST-0097",
+        "GIST-0009",
+        "GIST-0011",
+        "GIST-0079"
+      ],
+      "markdown_name": "wf_worktree_multisession_autocommit_longpaths.md",
+      "scope": "project",
+      "sha256": "79eba48c0bf296cd63fb71f70d141b1cdefd0687398ae0b53d959d5222feac3a",
+      "skill_id": "wf_worktree_multisession_autocommit_longpaths",
+      "source_sim_ids": [
+        "SIM-0248"
+      ],
+      "steps": [
+        "Zero-cycle leaf module crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c core."
+      ],
+      "summary": "Verified workflow for WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS: Zero-cycle leaf module crsi_kit/worktree_sessions.py with named multi-session worktrees (--session, --owned-paths), scoped --auto-commit via git commit --only, and Windows -c",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving WORKTREE_MULTISESSION_AUTOCOMMIT_LONGPATHS touching crsi_kit/controller_store.py, crsi_kit/git_isolation.py, crsi_kit/loop_cli.py, c"
+    },
+    "wf_worktree_untracked_mirror": {
+      "avoid": [
+        "Mirror only tracked git diff HEAD into isolated worktrees skipping untracked non-ignored files",
+        "worktree_missing_untracked_files"
+      ],
+      "gist_refs": [
+        "GIST-0009",
+        "GIST-0014",
+        "GIST-0059",
+        "GIST-0094",
+        "GIST-0097"
+      ],
+      "markdown_name": "wf_worktree_untracked_mirror.md",
+      "scope": "project",
+      "sha256": "53fdb3da1d98dc83cae8c93b281cf127ef81b8d195de24c3e9539e5a371d3d8a",
+      "skill_id": "wf_worktree_untracked_mirror",
+      "source_sim_ids": [
+        "SIM-0022"
+      ],
+      "steps": [
+        "Also copy git ls-files --others --exclude-standard into isolated worktrees at session start"
+      ],
+      "summary": "Verified workflow for WORKTREE_UNTRACKED_MIRROR: Also copy git ls-files --others --exclude-standard into isolated worktrees at session start",
+      "tier": "workflow",
+      "updated_at": "2026-12-27T23:59:28+08:00",
+      "verified_count": 1,
+      "when_to_use": "When resolving WORKTREE_UNTRACKED_MIRROR touching crsi_kit/git_isolation.py"
+    }
+  }
+}

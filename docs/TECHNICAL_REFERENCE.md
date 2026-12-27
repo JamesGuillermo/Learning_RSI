@@ -14,7 +14,7 @@ All entry points are declared in `pyproject.toml` and run on **100% Python 3.11+
 | `crsi-setup` | `crsi_kit.setup_wizard:main` | Fresh PC & global setup. Flags: `--install-mcp` (safely merges `crsi-mcp` into `mcp_config.json` with backup + refreshes global `always_on` rule), `--install-antigravity`, `--status`, `--profile`, `--use-profile`. |
 | `crsi-mcp` | `crsi_kit.mcp_server:main` | Local JSON-RPC 2.0 stdio MCP server exposing 5 sparse memory/governance tools (see Section 4). |
 | `crsi-status` | `crsi_kit.status:main` | Context-budgeted orientation brief. Flags: `--query "<topic>"`, `--context-budget <tokens>`, `--max-chars <n>`, `--global` (works outside Git with `0` stray files), `--json`. |
-| `crsi-sim` | `crsi_kit.sim_cli:main` | Memory, risk, analytics & lifecycle operations: `search`, `advise [--use-ml]`, `metrics [--json|--csv]`, `calibrate`, `promote <SIM-ID> [--dry-run]`, `log-check [--coverage]`, `merge`, `migrate`, `upgrade [--dry-run] [--refresh-templates]`, `plan set/show/clear`, `rule propose/list/show/approve/contest/supersede/archive/validate [--promote-global]`, `gist add/recall/revise/reinforce/list/show/archive/export/validate`, `convo add/list/query/export/promote`. |
+| `crsi-sim` | `crsi_kit.sim_cli:main` | Memory, risk, analytics & lifecycle operations: `search`, `advise [--use-ml]`, `metrics [--json|--csv]`, `calibrate`, `promote <SIM-ID> [--dry-run]`, `log-check [--coverage]`, `merge`, `migrate`, `upgrade [--dry-run] [--refresh-templates]`, `plan set/show/clear`, `rule propose/list/show/approve/contest/supersede/archive/validate [--promote-global]`, `gist add/recall/revise/reinforce/list/show/archive/export/validate`, `convo add/list/query/export/promote`, `taste show/set/reset`, `skill list/queue/compile/harden/lifecycle/run/external`, `handoff show/save/prompt`. |
 | `crsi-run` | `crsi_kit.loop_cli:main` | Fail-closed snapshot & isolated worktree loop: `snapshot`, `evaluate`, `status`, `abort [--from-controller]`, `cache status/clear`, `worktree start/status/evaluate/abort`. Key flags: `--target`, `--fast-eval-cmd`, `--eval-cmd`, `--cache-eval`, `--reuse-verified-head`, `--session <name>`, `--owned-paths <paths...>`, `--auto-commit`, `--gate {auto,improve,no-regress}`, `--allow-eval-change`, `--verify-against-head-tests`, `--trusted-exec`, `--sandbox`, `--timeout`. |
 | `crsi-ui` | `crsi_kit.ui_server:main` | Localhost-only (`127.0.0.1`) HTTP + SSE Web Studio with 6 tabs. Flags: `--project-dir`, `--port` (default `8765`), `--no-open`, `--no-probe`. Supports `?demo_header=1` privacy-safe header mode. |
 | `crsi-sync` | `crsi_kit.workspace_sync:main` | Multi-repo ledger CSV merge, optional cloud push (`--dry-run`), cross-project lessons `export`/`import`, and sanitized `export-community [--redact ...]`. |
@@ -80,11 +80,11 @@ Implemented in `crsi_kit/mcp_server.py` and `crsi_kit/mcp_tools.py` using pure P
 
 | Tool | Required Args | Behavior & Guarantees |
 | :--- | :--- | :--- |
-| `crsi_orient` | `query` (`workspace_dir`, `budget`) | Sparse top-3 orientation across rules, episodes, gists, and skills. In uninitialized folders, runs in `global` mode and writes **0 stray files**. |
+| `crsi_orient` | `query` (`workspace_dir`, `budget`) | Sparse top-3 orientation across rules, episodes, gists, workflow/hardened skills, compact `user_taste` (`<= 200` tokens), `environment_notes`, `external_skill_hints`, and `skill_compile_needed`. In uninitialized folders, runs in `global` mode and writes **0 stray files**. |
 | `crsi_retrieve` | `query` (`workspace_dir`, `k`, `scope`) | Strict sparse FTS5/BM25 retrieval across episodes, conditional rules, and gists; logs project retrieval trace to `.crsi_local/retrieval_trace.jsonl`. |
 | `crsi_advise` | `targets`, `rationale` (`workspace_dir`, `problem_id`) | Pre-edit risk score (`low`/`medium`/`high`), historical rejection overlap, sensitive-surface flags, and matching rules/exceptions. |
 | `crsi_log_turn` | `prompt`, `insight`, `pareto` (`workspace_dir`, `facts`, `thinking_effort`, 5W1H) | Appends privacy-sanitized Layer C human journal entry to `$CRSI_HOME/.crsi/conversations.jsonl` without bloating AI context. |
-| `crsi_skills` | `action` (`list`/`show`/`verify`, `workspace_dir`, `skill_id`) | Lists, inspects, or verifies SHA-256 integrity of hardened procedural skills. |
+| `crsi_skills` | `action` (`list`/`run`/`propose`/`harden`/`lifecycle`/`external`, `workspace_dir`, `skill_id`) | Lists, runs, proposes Tier-1 workflows, hardens Tier-2 Python skills, evaluates ACT-R/Wilson lifecycle, or queries reference-only external skills. |
 
 ---
 
@@ -105,8 +105,9 @@ Full threat catalog: [EXECUTION_THREAT_MODEL.md](EXECUTION_THREAT_MODEL.md) and 
 
 ```text
 crsi_kit/
-├── mcp_server.py, mcp_tools.py       # JSON-RPC 2.0 stdio MCP server & 5 sparse tools
-├── memory_outcome.py, skill_registry.py  # SHA-256 outcome chain, Wilson scoring & hardened skills
+├── mcp_server.py, mcp_tools.py, mcp_skill_ops.py  # JSON-RPC 2.0 stdio MCP server & 5 sparse tools
+├── memory_outcome.py, skill_registry.py, skill_compiler.py, skill_lifecycle.py,
+│   external_skills.py, user_taste.py, handoff.py, skill_cli.py, skill_dashboard.py  # Living 2-tier skills, taste & router
 ├── loop_cli.py, loop_runner.py, git_isolation.py, worktree_sessions.py,
 │   sandbox_adapter.py, controller_store.py, recovery_manager.py,
 │   evaluator_contract.py, gate_persistence.py, eval_cache.py, session_lock.py  # Execution & recovery engine

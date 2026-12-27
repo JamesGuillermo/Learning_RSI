@@ -1,6 +1,6 @@
 # Plan 13 — Living Skills, Persistent User Taste, External Skill Router & E2E Proof
 
-> **Status:** **ACTIVE (Phase `13.1` pending)** — created 2026-12-27 after `/grill-me` alignment. Builds directly on `Learning_RSI` / `crsi-kit` `v1.0.0` (Plans 0–12 complete; `AEGL-6.1` remains cleanly paused on `wip/aegl-6.1`).
+> **Status:** **COMPLETED (`13.1`–`13.4` verified)** — created 2026-12-27 after `/grill-me` alignment. Builds directly on `Learning_RSI` / `crsi-kit` `v1.0.0` (Plans 0–12 complete; `AEGL-6.1` remains cleanly paused on `wip/aegl-6.1`).
 > **Core Goal:** Close the exact gaps preventing `crsi-kit` from behaving like a self-improving, cross-window, cross-harness brain: (1) wire `harden_skill()` end-to-end with zero dead code, (2) add a 2-tier living skill lifecycle with algorithmic decay/pruning/fast reactivation, (3) persist compact user taste & analogy patterns across every window and harness, (4) index & route existing external AI agent skills by reference without reinventing or copying them, and (5) enforce E2E reachability, immediate dogfooding, doc sync, CI verification, and copy-paste handoffs on every phase.
 > **Hard Constraints:** **100% Python 3.11+ stdlib** (no new pip dependencies; optional `[ml]` hook deferred until `>= 100` real outcome traces), `<= 500` physical lines per **new** module (`eval_suite/eval.py` ratchet), strict legacy line caps, privacy-clean (`tests/test_hygiene.py`), `CRSI_HOME`-hermetic (`RULE-0005`, `RULE-0006`).
 > **Mandatory Per-Phase Branch, Push & CI Contract:** Every completed phase executes on a dedicated `plan13/<phase>` branch, pushes (`git push -u origin plan13/<phase>`), verifies GitHub Actions CI (`ubuntu-latest` + `windows-latest` × Python `3.11–3.13`, `optional-ml`, `lint-and-coverage`) is **green**, and merges into `main` only after green CI. Do **not** mix pre-existing unrelated dirty files (`CONVERSATION_LOG.md`, `docs/CRSI_KIDS_GUIDE.md`) into Plan 13 commits.
@@ -32,7 +32,7 @@
 | A5 | **Plan AEGL-5** | AEGL | Automated blinded `10.4` + paired `11.4` remainder & `11.6` closure bundle | Plan 11 | `[x]` Done (`5.1`–`5.2`; Plan 12 unlocked) |
 | A6 | **Plan AEGL-6** | AEGL | Clean-room Stage B external OSS replication (optional external proof) | Plan 11 | `[ ]` Paused (saved on `wip/aegl-6.1`; deferred until after Plan 13) |
 | H2 | **Plan 12** | H2 | LCOS harness auto-activation (`crsi-mcp`), sparse retrieval, code-only memory scoring & hardened skills | Plan 11 | `[x]` Done (`12.1`–`12.4` live-verified) |
-| H2 | **Plan 13** | H2 | Living 2-tier skills, persistent user taste, external skill router & E2E proof | Plan 12 | `[~]` Active (`13.1`–`13.4`) |
+| H2 | **Plan 13** | H2 | Living 2-tier skills, persistent user taste, external skill router & E2E proof | Plan 12 | `[x]` Done (`13.1`–`13.4` live-verified) |
 
 ---
 

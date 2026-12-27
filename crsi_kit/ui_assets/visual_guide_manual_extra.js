@@ -419,5 +419,12 @@
         what: "Full BM25-ranked search across local and cross-project SIM ledger entries and failure signatures.",
         good: "Checking matching past hits before planning new fixes.",
         when: "Searches sim_ledger.json and ~/.crsi/global_ledger.jsonl live."
+      },
+      living_skills: {
+        entryId: "living_skills",
+        title: "Living 2-Tier Skills, Taste & External Router (Plan 13)",
+        what: "Live table of Tier-1 workflows, Tier-2 hardened Python skills (ACT-R B_i + Wilson score + why_state), compile queue, external pointers, and user taste.",
+        good: "Active verified skills, 0 quarantined regressions, and compact <=200-token user taste.",
+        when: "Updates automatically after crsi-run evaluate or crsi-sim skill compile/harden/lifecycle."
       }
     };

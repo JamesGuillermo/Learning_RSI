@@ -12,6 +12,7 @@ Every code, test, evaluator, or rule change in `Learning_RSI` MUST follow this l
 5. **Enforced gates (privacy & zero-dep):** Base `crsi-kit` is 100% Python 3.11+ stdlib (`crsi-kit[ml]` opt-in) with zero personal paths/secrets/Drive IDs (enforced by `tests/test_hygiene.py` and `tests/test_plan8_no_prose_audit.py`).
 6. **Session-end gist distillation (always active here):** Before closing a chat, distill 1–2 abstract takeaways (`<=400` chars, no raw transcripts/private paths) via `crsi-sim gist add --kind ... --source-mode chat_distill` (or `gist revise`/`reinforce`).
 7. **Conversation journal (Layer C):** Log substantive turns via `crsi-sim convo add --prompt "..." --insight "..." --facts "..." --pareto "..." --thinking-effort <low|medium|high> --sync-md` (include `--prompt-what` and constructable 5W1H flags when substantive). Never dump the full journal into AI context; retrieve via `crsi-sim convo query "<topic>" --limit 3`.
+8. **Plan 13 skills/taste/handoff:** Honor `crsi-sim taste show`, use `crsi-sim skill` / `crsi_skills`, and save `crsi-sim handoff save`.
 <!-- CRSI-SIM:END -->
 
 <!-- CRSI-LEARNED-RULES:START -->
