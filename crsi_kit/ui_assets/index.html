@@ -802,6 +802,70 @@
         </div>
       </section>
 
+      <section class="panel" id="exec-skills-dashboard-panel">
+        <h3>
+          <span>Living Skills, Compile Queue, External Router &amp; User Taste (Plan 13)</span>
+          <span id="exec-skills-count" class="hint">0 living skill(s)</span>
+        </h3>
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi">
+            <div class="kpi-label">2-Tier Skills</div>
+            <div id="sk-kpi-tiers" class="kpi-val purple">0 T1 · 0 T2</div>
+            <div class="kpi-sub">Tier-1 Workflows &amp; Tier-2 Hardened Python</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Lifecycle States</div>
+            <div id="sk-kpi-states" class="kpi-val green">0 active · 0 dormant · 0 quar</div>
+            <div class="kpi-sub">ACT-R activation + dormant stubs (verified never deleted)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Compile Queue</div>
+            <div id="sk-kpi-queue" class="kpi-val amber">0 pending / 0 total</div>
+            <div class="kpi-sub"><code>skill_compile_needed</code> candidates</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">External Router</div>
+            <div id="sk-kpi-external" class="kpi-val blue">0 indexed</div>
+            <div class="kpi-sub">Reference-only <code>SKILL.md</code> frontmatter pointers</div>
+          </div>
+        </div>
+        <div class="exec-filters" style="margin-bottom:8px;">
+          <div class="seg" role="group" aria-label="Filter living skills">
+            <button type="button" class="active" data-skills-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-skills-filter="workflow" aria-pressed="false">Workflow</button>
+            <button type="button" data-skills-filter="hardened" aria-pressed="false">Hardened</button>
+            <button type="button" data-skills-filter="active" aria-pressed="false">Active</button>
+            <button type="button" data-skills-filter="dormant" aria-pressed="false">Dormant</button>
+            <button type="button" data-skills-filter="quarantined" aria-pressed="false">Quarantined</button>
+            <button type="button" data-skills-filter="external" aria-pressed="false">External</button>
+          </div>
+          <input id="skills-panel-search" type="search" aria-label="Search living skills" placeholder="Search skill ID, summary, or why_state..." />
+        </div>
+        <div class="table-wrap" style="max-height:240px;overflow-y:auto;margin-bottom:12px;">
+          <table>
+            <thead>
+              <tr><th>Skill</th><th>Tier</th><th>Status</th><th>ACT-R B_i / Wilson</th><th>Source SIMs / Location</th><th>Why State / Summary</th></tr>
+            </thead>
+            <tbody id="exec-skills-tbody"></tbody>
+          </table>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;">
+          <div>
+            <strong style="font-size:0.86rem;">Compile Queue (<code>skill_compile_needed</code>)</strong>
+            <div class="table-wrap" style="max-height:180px;overflow-y:auto;margin-top:6px;">
+              <table>
+                <thead><tr><th>Skill ID</th><th>Source</th><th>Status</th><th>Summary / Error</th></tr></thead>
+                <tbody id="exec-compile-queue-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <strong style="font-size:0.86rem;">Persistent User Taste (Global vs. Local Override)</strong>
+            <div id="exec-user-taste-box" style="margin-top:6px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card-alt);"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel" id="exec-story-panel">
         <h3>
           <span title="1-Line Story Table">Recent Runs at a Glance <button type="button" class="help-q-btn" data-help-key="story_table" aria-expanded="false" aria-label="Explain Recent Runs at a Glance">?</button></span>
@@ -1975,6 +2039,7 @@
 /* __CRSI_VISUAL_GUIDE_DATA_JS__ */
 /* __CRSI_VISUAL_GUIDE_EXTRA_JS__ */
 /* __CRSI_VISUAL_GUIDE_JS__ */
+/* __CRSI_SKILLS_PANEL_JS__ */
 
     (function wireTablistKeyboard() {
       const tablist = document.querySelector('[role="tablist"]');

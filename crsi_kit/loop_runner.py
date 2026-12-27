@@ -1816,7 +1816,58 @@ def evaluate_and_select(
         commit_info = scoped_auto_commit(root, sorted(backup_map.keys()), sim_id, rationale, ledger_name=ledger_name)
         decision["auto_commit"], decision["commit_sha"] = commit_info, commit_info.get("commit_sha")
     _record_code_only_memory_outcome(root, decision, baseline_score, candidate.score, verdict, candidate.exit_code)
+    _run_post_eval_skill_hook(root, decision, verdict, home_dir=home_dir)
     return decision
+
+
+def _run_post_eval_skill_hook(
+    root: Path, decision: dict[str, Any], verdict: str, *, home_dir: str | Path | None = None
+) -> None:
+    """Plan 13.3 post-evaluate hook: update skill lifecycle, promote Tier-1 workflows, and refresh compile queue."""
+    if verdict not in ("Accepted", "Rejected") or not (root / "sim_ledger.json").is_file():
+        return
+    try:
+        from crsi_kit.memory_outcome import read_recent_retrieval_ids
+        from crsi_kit.skill_compiler import build_compile_queue, detect_workflow_candidates
+        from crsi_kit.skill_lifecycle import (
+            evaluate_skill_lifecycle,
+            load_lifecycle_store,
+            record_skill_outcome,
+            save_lifecycle_store,
+        )
+
+        retrieved_ids = set(read_recent_retrieval_ids(root))
+        store = load_lifecycle_store(root, scope="project", home_dir=home_dir)
+        recs = {str(k): dict(v) for k, v in (store.get("skills") or {}).items()}
+        if recs:
+            for sid in retrieved_ids:
+                if sid in recs:
+                    recs[sid] = record_skill_outcome(recs[sid], passed=(verdict == "Accepted"), regressed=(verdict == "Rejected"))
+            evaluated = evaluate_skill_lifecycle(list(recs.values()))
+            save_lifecycle_store({r["skill_id"]: r for r in evaluated["skills"]}, root, scope="project", home_dir=home_dir)
+
+        promoted = detect_workflow_candidates(root, home_dir=home_dir, auto_promote=True)
+        queue = build_compile_queue(root, home_dir=home_dir, persist=True)
+        pending = [it for it in (queue.get("items") or []) if it.get("status") == "skill_compile_needed"]
+        decision["skill_hook"] = {
+            "workflows_detected": len(promoted),
+            "compile_queue_pending": len(pending),
+        }
+        if pending:
+            top_ids = [str(it.get("skill_id") or "") for it in pending[:3] if it.get("skill_id")]
+            emit_event(
+                root,
+                "decision",
+                "skill_compile_needed",
+                f"{len(pending)} skill compile candidate(s) queued: {', '.join(top_ids)}",
+                status="info",
+                data={"pending_count": len(pending), "skill_ids": top_ids},
+            )
+            next_acts = list(decision.get("next_actions") or [])
+            next_acts.append(f"skill_compile_needed ({len(pending)} queued): {', '.join(top_ids)} — run `crsi-sim skill queue` or `crsi_skills(action='harden')`.")
+            decision["next_actions"] = next_acts
+    except (OSError, ValueError):
+        pass
 
 
 def _record_code_only_memory_outcome(

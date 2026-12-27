@@ -35,6 +35,7 @@ from crsi_kit.metrics import (
 )
 from crsi_kit.rule_store import load_global_rules, load_rules, rules_path_for
 from crsi_kit.sim_store import load_ledger
+from crsi_kit.skill_dashboard import build_skill_dashboard_payload
 from crsi_kit.status import build_status
 from crsi_kit.ui_proof import PROOF_UI_JS_PLACEHOLDER, handle_proof_get, handle_proof_post
 
@@ -46,6 +47,7 @@ ARCH_MAP_JS_PLACEHOLDER = "/* __CRSI_ARCH_MAP_JS__ */"
 VISUAL_GUIDE_DATA_JS_PLACEHOLDER = "/* __CRSI_VISUAL_GUIDE_DATA_JS__ */"
 VISUAL_GUIDE_EXTRA_JS_PLACEHOLDER = "/* __CRSI_VISUAL_GUIDE_EXTRA_JS__ */"
 VISUAL_GUIDE_JS_PLACEHOLDER = "/* __CRSI_VISUAL_GUIDE_JS__ */"
+SKILLS_PANEL_JS_PLACEHOLDER = "/* __CRSI_SKILLS_PANEL_JS__ */"
 
 
 def _stat_sig(path: Path) -> tuple[bool, int, int]:
@@ -84,6 +86,7 @@ def inject_dashboard_assets(template_html: str, assets_dir: Path) -> str:
         (VISUAL_GUIDE_DATA_JS_PLACEHOLDER, "visual_guide_manual_data.js"),
         (VISUAL_GUIDE_EXTRA_JS_PLACEHOLDER, "visual_guide_manual_extra.js"),
         (VISUAL_GUIDE_JS_PLACEHOLDER, "visual_guide_ui.js"),
+        (SKILLS_PANEL_JS_PLACEHOLDER, "skills_panel.js"),
     ):
         asset_path = assets_dir / fname
         out = out.replace(placeholder, asset_path.read_text(encoding="utf-8") if asset_path.exists() else "")
@@ -356,6 +359,7 @@ def collect_dashboard_payload(
         "live_learning_monitor": live_monitor,
         "memory_scoreboard": live_monitor.get("verified_memory_scoreboard"),
         "hardened_skills": live_monitor.get("hardened_skills"),
+        "skills_dashboard": build_skill_dashboard_payload(root, home_dir=home_dir),
         "charts": {
             "score_progression": score_series,
             "verdict_counts": {"accepted": int(summary.get("accepted") or 0), "rejected": int(summary.get("rejected") or 0), "baseline": int(summary.get("baseline") or 0)},
@@ -383,6 +387,9 @@ def handle_dashboard_get(handler: Any, path: str, parsed: Any) -> bool:
         return True
     if path == "/api/dashboard/learning-monitor":
         handler._send_json(HTTPStatus.OK, build_live_learning_monitor(root, home_dir=home_dir))
+        return True
+    if path == "/api/skills":
+        handler._send_json(HTTPStatus.OK, build_skill_dashboard_payload(root, home_dir=home_dir))
         return True
     if path == "/api/export/learning-monitor.json":
         body = export_live_learning_monitor_json(build_live_learning_monitor(root, home_dir=home_dir)).encode("utf-8")

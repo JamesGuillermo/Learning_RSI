@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CRSI_KIT_DIR = REPO_ROOT / "crsi_kit"
 
 # Flipped to True in Phase 13.3 once CLI, MCP, loop_runner, and UI wiring lands.
-ENFORCE_WAVE3_REACHABILITY = False
+ENFORCE_WAVE3_REACHABILITY = True
 
 WAVE3_REQUIRED_CALLERS: tuple[tuple[str, str], ...] = (
     ("crsi_kit.skill_registry", "harden_skill"),

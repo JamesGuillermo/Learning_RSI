@@ -242,6 +242,9 @@
       if (typeof renderMemoryScoreboard === "function") {
         renderMemoryScoreboard(data);
       }
+      if (typeof renderSkillsDashboard === "function") {
+        renderSkillsDashboard(data);
+      }
       populateStorySelects(data.story_rows || []);
       renderStoryTable();
       renderRulesPanel(data.rules || []);

@@ -1,9 +1,9 @@
 {
-  "current_phase": "13.2",
-  "notes": "Phase 13.1 completed on plan13/13.1-taste-and-ci. Ready for parallel Wave 2 tracks (13.2A, 13.2B, 13.2C).",
-  "phase_title": "Wave 2 (Parallel): 13.2A Lifecycle, 13.2B 2-Tier Compiler, 13.2C External Router",
+  "current_phase": "13.4",
+  "notes": "Phase 13.3 completed on plan13/13.3-wiring: full CLI/MCP/loop_runner/UI/handoff/global-rule wiring with ENFORCE_WAVE3_REACHABILITY=True. Ready for Wave 4 (13.4) live dogfood cutover & docs.",
+  "phase_title": "Wave 4: Live Dogfood Cutover, Real Skill Creation, Docs & Proof",
   "plan_path": "docs/plans/PLAN_13_LIVING_SKILLS_TASTE_AND_EXTERNAL_ROUTER.md",
   "schema_version": "1",
   "status": "pending",
-  "updated_at": "2026-12-27T22:42:20+08:00"
+  "updated_at": "2026-12-27T23:38:00+08:00"
 }

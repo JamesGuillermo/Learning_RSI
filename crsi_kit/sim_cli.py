@@ -357,6 +357,15 @@ def main(argv: list[str] | None = None) -> int:
         from crsi_kit.convo_cli import _handle_convo_cli
 
         return _handle_convo_cli(args, Path(args.ledger).resolve())
+    if args.command in ("taste", "skill", "handoff"):
+        from crsi_kit.skill_cli import _handle_handoff_cli, _handle_skill_cli, _handle_taste_cli
+
+        ledger = Path(args.ledger).resolve()
+        if args.command == "taste":
+            return _handle_taste_cli(args, ledger)
+        if args.command == "skill":
+            return _handle_skill_cli(args, ledger)
+        return _handle_handoff_cli(args, ledger)
     if args.command == "aegl-run":
         from crsi_kit.aegl_runner import handle_aegl_run_cli
 

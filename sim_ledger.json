@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-27T23:25:24+08:00",
+  "updated_at": "2026-12-27T23:41:34+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -9083,6 +9083,79 @@
       "files_changed": 2,
       "lines_added": 675,
       "lines_removed": 0,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0256",
+      "timestamp": "2026-12-27T23:34:51+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_3_FULL_E2E_WIRING",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "CONVERSATION_LOG.md, crsi_kit/handoff.py, crsi_kit/init_project.py, crsi_kit/loop_runner.py, crsi_kit/mcp_skill_ops.py, crsi_kit/mcp_tools.py, crsi_kit/setup_wizard.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/skill_cli.py",
+      "change_category": "mixed",
+      "rationale": "Plan 13 Wave 3 (13.3): add handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js; wire CLI, MCP, loop_runner post-eval hook, crsi-ui, global rule templates; flip ENFORCE_WAVE3_REACHABILITY=True, add test_plan13_integration.py, advance ACTIVE_PLAN.json to 13.4",
+      "predicted_outcome": "5/5 self-eval (full) checks passed (score=1.000) with hard-fail reachability and E2E integration green",
+      "observed_outcome": "4/5 self-eval (full) checks passed (score=0.800) (exit_code=1)",
+      "baseline_score": 1.0,
+      "candidate_score": 0.0,
+      "score_delta": -1.0,
+      "verdict": "Rejected",
+      "synced_to_cloud": false,
+      "notes": "Discarded isolated worktree (gate=no-regress, tier=full); main workspace untouched.",
+      "eval_duration_ms": 85187,
+      "eval_exit_code": 1,
+      "gate": "no-regress",
+      "reverted": true,
+      "files_changed": 19,
+      "lines_added": 1654,
+      "lines_removed": 486,
+      "failure_signatures": [
+        "nonzero_exit_code",
+        "unit_tests: 1/107 module(s) failed (82.8s): test_plan12_mcp_server.py: exit=1 (2.3s): Ran 9 tests in 1.790s |  | FAILED…"
+      ],
+      "blocking_failures": [
+        "nonzero_exit_code"
+      ],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0257",
+      "timestamp": "2026-12-27T23:41:34+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_3_FULL_E2E_WIRING",
+      "stack_tags": [],
+      "model": "Gemini 3.1 Pro",
+      "context": "CRSI worktree cycle",
+      "target": "crsi_kit/handoff.py, crsi_kit/init_project.py, crsi_kit/loop_runner.py, crsi_kit/mcp_skill_ops.py, crsi_kit/mcp_tools.py, crsi_kit/setup_wizard.py, crsi_kit/sim_cli.py, crsi_kit/sim_cli_parser.py, crsi_kit/skill_cli.py, crsi_kit/skill_dashboard.py",
+      "change_category": "code",
+      "rationale": "Plan 13 Wave 3 (13.3) v2: wire handoff.py, skill_cli.py, mcp_skill_ops.py, skill_dashboard.py, skills_panel.js, CLI/MCP/loop_runner/UI/global-rules with ENFORCE_WAVE3_REACHABILITY=True and test_plan13_integration.py, fixing SIM-0256 test_plan12_mcp_server tight budget=100 cap and _load_optional_skill_registry mock forwarding",
+      "predicted_outcome": "5/5 self-eval (full) checks passed (score=1.000) across all 107 test modules",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 17 file(s) from isolated worktree (gate=no-regress).",
+      "eval_duration_ms": 86738,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 17,
+      "lines_added": 1580,
+      "lines_removed": 34,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

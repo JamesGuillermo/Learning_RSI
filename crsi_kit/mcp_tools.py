@@ -18,6 +18,7 @@ from typing import Any
 import uuid
 
 from crsi_kit.convo_store import add_conversation_turn, sanitize_convo_text
+from crsi_kit.mcp_skill_ops import build_orient_plan13_extras, handle_crsi_skills
 from crsi_kit.memory_index import search_unified_memories
 from crsi_kit.memory_outcome import build_memory_scoreboard
 from crsi_kit.risk_advisor import assess_edit_risk
@@ -80,12 +81,20 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     ),
     _tool_def(
         "crsi_skills",
-        "List or invoke hardened, read-only procedural skills (0-scan execution).",
+        "List, run, propose, harden, evaluate lifecycle, or query external reference skills.",
         {
-            "action": {"type": "string", "enum": ["list", "run"], "default": "list"},
+            "action": {"type": "string", "enum": ["list", "run", "propose", "harden", "lifecycle", "external"], "default": "list"},
             "skill_id": {"type": "string"},
             "args": {"type": "object"},
             "query": {"type": "string", "default": ""},
+            "summary": {"type": "string"},
+            "code": {"type": "string"},
+            "test_code": {"type": "string"},
+            "source_sim_ids": {"type": "array", "items": {"type": "string"}},
+            "when_to_use": {"type": "string"},
+            "steps": {"type": "array", "items": {"type": "string"}},
+            "avoid": {"type": "array", "items": {"type": "string"}},
+            "k": {"type": "integer", "default": 5},
             "workspace_dir": {"type": "string", "default": "."},
         },
         ["action"],
@@ -196,11 +205,23 @@ def _enforce_budget(payload: dict[str, Any], budget_tokens: int) -> dict[str, An
         payload["truncated"] = False
         return payload
     trimmed = dict(payload)
-    for key in ("gists", "episodes", "skills", "compile_candidates", "rules", "next_actions", "warnings"):
+    for key in (
+        "gists", "episodes", "external_skill_hints", "workflow_skills", "skill_compile_needed",
+        "skills", "compile_candidates", "rules", "next_actions", "warnings",
+    ):
         items = list(trimmed.get(key) or [])
         while items and len(json.dumps(trimmed, ensure_ascii=False)) > char_limit:
             items.pop()
             trimmed[key] = items
+    if len(json.dumps(trimmed, ensure_ascii=False)) > char_limit:
+        trimmed.pop("environment_notes", None)
+    if len(json.dumps(trimmed, ensure_ascii=False)) > char_limit and isinstance(trimmed.get("user_taste"), str):
+        excess = len(json.dumps(trimmed, ensure_ascii=False)) - char_limit
+        keep = max(0, len(trimmed["user_taste"]) - excess - 3)
+        trimmed["user_taste"] = (trimmed["user_taste"][:keep].rstrip() + "...") if keep >= 8 else ""
+    for opt_key in ("external_skill_hints", "workflow_skills", "skill_compile_needed", "user_taste"):
+        if len(json.dumps(trimmed, ensure_ascii=False)) > char_limit and not trimmed.get(opt_key):
+            trimmed.pop(opt_key, None)
     trimmed["truncated"] = True
     return trimmed
 
@@ -255,6 +276,13 @@ def crsi_orient(
         "skills": skills, "warnings": list(status.get("warnings") or [])[:4],
         "next_actions": list(status.get("next_actions") or [])[:3],
     }
+
+    payload.update(
+        build_orient_plan13_extras(
+            root, initialized=initialized, status=status, clean_query=clean_query,
+            limit=DEFAULT_ORIENT_LIMIT, home_dir=home_dir,
+        )
+    )
 
     if not initialized:
         eps = filter_episodes_sparse(status.get("cross_project_lessons") or [], clean_query or None, max_items=DEFAULT_ORIENT_LIMIT)
@@ -364,30 +392,14 @@ def crsi_advise(
 def crsi_skills(
     action: str = "list", skill_id: str | None = None, args: dict[str, Any] | None = None,
     query: str = "", workspace_dir: str | Path = ".", *, home_dir: str | Path | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """List or run hardened read-only skills; degrades gracefully if skill_registry is unwired."""
-    root = Path(workspace_dir).resolve()
-    norm_action = str(action or "list").strip().lower()
-    if norm_action not in ("list", "run"):
-        raise ValueError(f"Invalid action '{action}'. Must be 'list' or 'run'.")
-
-    mod = _load_optional_skill_registry()
-    if norm_action == "list":
-        available, skills = _list_skills_safe(root, query=query, limit=MAX_RETRIEVE_K, home_dir=home_dir)
-        return {"action": "list", "available": available, "skills": skills, "count": len(skills)}
-
-    clean_id = str(skill_id or "").strip()
-    if not clean_id:
-        raise ValueError("skill_id is required when action='run'.")
-    runner = getattr(mod, "run_hardened_skill", None) if mod is not None else None
-    if not callable(runner):
-        return {"action": "run", "available": False, "ok": False, "skill_id": clean_id, "error": "skill_registry is not available yet."}
-    try:
-        res = runner(clean_id, args=args or {}, project_dir=root, home_dir=home_dir)
-    except ValueError as exc:
-        return {"action": "run", "available": True, "ok": False, "skill_id": clean_id, "error": str(exc)}
-    ok_flag = bool(res.get("ok")) if isinstance(res, dict) and "ok" in res else (isinstance(res, dict) and res.get("exit_code") == 0)
-    return {"action": "run", "available": True, "ok": ok_flag, "skill_id": clean_id, "result": res}
+    """List, run, propose, harden, evaluate lifecycle, or query external skills."""
+    return handle_crsi_skills(
+        action, skill_id=skill_id, args=args, query=query,
+        workspace_dir=workspace_dir, home_dir=home_dir, extra=extra,
+        registry_mod=_load_optional_skill_registry(),
+    )
 
 
 def crsi_log_turn(
@@ -430,7 +442,14 @@ def dispatch_tool(
         return crsi_advise(args["targets"], str(args["rationale"]), workspace_dir=ws, problem_id=args.get("problem_id"), home_dir=home_dir)
     if name == "crsi_skills":
         raw_args = args.get("args") if isinstance(args.get("args"), dict) else None
-        return crsi_skills(str(args.get("action", "list")), skill_id=args.get("skill_id"), args=raw_args, query=str(args.get("query", "")), workspace_dir=ws, home_dir=home_dir)
+        extra_keys = {
+            k: args[k] for k in ("summary", "code", "test_code", "source_sim_ids", "when_to_use", "steps", "avoid", "k", "scope", "auto_promote", "entry_args", "compile_candidate_proof")
+            if k in args
+        }
+        return crsi_skills(
+            str(args.get("action", "list")), skill_id=args.get("skill_id"), args=raw_args,
+            query=str(args.get("query", "")), workspace_dir=ws, home_dir=home_dir, extra=extra_keys,
+        )
     if name == "crsi_log_turn":
         for req in ("prompt", "insight", "facts", "pareto"):
             if req not in args:

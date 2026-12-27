@@ -322,8 +322,10 @@ def _build_cli() -> argparse.ArgumentParser:
     p_gist_exp.add_argument("--json", action="store_true", dest="as_json", help="Print structured JSON output")
 
     from crsi_kit.convo_cli import _register_convo_parser
+    from crsi_kit.skill_cli import _register_skill_cli_parsers
 
     _register_convo_parser(sub)
+    _register_skill_cli_parsers(sub)
 
     p_aegl = sub.add_parser("aegl-run", help="Run a paired 3-arm AEGL benchmark batch and stream to .crsi_aegl/runs.jsonl")
     p_aegl.add_argument("--manifest", default="examples/aegl_bench/manifest.json", help="Path to frozen AEGL manifest.json")
