@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-27T23:10:35+08:00`
-- **Totals:** 254 entries (198 Accepted, 53 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-27T23:25:24+08:00`
+- **Totals:** 255 entries (199 Accepted, 53 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -262,6 +262,7 @@
 | SIM-0252 | `PLAN13_TRACK_13_2A_LIFECYCLE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/skill_lifecycle.py, tests/test_plan13_skill_lifecycle.py` | Plan 13 Wave 2 Track 13.2A: add stdlib crsi_kit/skill_lifecycle.py (434L) with ACT-R base-level activation, FSRS retrievability, Wilson lower-bound composite scoring, lifecycle state machine (active/dormant/reactivated/quarantined/pruned_noise), verified-skill non-deletion guarantee, rank_skills_optional_ml stub, and tests/test_plan13_skill_lifecycle.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0253 | `PLAN13_W2_13_2B_SKILL_COMPILER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/skill_compiler.py, tests/test_plan13_skill_compiler.py` | Plan 13 Wave 2 Track 13.2B: add Two-Tier Skill Compiler (crsi_kit/skill_compiler.py, 447L <= 450L) with Tier-1 AWM workflow induction (compile_workflow_skill, detect_workflow_candidates, list_workflow_skills) and Tier-2 hardened Python skill compilation (build_compile_queue, render_skill_scaffold, compile_hardened_skill wrapping crsi_kit.skill_registry.harden_skill, auto_compile_deterministic_helpers) plus CRSI_HOME-hermetic unit tests. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0254 | `PLAN13_W2_13_2B_PY311_LITERAL_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon (Medium) | `crsi_kit/skill_compiler.py` | Build embedded PEP 701 test fixture string dynamically in skill_compiler._default_deterministic_specs so test_no_pep701_fstring_conversion_whitespace passes on tracked files. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0255 | `PLAN13_2C_EXTERNAL_SKILL_ROUTER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/external_skills.py, tests/test_plan13_external_skills.py` | Plan 13 Wave 2 Track 13.2C: add stdlib crsi_kit/external_skills.py (447L) with frontmatter-only SKILL.md parsing, multi-root discovery + CRSI_EXTERNAL_SKILL_ROOTS, curated reference registry, incremental SQLite FTS5/fallback index at CRSI_HOME/.crsi/external_skills.db, search_external_skills(query, k=3), and tests/test_plan13_external_skills.py | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
