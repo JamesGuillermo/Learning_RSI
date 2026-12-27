@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-25T21:23:16+08:00",
+  "updated_at": "2026-12-27T22:41:55+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -8896,6 +8896,45 @@
       "files_changed": 7,
       "lines_added": 32,
       "lines_removed": 16,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0251",
+      "timestamp": "2026-12-27T22:41:55+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_W1_13_1_TASTE_AND_CI",
+      "stack_tags": [
+        "plan13",
+        "user_taste",
+        "reachability",
+        "ci"
+      ],
+      "model": "Gemini Neon",
+      "context": "CRSI worktree cycle",
+      "target": ".github/workflows/ci.yml, crsi_kit/user_taste.py, docs/plans/PLAN_13_LIVING_SKILLS_TASTE_AND_EXTERNAL_ROUTER.md, tests/test_plan13_reachability.py, tests/test_plan13_user_taste.py",
+      "change_category": "mixed",
+      "rationale": "Plan 13.1: add plan13/** CI trigger, persistent user_taste store (<=320L, <=200-token orient formatter, privacy sanitizer), Plan 13 roadmap sync table, unit tests, and AST reachability gate scaffold",
+      "predicted_outcome": "All 5/5 eval_suite/eval.py checks pass (score=1.000) including new user_taste, reachability, arch_safety_nets, py311_compat, and hygiene tests",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 0.0,
+      "candidate_score": 1.0,
+      "score_delta": 1.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Promoted 5 file(s) from isolated worktree (gate=improve).",
+      "eval_duration_ms": 82622,
+      "eval_exit_code": 0,
+      "gate": "improve",
+      "reverted": false,
+      "files_changed": 5,
+      "lines_added": 695,
+      "lines_removed": 1,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {

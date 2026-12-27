@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "plan12/**"]
+    branches: ["main", "plan12/**", "plan13/**"]
   pull_request:
 
 permissions:

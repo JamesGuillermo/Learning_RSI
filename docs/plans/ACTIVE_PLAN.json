@@ -1,9 +1,9 @@
 {
-  "current_phase": "12.4",
-  "notes": "Plan 12 complete (12.1-12.4): editable install & crsi-setup --install-mcp verified, global mcp_config.json and always_on protocol rule confirmed, blank-folder smoke test outside repo passed all 4 criteria (0 stray files, 0 unrelated rejection dumps, Unscored->86.0 code-only score, read-only hardened skill run via crsi-mcp), and 5/5 full gates green (v1.0.0 GO).",
-  "phase_title": "Wave 4 (Sequential): 12.4 Live Workstation Cutover & Blank-Project Smoke Test",
-  "plan_path": "docs/plans/PLAN_12_LCOS_HARNESS_AND_VERIFIED_MEMORY.md",
+  "current_phase": "13.2",
+  "notes": "Phase 13.1 completed on plan13/13.1-taste-and-ci. Ready for parallel Wave 2 tracks (13.2A, 13.2B, 13.2C).",
+  "phase_title": "Wave 2 (Parallel): 13.2A Lifecycle, 13.2B 2-Tier Compiler, 13.2C External Router",
+  "plan_path": "docs/plans/PLAN_13_LIVING_SKILLS_TASTE_AND_EXTERNAL_ROUTER.md",
   "schema_version": "1",
-  "status": "completed",
-  "updated_at": "2026-12-25T13:08:00+08:00"
+  "status": "pending",
+  "updated_at": "2026-12-27T22:42:20+08:00"
 }
