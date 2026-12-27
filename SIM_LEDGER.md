@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-27T23:02:58+08:00`
-- **Totals:** 253 entries (197 Accepted, 53 Rejected, 3 Baseline)
+- **Last Updated:** `2026-12-27T23:10:35+08:00`
+- **Totals:** 254 entries (198 Accepted, 53 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -261,6 +261,7 @@
 | SIM-0251 | `PLAN13_W1_13_1_TASTE_AND_CI` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon | `.github/workflows/ci.yml, crsi_kit/user_taste.py, docs/plans/PLAN_13_LIVING_SKILLS_TASTE_AND_EXTERNAL_ROUTER.md, tests/test_plan13_reachability.py, tests/test_plan13_user_taste.py` | Plan 13.1: add plan13/** CI trigger, persistent user_taste store (<=320L, <=200-token orient formatter, privacy sanitizer), Plan 13 roadmap sync table, unit tests, and AST reachability gate scaffold | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0252 | `PLAN13_TRACK_13_2A_LIFECYCLE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon | `crsi_kit/skill_lifecycle.py, tests/test_plan13_skill_lifecycle.py` | Plan 13 Wave 2 Track 13.2A: add stdlib crsi_kit/skill_lifecycle.py (434L) with ACT-R base-level activation, FSRS retrievability, Wilson lower-bound composite scoring, lifecycle state machine (active/dormant/reactivated/quarantined/pruned_noise), verified-skill non-deletion guarantee, rank_skills_optional_ml stub, and tests/test_plan13_skill_lifecycle.py. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0253 | `PLAN13_W2_13_2B_SKILL_COMPILER` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini Neon (Medium) | `crsi_kit/skill_compiler.py, tests/test_plan13_skill_compiler.py` | Plan 13 Wave 2 Track 13.2B: add Two-Tier Skill Compiler (crsi_kit/skill_compiler.py, 447L <= 450L) with Tier-1 AWM workflow induction (compile_workflow_skill, detect_workflow_candidates, list_workflow_skills) and Tier-2 hardened Python skill compilation (build_compile_queue, render_skill_scaffold, compile_hardened_skill wrapping crsi_kit.skill_registry.harden_skill, auto_compile_deterministic_helpers) plus CRSI_HOME-hermetic unit tests. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0254 | `PLAN13_W2_13_2B_PY311_LITERAL_FIX` | **Accepted** | 0.000 -> 1.000 | +1.000 | Gemini Neon (Medium) | `crsi_kit/skill_compiler.py` | Build embedded PEP 701 test fixture string dynamically in skill_compiler._default_deterministic_specs so test_no_pep701_fstring_conversion_whitespace passes on tracked files. | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 

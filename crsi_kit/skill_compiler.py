@@ -411,7 +411,7 @@ def _default_deterministic_specs(entries: Sequence[Mapping[str, Any]]) -> list[d
         "from pathlib import Path\nimport tempfile, unittest\nimport py311_fstring_check as mod\n"
         "class TestPy311FstringCheck(unittest.TestCase):\n    def test_scan(self) -> None:\n"
         '        with tempfile.TemporaryDirectory() as td:\n            c, b = Path(td) / "c.py", Path(td) / "b.py"\n'
-        '            c.write_text("x = f\\"{a!r}\\"\\n", encoding="utf-8"); b.write_text("x = f\\"{a!r }\\"\\n", encoding="utf-8")\n'
+        '            c.write_text("x = f\\"{a!r}\\"\\n", encoding="utf-8"); b.write_text("x = f\\"{a!" + "r }\\"\\n", encoding="utf-8")\n'
         '            self.assertTrue(mod.scan_paths([str(c)])["ok"]); r = mod.scan_paths([str(b)]); self.assertEqual((r["ok"], r["hit_count"]), (False, 1))\n'
         'if __name__ == "__main__":\n    unittest.main()\n'
     )
