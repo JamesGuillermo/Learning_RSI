@@ -5,7 +5,7 @@
 ```text
 Before doing anything:
 1. Read `AGENTS.md` and `START_PROMPT.md`.
-2. Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or run `crsi-status --query "<today's task>" --context-budget 800`) so Verified Memory Scoreboard tracks real eval outcomes. Outside a code repo, use `crsi_orient` or `crsi-status --global --query "<topic>" --context-budget 600` (`0` stray files).
+2. Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or run `crsi-status --query "<today's task>" --context-budget 800`) so Verified Memory Scoreboard tracks real eval outcomes; check `crsi-sim taste show` & `crsi-sim skill list --tier all`. Outside a code repo, use `crsi_orient` or `crsi-status --global --query "<topic>" --context-budget 600` (`0` stray files).
 3. If an **Active plan** is shown, open that exact plan/phase; if **HEAD status: verified clean**, reuse verified HEAD.
 4. If a pending snapshot or worktree is active, stop and report it (`crsi-run status` / `crsi-run worktree status`).
 5. Summarize in 5 bullets what you learned (open Rejected ideas, active rules/exceptions, active plan/phase, relevant context).
@@ -35,7 +35,7 @@ Stage 2 — Execute via CRSI + SIM (After I Approve):
 Before closing this chat:
 1. Run `crsi-status` (or `crsi_orient`) and confirm zero pending snapshots or worktrees.
 2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
-3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
+3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes, and save `crsi-sim handoff save` for the next window.
 ```
 
 ## Box 2b — Chat-End Gist Distillation & Visual Replay (Active for `Learning_RSI`; Opt-In Elsewhere)

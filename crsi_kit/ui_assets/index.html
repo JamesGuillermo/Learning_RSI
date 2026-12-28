@@ -658,7 +658,7 @@
         <button id="tab-btn-guide" role="tab" aria-selected="false" aria-controls="tab-pane-guide" type="button" title="Annotated Plain-English Visual Guide">Visual Guide</button>
       </div>
       <div class="action-bar" id="action-bar">
-        <button id="btn-run-eval" class="btn primary live-only" type="button" title="Run Automated Safety Check (Eval Gate)">▶ Run Safety Check</button>
+        <button id="btn-run-eval" class="btn primary live-only" type="button" title="Run a standalone Studio safety check (separate from your last crsi-run cycle)">▶ Run Safety Check</button>
         <button id="btn-copy-prompt" class="btn" type="button" title="Copy starter prompt that asks your AI to plan first">📋 Copy Plan-First Prompt</button>
         <button id="btn-export-comm" class="btn" type="button" title="Export anonymized lessons safe to share">🌍 Export Safe Lessons</button>
         <button id="btn-open-file" class="btn" type="button" title="Open a local sim_ledger.json or CSV file in your browser">📂 Load Local File (JSON / CSV)</button>
@@ -804,7 +804,7 @@
 
       <section class="panel" id="exec-skills-dashboard-panel">
         <h3>
-          <span>Living Skills, Compile Queue, External Router &amp; User Taste (Plan 13)</span>
+          <span>Living Skills, Compile Queue, External Router &amp; User Taste (Plan 13) <button type="button" class="help-q-btn" data-help-key="living_skills" aria-expanded="false" aria-label="Explain Living Skills, Taste and External Router">?</button></span>
           <span id="exec-skills-count" class="hint">0 living skill(s)</span>
         </h3>
         <div class="kpi-grid" style="margin-bottom:12px;">
@@ -1803,7 +1803,8 @@
       showToast("Running safety check...", "");
       try {
         const res = await postAction("/api/actions/run-eval");
-        showToast((res.ok ? "Passed: " : "Failed: ") + res.summary, res.ok ? "ok" : "err");
+        const prefix = res.ok ? "Standalone check passed: " : "Standalone check failed: ";
+        showToast(prefix + res.summary, res.ok ? "ok" : "err");
       } catch (err) {
         showToast("Check error: " + err.message, "err");
       } finally {

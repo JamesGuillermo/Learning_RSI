@@ -633,18 +633,21 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
                 status="running",
                 data={"eval_cmd": eval_cmd, "source": "crsi-ui"},
             )
-            res = run_evaluator(eval_cmd, root, timeout=120)
+            res = run_evaluator(eval_cmd, root, timeout=240)
+            failed_names = [str(c.get("name")) for c in (getattr(res, "checks", None) or []) if isinstance(c, dict) and not c.get("passed") and c.get("name")]
+            detail_tag = f" [failed: {', '.join(failed_names[:3])}]" if failed_names else ""
+            studio_summary = f"{res.summary}{detail_tag}"
             emit_event(
                 root,
                 "evaluate",
                 "eval_finished",
-                f"Studio check: {res.summary} (exit={res.exit_code})",
+                f"Standalone Studio check: {studio_summary} (exit={res.exit_code})",
                 status="ok" if res.exit_code == 0 else "error",
                 data={
                     "eval_cmd": eval_cmd,
                     "candidate_score": res.score,
                     "exit_code": res.exit_code,
-                    "summary": res.summary,
+                    "summary": studio_summary,
                     "stdout_preview": res.stdout[-1200:],
                     "stderr_preview": res.stderr[-1200:],
                     "source": "crsi-ui",
@@ -657,7 +660,7 @@ class _CRSIRequestHandler(BaseHTTPRequestHandler):
                     "eval_cmd": eval_cmd,
                     "score": res.score,
                     "exit_code": res.exit_code,
-                    "summary": res.summary,
+                    "summary": studio_summary,
                     "stdout_preview": res.stdout[-1200:],
                     "stderr_preview": res.stderr[-1200:],
                 },

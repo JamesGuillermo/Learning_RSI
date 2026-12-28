@@ -1,6 +1,24 @@
     /* === CRSI Studio Software User Manual — Tabs 2-5 Data & Inline ? Explainers (v1.0.1, <=450L) === */
     const MANUAL_ENTRIES_EXTRA = [
       {
+        id: "living_skills",
+        chapter: "overview",
+        tab: "exec",
+        tabLabel: "1. Overview & Learning",
+        targetEl: "exec-skills-dashboard-panel",
+        title: "Living Skills, Compile Queue, External Router & User Taste (Plan 13)",
+        keywords: "living skills tier-1 workflow tier-2 hardened python act-r wilson lifecycle dormant reactivated quarantined compile queue external router user taste handoff plan 13",
+        what: "Live console for 2-tier procedural skills, ACT-R/Wilson lifecycle states, compile queue, reference-only external SKILL.md pointers, and compact <=200-token user taste.",
+        read: [
+          "4 KPI Cards: 2-Tier Skills (T1 workflows / T2 hardened Python), Lifecycle States (active / dormant / quarantined), Compile Queue, and External Router count.",
+          "Filterable Skills Table: Filter by All, Workflow, Hardened, Active, Dormant, Quarantined, or External; inspect ACT-R B_i, Wilson score, and plain-English why_state."
+        ],
+        good: "Active verified skills, 0 quarantined regressions, and compact <=200-token user taste.",
+        warn: "Quarantined skills indicate a verified regression or SHA-256 mismatch; failed queue items show the exact unittest error.",
+        controls: "Tier/state filter pills, search box, Refresh button, and inline ? explainer.",
+        when: "Updates automatically after crsi-run evaluate or crsi-sim skill compile/harden/lifecycle."
+      },
+      {
         id: "proof_approvals",
         chapter: "proof",
         tab: "proof",

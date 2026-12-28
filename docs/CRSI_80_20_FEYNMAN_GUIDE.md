@@ -37,7 +37,8 @@ You do **not** need to memorize 8 CLIs or 50+ Python files. **20% of the system 
 | **4** | `crsi-ui` *(or `python eval_suite/eval.py --fast-only --card`)* | **"See everything clearly."** Opens the 6-tab local Web Studio with a built-in **Visual Guide** tab, inline `?` explainers, live Code Map, and Verified Memory Scoreboard. | Anytime you want a visual check or health card. |
 
 ### The Optional 80% (Ignore Until You Actually Need Them)
-- **Hardened Procedural Skills (`crsi_skills`)** — Read-only SHA-256 recipes graduated from patterns with `>= 3` verified wins and `>= 85.0` score.
+- **Living 2-Tier Skills & Lifecycle (`crsi-sim skill` / `crsi_skills`)** — Auto-compiled Tier-1 Markdown workflows (`crsi_skills/workflows/`) from paired `Accepted`/`Rejected` ledger entries + Tier-2 SHA-256 read-only Python helpers (`crsi_skills/`), ranked by pure-stdlib ACT-R activation + Wilson utility (unused verified skills demote to dormant stubs and reactivate fast — never hard-deleted).
+- **Persistent User Taste, External Router & Handoff (`crsi-sim taste`, `crsi-sim skill external`, `crsi-sim handoff`)** — Compact `<= 200`-token style/proof preferences carried across every chat window, reference-only `SKILL.md` lookup with zero copied code, and copy-paste next-window baton prompts.
 - **Cloud Sync (`crsi-sync`)** — Optional Google Drive/Sheets export and sanitized community sharing.
 - **Layer B Gists (`crsi-sim gist`) & Layer C Session Notes (`crsi-sim convo`)** — Cross-project takeaways and human decision logs outside AI prompt bloat.
 - **Calibration (`crsi-sim calibrate`)** — Honest check of whether risk advisor thresholds are calibrated (`crsi-kit[ml]` opt-in).

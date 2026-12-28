@@ -74,6 +74,15 @@ crsi-init . --gitignore-convo-log
 ### When Does the Verified Memory Scoreboard Populate?
 New rules and lessons start honestly **`Unscored (null)`** (`mcp_events_attached: false`)—`crsi-kit` never fakes scores. The first time your AI calls `crsi_retrieve` via `crsi-mcp` before running a `crsi-run` evaluation, Python records the real test outcome into a tamper-evident SHA-256 chain (`mcp_events_attached: true`) and computes a conservative `0–100` score. Once a pattern reaches `>= 3` verified wins, `>= 85.0`, and `0` regressions, it becomes **`Compile Ready`** and can graduate into a read-only **Hardened Skill**.
 
+### Quick Check Commands (Living Skills, Taste & Handoff — Plan 13)
+```bash
+crsi-sim taste show                     # View your saved style & proof preferences (<= 200 tokens)
+crsi-sim skill list --tier all          # List auto-compiled Tier-1 workflows & Tier-2 hardened skills
+crsi-sim skill lifecycle                # Check active/dormant skill scores (verified skills never hard-delete)
+crsi-sim skill external --query "grill" # Look up external skills by reference (zero copied code)
+crsi-sim handoff show                   # Print the copy-paste baton prompt for your next chat window
+```
+
 ---
 
 ## 4. "What Are All Those Extra Folders?" (Quick Decoder)
@@ -88,7 +97,9 @@ New rules and lessons start honestly **`Unscored (null)`** (`mcp_events_attached
 | **`CONVERSATION_LOG.md`** & **`~/.crsi/conversations.jsonl`** | Human Session Notes (Layer C): privacy-redacted summaries (`What?`, `Insight`, `Pareto 80/20`, 5W1H) never dumped into AI context | Read anytime (commit or gitignore) |
 | **`AGENTS.md`** | Sticky notes on the wall so AI editors follow your rules | Automatic |
 | **`eval_suite/eval.py`** | The automatic safety quiz for your project | Automatic |
-| **`.crsi_local/`** | Local retrieval traces, SHA-256 memory outcomes & upgrade backups (ignored by Git) | Never touch |
+| **`crsi_skills/`** | Living 2-tier skills: portable Tier-1 Markdown workflows (`workflows/`) + Tier-2 SHA-256 read-only Python helpers | Automatic / CLI |
+| **`~/.crsi/user_taste.json`** | Your compact cross-window style, analogy, and verification preferences (`<= 200` tokens) | Via `crsi-sim taste` |
+| **`.crsi_local/`** | Local retrieval traces, SHA-256 memory outcomes, handoff baton & upgrade backups (ignored by Git) | Never touch |
 | **`.crsi_worktrees/`** | Temporary isolated Git workspace used during multi-file checks (auto-deleted when done) | Never touch |
 | **`.crsi_index.sqlite` / `.crsi_events.jsonl`** | Disposable local search & live-UI caches (ignored by Git) | Never touch |
 

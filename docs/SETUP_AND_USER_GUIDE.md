@@ -121,7 +121,7 @@ New users often wonder: *"Why does the Verified Memory Scoreboard show `Unscored
 
 | Tab | Plain-English Purpose | What You See & Do Inside |
 | :--- | :--- | :--- |
-| **1. Overview & Learning** | *"Is the project healthy, and which memories actually help pass tests?"* | 5-line Quick Workspace Health Check, Live Learning Monitor (10-run pass/rollback & non-recurrence trends, honest `null` provider cost badges), **Verified Memory Scoreboard** (`mcp_events_attached`, SHA-256 chain, Wilson score bars, Hardened Skills), Recent Runs table, Active Guardrails, and Short Takeaways (Gists). |
+| **1. Overview & Learning** | *"Is the project healthy, and which memories/skills actually help pass tests?"* | 5-line Quick Workspace Health Check, Live Learning Monitor (10-run pass/rollback & non-recurrence trends, honest `null` provider cost badges), **Verified Memory Scoreboard** (`mcp_events_attached`, SHA-256 chain, Wilson score bars), **Living Skills, Compile Queue, External Router & User Taste (Plan 13)** panel, Recent Runs table, Active Guardrails, and Short Takeaways (Gists). |
 | **2. Proof & Approvals** | *"Show me auditable proof and let me approve shared rules."* | Auditable paired scorecards (counting timeouts as failures, never dropping runs), Human Approval Queue (`Approve` / `Reject` cross-project rules with a note), and 1-click Data Ownership (`Inspect` / `Export` / `Supersede` / `Delete`). |
 | **3. Code Map** | *"If I edit this file, what else might break?"* | Zero-token live Python AST dependency diagram, Plan 0–12 progress roadmap, 4-color Pareto boundaries (`Leaf/Safe`, `Core Hub`, `Monolith >500L`, `Circular`), click-to-inspect blast radius, and SVG/HTML export. |
 | **4. Session Notes** | *"Why did we make that decision last week?"* | Searchable Layer C human decision log (`Insight`, `Facts`, `80/20 Pareto`, `5W1H`, `thinking_effort`) across `This Project Only` or `All Projects`, kept completely outside AI prompt bloat. |
@@ -150,10 +150,20 @@ crsi-run worktree evaluate --session track-b --auto-commit --problem-id TRACK_B 
 ```
 *(Each session gets its own detached worktree, HMAC controller record, overlap/scope enforcement, and scoped `git commit --only` that never touches unrelated staged files or pushes.)*
 
+**Plan 13 Living Skills, Taste & Handoff quick checks (`< 15s`):**
+```bash
+crsi-sim taste show                     # Compact cross-window style & verification rules (<= 200 tokens)
+crsi-sim skill list --tier all          # Tier-1 workflows (crsi_skills/workflows/) + Tier-2 hardened skills
+crsi-sim skill lifecycle                # ACT-R activation + Wilson utility + why_state explanations
+crsi-sim skill external --query "grill" # Reference-only external SKILL.md router (zero copied code)
+crsi-sim handoff show                   # Copy-paste next-window baton prompt (.crsi_local/handoff.json)
+```
+
 | Symptom | Plain-English Cause | Exact Fix |
 | :--- | :--- | :--- |
 | Scoreboard says `Unscored (null)` & `mcp_events_attached: false` | No `crsi_retrieve` + `crsi-run` cycle has run yet in this project. | Run `crsi-setup --install-mcp`, then call `crsi_retrieve` before a `crsi-run` cycle. |
 | Windows PowerShell errors on `&&` | Windows PowerShell 5.1 uses `;` instead of `&&`. | Use `;` or run commands one by one. |
 | `ExecutionPolicyError` on shell eval commands | Default `host-argv` blocks shell metacharacters (`&&`, `\|`, `;`). | Use a direct `argv` command (`python eval_suite/eval.py`) or pass `--trusted-exec`. |
 | `test_tampered` / `evaluator_tampered` | You intentionally modified an evaluator or protected test during a run. | Pass `--allow-eval-change` to `crsi-run evaluate` / `worktree evaluate`. |
+| `Run Safety Check` shows red Step 5 next to green Step 6 (`Accepted`) | **Run Safety Check** is a standalone Studio check; Step 6 shows the last completed `crsi-run` cycle. Heavy parallel tests can also occasionally flake on Windows while `crsi-ui` polls. | Check the `[failed: ...]` label in Step 5 or run `python eval_suite/eval.py --fast-only --card` / re-run the single failed test module to confirm. |
 | Need full CLI flags, math, or schemas | Moved out of beginner guides to keep them calm. | Open **[TECHNICAL_REFERENCE.md](TECHNICAL_REFERENCE.md)** or **[GLOSSARY.md](GLOSSARY.md)**. |
