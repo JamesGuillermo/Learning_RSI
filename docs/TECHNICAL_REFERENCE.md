@@ -1,4 +1,4 @@
-# `crsi-kit` Technical Reference (`v1.0.0`)
+# LocalCortex (`crsi-kit`) Technical Reference (`v1.0.0`)
 
 > Looking for the plain-English overview? Start with [README.md](../README.md) or [SIMPLE_GUIDE.md](../SIMPLE_GUIDE.md). This document holds the detailed CLI contracts, JSON schemas, cryptographic chaining, statistical formulas, MCP protocol signatures, and security boundaries moved out of `README.md`.
 

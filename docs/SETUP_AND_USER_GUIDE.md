@@ -1,4 +1,4 @@
-# `crsi-kit` (`v1.0.0`) — Complete PC Setup & User Guide (Feynman + 80/20 Edition)
+# LocalCortex (`crsi-kit` `v1.0.0`) — Complete PC Setup & User Guide (Feynman + 80/20 Edition)
 
 > **Who this guide is for:** Anyone setting up `crsi-kit v1.0.0` on a fresh Windows, macOS, or Linux PC — solo builders, curious hobbyists, or developers using multiple projects across multiple machines.  
 > **Zero-dependency guarantee:** Core `crsi-kit` runs on **100% Python 3.11+ standard library** (plus built-in SQLite). No paid APIs, no Docker required, no external CDNs.
@@ -29,8 +29,8 @@ git --version      # Git 2.30+
 
 ### Step 2 — Clone & Install Zero-Dependency Core
 ```bash
-git clone https://github.com/JamesGuillermo/Learning_RSI.git
-cd Learning_RSI
+git clone https://github.com/JamesGuillermo/LocalCortex.git
+cd LocalCortex
 python -m pip install --no-deps --no-build-isolation -e .
 ```
 *(Optional: install inside a `.venv` first, or add `pip install -e ".[ml]"` if you want opt-in `scikit-learn` risk calibration on 25+ entry ledgers.)*

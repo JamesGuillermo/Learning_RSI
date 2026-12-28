@@ -1,8 +1,8 @@
-# `crsi-kit` (`v1.0.0`) — Memory, Safety Airbag & Auto-Undo for AI Assistants
+# LocalCortex (`crsi-kit` `v1.0.0`) — Local Memory, Safety Airbag & Auto-Undo for AI Assistants
 
 **In plain English:** AI coding assistants are brilliant, but they get **amnesia** every time you open a new chat or switch models—so they forget your rules, break working files, and repeat the exact same failed edits.
 
-**`crsi-kit`** wraps three calm, 100% local safety layers around your AI assistant *(Antigravity, VS Code, Cursor, Gemini Web, or terminal workflows)* without modifying LLM weights or requiring paid APIs:
+**LocalCortex** is a `crsi-kit` local memory, safety airbag, and auto-undo harness that wraps three calm, 100% local safety layers around your AI assistant *(Antigravity, VS Code, Cursor, Gemini Web, or terminal workflows)* without modifying LLM weights or requiring paid APIs:
 
 1. **Persistent Memory (`crsi-mcp` + SIM Diary):** Automatically briefs every new chat with only the top relevant lessons, proven rules, and short takeaways—no giant prompt dumps.
 2. **Safety Airbag & Auto-Undo (`crsi-run`):** Saves a clean copy (or isolated Git worktree) before edits, runs your real checks, keeps verified wins, and **automatically undoes** anything that breaks.
@@ -80,7 +80,7 @@ Requires **Python 3.11+** and **Git** (Windows, macOS, or Linux; zero third-part
 
 ```bash
 # 1. One-time PC install
-git clone https://github.com/JamesGuillermo/Learning_RSI.git && cd Learning_RSI
+git clone https://github.com/JamesGuillermo/LocalCortex.git && cd LocalCortex
 pip install -e . --no-deps --no-build-isolation
 crsi-setup --install-mcp                               # Register local crsi-mcp + global rule
 

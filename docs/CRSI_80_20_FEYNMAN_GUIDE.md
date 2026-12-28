@@ -1,4 +1,4 @@
-# `crsi-kit` Explained Simply — The 80/20 Feynman Guide (`v1.0.0`)
+# LocalCortex (`crsi-kit`) Explained Simply — The 80/20 Feynman Guide (`v1.0.0`)
 
 > **Need fresh PC setup, multi-project folder setup, or a 6-tab tour of `crsi-ui`?** See **[SETUP_AND_USER_GUIDE.md](SETUP_AND_USER_GUIDE.md)** and **[TECHNICAL_REFERENCE.md](TECHNICAL_REFERENCE.md)**.  
 > **Interactive offline handbook:** Open [CRSI_80_20_FEYNMAN_GUIDE.html](CRSI_80_20_FEYNMAN_GUIDE.html) in any browser for clickable flowcharts, branch simulations, and an active-recall quiz (zero CDNs).

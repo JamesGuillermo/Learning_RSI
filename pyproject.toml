@@ -6,14 +6,18 @@ backend-path = ["."]
 [project]
 name = "crsi-kit"
 version = "1.0.0"
-description = "Continual Recursive Self-Improvement (CRSI) with Self-Improvement Memory (SIM) for AI coding workflows, Google Workspace, and multi-stack projects."
+description = "LocalCortex (crsi-kit) — Local memory, safety airbag, auto-undo, and living skills for AI coding assistants."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
   { name = "CRSI-Kit Contributors" }
 ]
-keywords = ["ai", "agent", "rsi", "crsi", "sim", "workflow", "automation", "eval"]
+keywords = ["ai", "agent", "localcortex", "crsi", "sim", "mcp", "workflow", "automation", "eval"]
+
+[project.urls]
+Homepage = "https://github.com/JamesGuillermo/LocalCortex"
+Repository = "https://github.com/JamesGuillermo/LocalCortex"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",

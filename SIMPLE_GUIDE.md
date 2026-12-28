@@ -1,4 +1,4 @@
-# Start Here: The Super Simple Guide (`crsi-kit v1.0.0`)
+# Start Here: The Super Simple Guide (LocalCortex / `crsi-kit v1.0.0`)
 
 **Relax — you do NOT need to memorize 15 commands or understand every file in this folder.**  
 Think of `crsi-kit` as a **safety seatbelt + memory notebook** for AI. *(Built by a tech-curious hobbyist — not a formal AI lab — to solve real daily AI-coding frustrations and shared openly under MIT in case it helps you too!)* Pick **one** path below, run 2–3 commands, and let your AI handle the rest behind the scenes.
@@ -54,7 +54,7 @@ crsi-init . --gitignore-convo-log
 ---
 
 ### Path C — Moving to Another Computer or Upgrading to `v1.0.0`
-1. **Updating `crsi-kit` (zero memory loss):** Pull `Learning_RSI`, run `pip install -e . --no-deps --no-build-isolation`, run `crsi-setup --install-mcp`, then inside each project run `crsi-sim upgrade` — it backs up your Diary first and keeps 100% of past lessons & Learned Rules. Full walkthrough: **[docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md)**.
+1. **Updating LocalCortex (`crsi-kit`, zero memory loss):** Pull `LocalCortex`, run `pip install -e . --no-deps --no-build-isolation`, run `crsi-setup --install-mcp`, then inside each project run `crsi-sim upgrade` — it backs up your Diary first and keeps 100% of past lessons & Learned Rules. Full walkthrough: **[docs/UPGRADE_GUIDE.md](docs/UPGRADE_GUIDE.md)**.
 2. **Moving a project to another PC:** `git pull` brings `sim_ledger.json` and `SIM_LEDGER.md` automatically.
 3. *(Optional)* Copy your cross-project memory too:
    - Old PC: `crsi-sync lessons export --out global_lessons.jsonl`
