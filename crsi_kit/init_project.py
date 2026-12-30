@@ -81,7 +81,7 @@ Copy-paste the prompts below whenever starting a new chat, switching AI models, 
 ```text
 Before doing anything on {project_name} ({stack_str}):
 1. Read `AGENTS.md` and `START_PROMPT.md`.
-2. Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or run `crsi-status --query "<today's task>" --context-budget 800`) so Verified Memory Scoreboard tracks real eval outcomes.
+2. Call `crsi_orient` + `crsi_retrieve` via `crsi-mcp` (or run `crsi-status --query "<today's task>" --context-budget 800`) so Verified Memory Scoreboard tracks real eval outcomes; check `crsi-sim taste show` & `crsi-sim skill list --tier all`.
 3. If an **Active plan** is shown, open that exact plan file/phase; if **HEAD status: verified clean**, skip redundant baseline evals.
 4. If a pending snapshot or worktree is active, stop and report it (`crsi-run status` / `crsi-run worktree status`).
 5. Summarize in 5 bullets what you learned (open Rejected ideas, active rules, recent changes, active plan/phase, relevant context).
@@ -111,7 +111,7 @@ Stage 2 — Build & Verify (After I Approve):
 Before closing this session on {project_name}:
 1. Call `crsi_orient` (or run `crsi-status`) and confirm zero pending snapshots or worktrees.
 2. Confirm today's attempts (including any Rejected failures) are logged in `sim_ledger.json`.
-3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes.
+3. Commit `sim_ledger.json` and `SIM_LEDGER.md` together with the code changes, and save `crsi-sim handoff save` for the next window.
 ```
 
 ## 2b. Optional Chat-End Gist Distillation & Visual Replay

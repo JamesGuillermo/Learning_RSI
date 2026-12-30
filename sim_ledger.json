@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
   "project": "Learning_RSI",
-  "updated_at": "2026-12-28T11:39:32+08:00",
+  "updated_at": "2026-12-30T14:17:05+08:00",
   "entries": [
     {
       "id": "SIM-0001",
@@ -9258,6 +9258,40 @@
       "files_changed": 6,
       "lines_added": 16,
       "lines_removed": 12,
+      "failure_signatures": [],
+      "blocking_failures": [],
+      "env_context": {
+        "os": "windows",
+        "python": "3.13",
+        "device": "d6657"
+      }
+    },
+    {
+      "id": "SIM-0261",
+      "timestamp": "2026-12-30T14:17:05+08:00",
+      "project": "Learning_RSI",
+      "problem_id": "PLAN13_START_PROMPT_TEMPLATE",
+      "stack_tags": [],
+      "model": "gemini-3.1-pro",
+      "context": "CRSI cycle",
+      "target": "crsi_kit/init_project.py",
+      "change_category": "code",
+      "rationale": "Update shared START_PROMPT.md generator template in crsi_kit/init_project.py (0 net lines, 808/811 cap) to include Plan 13 crsi-sim taste show, crsi-sim skill list --tier all, and crsi-sim handoff save.",
+      "predicted_outcome": "Full eval_suite/eval.py passes (1.0) and crsi-sim upgrade --refresh-templates updates Test_Prompt_Godot_Game/START_PROMPT.md cleanly.",
+      "observed_outcome": "5/5 self-eval (full) checks passed (score=1.000)",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "score_delta": 0.0,
+      "verdict": "Accepted",
+      "synced_to_cloud": false,
+      "notes": "Kept candidate edit (gate=no-regress).",
+      "eval_duration_ms": 86611,
+      "eval_exit_code": 0,
+      "gate": "no-regress",
+      "reverted": false,
+      "files_changed": 1,
+      "lines_added": 2,
+      "lines_removed": 2,
       "failure_signatures": [],
       "blocking_failures": [],
       "env_context": {
