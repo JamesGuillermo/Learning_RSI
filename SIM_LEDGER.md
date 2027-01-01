@@ -1,8 +1,8 @@
 # Self-Improvement Memory (SIM) Ledger — Learning_RSI
 
 - **Schema Version:** `1.2`
-- **Last Updated:** `2026-12-30T14:17:05+08:00`
-- **Totals:** 261 entries (204 Accepted, 54 Rejected, 3 Baseline)
+- **Last Updated:** `2027-01-01T15:40:39+08:00`
+- **Totals:** 263 entries (206 Accepted, 54 Rejected, 3 Baseline)
 
 ## Experiment History
 
@@ -269,6 +269,8 @@
 | SIM-0259 | `PLAN13_4B_DOCS_PROMPTS_UI_ALIGNMENT` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-3.1-pro | `SIMPLE_GUIDE.md, START_PROMPT.md, crsi_kit/ui_assets/index.html, crsi_kit/ui_assets/visual_guide_manual_extra.js, crsi_kit/ui_server.py, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md` | Plan 13.4b alignment: sync START_PROMPT.md, SIMPLE_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, and docs/CRSI_80_20_FEYNMAN_GUIDE.md with Plan 13 prompts/commands; wire Living Skills ? help button in index.html + full Visual Guide chapter card in visual_guide_manual_extra.js (<=450L); upgrade ui_server.py Run Safety Check (timeout=240, standalone label, inline failed check names, <=804L). | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0260 | `BRAND_LOCALCORTEX_DOCS_ALIGN` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-3.1-pro | `README.md, SIMPLE_GUIDE.md, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/TECHNICAL_REFERENCE.md, pyproject.toml` | Lightweight LocalCortex repository branding alignment across README.md, SIMPLE_GUIDE.md, docs/SETUP_AND_USER_GUIDE.md, docs/CRSI_80_20_FEYNMAN_GUIDE.md, docs/TECHNICAL_REFERENCE.md, and pyproject.toml (https://github.com/JamesGuillermo/LocalCortex.git) while keeping internal crsi_kit package and crsi-* CLIs unchanged. | 5/5 self-eval (full) checks passed (score=1.000) |
 | SIM-0261 | `PLAN13_START_PROMPT_TEMPLATE` | **Accepted** | 1.000 -> 1.000 | +0.000 | gemini-3.1-pro | `crsi_kit/init_project.py` | Update shared START_PROMPT.md generator template in crsi_kit/init_project.py (0 net lines, 808/811 cap) to include Plan 13 crsi-sim taste show, crsi-sim skill list --tier all, and crsi-sim handoff save. | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0262 | `DOCS_MCP_INTEGRATION_GUIDE` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `docs/MCP_INTEGRATION_GUIDE.md` | Add optional companion guide docs/MCP_INTEGRATION_GUIDE.md documenting LocalCortex integration with Serena MCP, Context7, and domain MCPs with Boxes M0-M2 and silent fallback routing | 5/5 self-eval (full) checks passed (score=1.000) |
+| SIM-0263 | `DOCS_MCP_INTEGRATION_WORKFLOW` | **Accepted** | 1.000 -> 1.000 | +0.000 | Gemini | `docs/MCP_INTEGRATION_GUIDE.md` | Add per-project daily user workflow, zero-special-syntax clarification, and 2 plain-English proposal prompts (single task + multi-phase plan) to docs/MCP_INTEGRATION_GUIDE.md | 5/5 self-eval (full) checks passed (score=1.000) |
 
 ## Rejected Approaches (Do Not Repeat Blindly)
 
